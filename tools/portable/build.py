@@ -26,6 +26,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 WIN = sys.platform == 'win32'
 # V22.12: scanner-v8 (v7 code on libusb 1.0.30), checked on the V4 23.11.2026
 DRIVER = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'x64')
+# V22.14 (audit BLD-02): the license of libusb goes with the program
+LIBUSB_LICENSE = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source',
+                              'COPYING.libusb.LGPL-2.1')
 RTL_TOOLS = ('rtl_test.exe', 'rtl_eeprom.exe')
 
 
@@ -87,7 +90,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'dist'))
     ap.add_argument('--no-zip', action='store_true')
-    ap.add_argument('--dll', help='dongle library to put into the build (default on Windows: driver v7)')
+    ap.add_argument('--dll', help='dongle library to put into the build (default on Windows: driver v8)')
     args = ap.parse_args(argv)
 
     out = os.path.abspath(args.out)
@@ -113,6 +116,7 @@ def main(argv=None):
     shutil.copy2(os.path.join(HERE, 'README_PORTABLE.txt'), os.path.join(app, 'README_PORTABLE.txt'))
     # GPL v2: the license text goes with the program (external audit 22.11)
     shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(app, 'LICENSE'))
+    shutil.copy2(LIBUSB_LICENSE, os.path.join(app, os.path.basename(LIBUSB_LICENSE)))
     ver = version()
     import PySide6
     with open(os.path.join(app, 'VERSION.txt'), 'w', encoding='utf-8') as fh:

@@ -36,7 +36,7 @@ def main():
         return 0
     print('Reading %s (%.0f MB)...' % (src, os.path.getsize(src) / 1e6), flush=True)
     t0 = time.time()
-    with open(src) as f:
+    with open(src, encoding='utf-8-sig') as f:      # V22.14 (cq-18)
         old = numpyjson.load(f)
     table_old = old.get('scans_performed', {}) or {}
     print('  %d scans, read in %.1f s' % (len(table_old), time.time() - t0))

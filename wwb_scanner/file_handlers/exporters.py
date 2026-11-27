@@ -85,6 +85,12 @@ def write_atomic(path, data):
             except OSError:
                 pass
         _replace(tmp, path)
+    except OSError as exc:
+        if exc.errno is None:
+            raise
+        # V22.14 (audit AUD23-13): the message named the temporary file
+        raise OSError(exc.errno, 'Export: can not write the file (read-only, open in another '
+                      'program, or no room / access): %s' % exc.strerror, path) from exc
     finally:
         if os.path.exists(tmp):
             try:
@@ -181,7 +187,8 @@ def cell_values(grid_khz, freqs_khz, dB, step):
     return out
 
 
-def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=None):
+def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=None,
+             target='WWB'):
     """Scan values on a whole-kHz grid (``step`` kHz) inside ``lo``..``hi`` kHz,
     as WWB expects. Returns (grid_khz int64 array, dB array). The spectrum is
     not changed. A grid cell shows the highest point in it (V22.14). Cells in
@@ -198,11 +205,18 @@ def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=N
     first = int(np.ceil(max(ends[0], lo) / step)) * step
     last = int(np.floor(min(ends[1], hi) / step)) * step
     if ends[0] < lo or ends[1] > hi:
-        logger.warning('WWB accepts only %d-%d MHz: export clipped to %.3f-%.3f MHz',
-                       lo // 1000, hi // 1000, first / 1000., last / 1000.)
+        if target == 'WWB':
+            logger.warning('WWB accepts only %d-%d MHz: export clipped to %.3f-%.3f MHz',
+                           lo // 1000, hi // 1000, first / 1000., last / 1000.)
+        else:                                     # V22.14 (FMT-03)
+            logger.warning('%s export: only %d-%d MHz is written: clipped to %.3f-%.3f MHz',
+                           target, lo // 1000, hi // 1000, first / 1000., last / 1000.)
     if last < first:
-        raise ValueError('scan %.3f-%.3f MHz is outside the %d-%d MHz range WWB accepts'
-                         % (ends[0] / 1000., ends[1] / 1000., lo // 1000, hi // 1000))
+        if target == 'WWB':
+            raise ValueError('scan %.3f-%.3f MHz is outside the %d-%d MHz range WWB accepts'
+                             % (ends[0] / 1000., ends[1] / 1000., lo // 1000, hi // 1000))
+        raise ValueError('scan %.3f-%.3f MHz is outside the %d-%d MHz range of the %s export'
+                         % (ends[0] / 1000., ends[1] / 1000., lo // 1000, hi // 1000, target))
     grid = np.arange(first, last + 1, step, dtype=np.int64)
     inside = (freqs_khz >= lo - 0.5) & (freqs_khz <= hi + 0.5)
     measured = inside & (dB > NO_DATA_DB + 0.5)
@@ -424,20 +438,22 @@ def wsm_time(dt):
                                                  'AM' if dt.hour < 12 else 'PM')
 
 
-def wsm_levels(spectrum, step=WSM_STEP_KHZ, scale=WSM_LEVEL_SCALE):
+def wsm_levels(spectrum, step=WSM_STEP_KHZ, scale=WSM_LEVEL_SCALE, missing=None):
     """(grid_khz, level_db 0..48, floor_dbFS): our scan on the whole-kHz grid,
     as dB above the floor (20th percentile, not the median: in a band full of
     TV multiplexes the median sits on them). Cells without data (a gap of the
     scan) get the highest level, "occupied": WSM needs every row between start
     and stop, and what was not measured must not look free (V22.14, audit
     AUD23-02; until V22.13 it was written as 0 = free)."""
-    grid, values = wwb_grid(spectrum, step=step)
+    grid, values = wwb_grid(spectrum, step=step, target='WSM')
     measured = values > NO_DATA_DB + 0.5
     if not measured.any():
         raise ValueError('WSM export: the scan has no measured points')
     floor = float(np.percentile(values[measured], 20))
     lv = np.clip(np.rint((values - floor) * float(scale)), 0, WSM_LEVEL_MAX_DB).astype(np.int64)
     lv[~measured] = WSM_LEVEL_MAX_DB
+    if missing is not None:
+        missing.append(~measured)          # the cells without data
     return grid, lv, floor
 
 
@@ -454,8 +470,9 @@ def unmeasured_spans(grid, levels_missing, step=WSM_STEP_KHZ):
 
 
 def wsm_csv(spectrum, dt=None, receiver=None, scale=WSM_LEVEL_SCALE, squelch=WSM_SQUELCH_DB):
-    grid, lv, floor = wsm_levels(spectrum, scale=scale)
-    missing = wwb_grid(spectrum, step=WSM_STEP_KHZ)[1] <= NO_DATA_DB + 0.5
+    missing = []
+    grid, lv, floor = wsm_levels(spectrum, scale=scale, missing=missing)
+    missing = missing[0]
     if missing.any():
         spans = unmeasured_spans(grid, missing)
         logging.getLogger('wwb_scanner.status').warning(

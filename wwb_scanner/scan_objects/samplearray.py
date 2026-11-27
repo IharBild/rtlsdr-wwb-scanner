@@ -212,6 +212,19 @@ class SampleArray(JSONMixin):
             self._counts = counts.copy()
             return True
         return False
+    @classmethod
+    def from_json(cls, data, **kwargs):
+        """The array ``to_json`` wrote (V22.14, audit ARCH-05: it raised on
+        every array, the weights included)."""
+        if isinstance(data, str):
+            data = numpyjson.loads(data)
+        if isinstance(data, SampleArray):       # the text had the class name
+            return data
+        kwargs.update(data)
+        obj = cls(kwargs['data'], kwargs.get('keep_sorted', True))
+        if kwargs.get('counts') is not None:
+            obj.set_counts(kwargs['counts'])
+        return obj
     def _serialize(self):
         d = {'data':self.data, 'keep_sorted':self.keep_sorted}
         counts = self.counts_if_weighted()

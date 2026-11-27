@@ -33,6 +33,8 @@ import time
 
 import numpy as np
 
+from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
+
 logger = logging.getLogger('wwb_scanner.cleanup')
 
 PROFILE_VERSION = 2        # V20.9: floor without the signals that leak in without antenna
@@ -469,22 +471,12 @@ def hide_spurs(f_mhz, y_db, limit_db=None, known=None):
     p = from_db(y)
     for s in spur_freqs(f[0], f[-1]):
         i = int(np.argmin(np.abs(f - s)))
-        if abs(f[i] - s) > 0.6 * step or i < 10 or i > f.size - 11:
+        if abs(f[i] - s) > 0.6 * step:
             continue
-        if abs((f[i + 10] - f[i - 10]) - 20 * step) > 0.5 * step:
-            continue                # gap in the scan here
-        left = float(np.median(p[i - 10:i - 4]))
-        right = float(np.median(p[i + 5:i + 11]))
-        x = np.arange(-4, 5)
-        line = left + (right - left) * (x + 7.5) / 15.0     # straight line under the spur
-        seg = p[i - 4:i + 5]
-        centre_db = to_db(seg[3:6].max()) - to_db(line[3:6].mean())
-        shoulder_db = to_db(np.r_[seg[:2], seg[-2:]] / np.r_[line[:2], line[-2:]]).max()
-        mid_db = to_db(np.r_[seg[2], seg[6]] / np.r_[line[2], line[6]]).max()
-        if centre_db < SPUR_MIN_DB or shoulder_db > SPUR_SHOULDER_DB:
+        tone = _tone(p, f, i, step)            # V22.14 (cq-01): one shape test
+        if tone is None or tone[0] < SPUR_MIN_DB:
             continue
-        if mid_db > max(SPUR_SHOULDER_DB, centre_db - 3.0):
-            continue                # +-50 kHz too high for a tone: something wide
+        centre_db, line = tone
         limit = max(float(limit_db), known.get(round(s, 1), -1e9) + SPUR_CAL_MARGIN_DB)
         if centre_db > limit:
             kept.append([round(float(f[i]), 4), round(float(centre_db), 1)])
@@ -679,7 +671,7 @@ def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
 
 # ---------------------------------------------------------------- calibration files
 
-CALIBRATION_RANGE_MHZ = (0.5, 1766.0)   # V22.14: from 0.5 MHz (before: 31)
+CALIBRATION_RANGE_MHZ = (MIN_FREQ_MHZ, MAX_FREQ_MHZ)   # V22.14: from 0.5 MHz (before: 31)
 
 
 def calibration_dir():

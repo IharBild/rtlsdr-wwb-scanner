@@ -34,9 +34,11 @@ from __future__ import division
 
 import math
 
+from wwb_scanner.limits import MAX_FREQ_MHZ
+
 DATA_DATE = '2026-11'
 DONGLE_MIN_MHZ = 24.0
-DONGLE_MAX_MHZ = 1766.0
+DONGLE_MAX_MHZ = MAX_FREQ_MHZ
 
 # status -> (short label, explanation, colour)
 STATUS = {

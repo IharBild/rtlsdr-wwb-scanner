@@ -18,13 +18,10 @@ V22.0 (audit 16.11, item 1): one schema for the whole program.
 import math
 
 from wwb_scanner.utils.config import Config
+from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
 
-# V22.8 (external audit B7): the range a scan may cover, MHz. RTL-SDR Blog V4
-# datasheet: 500 kHz to 1.766 GHz (below 28.8 MHz through its built-in
-# upconverter, the driver does it; the R828D tuner itself: 24-1766 MHz).
-# main.MAX_TUNER_FREQ_HZ is the same upper limit.
-MIN_FREQ_MHZ = 0.5
-MAX_FREQ_MHZ = 1766.
+# V22.8 (external audit B7): the range a scan may cover is MIN_FREQ_MHZ ...
+# MAX_FREQ_MHZ (wwb_scanner/limits.py, imported above).
 
 # V22.9 (external audit P2-GAIN1, P2-RATE1, P2-FCORR1): what the dongle
 # takes. RTL2832U sample rates (librtlsdr): 225-300 kHz and 900-3200 kHz.

@@ -10,9 +10,8 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V22.13** in the branch `v4-fixes` (installed by the command below). Last tagged
-release: [v22.3](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/tag/v22.3)
-(branch `v4-fixes`). The `master` branch is the original upstream code and is not used here.
+Current version: **V22.14** in the branch `v4-fixes` (installed by the command below). Tagged
+versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch is the original upstream code and is not used here.
 
 Русская часть — [в конце страницы](#по-русски).
 
@@ -373,7 +372,7 @@ release: [v22.3](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/tag/v22
 |---|---|
 | Hardware | RTL-SDR Blog V4 (R828D tuner) |
 | System | Windows 11, Python 3.13.17 64-bit |
-| Libraries | numpy 2.5.4, scipy 1.18.1, pyrtlsdr 0.5.1, PySide6 6.12.0 |
+| Libraries | numpy 2.5.4, pyrtlsdr 0.5.1, PySide6 6.12.0 |
 | Driver | `rtlsdr-scanner-v8` = v7 on libusb 1.0.30 (checked on the V4 23.11.2026) |
 | Automatic tests | GitHub Actions: Linux, Python 3.11, 3.13 and 3.14; Windows, Python 3.13; simulator instead of the dongle |
 
@@ -403,9 +402,10 @@ above).
      https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
    ```
 
-   pip installs numpy, scipy, pyrtlsdr and PySide6 (Essentials + Addons) with it.
+   pip installs numpy, pyrtlsdr and PySide6 (Essentials + Addons) with it.
 
-   For a fixed release use `.../archive/refs/tags/v22.3.zip` instead.
+   For a fixed version use `.../archive/refs/tags/<tag>.zip` instead. Versions before
+   V22.14 can show a part that was not measured as free in the exported file.
 
 4. **rtlsdr.dll.** Unpack the same source archive, then with the environment active:
    `python drivers\rtlsdr-scanner-v8\install_dll.py` (puts the DLL into
@@ -439,7 +439,7 @@ python -m pip freeze > C:\wwb_backup\pip_freeze.txt
 rem 2. remove the old program, then the files pip did not know about
 python -m pip uninstall -y rtlsdr-wwb-scanner
 rmdir /S /Q "<that folder>"
-rem 3. install this fork without touching numpy / scipy / PySide6 / pyrtlsdr
+rem 3. install this fork without touching numpy / PySide6 / pyrtlsdr
 python -m pip install --no-deps ^
   https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
 ```

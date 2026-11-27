@@ -438,7 +438,10 @@ def _keep_awake():
         return
     try:
         import ctypes
-        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+        func = ctypes.windll.kernel32.SetThreadExecutionState
+        func.argtypes = [ctypes.c_uint32]
+        func.restype = ctypes.c_uint32
+        func(0x80000000 | 0x00000001)
         print('Windows: sleep is held off while the checks run', flush=True)
     except Exception:
         pass

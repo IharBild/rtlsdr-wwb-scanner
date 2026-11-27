@@ -128,8 +128,11 @@ def finish(app, engine, out, qml_problems):
     try:
         with io.open(path, 'w', encoding='utf-8') as fh:
             fh.write(text)
-    except OSError:
-        pass
+    except OSError as exc:
+        # V22.14 (audit cliS-04): it ended "all right" without a report
+        ok = False
+        line_ = 'FAIL selftest report not written: %s' % exc
+        text = '\n'.join([head.replace('all right', 'PROBLEMS')] + lines + [line_]) + '\n'
     try:
         sys.stdout.write(text)
         sys.stdout.flush()

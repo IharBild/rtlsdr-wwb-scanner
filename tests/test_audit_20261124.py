@@ -244,4 +244,7 @@ def test_arch05_samplearray_json_roundtrip_with_counts():
     a.insert_sorted(b)
     assert a.counts_if_weighted() is not None
     a2 = SampleArray.from_json(a.to_json())
-    assert np.allclose(a2.data, a.data)
+    # V22.14: the points are a structured array: np.allclose can not compare
+    # them (it raised DTypePromotionError whatever the values)
+    assert np.array_equal(a2.data, a.data)
+    assert np.array_equal(a2.counts_if_weighted(), a.counts_if_weighted())

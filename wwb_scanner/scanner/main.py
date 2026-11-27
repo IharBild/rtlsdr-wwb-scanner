@@ -7,8 +7,10 @@ import numpy as np
 import logging
 logger = logging.getLogger(__name__)
 
+from wwb_scanner.limits import MAX_FREQ_MHZ
+
 # The R828D tuner in the RTL-SDR Blog V4 cannot lock its PLL above this.
-MAX_TUNER_FREQ_HZ = 1766000000
+MAX_TUNER_FREQ_HZ = int(MAX_FREQ_MHZ * 1000000)
 
 from wwb_scanner.core import JSONMixin
 from wwb_scanner import events
@@ -534,7 +536,10 @@ def keep_awake(on):
         import ctypes
         ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
         flags = ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0)
-        return bool(ctypes.windll.kernel32.SetThreadExecutionState(flags))
+        func = ctypes.windll.kernel32.SetThreadExecutionState
+        func.argtypes = [ctypes.c_uint32]           # V22.14 (CODE-04): a DWORD
+        func.restype = ctypes.c_uint32
+        return bool(func(flags))
     except Exception:
         logger.exception('keep_awake')
         return False

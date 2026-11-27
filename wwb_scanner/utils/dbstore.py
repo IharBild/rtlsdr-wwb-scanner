@@ -15,6 +15,8 @@ temporary file, so a crash while saving leaves the old file whole.
 """
 from wwb_scanner import events
 import contextlib
+import logging
+import math
 import os
 import re
 import datetime
@@ -123,6 +125,17 @@ def _replace(src, dst):
             if i == REPLACE_TRIES - 1:
                 raise
             time.sleep(REPLACE_PAUSE_S)
+
+
+def _finite(value):
+    """``value`` with every NaN / Infinity replaced by None."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _finite(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite(v) for v in value]
+    return value
 
 
 class Document(dict):
@@ -256,7 +269,15 @@ class JsonDB(object):
         d = os.path.dirname(self.path) or '.'
         if not os.path.isdir(d):
             os.makedirs(d, exist_ok=True)
-        text = numpyjson.dumps(self._tables())
+        tables = self._tables()
+        try:
+            text = numpyjson.dumps(tables, allow_nan=False)
+        except ValueError:
+            # V22.14 (audit sto-02): NaN / Infinity are not JSON (a browser
+            # refuses the whole file): written as null
+            text = numpyjson.dumps(_finite(tables), allow_nan=False)
+            logging.getLogger(__name__).warning(
+                'history: values that are not numbers (NaN / Infinity) are saved as empty')
         fd, tmp = tempfile.mkstemp(dir=d, prefix=os.path.basename(self.path) + '.', suffix='.tmp')
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as fh:

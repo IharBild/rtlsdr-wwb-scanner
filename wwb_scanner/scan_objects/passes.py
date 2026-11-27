@@ -38,8 +38,17 @@ class ScanPasses(object):
                 # back from a file as (0, 0) levels (reshape(-1, 0) failed)
                 n = levels.shape[0] if levels.ndim == 2 else 0
                 self.levels = np.empty((n, 0), dtype=np.float32)
+            elif levels.ndim == 1 and levels.size == self.freqs.size:
+                self.levels = levels.reshape(1, -1)             # one pass
+            elif levels.ndim == 2 and levels.shape[1] == self.freqs.size:
+                self.levels = levels
+            elif levels.size == 0:
+                self.levels = np.empty((0, self.freqs.size), dtype=np.float32)
             else:
-                self.levels = levels.reshape(-1, self.freqs.size)
+                # V22.14 (audit DM-01): a shape that only divided evenly was
+                # re-cut into other passes without a word
+                raise ValueError('passes of shape %r do not fit %d frequencies'
+                                 % (levels.shape, self.freqs.size))
             self.times = list(times) if times is not None else [None] * self.levels.shape[0]
             if len(self.times) != self.levels.shape[0]:
                 raise ValueError('one time per pass')
