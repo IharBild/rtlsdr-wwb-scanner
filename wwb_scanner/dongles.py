@@ -41,6 +41,7 @@ import logging
 import os
 import re
 import shutil
+import tempfile
 import threading
 
 from wwb_scanner import paths
@@ -97,13 +98,30 @@ def load_registry():
     return {'version': 1, 'last': None, 'dongles': {}, 'legacy': None}
 
 
+def _registry_lock():
+    """V22.14 (arch-05): one writer at a time, also in another program."""
+    from wwb_scanner.utils.dbstore import FileLock
+    return FileLock(registry_path() + '.lock')
+
+
 def _save_registry(reg):
+    from wwb_scanner.utils.dbstore import _replace
     path = registry_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + '.tmp'
-    with io.open(tmp, 'w', encoding='utf-8') as fh:
-        json.dump(reg, fh, indent=1)
-    os.replace(tmp, path)
+    # V22.14 (arch-05): a temporary file of its own (two programs used one name)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=REGISTRY_NAME + '.', suffix='.tmp')
+    try:
+        with io.open(fd, 'w', encoding='utf-8') as fh:
+            json.dump(reg, fh, indent=1)
+            fh.flush()
+            os.fsync(fh.fileno())
+        _replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def known():
@@ -123,7 +141,9 @@ def active():
         if _active is not None:
             return _active
     last = load_registry().get('last')
-    return last if last else None
+    # V22.14 (drv-02): '' is a dongle without a serial number (folder
+    # no-serial), None that no dongle was seen yet
+    return None if last is None else str(last)
 
 
 def calibration_dir(create=False):
@@ -162,7 +182,8 @@ def use(serial, product=None):
     with _lock:
         _active = serial
         try:
-            return _register(serial, product)
+            with _registry_lock():
+                return _register(serial, product)
         except Exception:
             logger.exception('dongle registry')
             return 0

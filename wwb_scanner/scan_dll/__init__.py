@@ -20,7 +20,10 @@ _cache = {}
 
 
 def _lib():
-    """pyrtlsdr's library if it is the scanner build, else None."""
+    """pyrtlsdr's library if it is the scanner build, else None.
+    V22.14 (drv-04): only an answer of a loaded library is remembered - a load
+    that failed once (the file in use) switched the PLL check off until the
+    program was closed."""
     if 'lib' in _cache:
         return _cache['lib']
     lib = None
@@ -41,8 +44,9 @@ def _lib():
                 h.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32),
                               ctypes.POINTER(ctypes.c_uint32)]
             lib = librtlsdr
-    except Exception:
-        lib = None
+    except Exception as exc:
+        logger.debug('the dongle library could not be loaded: %s', exc)
+        return None
     _cache['lib'] = lib
     return lib
 

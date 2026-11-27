@@ -16,6 +16,7 @@ temporary file, so a crash while saving leaves the old file whole.
 from wwb_scanner import events
 import contextlib
 import os
+import re
 import datetime
 import tempfile
 import threading
@@ -34,6 +35,9 @@ from wwb_scanner.utils import numpyjson
 LOCK_TIMEOUT_S = 10.
 REPLACE_TRIES = 20
 REPLACE_PAUSE_S = 0.1
+
+
+SCAN_FILE_RE = re.compile(r'^scan_(\d+)_.*\.npz$')
 
 
 class HistoryBusy(IOError):
@@ -138,10 +142,11 @@ class Table(object):
         return [Document(v, int(k)) for k, v in sorted(self._rows().items(), key=lambda kv: int(kv[0]))]
     def __len__(self):
         return len(self._rows())
-    def insert(self, data):
+    def insert(self, data, at_least=0):
+        """A new record; its number is the next one, ``at_least`` or more."""
         with self._db.changing() as tables:
             rows = tables.setdefault(self.name, {})
-            new_id = max([int(k) for k in rows] or [0]) + 1
+            new_id = max(max([int(k) for k in rows] or [0]) + 1, at_least)
             rows[str(new_id)] = dict(data)
         return new_id
     def get(self, doc_id=None, **match):
@@ -202,6 +207,10 @@ class JsonDB(object):
             self._stamp = self._file_stamp()
         return self._data
     def _read(self):
+        if os.path.isdir(self.path):
+            # V22.14 (sto-04): a folder in the place of the file read as an
+            # empty history
+            raise IOError('%s is a folder, not a history file' % self.path)
         if not os.path.exists(self.path) or os.path.getsize(self.path) == 0:
             return {}
         try:
@@ -423,7 +432,6 @@ class DBStore(object):
                 n += 1
                 name = '%s_%d.npz' % (base, n)
         path = os.path.join(self.scans_dir, name)
-        tmp = path + '.tmp.npz'
         arrays = {'sample_data': sample_data}
         if raw_dbFS is not None:
             # V17: values as measured, before the clean scan corrections
@@ -432,9 +440,35 @@ class DBStore(object):
             arrays.update(passes.to_arrays())       # V22.2: every pass of the scan
         if counts is not None:
             arrays['counts'] = np.asarray(counts, dtype=np.float64)   # V22.13 (AUD-21)
-        np.savez_compressed(tmp, **arrays)
-        _replace(tmp, path)
+        # V22.14 (AUD23-15, STAB-HIST-01): a temporary file of its own, on disk
+        # (fsync) before it takes the name - like the index (JsonDB._write)
+        fd, tmp = tempfile.mkstemp(dir=self.scans_dir, prefix=name + '.', suffix='.tmp.npz')
+        try:
+            with os.fdopen(fd, 'wb') as fh:
+                np.savez_compressed(fh, **arrays)
+                fh.flush()
+                os.fsync(fh.fileno())
+            _replace(tmp, path)
+        except BaseException:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
         return name
+    def _next_scan_number(self, table):
+        """V22.14 (AUD23-15): the number of a new scan. A points file whose
+        record was never written (the index could not be saved, the program
+        was stopped) keeps its number: two scan_00021_* files appeared."""
+        last = table.last_id()
+        if not last:
+            return 1            # a new index (V22.8: it may replace a damaged one)
+        try:
+            names = os.listdir(self.scans_dir)
+        except OSError:
+            names = []
+        used = [int(m.group(1)) for m in (SCAN_FILE_RE.match(n) for n in names) if m]
+        return max([last] + used) + 1
     def add_scan(self, spectrum, scan_config=None):
         if scan_config is None:
             scan_config = spectrum.scan_config
@@ -470,7 +504,7 @@ class DBStore(object):
         else:
             # V22.8 (external audit B4): the points file first, then one record
             # in the index - a record never points to a file not yet written
-            eid = table.last_id() + 1
+            eid = self._next_scan_number(table)
             name = None
         if points is not None:
             data['sample_data_file'] = self._write_points(
@@ -479,7 +513,7 @@ class DBStore(object):
             if getattr(spectrum, 'passes', None) is not None:
                 data['passes'] = len(spectrum.passes)
         if new:
-            eid = table.insert(data)
+            eid = table.insert(data, at_least=eid)
             spectrum.eid = eid
         else:
             update_ids(table, data, [eid])
@@ -505,7 +539,9 @@ class DBStore(object):
             import logging
             logging.getLogger(__name__).error(
                 'scan %s: points file name %r is not a plain file name, not read', eid, name)
-            name = None
+            # V22.14 (sto-05): the scan opened empty, without a word
+            rec['points_error'] = 'points file name %r is not a plain file name' % (name,)
+            return rec
         if name:
             from wwb_scanner.scan_objects.samplearray import SampleArray
             from wwb_scanner.scan_objects.passes import ScanPasses

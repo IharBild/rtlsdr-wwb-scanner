@@ -23,12 +23,15 @@ OPEN_TIMEOUT_S = 20.
 _ABANDONED = []
 
 
-def _usb_stuck():
+def _usb_stuck(dev):
+    """Does a USB call on ``dev`` hang? V22.14 (USB-01): only a call on this
+    dongle counts - one hanging call anywhere in the process made every
+    dongle opened later "hang" too, and it was never closed."""
     from wwb_scanner.scanner.sample_processing import stuck_usb_calls
     try:
-        return stuck_usb_calls()
+        return bool(stuck_usb_calls()) and gate.active(dev) > 0
     except Exception:
-        return 0
+        return False
 
 # V22.0: pyrtlsdr (and with it the dongle library) is loaded when a dongle
 # is opened, not when the scanner is imported: the core, its tests and the
@@ -122,11 +125,7 @@ class SdrWrapper(object):
                 return None
             self.sdr = sdr
             try:
-                # V18.1 (audit 1.1): gain table read here, in the scan thread
-                learn = getattr(self.scanner, 'learn_gains', None)
-                if learn is not None and self.enable_scanner_updates:
-                    learn(self.sdr)
-                self.set_sdr_values()
+                self._set_up()
             except Exception:
                 logger.warning('setting up the dongle failed, it is closed again', exc_info=True)
                 self._drop_sdr()
@@ -136,6 +135,29 @@ class SdrWrapper(object):
         finally:
             self.device_lock.release()
 
+    def _set_up(self):
+        """Gain table and settings of the dongle just opened. V22.14
+        (STAB-01): in a helper thread with a time limit, like the opening - a
+        dongle that stopped answering here hung the program and Stop did
+        nothing. The calls count for the gate: a dongle with a call that
+        hangs is not closed."""
+        from wwb_scanner.scanner.sample_processing import run_with_timeout, SdrTimeout
+        dev = self.sdr
+
+        def set_up():
+            with gate.call(dev):
+                # V18.1 (audit 1.1): gain table read here, in the scan thread
+                learn = getattr(self.scanner, 'learn_gains', None)
+                if learn is not None and self.enable_scanner_updates:
+                    learn(dev)
+                self.set_sdr_values()
+        try:
+            run_with_timeout(set_up, OPEN_TIMEOUT_S)
+        except SdrTimeout:
+            raise IOError('The dongle did not answer within %.0f s while it was set up. Unplug it, '
+                          'plug it back in and start again; if this message comes back, restart '
+                          'the program' % OPEN_TIMEOUT_S)
+
     def _drop_sdr(self):
         """Forget the dongle and close it - unless a USB call on it still
         hangs (V22.8, audit B3): then it stays open until the program ends."""
@@ -144,7 +166,7 @@ class SdrWrapper(object):
         self._rx = (None, None)
         if sdr is None:
             return
-        if _usb_stuck():
+        if _usb_stuck(sdr):
             _ABANDONED.append(sdr)
             logger.error('The dongle is not closed: a USB call on it still hangs (closing it now '
                          'could crash the program). Unplug it and plug it back in.')
@@ -218,7 +240,7 @@ class SdrWrapper(object):
             return          # V22.8: never wait for ever (the opening thread hangs)
         try:
             if self.sdr is not None:
-                if not _usb_stuck():
+                if not _usb_stuck(self.sdr):
                     report_i2c_at_close(self.sdr)
                 self._drop_sdr()
         finally:

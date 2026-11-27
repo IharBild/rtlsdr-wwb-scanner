@@ -18,7 +18,9 @@ Dialog {
     property real gain: 33.8
 
     onDeviceChanged:{
-        var device = device_list.device;
+        // V22.14 (INFRA2-01): was device_list.device, which does not exist -
+        // the chosen dongle was never stored
+        var device = root.device;
         gainSelect.updateChoices();
         if (device) {
             root.deviceIndex = device.device_index;
@@ -70,7 +72,7 @@ Dialog {
         if (o.device !== undefined && o.device !== root.device){
             root.device = o.device;
             if (root.device)
-                device_select.currentIndex = root.device.device_index;
+                root.showDevice();
         }
         if (o.gain !== undefined)
             root.setGain(o.gain);
@@ -95,6 +97,39 @@ Dialog {
         }
     }
 
+    // V22.14 (INFRA2-01): the stored dongle - by its serial number, and of two
+    // with one number the one at the stored index; else the first one
+    function storedDevice(devices){
+        var bySerial = null;
+        for (var i=0;i<devices.length;i++){
+            var d = devices[i];
+            if (root.deviceSerial){
+                if (d.device_serial != root.deviceSerial)
+                    continue;
+                if (d.device_index == root.deviceIndex)
+                    return d;
+                if (!bySerial)
+                    bySerial = d;
+            } else if (d.device_index == root.deviceIndex) {
+                return d;
+            }
+        }
+        if (bySerial)
+            return bySerial;
+        return devices.length ? devices[0] : null;
+    }
+
+    // the line of the list that shows root.device (a dongle that can not be
+    // opened is not in the list: the line is not the device index)
+    function showDevice(){
+        for (var i=0;i<device_model.count;i++){
+            if (root.device && device_model.get(i).device_index == root.device.device_index){
+                device_select.currentIndex = i;
+                return;
+            }
+        }
+    }
+
     function updateDeviceList(){
         var devices = device_list.devices,
             device,
@@ -109,27 +144,13 @@ Dialog {
                 'text':device.text,
             };
             device_model.append(data);
-            if (!root.device) {
-                if (root.deviceSerial) {
-                    if (device.device_serial == root.deviceSerial){
-                        root.device = device;
-                    }
-                } else {
-                    if (root.deviceIndex !== undefined) {
-                        if (device.device_index == root.deviceIndex){
-                            root.device = device;
-                        }
-                    } else {
-                        if (device.device_index == 0){
-                            root.device = device;
-                        }
-                    }
-                }
-            }
         }
-        if (root.device){
-            device_select.currentIndex = root.device.device_index;
+        if (!root.device) {
+            var stored = root.storedDevice(devices);
+            if (stored)
+                root.device = stored;
         }
+        root.showDevice();
     }
 
     ColumnLayout {
@@ -150,14 +171,12 @@ Dialog {
                     id: device_model
                 }
                 onActivated: {
-                    var idx = device_select.currentIndex,
-                        item;
+                    var idx = device_select.currentIndex;
                     if (idx == -1){
                         // root.deviceIndex = -1
                         return;
                     } else {
-                        item = device_model.get(idx);
-                        root.device = device_list.devices[item.device_index];
+                        root.device = device_list.devices[idx];
                     }
                 }
             }

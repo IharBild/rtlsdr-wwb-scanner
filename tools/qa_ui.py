@@ -322,6 +322,7 @@ def main():
     v228_checks(app, win, si)
     v229_checks(app, win, si)
     v2212_checks(app, win, si)
+    v2214_dongle_checks(app, win)
     v209_checks(app, win, si)
     v208_checks(app, win, controls, si, fresh, first_start)
     win.close()
@@ -1272,6 +1273,43 @@ def v229_checks(app, win, si):
     finally:
         UIFakeRtlSdr.open_delay = 0.
         cfg.startFreq, cfg.endFreq = old
+
+
+def v2214_dongle_checks(app, win):
+    """V22.14. U48: Device Settings stores the chosen dongle (its serial number
+    and index), and of two dongles with one number takes the stored one."""
+    dlg = win.findChild(QtCore.QObject, 'deviceConfigPopup')
+    if dlg is None or dlg.metaObject().indexOfMethod('storedDevice(QVariant)') < 0:
+        check('U48', False, 'Device Settings without storedDevice (V22.14 not installed)')
+        return
+    keep = None
+    try:
+        keep = (str(dlg.property('deviceSerial')), float(dlg.property('deviceIndex')))
+        pick = ('(function(){ var d = storedDevice([{device_index: 0, device_serial: "A"}, '
+                '{device_index: 1, device_serial: "A"}, {device_index: 2, device_serial: "B"}]); '
+                'return d ? d.device_index : -1; })()')
+        got = []
+        for serial, index in (('A', 1), ('A', 5), ('B', 0), ('', 2), ('gone', 1)):
+            dlg.setProperty('deviceSerial', serial)
+            dlg.setProperty('deviceIndex', float(index))
+            got.append(int(_qml_eval(dlg, pick)))
+        want = [1, 0, 2, 2, 0]
+        orig, gain = dlg.property('device'), float(dlg.property('gain'))
+        dlg.setProperty('device', {'device_index': 3, 'device_serial': 'Z', 'gains': [0.0, gain]})
+        pump(app, 0.1)
+        stored = (str(dlg.property('deviceSerial')), int(dlg.property('deviceIndex')))
+        if orig is not None:
+            dlg.setProperty('device', orig)
+            pump(app, 0.1)
+        check('U48', got == want and stored == ('Z', 3),
+              'stored dongle picked %s (want %s); a chosen dongle is stored as %r (want Z, 3)'
+              % (got, want, stored))
+    except Exception as exc:
+        check('U48', False, 'error: %s' % exc)
+    finally:
+        if keep is not None:
+            dlg.setProperty('deviceSerial', keep[0])
+            dlg.setProperty('deviceIndex', keep[1])
 
 
 def v209_checks(app, win, si):

@@ -201,13 +201,29 @@ def _run_one(scanner):
         logger.exception('scan')
 
 
+def _collect(scanner, kind, seconds):
+    """ScanResult.collect that never raises (V22.14, audit ORCH-04): whoever
+    waits for the scan must get ``scan_finished``, with the error in it."""
+    try:
+        return ScanResult.collect(scanner, kind, seconds=seconds)
+    except Exception as exc:
+        logger.exception('result of the scan')
+        error = getattr(scanner, 'error', None)
+        return ScanResult(
+            kind=kind, seconds=seconds, spectrum=getattr(scanner, 'spectrum', None),
+            error=str(exc if error is None else error), ranges=[], refused=False,
+            stopped_by_user=bool(getattr(scanner, 'stop_requested', False)), aborted=False,
+            tiles_done=0, tiles_total=0, missing_tiles=[], overload_note='', overload_warn=False,
+            images=[], peak_checks=[], points=0)
+
+
 def run(scanner, kind=SCAN, serial=None, bus=None):
     """Run a prepared scanner to the end (in the calling thread) and finish
     it. Never raises. Returns the ScanResult (also sent as scan_finished)."""
     bus = bus or events.bus
     t0 = time.time()
     _run_one(scanner)
-    result = ScanResult.collect(scanner, kind, seconds=time.time() - t0)
+    result = _collect(scanner, kind, time.time() - t0)
     result.passes = 1
     if kind == FLOOR_CALIBRATION:
         try:
@@ -299,21 +315,25 @@ class ScanService(object):
             if scanner.error is not None or scanner.stop_requested or \
                     getattr(scanner.sample_collection, 'aborted', False):
                 break
-        result = ScanResult.collect(scanner, SCAN, seconds=time.time() - t0)
-        sp = first.spectrum
-        if len(kept):
-            info = getattr(scanner.spectrum, 'cleanup_info', None)
-            sp.set_passes(kept, view)
-            if info:
-                sp.cleanup_info = info
-            if hasattr(sp, 'raw_dbFS'):
-                del sp.raw_dbFS                 # belongs to one pass, not to the view
-            if self.history is not None and result.error is None:
-                try:
-                    sp.save_to_dbstore(None if self.history == 'default' else self.history)
-                except Exception:
-                    logger.exception('saving the scan of %d passes', len(kept))
-        result.spectrum, result.points, result.saved_eid = sp, int(sp.sample_data.size), sp.eid
+        result = _collect(scanner, SCAN, time.time() - t0)
+        try:
+            sp = first.spectrum
+            if len(kept):
+                info = getattr(scanner.spectrum, 'cleanup_info', None)
+                sp.set_passes(kept, view)
+                if info:
+                    sp.cleanup_info = info
+                if hasattr(sp, 'raw_dbFS'):
+                    del sp.raw_dbFS             # belongs to one pass, not to the view
+                if self.history is not None and result.error is None:
+                    try:
+                        sp.save_to_dbstore(None if self.history == 'default' else self.history)
+                    except Exception:
+                        logger.exception('saving the scan of %d passes', len(kept))
+            result.spectrum, result.points, result.saved_eid = sp, int(sp.sample_data.size), sp.eid
+        except Exception as exc:                # V22.14 (audit ORCH-04)
+            logger.exception('putting the passes together')
+            result.error = result.error or str(exc)
         result.passes, result.view = len(kept), view
         self.result = result
         self.bus.emit('scan_finished', result=result)

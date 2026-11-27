@@ -52,6 +52,11 @@ def is_equal_spacing(nfft, fs, step_size):
 class StopScanner(Exception):
     pass
 
+# V22.14 (ORCH-03): how often one scan with a gain per band opens a dongle anew
+# after USB errors between the bands (probe, setting the gain)
+MAX_SCAN_REOPENS = 3
+
+
 class ScanFailed(Exception):
     """V22.8: the scan can not give a result; the text says why (for the
     user, without a traceback in the log)."""
@@ -313,7 +318,9 @@ class ScannerBase(JSONMixin):
             if self.history is not None:
                 events.console('cropped in %.1f s, saving...' % (time.time() - t0))
                 self.save_to_dbstore()
-                events.console('saved, total %.1f s' % (time.time() - t0))
+                # V22.14 (audit rel-04): "saved" only when it was saved
+                events.console('%s, total %.1f s' % (
+                    'saved' if self.history_error is None else 'not saved', time.time() - t0))
             what = self.range_text()
             coll = self.sample_collection
             if stopped_by_user and not getattr(coll, 'aborted', False):
@@ -362,10 +369,13 @@ class ScannerBase(JSONMixin):
                 self.sample_collection.scanning.clear()     # as cancel(), without waiting
                 return True
             if self._run_begun and not self._stopped.is_set():
-                self.stop_requested = True
-                self.stopped_early = True
                 self.sample_collection.scanning.clear()
-                logger.info('Stop while the scan is starting: it ends before the first tile')
+                # V22.14 (audit rel-03): a second Stop of a running scan also
+                # comes here, and it is not a Stop during the start
+                if not self.stop_requested:
+                    self.stop_requested = True
+                    self.stopped_early = True
+                    logger.info('Stop while the scan is starting: it ends before the first tile')
                 return True
             return False
     def stop_scan(self):
@@ -535,6 +545,7 @@ class Scanner(ScannerBase):
     def __init__(self, **kwargs):
         super(Scanner, self).__init__(**kwargs)
         self.sdr_wrapper = SdrWrapper(scanner=self)
+        self._reopens = 0               # V22.14: _usable_receiver
         # V18.1 (audit 1.1): the gain used to be rounded to the dongle's
         # gain table here, which opened the dongle in the window thread
         # (no timeout: a stuck USB froze the window). Now the table is
@@ -707,6 +718,7 @@ class Scanner(ScannerBase):
         self._begin_run()
         self._refused = False
         self._open_error = None
+        self._reopens = 0
         if stuck_usb_calls():
             self._refused = True
             return super(Scanner, self).run_scan()
@@ -851,6 +863,13 @@ class Scanner(ScannerBase):
         wrapper = getattr(self, 'sdr_wrapper', None)
         if wrapper is None or stuck_usb_calls() or self.stop_requested:
             return None
+        # V22.14 (ORCH-03): a dongle that dies again and again was opened anew
+        # for every band, without an end
+        if self._reopens >= MAX_SCAN_REOPENS:
+            logger.error('the dongle was opened again %d times in this scan: not once more',
+                         self._reopens)
+            return None
+        self._reopens += 1
         try:
             if wrapper.open_sdr() is None:
                 return None
