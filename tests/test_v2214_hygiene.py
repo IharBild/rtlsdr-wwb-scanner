@@ -12,8 +12,10 @@ sto-02    the history is standard JSON (no NaN / Infinity)
 dng-02    the overload detector sees a saturated ADC below 1 MHz (simulator)
 """
 import ctypes
+import importlib.util
 import json
 import os
+import sys
 import types
 
 import numpy as np
@@ -168,3 +170,48 @@ def test_saturated_adc_below_1_mhz_is_reported(monkeypatch, tmpdir):
                                auto_gain=False)
     coll = sc.sample_collection
     assert coll.overload and any(lo < 0.9 < hi for lo, hi, r in coll.overload), coll.overload
+
+
+def test_qa_pc_memory_call_on_windows_is_typed(monkeypatch):
+    """drv-01: the 64-bit process handle must not be passed as an int."""
+    from ctypes import wintypes
+    path = os.path.join(os.path.dirname(wwb_scanner.__file__), os.pardir, 'tools', 'qa_pc.py')
+    if not os.path.exists(path):
+        path = os.path.join(os.path.dirname(__file__), os.pardir, 'tools', 'qa_pc.py')
+    if not os.path.exists(path):
+        pytest.skip('no tools/qa_pc.py in this copy')
+    monkeypatch.setattr(sys, 'path', list(sys.path))
+    spec = importlib.util.spec_from_file_location('qa_pc_drv01', path)
+    qa_pc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(qa_pc)
+
+    class Function:
+        argtypes = restype = None
+
+        def __init__(self, body):
+            self.body = body
+
+        def __call__(self, *args):
+            assert self.argtypes is not None and self.restype is not None, 'untyped call'
+            return self.body(*args)
+
+    answer = [1]
+
+    def memory_info(handle, counters, size):
+        counters._obj.WorkingSetSize = 123 * 10**6
+        return answer[0]
+
+    class Dll:
+        def __init__(self, name):
+            if name == 'kernel32':
+                self.GetCurrentProcess = Function(lambda: wintypes.HANDLE(-1).value)
+            else:
+                self.GetProcessMemoryInfo = Function(memory_info)
+
+    with monkeypatch.context() as m:
+        m.setattr(ctypes, 'WinDLL', Dll, raising=False)
+        m.setattr(os, 'name', 'nt')
+        good = qa_pc.rss_mb()
+        answer[0] = 0
+        failed = qa_pc.rss_mb()
+    assert good == 123.0 and failed == 0.0

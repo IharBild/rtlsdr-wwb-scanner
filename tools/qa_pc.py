@@ -301,10 +301,12 @@ def pc_soak(out, minutes, simulate=False):
           'длительная нагрузка: %d сканов 470-800 за %.0f мин' % (d['n'], d['minutes']),
           'время скана %.1f -> %.1f с (x%.2f); ошибок %d; PLL не захвачен %s' % (
               d['t_first'], d['t_last'], drift, d['errors'], d['pll_unlocked']))
-    R.add('PL2', 'PERFORMANCE', 'PASS' if d['rss_growth_mb'] < 50 and d['threads_growth'] <= 2 else 'WARN',
+    measured = d['rss_first'] > 0 and d['rss_last'] > 0           # drv-01: 0 = not measured, not "no growth"
+    R.add('PL2', 'PERFORMANCE',
+          'PASS' if measured and d['rss_growth_mb'] < 50 and d['threads_growth'] <= 2 else 'WARN',
           'память и потоки за время нагрузки',
-          'память процесса %.0f -> %.0f МБ (+%.0f); потоков %+d' % (d['rss_first'], d['rss_last'], d['rss_growth_mb'],
-                                                                 d['threads_growth']))
+          '%s; потоков %+d' % ('память процесса %.0f -> %.0f МБ (+%.0f)' % (d['rss_first'], d['rss_last'], d['rss_growth_mb'])
+                               if measured else 'память процесса не измерена', d['threads_growth']))
 
 
 def rss_mb():
@@ -321,8 +323,15 @@ def rss_mb():
                             ('PagefileUsage', ctypes.c_size_t), ('PeakPagefileUsage', ctypes.c_size_t)]
             c = PMC()
             c.cb = ctypes.sizeof(PMC)
-            h = ctypes.windll.kernel32.GetCurrentProcess()
-            ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(c), c.cb)
+            # drv-01: without restype / argtypes the 64-bit process handle is cut to an int.
+            # Own DLL objects: the types set here do not reach other users of ctypes.windll
+            kernel32, psapi = ctypes.WinDLL('kernel32'), ctypes.WinDLL('psapi')
+            kernel32.GetCurrentProcess.argtypes = []
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(PMC), wintypes.DWORD]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+            if not psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+                return 0.0
             return c.WorkingSetSize / 1e6
         with open('/proc/self/status') as fh:
             for line in fh:
