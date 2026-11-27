@@ -162,6 +162,11 @@ Dialog {
                     // window of an older version is shown (and used) as hann
                     model: ['hann', 'blackmanharris', 'flattop']
                     onTextValueChanged: { windowCombo.setFromString(windowCombo.textValue) }
+                    // V22.14 (uiG2-02): a window chosen in the list was not
+                    // saved, the scan went on with the old one
+                    onActivated: function(index) {
+                        windowCombo.textValue = windowCombo.textAt(index);
+                    }
                     function setFromString(wname){
                         var idx = windowCombo.find(wname);
                         if (idx < 0) {

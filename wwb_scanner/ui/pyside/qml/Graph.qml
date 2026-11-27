@@ -85,8 +85,6 @@ Item {
             return false;
         root.spectrumGraphs[index] = null;
         chartSelect.removeItem(index);
-        if (spectrum.series)
-            chart.removeSeries(spectrum.series);
         if (root.activeSpectrum === spectrum) {
             var next = null;
             for (var i = root.spectrumGraphs.length - 1; i >= 0; i--) {
@@ -95,6 +93,12 @@ Item {
             root.activeSpectrum = next;
             root.activeSeries = next ? next.series : null;
         }
+        // V22.14: only after the change of the selected scan. The change makes
+        // the line of this scan thinner, and a line changed after it left the
+        // chart was drawn once more without a chart: the program closed
+        // without a message (deleting the selected scan loaded from a file)
+        if (spectrum.series)
+            chart.removeSeries(spectrum.series);
         spectrum.destroy();
         updateAxisExtents();
         return true;
@@ -135,8 +139,15 @@ Item {
     }
 
     onLoadFromFile: function(fileName) {
-        var spectrum = addModel({}, function(obj){
-            obj.load_from_file(fileName);
+        var before = root.activeSpectrum;
+        addModel({}, function(obj){
+            if (obj.load_from_file(fileName))
+                return;
+            // V22.14 (uiG2-03): a file that could not be read left an empty
+            // scan in the list, selected
+            root.removeSpectrum(obj);
+            if (before)
+                root.setActiveSpectrum(before);
         });
     }
 

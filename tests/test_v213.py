@@ -184,7 +184,7 @@ print('RESULT ' + json.dumps({'pyrtlsdr': md.version('pyrtlsdr'), 'lib': librtls
 def test_window_entry_explains_missing_pyside6(monkeypatch, capsys):
     from wwb_scanner.ui import launch
     monkeypatch.setattr(launch, 'qt_problem', lambda: 'No module named PySide6')
-    assert launch.run() == 1
+    assert launch.run(['wwb_scanner-ui']) == 1   # V22.14: not pytest's own options
     err = capsys.readouterr().err
     assert 'PySide6' in err and 'pip install' in err and 'PySide2' not in err
 

@@ -229,6 +229,6 @@ def test_pyside6_for_python_311_and_newer():
 def test_launcher_names_pyside6(monkeypatch, capsys):
     from wwb_scanner.ui import launch
     monkeypatch.setattr(launch, 'qt_problem', lambda: 'No module named PySide6')
-    assert launch.run() == 1
+    assert launch.run(['wwb_scanner-ui']) == 1   # V22.14: not pytest's own options
     err = capsys.readouterr().err
     assert 'PySide6' in err and 'pip install' in err

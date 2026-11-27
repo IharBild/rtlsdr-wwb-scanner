@@ -18,6 +18,14 @@ Frame {
     property string textValue: isFloat ? value.toFixed(root.floatPrecision): parseInt(value).toString()
     signal submit(real value)
 
+    // V22.14 (UI-02): a value set by the program (a preset, Cancel, the dialog
+    // opened again) replaces a text typed and not finished
+    function resync(){
+        txtField.text = Qt.binding(function(){ return root.textValue; });
+    }
+    onValueChanged: resync()
+    onVisibleChanged: if (visible) resync()
+
     leftPadding: 12
     rightPadding: 12
     topPadding: 6
@@ -28,14 +36,14 @@ Frame {
         spacing: 1
         Label {
             id: lbl
-            Layout.alignment: Qt.AlignLeft || Qt.AlignBottom
+            Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignBottom
         }
 
         TextField {
             id: txtField
-            Layout.alignment: Qt.AlignLeft || Qt.AlignTop
+            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
             Layout.fillWidth: true
             inputMethodHints: Qt.ImhDigitsOnly
             maximumLength: 9      // '1766.000' has 8 characters (was cut to '.766.00')
@@ -56,7 +64,7 @@ Frame {
                 }
                 root.value = v;
                 // show the value that was taken, and later changes of it
-                txtField.text = Qt.binding(function(){ return root.textValue; });
+                root.resync();
                 root.submit(root.value);
             }
         }

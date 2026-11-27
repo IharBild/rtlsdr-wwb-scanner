@@ -33,9 +33,17 @@ Dialog {
     function load() {
         countries = bands.countries();
         legendRows = bands.legend();
-        var idx = 0;
-        for (var i = 0; i < countries.length; i++)
+        var idx = -1, factory = 0;
+        for (var i = 0; i < countries.length; i++) {
             if (countries[i].code == settings.country) idx = i;
+            if (countries[i].code == 'PL') factory = i;
+        }
+        if (idx < 0 && countries.length) {
+            // V22.14 (w3b-004): without a stored country the list showed one
+            // country and every band was computed for none ("No data")
+            idx = factory;
+            settings.country = countries[idx].code;
+        }
         countryCombo.currentIndex = idx;
         var c = {};
         try {

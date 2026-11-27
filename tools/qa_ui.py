@@ -323,6 +323,7 @@ def main():
     v229_checks(app, win, si)
     v2212_checks(app, win, si)
     v2214_dongle_checks(app, win)
+    v2214_window_checks(app, win, si)
     v209_checks(app, win, si)
     v208_checks(app, win, controls, si, fresh, first_start)
     win.close()
@@ -1310,6 +1311,188 @@ def v2214_dongle_checks(app, win):
         if keep is not None:
             dlg.setProperty('deviceSerial', keep[0])
             dlg.setProperty('deviceIndex', keep[1])
+
+
+def v2214_window_checks(app, win, si):
+    """V22.14, the window. U49: a window function chosen in the list is stored.
+    U50: a number typed with a comma is taken; a value set by the program
+    replaces an unfinished text. U51: zoom in and back is "not zoomed". U52:
+    Bands without a stored country. U53: a file that can not be read leaves no
+    empty scan. U54: the list of scans after one of them is deleted. U55: the
+    program icon."""
+    cfg = si.scanConfig
+
+    def has_prop(o, name):
+        return o.metaObject().indexOfProperty(name) >= 0
+
+    def first(pred):
+        found = find(win, pred)
+        if not found:
+            raise RuntimeError('object not found')
+        return found[0]
+
+    def key(k):
+        for kind in (QtCore.QEvent.KeyPress, QtCore.QEvent.KeyRelease):
+            app.sendEvent(win, qt.QtGui.QKeyEvent(kind, k, QtCore.Qt.NoModifier))
+
+    # U49
+    try:
+        dlg = first(lambda o: o.metaObject().indexOfMethod('commitSettings()') >= 0
+                    and has_prop(o, 'windowType'))
+        old = cfg.windowType
+        cfg.windowType = 'hann'
+        _qml_eval(dlg, 'open()')
+        pump(app, 0.5)
+        combo = first(lambda o: has_prop(o, 'textValue') and has_prop(o, 'currentText'))
+        win.requestActivate()
+        _qml_eval(combo, 'forceActiveFocus()')
+        pump(app, 0.2)
+        key(QtCore.Qt.Key_Down)
+        pump(app, 0.2)
+        shown = str(combo.property('currentText'))
+        chosen = str(dlg.property('windowType'))
+        _qml_eval(dlg, 'accept()')
+        pump(app, 0.5)
+        stored = cfg.windowType
+        used = si.build_scan_config().sampling.window_type
+        check('U49', shown == chosen == stored == used == 'blackmanharris',
+              'window chosen in the list: shown %s, dialog %s, stored %s, scan %s' % (shown, chosen, stored, used))
+        cfg.windowType = old
+    except Exception as exc:
+        check('U49', False, 'error: %r' % (exc,))
+
+    # U50
+    try:
+        old = cfg.startFreq
+        box = first(lambda o: has_prop(o, 'floatPrecision') and o.property('name') == 'Start Freq')
+        field = [o for o in find(box, lambda o: has_prop(o, 'maximumLength') and has_prop(o, 'text'))][0]
+        field.setProperty('text', '470,5')
+        _qml_eval(field, 'editingFinished()')
+        pump(app, 0.2)
+        comma = (cfg.startFreq, str(field.property('text')))
+        field.setProperty('text', '5')              # typed, not finished
+        cfg.startFreq = 823.0                       # a preset
+        pump(app, 0.3)
+        preset = str(field.property('text'))
+        check('U50', comma == (470.5, '470.500') and preset == '823.000',
+              '"470,5" gives %s, field %r; a preset over a typed text shows %r' % (comma[0], comma[1], preset))
+        cfg.startFreq = old
+        pump(app, 0.2)
+    except Exception as exc:
+        check('U50', False, 'error: %r' % (exc,))
+
+    # U51
+    try:
+        scales = find(win, lambda o: has_prop(o, 'isZoomed') and isinstance(o.property('scaleFactor'), float))
+        got = []
+        for sc in scales:
+            _qml_eval(sc, 'zoom(0.9)')
+            zoomed = bool(sc.property('isZoomed'))
+            for f in ('0.9', '0.9', '1/0.9', '1/0.9', '1/0.9'):
+                _qml_eval(sc, 'zoom(%s)' % f)
+            got.append((zoomed, bool(sc.property('isZoomed')), float(sc.property('scaleFactor'))))
+        pump(app, 0.3)
+        check('U51', bool(got) and all(g == (True, False, 1.0) for g in got),
+              'zoomed after one step / after back / factor: %s' % got)
+    except Exception as exc:
+        check('U51', False, 'error: %r' % (exc,))
+
+    # U52
+    try:
+        bd = first(lambda o: o.metaObject().indexOfMethod('fill()') >= 0 and has_prop(o, 'countries'))
+        st = bd.property('settings')
+        old = str(st.property('country'))
+        got = []
+        for code in ('', 'XX', 'DE'):
+            st.setProperty('country', code)
+            _qml_eval(bd, 'load()')
+            pump(app, 0.2)
+            now = str(st.property('country'))
+            combo = first(lambda o: has_prop(o, 'currentIndex') and o.property('textRole') == 'text'
+                          and 'Poland' in str(o.property('displayText') or o.property('currentText'))
+                          + str(_qml_eval(o, 'count > 20 ? "Poland" : ""')))
+            shown = int(combo.property('currentIndex'))
+            got.append((code, now, int(_qml_eval(bd, 'countries[%d].code == settings.country ? 1 : 0' % shown))))
+        st.setProperty('country', old)
+        _qml_eval(bd, 'load()')
+        check('U52', got == [('', 'PL', 1), ('XX', 'PL', 1), ('DE', 'DE', 1)],
+              'Bands: stored country -> used, list shows it: %s' % got)
+    except Exception as exc:
+        check('U52', False, 'error: %r' % (exc,))
+
+    # U53, U54
+    try:
+        graph = first(lambda o: o.metaObject().indexOfMethod('removeSpectrum(QVariant)') >= 0)
+        chart_list = first(lambda o: o.metaObject().indexOfMethod('itemCount()') >= 0)
+
+        def count():
+            return int(_qml_eval(chart_list, 'itemCount()'))
+
+        def active():
+            return int(_qml_eval(graph, 'activeSpectrum ? activeSpectrum.index : -1'))
+
+        def load(path):
+            url = QtCore.QUrl.fromLocalFile(path).toString()
+            _qml_eval(graph, 'loadFromFile(%s)' % json.dumps(url))
+            pump(app, 0.8)
+
+        def close_errors():
+            for o in find(win, lambda o: has_prop(o, 'opened') and has_prop(o, 'standardButtons')):
+                if o.property('opened'):
+                    _qml_eval(o, 'close()')
+            pump(app, 0.3)
+
+        bad = os.path.join(TMP, 'v2214_bad.csv')
+        with open(bad, 'w') as f:
+            f.write('not;a;scan\n')
+        before = (count(), active())
+        load(bad)
+        after = (count(), active())
+        close_errors()
+        check('U53', before == after, 'unreadable file: scans/active before %s, after %s' % (before, after))
+
+        added = []
+        for n in (1, 2):
+            good = os.path.join(TMP, 'v2214_good%d.csv' % n)
+            with open(good, 'w') as f:
+                f.write(''.join('%.3f,%.1f\n' % (470 + 0.025 * i, -60 - i % 7) for i in range(200)))
+            load(good)
+            added.append(active())
+        n_two = count()
+        _qml_eval(graph, 'removeSpectrum(spectrumGraphs[%d])' % added[0])
+        pump(app, 0.5)
+
+        def checked():
+            # the rows are items of the list view, not QObject children
+            todo, out = [chart_list], []
+            while todo:
+                item = todo.pop()
+                todo.extend(item.childItems())
+                if has_prop(item, 'itemIndex') and item.property('checked') and item.property('visible'):
+                    out.append(int(item.property('itemIndex')))
+            return sorted(out)
+
+        _qml_eval(graph, 'setActiveSpectrum(spectrumGraphs[%d])' % added[1])
+        pump(app, 0.5)
+        got = (n_two - count(), active(), checked())
+        _qml_eval(graph, 'removeSpectrum(spectrumGraphs[%d])' % added[1])
+        if before[1] >= 0:
+            _qml_eval(graph, 'setActiveSpectrum(spectrumGraphs[%d])' % before[1])
+        pump(app, 0.5)
+        want = (1, added[1], [added[1]])
+        check('U54', got == want and count() == before[0],
+              'after deleting a scan: removed, active, checked row %s (want %s)' % (got, want))
+    except Exception as exc:
+        check('U53', False, 'error: %r' % (exc,))
+
+    # U55
+    try:
+        ok = ui_main.apply_icon(app)
+        sizes = sorted(s.width() for s in app.windowIcon().availableSizes())
+        check('U55', ok and 16 in sizes and 256 in sizes and not win.icon().isNull(),
+              'program icon %s, sizes %s' % (ui_main.ICON_PATH.name, sizes))
+    except Exception as exc:
+        check('U55', False, 'error: %r' % (exc,))
 
 
 def v209_checks(app, win, si):

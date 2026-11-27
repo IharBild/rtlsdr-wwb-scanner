@@ -86,6 +86,7 @@ exe = EXE(
     console=False,              # a window program; console output goes to data/logs/console.txt
     disable_windowed_traceback=False,
     upx=False,
-    icon=None,
+    # V22.14: the program icon, the same file the window uses
+    icon=os.path.join(HERE, '..', '..', 'wwb_scanner', 'ui', 'pyside', 'icons', 'bars.ico'),
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='WWB-Scanner')

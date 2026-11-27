@@ -3,3 +3,4 @@ include README*
 include wwb_scanner/ui/pyside/qml/*.qml
 recursive-include wwb_scanner/ui/pyside/qml/compat *.qml qmldir
 include wwb_scanner/scanner/*.json
+recursive-include wwb_scanner/ui/pyside/icons *.ico *.svg

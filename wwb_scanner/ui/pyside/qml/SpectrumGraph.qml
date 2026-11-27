@@ -80,7 +80,7 @@ Item {
     onMaxValueChanged: { axisExtentsUpdate() }
 
     function load_from_file(fileName){
-        graphData.load_from_file(fileName);
+        return graphData.load_from_file(fileName);
     }
 
     function save_to_file(fileName){

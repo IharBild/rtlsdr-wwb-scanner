@@ -7,7 +7,9 @@ Item {
     property real valueSize: valueMax - valueMin
     property real valueCenter: valueMin + ((valueMax - valueMin) / 2)
     property real scaleFactor: 1
-    property bool isZoomed: scaleFactor == 1 ? false : true
+    // V22.14 (uiV-01): zoom in and back gives 0.9999999999999999, and the
+    // graph stayed "zoomed" (it no longer followed the data)
+    property bool isZoomed: Math.abs(scaleFactor - 1) > 1e-9
 
     signal valuesChanged(real min, real max)
 
@@ -18,7 +20,8 @@ Item {
             vmax = cnt + size / 2;
         root.valueMin = vmin;
         root.valueMax = vmax;
-        root.scaleFactor *= factor;
+        var s = root.scaleFactor * factor;
+        root.scaleFactor = Math.abs(s - 1) < 1e-9 ? 1 : s;
     }
 
     function setScale(factor){

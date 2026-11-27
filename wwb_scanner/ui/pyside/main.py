@@ -10,7 +10,7 @@ import logging
 logger = logging.getLogger()
 
 from wwb_scanner.ui.pyside import qt
-from wwb_scanner.ui.pyside.qt import QtCore, QtQml, QApplication
+from wwb_scanner.ui.pyside.qt import QtCore, QtGui, QtQml, QApplication
 
 from wwb_scanner.ui.pyside import get_resource_filename
 from wwb_scanner.ui.pyside import device_config, graph, scanner
@@ -36,6 +36,29 @@ def register_qml_types():
     bands_qt.register_qml_types()
 
 QML_PATH = get_resource_filename('qml')
+# V22.14: the program icon (variant "bars"; the .svg next to it is the source)
+ICON_PATH = get_resource_filename('icons') / 'bars.ico'
+APP_ID = 'rtlsdr-wwb-scanner.wwb_scanner'
+
+
+def apply_icon(app):
+    """Window and taskbar icon. On Windows a program started by Python also
+    needs its own application id, or the taskbar shows the icon of Python."""
+    if sys.platform == 'win32':
+        try:
+            import ctypes
+            set_id = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID
+            set_id.argtypes = [ctypes.c_wchar_p]
+            set_id.restype = ctypes.c_long
+            set_id(APP_ID)
+        except Exception:
+            logger.debug('application id not set', exc_info=True)
+    icon = QtGui.QIcon(str(ICON_PATH))
+    if not ICON_PATH.is_file() or icon.isNull():
+        logger.warning('the program icon %s was not loaded', ICON_PATH)
+        return False
+    app.setWindowIcon(icon)
+    return True
 
 ORG_NAME = 'rtlsdr-wwb-scanner'
 APP_NAME = 'wwb_scanner'
@@ -160,6 +183,7 @@ def run(argv=None, selftest=None):
     apply_style()
     app.setOrganizationName(ORG_NAME)
     app.setApplicationName(APP_NAME)
+    apply_icon(app)
     logger.info('window settings: %s', setup_settings())
     app.aboutToQuit.connect(on_app_quit)
     QtCore.qInstallMessageHandler(qt_message_handler)
@@ -173,7 +197,12 @@ def run(argv=None, selftest=None):
     if selftest is not None:
         from wwb_scanner.ui import selftest as st
         return st.finish(app, engine, selftest, QML_PROBLEMS)
-    win = engine.rootObjects()[0]
+    roots = engine.rootObjects()
+    if not roots:                   # V22.14 (ui-05): was an IndexError
+        logger.error('The window did not load (see the messages above and the log file). '
+                     'Reinstall the program.')
+        return 1
+    win = roots[0]
     win.show()
     sys.exit(qt.exec_app(app))
 

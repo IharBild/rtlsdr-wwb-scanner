@@ -490,7 +490,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         if dt > 0.5:
             events.console('chart update took %.1f s (%d points)' % (dt, self.xy_data.size))
 
-    @Slot(QtCore.QUrl)
+    @Slot(QtCore.QUrl, result=bool)
     def load_from_file(self, uri):
         filename = uri.toLocalFile()
         try:
@@ -499,10 +499,11 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             # V18.1: shown in the window (status line + dialog), not only the console
             logger.error('Could not open %s: %s', os.path.basename(filename), exc,
                          exc_info=not isinstance(exc, (ValueError, OSError)))
-            return
+            return False
         spectrum.set_data_updated()
         self.spectrum = spectrum
         self.update_spectrum_data()
+        return True
 
     @Slot(str)
     def set_export_format(self, fmt):

@@ -51,6 +51,18 @@ def _lines_and_ok(engine, qml_problems):
     else:
         ok = False
         line('FAIL', 'window', '%d window(s); QML: %s' % (len(roots), '; '.join(qml_problems[:8]) or '-'))
+    # V22.14: the program icon is part of the installation
+    try:
+        from wwb_scanner.ui.pyside.main import ICON_PATH
+        sizes = sorted(s.width() for s in qt.QtGui.QIcon(str(ICON_PATH)).availableSizes())
+        if ICON_PATH.is_file() and 16 in sizes and 256 in sizes:
+            line('OK', 'icon', '%s (%d sizes)' % (ICON_PATH.name, len(sizes)))
+        else:
+            ok = False
+            line('FAIL', 'icon', '%s: sizes %s' % (ICON_PATH, sizes))
+    except Exception as exc:
+        ok = False
+        line('FAIL', 'icon', '%s: %s' % (type(exc).__name__, exc))
     # every QML file of the program compiles (its imports exist in this Qt:
     # the portable build leaves unused Qt modules out)
     try:

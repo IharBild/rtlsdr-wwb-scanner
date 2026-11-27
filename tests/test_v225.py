@@ -75,13 +75,16 @@ def test_a_windowed_exe_prints_into_a_file(fresh, monkeypatch, tmpdir):
 def test_version_and_arguments(capsys, fresh):
     assert launch.run(['wwb_scanner.exe', '--version']) == 0
     assert capsys.readouterr().out.startswith('rtlsdr-wwb-scanner ')
-    def a(argv):
-        return launch._arg_value(argv, '--selftest')
-    assert a(['x', '--selftest']) == ''
-    assert a(['x', '--selftest', 'r.txt']) == 'r.txt'
-    assert a(['x', '--selftest=r.txt']) == 'r.txt'
-    assert a(['x', '--selftest', '--other']) == ''
-    assert a(['x']) is None
+    def a(args):
+        return launch.parse_args(args)[0]['selftest']
+    assert a(['--selftest']) == ''
+    assert a(['--selftest', 'r.txt']) == 'r.txt'
+    assert a(['--selftest=r.txt']) == 'r.txt'
+    # V22.14 (ui-01): an unknown option after it is an error, no longer ignored
+    assert a(['--selftest', '--help']) == ''
+    with pytest.raises(ValueError):
+        a(['--selftest', '--other'])
+    assert a([]) is None
 
 
 def test_portable_window_does_not_take_the_pcs_settings(fresh, monkeypatch, tmpdir):

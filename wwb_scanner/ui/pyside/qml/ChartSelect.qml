@@ -17,7 +17,7 @@ Item {
     // V20.7: rows are found by the graph's index (rows go away on delete)
     function rowOf(index){
         for (var i = 0; i < listModel.count; i++){
-            if (listModel.get(i).index == index)
+            if (listModel.get(i).graphIndex == index)
                 return i;
         }
         return -1;
@@ -52,7 +52,7 @@ Item {
         var index = spectrum.index;
         root.spectrumGraphs[index] = spectrum;
         var data = {
-            'index':index,
+            'graphIndex':index,      // V22.14 (qml-01): 'index' is the row number
             'name':spectrum.name,
             'color':spectrum.color,
         };
@@ -97,10 +97,10 @@ Item {
         delegate: ChartSelectDelegate {
             ButtonGroup.group: btnGroup
             text: name
-            itemIndex: index
+            itemIndex: graphIndex
             itemName: name
             itemColor: color
-            checked: root.activeIndex == index
+            checked: root.activeIndex == graphIndex
             graphVisible: root.spectrumGraphs[itemIndex].graphVisible
             width: listView.contentWidth
             onColorButtonPressed: function(itemIndex) {

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>WWB Scanner — bars</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0A0F15"/>
+      <stop offset="1" stop-color="#182634"/>
+    </linearGradient>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="560" cy="560" r="400">
+      <stop offset="0" stop-color="#3AA0FF" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#3AA0FF" stop-opacity="0.091"/>
+      <stop offset="1" stop-color="#3AA0FF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile">
+      <rect x="0" y="0" width="1024" height="1024" rx="200" ry="200"/>
+    </clipPath>
+    <filter id="barGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <linearGradient id="barBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7AB6EC"/>
+      <stop offset="1" stop-color="#2C669C"/>
+    </linearGradient>
+    <linearGradient id="barAmber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFCA7A"/>
+      <stop offset="1" stop-color="#D68A30"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#glow)"/>
+    <g stroke="none">
+      <rect x="100" y="430" width="824" height="2" fill="#ffffff" fill-opacity="0.04"/>
+      <rect x="100" y="560" width="824" height="2" fill="#ffffff" fill-opacity="0.04"/>
+      <rect x="100" y="680" width="824" height="2" fill="#ffffff" fill-opacity="0.04"/>
+      <rect x="100" y="799" width="824" height="3" fill="#96AAC3" fill-opacity="0.55"/>
+    </g>
+    <path d="M 93.0 800 L 93.0 715.0 A 35.0 35.0 0 0 1 163.0 715.0 L 163.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 189.0 800 L 189.0 640.0 A 35.0 35.0 0 0 1 259.0 640.0 L 259.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 285.0 800 L 285.0 683.0 A 35.0 35.0 0 0 1 355.0 683.0 L 355.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 381.0 800 L 381.0 573.0 A 35.0 35.0 0 0 1 451.0 573.0 L 451.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 477.0 800 L 477.0 500.0 A 35.0 35.0 0 0 1 547.0 500.0 L 547.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 573.0 800 L 573.0 275.0 A 35.0 35.0 0 0 1 643.0 275.0 L 643.0 800 Z" fill="url(#barAmber)"/>
+    <path d="M 669.0 800 L 669.0 543.0 A 35.0 35.0 0 0 1 739.0 543.0 L 739.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 765.0 800 L 765.0 623.0 A 35.0 35.0 0 0 1 835.0 623.0 L 835.0 800 Z" fill="url(#barBlue)"/>
+    <path d="M 861.0 800 L 861.0 673.0 A 35.0 35.0 0 0 1 931.0 673.0 L 931.0 800 Z" fill="url(#barBlue)"/>
+    <rect x="561.0" y="190" width="94" height="610" rx="46" fill="#F0B44C" fill-opacity="0.17" filter="url(#barGlow)"/>
+  </g>
+  <rect x="3" y="3" width="1018" height="1018" rx="198" ry="198"
+        fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="3"/>
+</svg>
