@@ -151,6 +151,37 @@ def load_npz_member(path, key, what=None):
         raise ValueError('%s: too large to load' % what)
 
 
+# V22.14 (audits SEC-03, SEC-NPZ-NAMES, AUD23-05): the limits of a whole .npz
+# file - a scan file of this program has at most a handful of members
+MAX_NPZ_MEMBERS = 64
+MAX_NPZ_DIRECTORY_BYTES = 64 * 1024
+MAX_NPZ_TOTAL_BYTES = 256 * 1024 * 1024
+
+
+def zip_directory_size(path):
+    """Size in bytes of the central directory of the zip file ``path``, read
+    from its end record WITHOUT opening it (zipfile builds the whole list of
+    members first: 300 000 members took 337 MB). None: no end record."""
+    import os
+    import struct
+    size = os.path.getsize(path)
+    with open(path, 'rb') as fh:
+        start = max(0, size - (65536 + 22 + 20 + 56 + 1024))
+        fh.seek(start)
+        tail = fh.read()
+    at = tail.rfind(b'PK\x05\x06')
+    if at < 0 or len(tail) - at < 22:
+        return None
+    cd = struct.unpack('<I', tail[at + 12:at + 16])[0]
+    # zip64: zipfile takes the size from the zip64 record when there is one
+    if at >= 20 and tail[at - 20:at - 16] == b'PK\x06\x07':
+        rec = at - 20 - 56
+        if rec < 0 or tail[rec:rec + 4] != b'PK\x06\x06':
+            return float('inf')             # not where it belongs: refused
+        cd = struct.unpack('<Q', tail[rec + 40:rec + 48])[0]
+    return cd
+
+
 def load_npz_members(path, keys, what=None, required=()):
     """V22.11 (external audit P2-NPZ1, P3-19): the ``keys`` that the .npz
     file ``path`` has, each size-checked before it is read, as a dict.
@@ -162,16 +193,30 @@ def load_npz_members(path, keys, what=None, required=()):
     what = what or name
     out = {}
     try:
+        directory = zip_directory_size(path)
+        if directory is not None and directory > MAX_NPZ_DIRECTORY_BYTES:
+            raise ValueError('%s: too many files inside (not a scan of this program)' % what)
         with zipfile.ZipFile(path) as z:
-            names = set(z.namelist())
+            listed = z.namelist()
+            if len(listed) > MAX_NPZ_MEMBERS or len(set(listed)) != len(listed):
+                raise ValueError('%s: too many files inside (not a scan of this program)' % what)
+            names = set(listed)
             for key in required:
                 if key + '.npy' not in names:
                     raise ValueError('%s: no %r in the file' % (what, key))
             have = [k for k in keys if k + '.npy' in names]
+            total = 0
             for key in have:
                 with z.open(key + '.npy') as fp:
                     buf = io.BytesIO(fp.read(1 << 16))
-                check_npy_header(buf, '%s: %s' % (what, key))
+                shape, dtype = check_npy_header(buf, '%s: %s' % (what, key))
+                n = 1
+                for d in shape:
+                    n *= int(d)
+                total += n * dtype.itemsize
+                if total > MAX_NPZ_TOTAL_BYTES:
+                    raise ValueError('%s: too large (more than %d MB of data)'
+                                     % (what, MAX_NPZ_TOTAL_BYTES >> 20))
         with np.load(path, allow_pickle=False) as d:
             for key in have:
                 out[key] = d[key]

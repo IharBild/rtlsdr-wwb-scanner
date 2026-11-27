@@ -205,7 +205,7 @@ class JsonDB(object):
         if not os.path.exists(self.path) or os.path.getsize(self.path) == 0:
             return {}
         try:
-            with open(self.path, encoding='utf-8') as fh:
+            with open(self.path, encoding='utf-8-sig') as fh:
                 data = numpyjson.load(fh)
             if not isinstance(data, dict):
                 raise ValueError('not a table file')

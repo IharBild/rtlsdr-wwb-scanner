@@ -331,7 +331,7 @@ def test_sdb3_gap_is_written_as_no_data_value(tmpdir):
     grid = np.arange(header['BinarySchema'][3]['Curve']['FreqRanges'][0]['StartFreq'],
                      header['BinarySchema'][3]['Curve']['FreqRanges'][0]['EndFreq'] + 1, 25)
     assert grid.size == vals.size
-    gap = (grid > 480025) & (grid < 489975)
+    gap = (grid > 480000) & (grid < 490000)     # V22.14 (qp-01): the edges too
     assert gap.sum() > 300
     assert (vals[gap] == -1400).all()                       # V22.7: -140 (a level)
     assert (vals[~gap] == -100).all()

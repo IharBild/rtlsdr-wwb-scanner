@@ -12,14 +12,45 @@ from wwb_scanner.scan_objects import Spectrum
 
 logger = logging.getLogger(__name__)
 
-# V22.9 (external audit P3-04): points one imported file may have. A full
-# 0.5-1766 MHz scan has ~70 000; an sdb3 header asking for 2e9 points hung
-# the window in np.arange.
-MAX_IMPORT_POINTS = 20000000
+# V22.9 (external audit P3-04): points one imported file may have (CSV: lines;
+# sdb3: sweeps x points). A full 0.5-1766 MHz scan has ~70 000 points, ~750 000
+# at the finest window. V22.14 (SEC-01 / SEC-02 / AUD23-08): 4 million instead
+# of 20 - a larger file held the window for half a minute and gigabytes.
+MAX_IMPORT_POINTS = 4000000
 # V22.11 (external audit P2-CSV1): the largest file that is read at all. A
-# full scan is ~2 MB as CSV, ~0.3 MB as sdb3; 20 million CSV lines are
-# ~400 MB. Anything bigger is refused before it is read into memory.
-MAX_IMPORT_BYTES = 512 * 1024 * 1024
+# full scan is ~2 MB as CSV, ~0.3 MB as sdb3. Anything bigger is refused
+# before it is read into memory. V22.14: 128 MB (was 512).
+MAX_IMPORT_BYTES = 128 * 1024 * 1024
+# V22.14 (SEC-01): sweeps of one sdb3 file (each is a step of a Python loop)
+MAX_IMPORT_SWEEPS = 100000
+# V22.14: lines of a CSV that are not "frequency,level": after this many, and
+# more of them than good ones, the file is not a scan (60 MB of them took 3.6 GB)
+MAX_BAD_LINES = 1000
+MAX_LINE_CHARS = 1024
+# Levels outside this range are not levels (below: "no data")
+MIN_LEVEL_DB = -1000.
+MAX_LEVEL_DB = 300.
+# Time of a scan, epoch seconds: 1970 .. 2200
+MAX_TIMESTAMP = 7.3e9
+
+
+def valid_timestamp(ts, filename):
+    """``ts`` (epoch seconds) when it is a usable time, else None (with a
+    warning). 1e30 in a file raised OverflowError (audit AUD23-10)."""
+    try:
+        ts = float(ts)
+    except (TypeError, ValueError, OverflowError):
+        ts = float('nan')
+    if np.isfinite(ts) and 0 < ts < MAX_TIMESTAMP:
+        return ts
+    logger.warning('%s: the time of the scan in the file is not usable, ignored',
+                   os.path.basename(str(filename)))
+    return None
+
+
+def too_many_points(filename, count=None):
+    what = '%d, at most %d' % (count, MAX_IMPORT_POINTS) if count else 'more than %d' % MAX_IMPORT_POINTS
+    return ValueError('%s: too many points (%s)' % (os.path.basename(str(filename)), what))
 
 
 def check_file_size(filename):
@@ -42,6 +73,11 @@ def decode_text(raw):
     recognised. Line ends become '\n' as in text mode."""
     import locale
     text = None
+    if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):       # V22.14 (AUD23-10): UTF-16
+        try:
+            return raw.decode('utf-16').replace('\r\n', '\n').replace('\r', '\n')
+        except UnicodeDecodeError:
+            pass
     for enc in ('utf-8-sig', locale.getpreferredencoding(False) or 'latin-1'):
         try:
             text = raw.decode(enc)
@@ -51,6 +87,21 @@ def decode_text(raw):
     if text is None:
         text = raw.decode('latin-1')
     return text.replace('\r\n', '\n').replace('\r', '\n')
+
+
+def text_encoding(head):
+    """The encoding of a text file from its first bytes (as decode_text)."""
+    import codecs
+    import locale
+    if head[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        return 'utf-16'
+    for enc in ('utf-8-sig', locale.getpreferredencoding(False) or 'latin-1'):
+        try:
+            codecs.getincrementaldecoder(enc)().decode(head, final=False)
+            return enc
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return 'latin-1'
 
 
 def local_timestamp(dt):
@@ -112,15 +163,24 @@ class BaseImporter(object):
         fh = found(filename=filename)
         return fh()
     def __call__(self):
-        self.file_data = self.load_file()
+        name = os.path.basename(str(self.filename))
         try:
+            self.file_data = self.load_file()
             self.parse_file_data()
         except (KeyError, IndexError, TypeError, AttributeError, ZeroDivisionError,
-                OverflowError, MemoryError) as exc:
+                OverflowError, MemoryError, RecursionError) as exc:
             # V18.1 (audit 3.3): a damaged file gives one clear message
-            raise ValueError('%s: the file is damaged or not a supported scan file (%s: %s)'
-                             % (os.path.basename(str(self.filename)), type(exc).__name__, exc))
+            raise self.damaged(name, exc)
+        except ValueError as exc:
+            # V22.14 (audit FMT-01): also a bare "could not convert string"
+            if str(exc).startswith(name):
+                raise
+            raise self.damaged(name, exc)
         return self.spectrum
+    @staticmethod
+    def damaged(name, exc):
+        return ValueError('%s: the file is damaged or not a supported scan file (%s: %s)'
+                          % (name, type(exc).__name__, str(exc)[:200]))
     def load_file(self):
         check_file_size(self.filename)
         with open(self.filename, 'rb') as f:
@@ -128,6 +188,15 @@ class BaseImporter(object):
         return decode_text(raw)
     def parse_file_data(self):
         raise NotImplementedError('Method must be implemented by subclasses')
+    def set_local_time(self, dt):
+        """The time of the scan from a local date in the file."""
+        try:
+            ts = local_timestamp(dt)
+        except (OverflowError, ValueError, OSError):
+            ts = None
+        ts = valid_timestamp(ts, self.filename)
+        if ts is not None:
+            self.spectrum.timestamp_utc = ts
 
 class NumpyImporter(BaseImporter):
     """V22.9 (external audit P3-05, P3-12): the size in the file is checked
@@ -143,6 +212,7 @@ class NumpyImporter(BaseImporter):
         from wwb_scanner.utils.numpyjson import load_npz_members
         from wwb_scanner.scan_objects.passes import ScanPasses
         name = os.path.basename(str(self.filename))
+        check_file_size(self.filename)                  # V22.14 (SEC-03)
         try:
             arrays = load_npz_members(self.filename, self.KEYS, name, required=('sample_data',))
         except ValueError as exc:
@@ -151,16 +221,38 @@ class NumpyImporter(BaseImporter):
         if data.dtype.names is None or not {'frequency', 'dbFS'} <= set(data.dtype.names):
             raise ValueError('%s: the file is damaged or not a scan of this program (no frequency/'
                              'dbFS points)' % name)
+        if data.ndim != 1 or data.size > MAX_IMPORT_POINTS:
+            raise too_many_points(self.filename, data.size)
+        counts, raw = arrays.get('counts'), arrays.get('raw_dbFS')
+        try:
+            f = np.asarray(data['frequency'], dtype=np.float64)
+            y = np.asarray(data['dbFS'], dtype=np.float64)
+        except (TypeError, ValueError):
+            raise ValueError('%s: the file is damaged or not a scan of this program (frequency/'
+                             'dbFS are not numbers)' % name)
+        # V22.14 (AUD23-10): inf / nan are not points
+        good = np.isfinite(f) & (f >= 0) & np.isfinite(y) & (y < MAX_LEVEL_DB)
+        if not good.all():
+            if not good.any():
+                raise ValueError('%s: no measured point in the file' % name)
+            logger.warning('%s: %d points without a usable frequency or level, left out',
+                           name, int((~good).sum()))
+            data = data[good]
+            if counts is not None and np.shape(counts) == good.shape:
+                counts = counts[good]
+            if raw is not None and np.shape(raw) == good.shape:
+                raw = raw[good]
         spectrum = self.spectrum
         spectrum.name = name
         spectrum.add_sample_set(data=data)
         # V22.13: the time of the scan and the weights of the points
         ts = arrays.get('timestamp_utc')
-        if ts is not None and np.size(ts) == 1 and np.isfinite(np.ravel(ts)[0]) and np.ravel(ts)[0] > 0:
-            spectrum.timestamp_utc = float(np.ravel(ts)[0])
-        if arrays.get('counts') is not None:
-            spectrum.sample_data.set_counts(arrays['counts'])
-        raw = arrays.get('raw_dbFS')
+        if ts is not None and np.size(ts) == 1:
+            ts = valid_timestamp(np.ravel(ts)[0], self.filename)
+            if ts is not None:
+                spectrum.timestamp_utc = ts
+        if counts is not None:
+            spectrum.sample_data.set_counts(counts)
         if raw is not None:
             raw = np.asarray(raw, dtype=np.float64)
             if raw.ndim == 1 and raw.shape == (spectrum.sample_data.size,):
@@ -182,56 +274,107 @@ class NumpyImporter(BaseImporter):
         return spectrum
 
 
+def mhz_divisor(freqs):
+    """What turns the frequencies of a CSV into MHz. WWB files hold kHz
+    (470000), our older files MHz (470.0), some programs Hz. The TOP value
+    decides (the lowest can be 0): no scan goes above 3 GHz here, so a top
+    of 3000 or more is kHz (V22.14, FMT-06: was 10000, a kHz file below
+    10 MHz was read as 5-9 GHz), and 10 million or more is Hz (AUD23-10)."""
+    top = float(np.max(freqs)) if np.size(freqs) else 0.
+    if top >= 1e7:
+        return 1e6
+    return 1000. if top >= 3000. else 1.
+
+
 class CSVImporter(BaseImporter):
+    """V22.14: read line by line (a large file of other lines no longer fills
+    the memory). Also ``;`` between the columns (then ``,`` may be the
+    decimal sign), UTF-16, and frequencies in Hz, kHz or MHz."""
     delimiter_char = ','
     _extension = 'csv'
+    def load_file(self):
+        check_file_size(self.filename)
+        with open(self.filename, 'rb') as f:
+            return text_encoding(f.read(1 << 16))
+    def lines(self):
+        """(line number, stripped text) of the non-empty lines; a line longer
+        than MAX_LINE_CHARS is cut (it is not a scan line)."""
+        count = 0
+        with open(self.filename, 'r', encoding=self.file_data, errors='replace') as fh:
+            n = 0
+            while True:
+                line = fh.readline(MAX_LINE_CHARS)
+                if not line:
+                    return
+                n += 1
+                while len(line) == MAX_LINE_CHARS and not line.endswith('\n'):
+                    more = fh.readline(MAX_LINE_CHARS)
+                    if not more:
+                        break
+                    if more.endswith('\n'):
+                        line = line[:40] + '\n'
+                        break
+                text = line.strip().lstrip('\ufeff')
+                if text:
+                    # V22.11 (P2-CSV1), V22.14: a limit on all lines, good or not
+                    count += 1
+                    if count > MAX_IMPORT_POINTS + 100:
+                        raise too_many_points(self.filename)
+                    yield n, text
+                else:
+                    yield n, ''
     def parse_file_data(self):
         spectrum = self.spectrum
         spectrum.name = os.path.basename(self.filename)
-        if self.file_data.lstrip('\ufeff \r\n\t').startswith('Receiver;'):
-            return self.parse_wsm()
-        bad = []
+        name = os.path.basename(self.filename)
+        for _, text in self.lines():
+            if text:
+                if text.startswith('Receiver;'):
+                    return self.parse_wsm()
+                break
+        bad = [0, None]            # how many, the first one
         good = [0]
-        def iter_lines():
-            for n, line in enumerate(self.file_data.splitlines(), 1):
-                line = line.strip()
+        def iter_values():
+            for n, line in self.lines():
                 if not line:
                     continue
-                # V22.11 (external audit P2-CSV1): a limit on the points, as
-                # for sdb3 (before: any number of lines went into memory)
-                if good[0] >= MAX_IMPORT_POINTS:
-                    raise ValueError('%s: too many points (more than %d)'
-                                     % (os.path.basename(self.filename), MAX_IMPORT_POINTS))
-                parts = line.split(',')
                 try:
+                    if ';' in line:
+                        parts = [x.strip().replace(',', '.') for x in line.split(';')]
+                        if len(parts) == 3 and not parts[2]:
+                            parts = parts[:2]
+                    else:
+                        parts = line.split(',')
                     if len(parts) != 2:
                         raise ValueError(line)
                     f, v = float(parts[0]), float(parts[1])
-                    # V22.9 (external audit P3-07): nan / inf are not levels
-                    if not (np.isfinite(f) and np.isfinite(v)):
+                    # V22.9 (external audit P3-07): nan / inf are not levels;
+                    # V22.14: nor are negative frequencies or absurd levels
+                    if not (np.isfinite(f) and f >= 0 and MIN_LEVEL_DB <= v <= MAX_LEVEL_DB):
                         raise ValueError(line)
                 except ValueError:
-                    bad.append((n, line[:40]))
+                    bad[0] += 1
+                    if bad[1] is None:
+                        bad[1] = (n, line[:40])
+                    if bad[0] > MAX_BAD_LINES and bad[0] > good[0]:
+                        raise ValueError('%s: no scan data found: most lines are not "frequency,'
+                                         'level" (first: line %d %r)' % ((name,) + bad[1]))
                     continue
+                if good[0] >= MAX_IMPORT_POINTS:
+                    raise too_many_points(self.filename)
                 good[0] += 1
                 yield f
                 yield v
-        a = np.fromiter(iter_lines(), dtype=np.float64)
-        if bad:
+        a = np.fromiter(iter_values(), dtype=np.float64)
+        if bad[0]:
             logger.warning('%s: %d lines skipped (first: line %d %r)',
-                           self.filename, len(bad), bad[0][0], bad[0][1])
+                           self.filename, bad[0], bad[1][0], bad[1][1])
         if a.size < 4:
             raise ValueError('%s: no scan data found (expected lines like "470000,-95.5")'
-                             % (os.path.basename(self.filename),))
+                             % (name,))
         freqs = a[::2]
         dB = a[1::2]
-        # WWB files hold kHz (470000), our older files hold MHz (470.0).
-        # No scan goes above 10 GHz, so a top value that big means kHz.
-        # (The lowest value can be 0 kHz - a scan from 0 MHz - so it must
-        # not decide: that file was read as MHz up to 1 766 000 MHz.)
-        if freqs.size and np.nanmax(freqs) >= 10000.:
-            freqs = freqs / 1000.
-        spectrum.add_sample_set(frequency=freqs, dbFS=dB)
+        spectrum.add_sample_set(frequency=freqs / mhz_divisor(freqs), dbFS=dB)
 
     # V19: Sennheiser WSM scan (receiver scans, or ours). WSM levels are dB
     # above the receiver's noise floor; they are shown on our dBFS axis as
@@ -240,44 +383,49 @@ class CSVImporter(BaseImporter):
     WSM_FLOOR_DBFS = -100.
     def parse_wsm(self):
         from wwb_scanner.file_handlers.exporters import WSM_LEVEL_SCALE
-        lines = self.file_data.replace('\r', '').split('\n')
-        head = [i for i, l in enumerate(lines) if l.startswith('Frequency;')]
-        if not head:
-            raise ValueError('%s: WSM file without the "Frequency;..." line' % os.path.basename(self.filename))
-        cols = lines[head[0]].split(';')
-        if 'RF level' not in cols:
-            raise ValueError('%s: WSM file without an "RF level" column' % os.path.basename(self.filename))
-        li = cols.index('RF level')
+        name = os.path.basename(self.filename)
+        header, cols, li = [], None, None
         freqs, levels = [], []
-        for l in lines[head[0] + 1:]:
-            if not l.strip():
+        for _, l in self.lines():
+            if cols is None:
+                if l.startswith('Frequency;'):
+                    cols = l.split(';')
+                    if 'RF level' not in cols:
+                        raise ValueError('%s: WSM file without an "RF level" column' % name)
+                    li = cols.index('RF level')
+                elif len(header) < 200:
+                    header.append(l)
+                continue
+            if not l:
                 break                       # the data block ends at the first empty line
             parts = l.split(';')
             try:
                 f, v = float(parts[0]), float(parts[li])
             except (ValueError, IndexError):
                 continue
-            if not (np.isfinite(f) and np.isfinite(v)):
+            if not (np.isfinite(f) and f >= 0 and MIN_LEVEL_DB <= v <= MAX_LEVEL_DB):
                 continue
             freqs.append(f)
             levels.append(v)
             if len(freqs) > MAX_IMPORT_POINTS:
-                raise ValueError('%s: too many points (more than %d)'
-                                 % (os.path.basename(self.filename), MAX_IMPORT_POINTS))
+                raise too_many_points(self.filename)
+        if cols is None:
+            raise ValueError('%s: WSM file without the "Frequency;..." line' % name)
         if len(freqs) < 2:
-            raise ValueError('%s: no scan data in the WSM file' % os.path.basename(self.filename))
+            raise ValueError('%s: no scan data in the WSM file' % name)
         # V22.11: the time of the scan from the "Date/Time;" line (WSM writes
         # '08-11-2026 02-44-57 PM'); before, an imported scan got the time
         # of the import
-        for l in lines[:head[0]]:
+        for l in header:
             if l.startswith('Date/Time;'):
                 dt = parse_wsm_time(l.split(';', 1)[1])
                 if dt is not None:
-                    self.spectrum.timestamp_utc = local_timestamp(dt)
+                    self.set_local_time(dt)
                 else:
                     logger.warning('%s: date %r not understood', self.filename, l)
                 break
-        receiver = lines[0].split(';', 1)[1].strip() if ';' in lines[0] else ''
+        first = header[0] if header else ''
+        receiver = first.split(';', 1)[1].strip()[:60] if ';' in first else ''
         self.spectrum.name = '%s (WSM%s)' % (os.path.basename(self.filename), ', ' + receiver if receiver else '')
         dbFS = self.WSM_FLOOR_DBFS + np.asarray(levels, dtype=np.float64) / WSM_LEVEL_SCALE
         self.spectrum.add_sample_set(frequency=np.asarray(freqs, dtype=np.float64) / 1000., dbFS=dbFS)
@@ -324,19 +472,36 @@ class WWBImporter(BaseWWBImporter):
             spectrum.name = name
         freq_set = root.find('*/freq_set')
         data_set = root.find('*/data_set')
+        if freq_set is None or data_set is None:
+            raise ValueError('%s: the file is damaged or not a supported scan file (no frequency '
+                             'or data set)' % os.path.basename(self.filename))
+        if len(freq_set) > MAX_IMPORT_POINTS:
+            raise too_many_points(self.filename, len(freq_set))
         ts = data_set.get('date_time')
         if ts is not None:
-            spectrum.timestamp_utc = float(ts) / 1000.
-        else:
+            try:
+                ts = valid_timestamp(float(ts) / 1000., self.filename)
+            except ValueError:
+                ts = valid_timestamp(ts, self.filename)
+            if ts is not None:
+                spectrum.timestamp_utc = ts
+        elif root.get('date') and root.get('time'):
             # WWB 7.9 writes 'Wed Nov 4 2026' and '14:21:22.182'
             dt_str = ' '.join([root.get('date'), root.get('time').split('.')[0]])
             try:
                 # V22.11: the date and time are local (as WWB writes them), not UTC
-                spectrum.timestamp_utc = local_timestamp(
-                    datetime.datetime.strptime(dt_str, '%a %b %d %Y %H:%M:%S'))
+                self.set_local_time(datetime.datetime.strptime(dt_str, '%a %b %d %Y %H:%M:%S'))
             except ValueError:
                 logger.warning('%s: date %r not understood', self.filename, dt_str)
-        freqs = np.fromiter((float(t.text) / 1000. for t in freq_set), dtype=np.float64)
+        else:
+            logger.warning('%s: the file has no date of the scan', self.filename)
+        # V22.14 (FMT-02): the unit of the frequencies the file names
+        unit = str(data_set.get('freq_units') or 'KHz').strip().lower()
+        div = {'khz': 1000., 'mhz': 1., 'hz': 1e6}.get(unit)
+        if div is None:
+            raise ValueError('%s: frequency unit %r is not supported'
+                             % (os.path.basename(self.filename), unit[:20]))
+        freqs = np.fromiter((float(t.text) for t in freq_set), dtype=np.float64) / div
         dB = np.fromiter((float(t.text) for t in data_set), dtype=np.float64)
         n = min(freqs.size, dB.size)
         freqs, dB = freqs[:n], dB[:n]
@@ -344,7 +509,7 @@ class WWBImporter(BaseWWBImporter):
         # -140 in the files of WWB and of this program) is a gap, not a level
         nodata = root.find('data_sets')
         nodata = nodata.get('no_data_value') if nodata is not None else None
-        keep = np.isfinite(freqs) & np.isfinite(dB)
+        keep = np.isfinite(freqs) & (freqs >= 0) & (dB >= MIN_LEVEL_DB) & (dB <= MAX_LEVEL_DB)
         if nodata is not None:
             try:
                 keep &= dB > float(nodata) + 0.05
@@ -382,14 +547,20 @@ class WWB3Importer(BaseImporter):
         if not isinstance(header, dict):
             raise ValueError('%s: the header of the sdb3 file is damaged' % name)
         j = b.rfind(b'@Extended:')
-        body = b[i + len(b'@Binary:'):j if j > 0 else len(b)]
+        body = memoryview(b)[i + len(b'@Binary:'):j if j > i else len(b)]     # no copy
         width = int(header.get('BitWidth', 16)) // 8
         if width not in (1, 2, 4):                                    # V18.1 (audit 3.3)
             raise ValueError('%s: BitWidth %r is not supported'
                              % (os.path.basename(self.filename), header.get('BitWidth')))
         dtype = {1: '>i1', 2: '>i2', 4: '>i4'}[width]
-        scale = float(header.get('Scale Factor', 1)) or 1.
+        scale = float(header.get('Scale Factor', 1))
+        if scale == 0:
+            scale = 1.
+        if not (np.isfinite(scale) and scale > 0):                 # V22.14 (AUD23-10)
+            raise ValueError('%s: Scale Factor %r is not valid' % (name, header.get('Scale Factor')))
         nodata = header.get('NoDataValue')
+        if nodata is not None:
+            nodata = float(nodata)
         layout, freqs = [], []
         total = 0
         for item in header['BinarySchema']:
@@ -406,8 +577,7 @@ class WWB3Importer(BaseImporter):
                     count = int((hi - lo) / step) + 1
                     total += count
                     if total > MAX_IMPORT_POINTS:
-                        raise ValueError('%s: too many points (%d, at most %d)'
-                                         % (os.path.basename(self.filename), total, MAX_IMPORT_POINTS))
+                        raise too_many_points(self.filename, total)
                     f = np.arange(lo, hi + step / 2., step)
                     freqs.append(f)
                     n += f.size
@@ -427,43 +597,67 @@ class WWB3Importer(BaseImporter):
         nsweeps = len(body) // rec
         if nsweeps < 1:
             raise ValueError('%s: no sweeps' % os.path.basename(self.filename))
-        sweeps = []
+        curve_bytes = sum(size for what, size in layout if what == 'curve')
+        if curve_bytes == 0:
+            raise ValueError('%s: the sdb3 file has no curve' % name)
+        # V22.14 (SEC-01): sweeps x points is checked BEFORE the sweeps are
+        # read (8 MB of 1-point sweeps took 1.5 GB)
+        if nsweeps * max(total, 1) > MAX_IMPORT_POINTS:
+            raise too_many_points(self.filename, nsweeps * max(total, 1))
+        if nsweeps > MAX_IMPORT_SWEEPS:
+            raise ValueError('%s: too many sweeps (%d, at most %d)' % (name, nsweeps, MAX_IMPORT_SWEEPS))
         bad_crc = 0
-        crc_at = None
+        crc_at = mark_at = None
         off = 0
-        for name, size in layout:
-            if name == 'crc16' and size == 2:
+        for what, size in layout:
+            if what == 'crc16' and size == 2:
                 crc_at = off
+            if what == 'start-of-sweep' and size == 4:
+                mark_at = off
             off += size
+        # V22.14 (fmt-06): with a damaged "@Extended:" its text was read as
+        # sweeps; a sweep starts with "@Swp" when the first one does
+        marked = mark_at is not None and bytes(body[mark_at:mark_at + 4]) == b'@Swp'
+        peak, read = None, 0
         for k in range(nsweeps):
             pos = k * rec
+            if marked and bytes(body[pos + mark_at:pos + mark_at + 4]) != b'@Swp':
+                logger.warning('%s: the data after sweep %d is not a sweep, ignored', name, k)
+                break
             # V22.11 (external audit P3-11): CRC-16/ARC of each sweep (from
             # "@Swp" to the last value), the same sum WWB 7.9 writes
             # (tests/reference/wwb79_sdb3_from_our_sdb2.sdb3). A wrong sum is
-            # reported, the sweep is still read: whether WWB itself refuses
-            # such a file is not known.
+            # reported, the sweep is still read: WWB 7.9 itself does not check it.
             if crc_at is not None:
                 want = struct.unpack('>H', body[pos + crc_at:pos + crc_at + 2])[0]
-                if _crc16_arc_np(body[pos:pos + crc_at]) != want:
+                if _crc16_arc_np(bytes(body[pos:pos + crc_at])) != want:
                     bad_crc += 1
-            for name, size in layout:
-                if name == 'curve':
-                    sweeps.append(np.frombuffer(body[pos:pos + size], dtype=dtype).astype(np.float64))
+            parts = []
+            for what, size in layout:
+                if what == 'curve':
+                    parts.append(np.frombuffer(body[pos:pos + size], dtype=dtype).astype(np.float64))
                 pos += size
+            sweep = np.concatenate(parts)
+            if nodata is not None:
+                # V22.14 (FMT-05): also a NoDataValue that is not a whole number
+                sweep[np.abs(sweep - nodata) <= 0.5001] = np.nan
+            # maximum over the sweeps as they are read (not all of them in memory)
+            peak = sweep if peak is None else np.fmax(peak, sweep)
+            read += 1
+        if peak is None:
+            raise ValueError('%s: no sweeps' % name)
+        nsweeps = read
         if bad_crc:
             logging.getLogger('wwb_scanner.status').warning(
                 '%s: check sum wrong in %d of %d sweeps - the file may be damaged',
-                os.path.basename(self.filename), bad_crc, nsweeps)
+                name, bad_crc, nsweeps)
         self.bad_crc = bad_crc
-        data = np.vstack(sweeps)
-        if nodata is not None:
-            data[data == nodata] = np.nan
         # V22.9 (external audit P3-18): a point without data in every sweep
         # is a gap (before: -140 dB, a level that was never measured)
-        has = np.isfinite(data).any(axis=0)
-        dB = np.full(data.shape[1], np.nan)
-        if has.any():
-            dB[has] = np.nanmax(data[:, has], axis=0) / scale
+        with np.errstate(over='ignore', invalid='ignore'):
+            dB = peak / scale
+        dB[~((dB >= MIN_LEVEL_DB) & (dB <= MAX_LEVEL_DB))] = np.nan
+        has = np.isfinite(dB)
         f_khz = np.concatenate(freqs)
         if f_khz.size != dB.size:
             raise ValueError('%s: the sweep does not fit the frequency ranges'
@@ -474,11 +668,11 @@ class WWB3Importer(BaseImporter):
         unit = str(header.get('FreqUnits', 'KHz')).lower()
         f_mhz = f_khz / {'khz': 1000., 'mhz': 1., 'hz': 1e6}.get(unit, 1000.)
         spectrum = self.spectrum
-        spectrum.name = header.get('Title') or os.path.basename(self.filename)
+        spectrum.name = str(header.get('Title') or os.path.basename(self.filename))[:200]
         if header.get('StartDate') and header.get('StartTime'):
             dt = parse_sdb3_time(header.get('StartDate'), header.get('StartTime'))
             if dt is not None:
-                spectrum.timestamp_utc = local_timestamp(dt)
+                self.set_local_time(dt)
             else:
                 logger.warning('%s: date %r %r not understood', self.filename,
                                header.get('StartDate'), header.get('StartTime'))
