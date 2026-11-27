@@ -80,6 +80,7 @@ MARKERS = [
     ('V22.11', 'file_handlers/exporters.py', 'def write_atomic'),
     ('V22.12', 'scanner/config.py', 'band_gain=True,'),
     ('V22.13', 'scanner/sample_processing.py', 'def _keep_ratio'),
+    ('V22.14', 'limits.py', 'MAX_FREQ_MHZ = 1766.'),
 ]
 
 

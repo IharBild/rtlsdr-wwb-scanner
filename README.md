@@ -182,6 +182,27 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V22.14** - **No false "free", settings checked, own HF lines** (27.11.2026).
+  - Export. WWB files: a 25 kHz cell shows the highest point in it (a narrow carrier was lost
+    with window sizes other than 96); a hole in the scan stays "no data" up to its edges. WSM
+    CSV: what was not measured is written as **occupied**, with a warning (it was "free"). A tile
+    in which all samples are the same is a gap. Hidden images stay in the raw data.
+  - Import: limits on size, points and passes; damaged and foreign files give an error that
+    names the file.
+  - Settings: sample rate, gain, window, samples per sweep, sweeps and overlap are checked in
+    one place before the dongle is opened; number fields keep their limits and take a decimal
+    comma. A scan without points is an error.
+  - Own gain per band: a band is not raised over gain steps the calibration has not measured at
+    its frequencies (the scan names it); the noise check reads more often.
+  - **Calibrate dongle** now covers 0.5-1766 MHz and keeps the dongle's own lines below
+    31 MHz; scans with that gain hide them (up to their level without antenna + 6 dB). Calibrate
+    again to get this, once per gain.
+  - A hanging dongle, the history and the dongle list: more robust; the chosen dongle in Device
+    Settings is stored. Window: deleting an imported scan no longer closes the program; window
+    function, zoom, Bands and number fields fixed; new program icon.
+  - Bands: Belarus rules (SCRF decision No 12K/12, annex 10); Shure S8 is 823-832 MHz;
+    Lithuania 733-757.5 MHz; Serbia 694-786 MHz.
+  - Checked in the simulator. **Not yet on the dongle, in WWB or in WSM.**
 - **V22.13** - **Rest of the external audit** (23.11.2026). Chart: 15 001 points no longer drop to
   7 501 on the chart; one missing tile is drawn as a hole; the number of chart points follows the
   real spacing of the points (Window size other than 25 kHz). History and files: the weights of
@@ -453,7 +474,7 @@ copy the folder from `C:\wwb_backup` back.
 2. Pick a range preset or press **Bands...**: choose the country and tick the bands of the
    systems you bring. The next scan covers only those bands.
 3. Once per gain setting: **Scan settings > Calibrate dongle...** with the antenna removed
-   (levels the noise floor).
+   (levels the noise floor; below 31 MHz it hides the dongle's own lines).
 4. Scan, then **File > Export**: `.sdb3` (WWB 7) or *Shure WWB CSV* for WWB,
    *Sennheiser WSM CSV* for WSM.
 
@@ -524,6 +545,12 @@ Windows: быстрее, без собственных помех донгла �
   копируются из реестра). Настройки по умолчанию — в ядре; без tinydb. В ядре появились
   служба скана и события, сканы из нескольких проходов (основа режима «Точный») и
   интерфейс приёмника (основа для других приёмников). Проверено на V4 18.11.2026.
+- V22.14 (27.11.2026): неизмеренное не выглядит свободным (WWB: максимум в ячейке 25 кГц,
+  разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
+  настроек до открытия донгла; усиление по полосам не поднимается через неизмеренные ступени;
+  калибровка донгла с 0,5 МГц и скрытие его собственных линий ниже 31 МГц (нужна повторная
+  калибровка на каждом усилении); исправления окна, значок; Беларусь, S8, Литва, Сербия.
+  Проверено на имитаторе. **На донгле, в WWB и WSM ещё не проверено.**
 - V22.13: остаток внешнего аудита. График: 15 001 точка больше не превращается в 7 501, одна
   пропущенная плитка рисуется разрывом, число точек графика — по реальному шагу. История и файлы:
   веса перемеренных точек и продуктов сохраняются, пустые проходы читаются, испорченный индекс

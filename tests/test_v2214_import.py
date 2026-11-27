@@ -1,7 +1,6 @@
 """V22.14, block 3: files of other programs and hostile files (SEC-01, SEC-02,
 SEC-03, SEC-NPZ-NAMES, AUD23-05, AUD23-10, FMT-01/02/05/06, fmt-02, fmt-06,
 sto-01). The cases of the auditors are in test_audit_2026112*.py."""
-import io
 import json
 import struct
 import time
