@@ -15,6 +15,8 @@ V22.0 (audit 16.11, item 1): one schema for the whole program.
   versions found in stored settings (fft_size, rtl_crop, smoothing ...) are
   dropped when the settings are read.
 """
+import math
+
 from wwb_scanner.utils.config import Config
 
 # V22.8 (external audit B7): the range a scan may cover, MHz. RTL-SDR Blog V4
@@ -28,13 +30,41 @@ MAX_FREQ_MHZ = 1766.
 # takes. RTL2832U sample rates (librtlsdr): 225-300 kHz and 900-3200 kHz.
 # Above 2.56 MS/s the RTL2832U drops samples (RTL-SDR Blog datasheet:
 # "2.56 MHz stable (up to 3.2 MHz with drops)"); at 3.2 MS/s the levels were
-# ~17 dB lower than at 2.4 MS/s (audit pass 3, 22.11.2026) - a warning,
-# the rate stays settable.
+# ~10 dB lower than at 2.4 MS/s with the narrow IF filter of V22.10 (stress
+# audit, 23.11.2026; before the filter ~17 dB) - a warning, the rate stays
+# settable.
 MIN_GAIN_DB = 0.
 MAX_GAIN_DB = 49.6
 SAMPLE_RATE_RANGES_HZ = ((225001., 300000.), (900001., 3200000.))
 STABLE_SAMPLE_RATE_HZ = 2.56e6
 MAX_PPM = 300
+
+# V22.14 (audits 23-24.11, AUD23-04): limits of one tile. Without them a typo
+# took gigabytes of memory or a tile that ran into the USB time limit
+# (sample_processing.READ_TIMEOUT, 40 s), reported as "unplug the dongle".
+MIN_WINDOW_SIZE = 8
+MAX_WINDOW_SIZE = 16384
+MAX_SAMPLES_PER_TILE = 2 ** 23          # samples per sweep x sweeps
+MAX_TILE_READ_S = 20.
+
+
+def finite_number(v):
+    """``v`` as a float, or None when it is not a finite number (V22.14: one
+    test for all settings; True is not a gain of 1 dB)."""
+    if isinstance(v, bool):
+        return None
+    try:
+        v = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def whole_number(v):
+    """``v`` as an int, or None when it is not a finite whole number."""
+    n = finite_number(v)
+    return int(n) if n is not None and n == int(n) else None
+
 
 # V22.10 (decision of 23.11.2026): the window size is set for this sample
 # rate; at another rate the window grows or shrinks with it, so a point of
@@ -46,14 +76,14 @@ WINDOW_REF_RATE_HZ = 2.4e6
 def effective_window(window_size, sample_rate, follows=True):
     """The FFT window used at ``sample_rate`` for the window size set at
     WINDOW_REF_RATE_HZ (V22.10)."""
-    w = int(window_size)
+    n = finite_number(window_size)
+    if n is None:
+        raise ValueError('The window size must be a whole number (it is %r).' % (window_size,))
+    w = int(n)
     if not follows:
         return w
-    try:
-        fs = float(sample_rate)
-    except (TypeError, ValueError):
-        return w
-    if fs <= 0 or abs(fs - WINDOW_REF_RATE_HZ) < 1.:
+    fs = finite_number(sample_rate)
+    if fs is None or fs <= 0 or abs(fs - WINDOW_REF_RATE_HZ) < 1.:
         return w
     return max(8, int(round(w * fs / WINDOW_REF_RATE_HZ)))
 
@@ -100,7 +130,8 @@ class ScanConfig(Config):
                'processing': ProcessingConfig}[key]
         return super(ScanConfig, self)._deserialize_child(key, val, cls)
     def segments(self):
-        """[(lo, hi)] MHz of this scan."""
+        """[(lo, hi)] MHz of this scan. ValueError / TypeError when the
+        ranges are not pairs of numbers."""
         if self.get('scan_ranges'):
             return [(float(a), float(b)) for a, b in self.scan_ranges]
         lo, hi = self.scan_range
@@ -111,11 +142,10 @@ class ScanConfig(Config):
         accepted and scanned). Ranges that are not numbers are left to check()."""
         try:
             segs = self.segments()
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return None
-        inf = float('inf')
         for lo, hi in segs:
-            if lo != lo or hi != hi or abs(lo) == inf or abs(hi) == inf:
+            if not (math.isfinite(lo) and math.isfinite(hi)):
                 continue
             if lo < MIN_FREQ_MHZ or hi > MAX_FREQ_MHZ:
                 return ('The dongle scans %g-%g MHz: %g-%g MHz is outside that range.'
@@ -126,60 +156,125 @@ class ScanConfig(Config):
         rate or the frequency correction of these settings (text). A gain
         that was not a number became 0 dB, 100 dB became 49.6 dB, 100000 ppm
         was passed on."""
-        def num(v):
-            try:
-                v = float(v)
-            except (TypeError, ValueError):
-                return None
-            return v if v == v and abs(v) != float('inf') else None
         g = self.device.get('gain')
         if g is not None:
-            gv = num(g)
+            gv = finite_number(g)
             if gv is None or not (MIN_GAIN_DB - 0.05 <= gv <= MAX_GAIN_DB + 0.05):
                 return 'The gain must be %g-%g dB (it is %r).' % (MIN_GAIN_DB, MAX_GAIN_DB, g)
         r = self.sampling.get('sample_rate')
-        rv = num(r)
-        if rv is not None and rv > 0 and not any(lo - 1 <= rv <= hi + 1
+        rv = finite_number(r)
+        # V22.14 (AUD23-06): whole Hz, no tolerance - on the V4 225000, 300001,
+        # 900000 and 3200001 Hz are refused, 225001 and 900001 are taken
+        if rv is not None and rv > 0 and not any(lo <= round(rv) <= hi
                                                  for lo, hi in SAMPLE_RATE_RANGES_HZ):
-            return ('The dongle takes a sample rate of 225-300 kHz or 900-3200 kHz '
-                    '(it is %g kHz).' % (rv / 1e3))
+            return ('The dongle takes a sample rate of 225-300 kHz or 900-3200 kHz, without '
+                    '225 and 900 kHz themselves (it is %.10g kHz).' % (rv / 1e3))
         c = self.device.get('freq_correction')
         if c not in (None, 0):
-            cv = num(c)
+            cv = finite_number(c)
             if cv is None or abs(cv) > MAX_PPM or cv != int(cv):
                 return ('The frequency correction must be a whole number of ppm, at most %d '
                         '(it is %r).' % (MAX_PPM, c))
         return None
+    def settings_problem(self):
+        """V22.14 (audits 23-24.11): None, or why a setting of the sampling is
+        not usable (text). The ranges are check()'s, the dongle's limits
+        device_problem()'s. These errors were reported as a dongle failure,
+        as a raw Python text, or took gigabytes of memory."""
+        s = self.sampling
+        r = s.get('sample_rate')
+        rate = finite_number(r)
+        if rate is None or rate <= 0:
+            return 'The sample rate must be a number above 0 (it is %r).' % (r,)
+        if self.device.get('gain') is None:
+            return 'The gain is not set: choose it in Device Settings.'
+        why = self.device_problem()
+        if why:
+            return why
+        follows = s.get('window_follows_rate')
+        follows = True if follows is None else bool(follows)
+        w = s.get('window_size')
+        if w is None:
+            window = int(round(rate / 25e3))        # 25 kHz bins (main.Scanner.window_size)
+        else:
+            n = whole_number(w)
+            if n is None or not MIN_WINDOW_SIZE <= n <= MAX_WINDOW_SIZE:
+                return ('The window size must be a whole number from %d to %d (it is %r).'
+                        % (MIN_WINDOW_SIZE, MAX_WINDOW_SIZE, w))
+            window = effective_window(n, rate, follows)
+        v = s.get('samples_per_sweep')
+        per_sweep = whole_number(v)
+        if per_sweep is None or per_sweep < max(1, window):
+            return ('Samples Per Sweep must be a whole number, at least the window size of %d '
+                    'points (it is %r).' % (window, v))
+        v = s.get('sweeps_per_scan')
+        sweeps = whole_number(v)
+        if sweeps is None or sweeps < 1:
+            return 'Sweeps Per Scan must be a whole number, at least 1 (it is %r).' % (v,)
+        total = per_sweep * sweeps
+        if total > MAX_SAMPLES_PER_TILE:
+            return ('Samples Per Sweep x Sweeps Per Scan is %d samples per tile: the limit is %d.'
+                    % (total, MAX_SAMPLES_PER_TILE))
+        if total / rate > MAX_TILE_READ_S:
+            return ('One tile would take %.0f s to read (limit %.0f s): lower Samples Per Sweep '
+                    'or Sweeps Per Scan.' % (total / rate, MAX_TILE_READ_S))
+        v = s.get('sweep_overlap_ratio')
+        ov = finite_number(v)
+        if ov is None or ov < 0:
+            return 'The overlap ratio must be a number above 0 and at most 1 (it is %r).' % (v,)
+        keep = s.get('tile_keep_ratio')
+        if keep is not None:
+            k = finite_number(keep)
+            if k is None or not 0 < k <= 0.5:
+                return ('tile_keep_ratio must be above 0 and at most 0.5 (it is %r): the edges of '
+                        'a tile roll off.' % (keep,))
+        else:
+            k = None
+        gap = s.get('tile_center_gap_hz')
+        if gap is not None:
+            from wwb_scanner.scanner.sample_processing import DEFAULT_TILE_KEEP_RATIO
+            g = finite_number(gap)
+            half = (DEFAULT_TILE_KEEP_RATIO if k is None else k) * rate
+            if g is None or not 0 <= g < half:
+                return ('tile_center_gap_hz must be 0 or more and below %.0f Hz, the kept half of '
+                        'a tile (it is %r).' % (half, gap))
+        return None
     def warnings(self):
         """V22.9 (external audit P3-14): settings that scan, but not well."""
         out = []
-        try:
-            r = float(self.sampling.get('sample_rate'))
-        except (TypeError, ValueError):
-            r = 0.
+        r = finite_number(self.sampling.get('sample_rate')) or 0.
         if r > STABLE_SAMPLE_RATE_HZ + 1:
             out.append('Sample rate %.3f MS/s is above %.2f MS/s, the stable limit of the RTL2832U: '
                        'the dongle may drop samples and the levels are not comparable with scans '
-                       'at 2.4 MS/s (at 3.2 MS/s they were about 17 dB lower).'
+                       'at 2.4 MS/s (at 3.2 MS/s they were about 10 dB lower).'
                        % (r / 1e6, STABLE_SAMPLE_RATE_HZ / 1e6))
+        elif r > STABLE_SAMPLE_RATE_HZ - 1:
+            # V22.14 (dng-01): measured on the user's V4, 23.11.2026
+            out.append('At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not '
+                       'compare them directly.' % (r / 1e6))
         return out
     def check(self):
         """None, or why these settings can not be scanned (text)."""
-        inf = float('inf')
-        for lo, hi in self.segments():
-            if not (lo == lo and hi == hi) or abs(lo) == inf or abs(hi) == inf:   # NaN: empty field
+        try:
+            segs = self.segments()
+        except (TypeError, ValueError, OverflowError):
+            return ('The frequency ranges are not usable: each needs a start and an end in MHz '
+                    '(%r).' % (self.get('scan_ranges') or self.get('scan_range'),))
+        for lo, hi in segs:
+            if not (math.isfinite(lo) and math.isfinite(hi)):   # NaN: empty field
                 return 'Start Freq and End Freq must be numbers (MHz).'
             if hi <= lo:
                 return 'End Freq (%g MHz) must be above Start Freq (%g MHz).' % (hi, lo)
         why = self.out_of_range()
         if why:
             return why
-        s = self.sampling
-        if not (s.sample_rate > 0 and s.samples_per_sweep > 0 and s.sweeps_per_scan > 0):
-            return 'sample rate, samples per sweep and sweeps per scan must be above 0'
-        if not (0 < s.sweep_overlap_ratio <= 1):
+        why = self.settings_problem()
+        if why:
+            return why
+        ov = finite_number(self.sampling.get('sweep_overlap_ratio'))
+        if not 0 < ov <= 1:
             return 'overlap ratio must be above 0 and at most 1'
-        return self.device_problem()
+        return None
 
 
 class DeviceConfig(Config):

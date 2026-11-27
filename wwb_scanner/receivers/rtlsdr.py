@@ -25,7 +25,7 @@ def if_bandwidth_for(sample_rate):
     """The IF filter for ``sample_rate`` (Hz): min(sample rate, IF_BW_MAX_HZ)."""
     try:
         fs = int(round(float(sample_rate)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):     # V22.14: infinity too
         return 0
     return max(0, min(fs, IF_BW_MAX_HZ))
 

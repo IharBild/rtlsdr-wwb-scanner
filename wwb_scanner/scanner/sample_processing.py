@@ -324,6 +324,9 @@ def classify_peak(a_db, n_db, low_dbs, low_floor_db, drop_db):
     vals = [a_db, n_db] + list(low_dbs)
     if any(v is None or not np.isfinite(v) for v in vals) or not low_dbs:
         return 'unclear', None
+    # V22.14 (dsp-02): without a floor or a real gain drop nothing can be told
+    if any(v is None or not np.isfinite(v) for v in (low_floor_db, drop_db)):
+        return 'unclear', None
     if abs(a_db - n_db) > VERIFY_STABLE_DB:
         return 'varying', None
     seen = float(low_floor_db) + VERIFY_SEEN_DB

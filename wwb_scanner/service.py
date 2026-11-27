@@ -38,24 +38,21 @@ class ScanError(Exception):
     """The scan can not start; the text says why (for the user)."""
 
 
-def _number(v):
-    try:
-        v = float(v)
-    except (TypeError, ValueError):
-        return None
-    return v if v == v and abs(v) != float('inf') else None
-
-
 def start_problem(conf, kind=SCAN, dongle_found=True):
     """Why a scan with ``conf`` (ScanConfig, before prepare) can not start:
     a text for the user, or ''."""
     if not dongle_found:
         return NO_DONGLE_TEXT
-    rate = _number(conf.sampling.get('sample_rate'))
+    number = config_mod.finite_number
+    rate = number(conf.sampling.get('sample_rate'))
     if rate is None or rate <= 0:
         return 'The sample rate is not set: enter it in Device Settings (for example 2400).'
-    if _number(conf.device.get('gain')) is None:
+    if number(conf.device.get('gain')) is None:
         return 'The gain is not set: choose it in Device Settings.'
+    # V22.14: the other settings too, for every kind of scan
+    why = conf.settings_problem()
+    if why:
+        return why
     if kind != SCAN:
         return ''           # these scans bring their own ranges
     # V22.8 (external audit B7): a list of bands is checked too (it was not)

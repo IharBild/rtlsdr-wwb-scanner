@@ -250,7 +250,7 @@ class ScannerBase(JSONMixin):
         """V22.8 (external audit B7): the core checks the limits of the dongle
         itself (the window and the service do it too); other problems of the
         range are named by build_sample_sets as before."""
-        why = self.config.out_of_range() or self.config.device_problem()
+        why = self.config.out_of_range() or self.config.settings_problem()
         if why:
             raise ScanSettingsError(why)
         for text in self.config.warnings():     # V22.9 (external audit P3-14)
@@ -292,6 +292,19 @@ class ScannerBase(JSONMixin):
             t0 = time.time()
             events.console('scan finished, cropping...')
             self.crop_spectrum()
+            # V22.14 (AUD23-09): End 500.001 above Start 500 gave a "finished"
+            # scan of 0 points - the check above ran before the cropping
+            if not self.spectrum.sample_data.size:
+                coll = self.sample_collection
+                if stopped_by_user:
+                    logging.getLogger('wwb_scanner.status').info(
+                        'Scan %s stopped: nothing measured inside the range', self.range_text())
+                    return
+                if getattr(coll, 'aborted', False) or getattr(coll, 'missing_tiles', None):
+                    raise self._nothing_measured(coll)
+                raise ScanFailed('The scan has no point inside %s MHz: the range is narrower than '
+                                 'the spacing of the points. Make it wider.'
+                                 % ', '.join('%g-%g' % s for s in self.segments))
             clean_note = ''
             try:
                 clean_note = self.apply_cleanup()
@@ -706,9 +719,10 @@ class Scanner(ScannerBase):
                 # V22.8: not when Stop came already or the range is wrong
                 # (the base class says why, audit B7); V22.9: nor with a gain,
                 # sample rate or correction the dongle can not take (a gain
-                # that was not a number became 0 dB when the dongle was set up)
+                # that was not a number became 0 dB when the dongle was set up);
+                # V22.14: nor with any other unusable sampling setting
                 if not self.stop_requested and not self.config.out_of_range() and \
-                        not self.config.device_problem():
+                        not self.config.settings_problem():
                     try:
                         self.sdr_wrapper.open_sdr()
                     except Exception as exc:

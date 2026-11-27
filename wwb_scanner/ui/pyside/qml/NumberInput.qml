@@ -11,6 +11,10 @@ Frame {
     property alias labelFontSize: lbl.font.pointSize
     property alias inputFontSize: txtField.font.pointSize
     property real value: 0
+    // V22.14 (AUD23-04): limits of what can be typed; a field without them
+    // keeps whatever was typed (the scan says why it can not start)
+    property real minimumValue: -Infinity
+    property real maximumValue: Infinity
     property string textValue: isFloat ? value.toFixed(root.floatPrecision): parseInt(value).toString()
     signal submit(real value)
 
@@ -40,11 +44,19 @@ Frame {
             text: root.textValue
             horizontalAlignment: Text.AlignLeft
             onEditingFinished: {
-                if (root.isFloat){
-                    root.value = parseFloat(txtField.text);
-                } else {
-                    root.value = parseInt(txtField.text);
+                // V22.14 (ui-04): a decimal comma (Polish, Russian layouts) was
+                // cut off: 470,5 became 470
+                var typed = txtField.text.replace(',', '.');
+                var v = root.isFloat ? parseFloat(typed) : parseInt(typed);
+                var limited = isFinite(root.minimumValue) || isFinite(root.maximumValue);
+                if (isNaN(v) && limited){
+                    v = root.value;
+                } else if (!isNaN(v)) {
+                    v = Math.min(root.maximumValue, Math.max(root.minimumValue, v));
                 }
+                root.value = v;
+                // show the value that was taken, and later changes of it
+                txtField.text = Qt.binding(function(){ return root.textValue; });
                 root.submit(root.value);
             }
         }

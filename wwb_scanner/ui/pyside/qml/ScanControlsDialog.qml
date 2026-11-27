@@ -126,17 +126,24 @@ Dialog {
                     id: samplesPerSweepInput
                     name: 'Samples Per Sweep'
                     isFloat: false
+                    // limits of scanner/config.py (samples x sweeps per tile)
+                    minimumValue: 8
+                    maximumValue: 8388608
                     showFrame: true
                 }
                 NumberInput {
                     id: sweepsPerScanInput
                     name: 'Sweeps Per Scan'
                     isFloat: false
+                    minimumValue: 1
+                    maximumValue: 100000
                     showFrame: true
                 }
                 NumberInput {
                     id: sweepOverlapRatioInput
                     name: 'Sweep Overlap Ratio'
+                    minimumValue: 0.01
+                    maximumValue: 1
                     showFrame: true
                 }
             }
@@ -169,6 +176,8 @@ Dialog {
                     id: windowSizeInput
                     name: 'Window Size'
                     isFloat: false
+                    minimumValue: 8
+                    maximumValue: 16384
                     showFrame: true
                 }
                 Label {
