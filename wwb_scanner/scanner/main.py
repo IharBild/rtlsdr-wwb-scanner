@@ -814,6 +814,9 @@ class Scanner(ScannerBase):
                                      'nothing measured. Unplug the dongle, plug it back in and start '
                                      'again' % self.gain)
         if self.gain_plan is not None and self.gain_plan.banded:
+            if self.gain_plan.unmeasured:       # V22.14 (MATH-04)
+                logging.getLogger('wwb_scanner.status').info(
+                    'Gain per band: %s', self.gain_plan.unmeasured_text())
             self._run_banded(running, self.gain_plan)
         else:
             if self.gain_plan is not None:
@@ -846,13 +849,17 @@ class Scanner(ScannerBase):
 
         def drop(g_hi, g_lo, f_hz):
             return gain_cal.real_drop(g_hi, g_lo, f_hz, sample_rate=sr)
+
+        def known(g_hi, g_lo, f_hz):
+            return gain_cal.step_known(g_hi, g_lo, f_hz, sample_rate=sr)
         rx = self.receiver
         try:
             g0 = float(rx.gain)
         except Exception:
             g0 = float(self.gain)
         return gain_plan.make_plan(rx, self.segments, g0, self.gains, sr, has_floor=has_floor,
-                                   drop=drop, should_stop=lambda: bool(self.stop_requested))
+                                   drop=drop, should_stop=lambda: bool(self.stop_requested),
+                                   known=known)
     def _usable_receiver(self):
         """V22.9: the receiver, opened anew when a USB error closed it (None:
         the dongle can not be opened again)."""

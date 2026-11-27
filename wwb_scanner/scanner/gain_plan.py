@@ -30,18 +30,24 @@ gain for every band, and each band is scanned with its own gain:
 Bands narrower than MIN_BAND_MHZ get the lower gain of their neighbour
 (no sub-scan of a few MHz).
 
+V22.14 (MATH-04): a band is not raised over gain steps that were not
+measured at its frequencies (gain_cal.step_known); the plan lists such bands
+(``Plan.unmeasured``). Without a step table nothing changes.
+
 V22.10 (A4, decision of 22.11.2026): **noise check**. A higher gain only
 helps when the floor referred to the input gets lower: with the antenna
 on, the floor is often set by the air or by compression of the tuner, and
 then more gain only raises the floor on the screen (the user's dongle,
 20.11: no gain on 470-700 MHz above ~36 dB, 200 MHz worse by 7 dB at 49.6
-without any clipping). After the headroom check, the floor of the quietest
-probe steps of the band (median of a Welch spectrum, signals and narrow
-lines do not move it) is measured at ``g0`` and at up to NOISE_MAX_GAINS
-higher gains. The improvement referred to the input is the real gain
-difference minus the rise of the floor. A gain is kept only when it lowers
-the floor by NOISE_MIN_DB or more; of the gains within NOISE_TIE_DB of the
-best one, the lowest is taken (less risk of overload for the same floor).
+without any clipping). After the headroom check, the floor (20th percentile
+of a Welch spectrum, signals do not move it) of the quietest probe step of
+each of up to NOISE_SUBBANDS parts of the band is measured at ``g0`` and at
+up to NOISE_MAX_GAINS higher gains (V22.14, AUD23-14: NOISE_READS readings,
+``g0`` measured anew before every gain). The improvement referred to the
+input is the real gain difference minus the rise of the floor, averaged over
+the parts. A gain is kept only when it lowers the floor by NOISE_MIN_DB or
+more; of the gains within NOISE_TIE_DB of the best one, the lowest is taken
+(less risk of overload for the same floor).
 """
 import logging
 import time
@@ -63,7 +69,9 @@ MIN_BAND_MHZ = 5.
 # V22.10 (A4): noise check
 NOISE_MIN_DB = 1.0       # the floor referred to the input must get at least this much lower
 NOISE_TIE_DB = 0.5       # of the gains this close to the best one, the lowest is taken
-NOISE_STEPS = 2          # quietest probe steps of a band used for the floor
+NOISE_SUBBANDS = 3       # V22.14: parts of a band, the quietest probe step of each
+NOISE_READS = 2          # V22.14: readings per step and gain, the lowest floor counts
+NOISE_PERCENTILE = 20.   # V22.14: floor = this percentile of the spectrum
 NOISE_MAX_GAINS = 4      # higher gains tried per band
 NOISE_NPERSEG = 256
 
@@ -88,7 +96,10 @@ class PlanBand(object):
 class Plan(object):
     """The gain of every band of a scan; ``ref_gain``: the gain of the scan
     (levels are given at it)."""
-    def __init__(self, ref_gain, bands, note='', seconds=0.):
+    def __init__(self, ref_gain, bands, note='', seconds=0., unmeasured=None):
+        # V22.14: [(lo, hi, highest gain with measured steps)] of the bands
+        # that had headroom for more
+        self.unmeasured = list(unmeasured or [])
         self.ref_gain = float(ref_gain)
         self.bands = list(bands)
         self.note = note
@@ -110,6 +121,20 @@ class Plan(object):
 
     def as_list(self):
         return [b.as_list() for b in self.bands]
+
+    def unmeasured_text(self):
+        """V22.14: which bands were held back by unmeasured gain steps."""
+        if not self.unmeasured:
+            return ''
+        out = []
+        for lo, hi, g in self.unmeasured:
+            if out and abs(out[-1][1] - lo) < 1e-6 and abs(out[-1][2] - g) < 0.05:
+                out[-1][1] = hi
+            else:
+                out.append([lo, hi, g])
+        return 'gain steps not measured above %s: not raised higher there (Scan settings > ' \
+               'Calibrate gain steps)' % ', '.join('%.1f dB at %g-%g MHz' % (g, lo, hi)
+                                                   for lo, hi, g in out)
 
 
 def split(segments, bands=BANDS):
@@ -146,9 +171,10 @@ def peak_db(iq):
 
 
 def floor_db(iq, nperseg=NOISE_NPERSEG):
-    """Floor of the samples: median of the central half of a Welch spectrum
-    (Hann, ``nperseg``), dB (relative: only differences are used). Carriers
-    and narrow lines do not move a median; None when too few samples."""
+    """Floor of the samples: NOISE_PERCENTILE of the central half of a Welch
+    spectrum (Hann, ``nperseg``), dB (relative: only differences are used).
+    Carriers and signals over a part of it do not move it; None when too few
+    samples."""
     x = np.asarray(iq)
     k = x.size // nperseg
     if k < 4:
@@ -158,7 +184,7 @@ def floor_db(iq, nperseg=NOISE_NPERSEG):
     w = np.hanning(nperseg)
     p = np.fft.fftshift((np.abs(np.fft.fft(seg * w, axis=1)) ** 2).mean(axis=0))
     mid = np.r_[p[nperseg // 4:nperseg // 2 - 2], p[nperseg // 2 + 3:3 * nperseg // 4]]
-    return 10. * np.log10(max(float(np.median(mid)), 1e-30))
+    return 10. * np.log10(max(float(np.percentile(mid, NOISE_PERCENTILE)), 1e-30))
 
 
 def noise_choice(g0, results, min_db=None, tie_db=None):
@@ -185,6 +211,19 @@ def noise_gains(g0, cands, g_top, n=None):
         return sorted(pool, reverse=True)
     idx = np.unique(np.round(np.linspace(0, len(pool) - 1, n)).astype(int))
     return sorted((pool[i] for i in idx), reverse=True)
+
+
+def noise_steps(floors, lo, hi, parts=None):
+    """``floors``: [(floor at g0, centre Hz)] of the probe steps of the band
+    ``lo``-``hi`` MHz without clipping. The quietest step of each of up to
+    ``parts`` equal parts of the band: [centre Hz]."""
+    parts = NOISE_SUBBANDS if parts is None else parts
+    best = {}
+    for fl, c in floors:
+        k = min(parts - 1, max(0, int((c / 1e6 - lo) / max(hi - lo, 1e-9) * parts)))
+        if k not in best or fl < best[k][0]:
+            best[k] = (fl, c)
+    return [best[k][1] for k in sorted(best)]
 
 
 def choose(g0, cands, headroom_db, drop, clipped=False):
@@ -234,11 +273,13 @@ def probe_steps(lo, hi, sample_rate):
 
 
 def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
-              should_stop=None, clip_ratio=None, overload_ratio=1e-3):
+              should_stop=None, clip_ratio=None, overload_ratio=1e-3, known=None):
     """Probe the bands of ``segments`` with the open receiver ``rx`` (at the
     gain ``g0``) and return the Plan. The gain of ``rx`` is ``g0`` again
     afterwards. Never raises for a band: a band that can not be probed
-    keeps ``g0``."""
+    keeps ``g0``. ``known(g_hi, g_lo, f_hz)``: the gain steps in between are
+    measured there (V22.14); a band only gets gains for which this holds at
+    all its probe steps."""
     from wwb_scanner.scanner import sample_processing as sp
     from wwb_scanner.receivers import as_receiver
     rx = as_receiver(rx)
@@ -254,7 +295,20 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
                else 'no gain above %.1f dB' % g0)
         return Plan(g0, [PlanBand(lo, hi, g0, why=why) for lo, hi in pieces], note=why)
     run = sp.run_with_timeout
-    bands = []
+    def floor_at(gain):
+        """The lowest floor of NOISE_READS readings at ``gain`` (None: a
+        reading clipped or was too short)."""
+        run(setattr, sp.TUNE_TIMEOUT, rx, 'gain', gain)
+        run(rx.read, sp.READ_TIMEOUT, sp.NUM_SAMPLES_DISCARDED)
+        got = []
+        for _ in range(NOISE_READS):
+            x = run(rx.read, sp.READ_TIMEOUT, PROBE_SAMPLES)
+            fl = floor_db(x)
+            if fl is None or clip_ratio(x) >= overload_ratio:
+                return None
+            got.append(fl)
+        return min(got)
+    bands, unmeasured = [], []
     try:
         for lo, hi in pieces:
             if should_stop is not None and should_stop():
@@ -262,7 +316,8 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
                 continue
             worst, worst_hz, clipped = None, None, False
             floors = []                     # V22.10: (floor at g0, step) of the band
-            for c in probe_steps(lo, hi, sample_rate):
+            steps = probe_steps(lo, hi, sample_rate)
+            for c in steps:
                 run(rx.tune, sp.TUNE_TIMEOUT, c)
                 run(rx.read, sp.READ_TIMEOUT, sp.NUM_SAMPLES_DISCARDED)
                 x = run(rx.read, sp.READ_TIMEOUT, PROBE_SAMPLES)
@@ -277,8 +332,20 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
                     floors.append((fl, c))
             fd = (lambda g, gg, f=worst_hz: drop(g, gg, f))
             g = choose(g0, cands, worst, fd, clipped)
+            usable = cands
+            if known is not None:
+                usable = [x for x in cands if all(known(x, g0, f) for f in steps)]
+            limit = None
+            if known is not None and g > g0 + 0.05:
+                held = choose(g0, usable, worst, fd, clipped)
+                if g > held + 0.05:
+                    limit = max(usable) if usable else g0
+                    unmeasured.append((lo, hi, limit))
+                    g = held
             why = ('clips at %.1f dB' % g0 if clipped else
                    'headroom %.1f dB at %.3f MHz' % (worst, (worst_hz or 0) / 1e6))
+            if limit is not None:
+                why += '; gain steps not measured above %.1f dB' % limit
             # check the strongest step at the new gain
             tries = 0
             while g > g0 + 0.05 and tries < MAX_CHECKS:
@@ -291,7 +358,7 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
                 if clip_ratio(x) < overload_ratio and h >= MARGIN_DB / 2.:
                     why += '; checked at %.1f dB: headroom %.1f dB' % (g, h)
                     break
-                lower = [c for c in cands if c < g - 0.05]
+                lower = [c for c in usable if c < g - 0.05]
                 why += '; %.1f dB too strong (headroom %.1f dB)' % (g, h)
                 g = lower[-1] if lower else g0
             else:
@@ -301,19 +368,19 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
             if g > g0 + 0.05:
                 # V22.10 (A4): keep a higher gain only when the floor
                 # referred to the input gets lower by NOISE_MIN_DB
-                quiet = sorted(floors)[:NOISE_STEPS]
+                quiet = noise_steps(floors, lo, hi)
                 results = []
-                for gg in noise_gains(g0, cands, g):
+                for gg in noise_gains(g0, usable, g):
                     if should_stop is not None and should_stop():
                         break
                     imps = []
-                    for fl0, c in quiet:
+                    for c in quiet:
                         run(rx.tune, sp.TUNE_TIMEOUT, c)
-                        run(setattr, sp.TUNE_TIMEOUT, rx, 'gain', gg)
-                        run(rx.read, sp.READ_TIMEOUT, sp.NUM_SAMPLES_DISCARDED)
-                        x = run(rx.read, sp.READ_TIMEOUT, PROBE_SAMPLES)
-                        fl = floor_db(x)
-                        if fl is None or clip_ratio(x) >= overload_ratio:
+                        # V22.14 (AUD23-14): the floor at g0 right before it,
+                        # not the single reading of the probe a while ago
+                        fl0 = floor_at(g0)
+                        fl = None if fl0 is None else floor_at(gg)
+                        if fl is None:
                             imps = None
                             break
                         imps.append(drop(gg, g0, c) - (fl - fl0))
@@ -341,7 +408,9 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
             except Exception:
                 logger.exception('could not set the gain back to %s dB', g0)
     bands = _merge(bands)
-    plan = Plan(g0, bands, seconds=time.monotonic() - t0)
+    plan = Plan(g0, bands, seconds=time.monotonic() - t0, unmeasured=unmeasured)
+    if unmeasured and not plan.banded:
+        plan.note = plan.unmeasured_text()
     logger.info('gain plan (%.1f s): %s', plan.seconds, '; '.join(
         '%g-%g MHz %.1f dB (%s)' % (b.lo, b.hi, b.gain, b.why) for b in bands))
     return plan

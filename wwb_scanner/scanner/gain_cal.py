@@ -69,6 +69,9 @@ COMPRESS_MARGIN_STEPS = 2   # V20.6.1: an anchor's readings from this many steps
 # counts only when both passes agree, and not further than STEP_MAX_DEV_DB
 # from nominal.
 STEP_MAX_DEV_DB = 4.
+# V22.14 (MATH-04): a group with this share (or more) of the value between
+# two groups must have the steps measured, else the step is unknown there
+KNOWN_WEIGHT = 0.1
 PASS_AGREE_DB = 1.
 GROUP_MIN_SHARE = 0.3    # a group whose measured steps add up to under 30 % of nominal is dropped
 READ_SAMPLES = 65536
@@ -124,12 +127,14 @@ def load_table(sample_rate):
 
 
 def _prepare(table):
-    """Cumulative real gain per group (nominal where a step is unknown)."""
+    """Cumulative real gain per group (nominal where a step is unknown;
+    ``_known`` marks the measured ones)."""
     gains = np.asarray(table['gains'], dtype=np.float64)
     nominal = np.diff(gains)
     for grp in table['groups']:
         steps = np.array([np.nan if s is None else float(s) for s in grp['steps']], dtype=np.float64)
-        steps = np.where(np.isfinite(steps), steps, nominal)
+        grp['_known'] = np.isfinite(steps)
+        steps = np.where(grp['_known'], steps, nominal)
         grp['_real'] = np.concatenate([[gains[0]], gains[0] + np.cumsum(steps)])
     table['_gains'] = gains
     table['_f'] = np.array([g['f_mhz'] for g in table['groups']], dtype=np.float64)
@@ -161,6 +166,47 @@ def real_drop(g_hi, g_lo, f_hz, sample_rate=None, table=None):
     if a is None or b is None:
         return nominal
     return a - b
+
+
+def _same_range(f_a, f_b):
+    """Both frequencies (MHz) in one range of GROUPS_MHZ (the first and the
+    last range reach to the ends of the tuner)."""
+    def index(f):
+        for i, (_, hi) in enumerate(GROUPS_MHZ):
+            if f < hi:
+                return i
+        return len(GROUPS_MHZ) - 1
+    return index(f_a) == index(f_b)
+
+
+def step_known(g_hi, g_lo, f_hz, sample_rate=None, table=None):
+    """V22.14 (MATH-04): were the gain steps between the two gains measured at
+    ``f_hz``? real_drop() takes the nominal value for an unmeasured step, and
+    that is too much where the tuner compresses. Needed: a group of the table
+    in the same frequency range, and all those steps in every group that
+    gives KNOWN_WEIGHT of the value or more. True without a table (nominal
+    steps are used everywhere, as before)."""
+    if table is None:
+        table = load_table(sample_rate)
+    if table is None or abs(float(g_hi) - float(g_lo)) < 0.05:
+        return True
+    gains = table['_gains']
+    idx = []
+    for g in (g_lo, g_hi):
+        i = int(np.argmin(np.abs(gains - float(g))))
+        if abs(gains[i] - float(g)) > 0.6:
+            return False                # a gain the table does not know
+        idx.append(i)
+    a, b = sorted(idx)
+    f = float(f_hz) / 1e6
+    fs = table['_f']
+    if not any(_same_range(f, x) for x in fs):
+        return False                    # nothing measured near this frequency
+    unit = np.eye(len(fs))
+    for k, grp in enumerate(table['groups']):
+        if np.interp(f, fs, unit[k]) >= KNOWN_WEIGHT and not grp['_known'][a:b].all():
+            return False
+    return True
 
 
 def status_text(sample_rate):
@@ -374,16 +420,23 @@ def build_table(anchors, sweeps, gains, meta=None):
         table.update(meta)
     if groups:
         _prepare(table)
-        # the largest error a re-measure from the top gain would have
-        top = gains[-1]
+        # the largest difference from nominal between two gains with every
+        # step between them measured (V22.14, MATH-04: before, steps replaced
+        # by their nominal value counted as measured without a difference).
+        # Of equal ones the pair with the highest upper gain is named.
         for grp in table['groups']:
-            for lo_g in gains[:-1]:
-                err = (_real_gain(table, top, grp['f_mhz']) - _real_gain(table, lo_g, grp['f_mhz'])) - (top - lo_g)
-                if worst is None or abs(err) > abs(worst['err']):
-                    worst = {'err': round(err, 1), 'g_hi': top, 'g_lo': lo_g, 'f_mhz': grp['f_mhz']}
+            for j in range(len(gains) - 1, 0, -1):
+                for i in range(j - 1, -1, -1):
+                    if not grp['_known'][i]:
+                        break
+                    err = (grp['_real'][j] - grp['_real'][i]) - (gains[j] - gains[i])
+                    if worst is None or abs(err) > abs(worst['err']) + 0.05:
+                        worst = {'err': round(float(err), 1), 'g_hi': gains[j], 'g_lo': gains[i],
+                                 'f_mhz': grp['f_mhz']}
         table['worst'] = worst
         for grp in table['groups']:
             grp.pop('_real', None)
+            grp.pop('_known', None)
         for k in ('_gains', '_f'):
             table.pop(k, None)
     return table

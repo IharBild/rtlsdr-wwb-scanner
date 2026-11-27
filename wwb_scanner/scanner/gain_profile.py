@@ -171,6 +171,24 @@ def _weights(profile, ranges):
     return w / w.sum()
 
 
+def _unmeasured_note(profile, w):
+    """V22.14 (W3-05): a band without measured gain steps got nominal ones, so
+    its figure (often "0.0 dB under the best") says nothing."""
+    total = len(profile['gains']) - 1
+    none, some = [], []
+    for j, b in enumerate(profile['bands']):
+        n = b.get('steps_measured')
+        if w[j] <= 0 or n is None or n >= total:
+            continue
+        (none if n == 0 else some).append('%g-%g' % (b['lo'], b['hi']))
+    out = ''
+    if none:
+        out += ' (not reliable: no gain step measured at %s MHz, nominal steps assumed)' % ', '.join(none)
+    if some:
+        out += ' (some gain steps at %s MHz are nominal, not measured)' % ', '.join(some)
+    return out
+
+
 def suggest(ranges, auto_gain, gains=None, profile=None):
     """(gain, text) for scanning ``ranges`` [(lo_mhz, hi_mhz), ...], or
     (None, reason)."""
@@ -201,6 +219,7 @@ def suggest(ranges, auto_gain, gains=None, profile=None):
     g = pg[i]
     text = '%.1f dB: %.1f dB under the best sensitivity, %d %% of tiles clip%s' % (
         g, L[i], round(100. * C[i]), ' (Overload re-measures them)' if auto_gain and C[i] > 0 else '')
+    text += _unmeasured_note(profile, w)
     if not auto_gain and C[i] > MAX_CLIP_NO_AUTO:
         text += ' - even the lowest step clips: turn Overload on or move the antenna'
     if not auto_gain and L[i] > 3.:
