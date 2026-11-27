@@ -104,44 +104,123 @@ def _text_bytes(text, newline=None):
     return text.encode('utf-8')
 
 
-def gap_mask(grid_khz, freqs_khz):
-    """V18: True for grid points inside a gap of the scan (a scan of several
-    ranges): between two measured points more than ``max(200 kHz, 4 x point
-    step)`` apart and more than one point step from both of them."""
+# V22.14: neighbouring measured points further apart than this many point
+# steps (never less than two grid steps) have a gap between them. Until
+# V22.13 the limit was 200 kHz: a hole of 175-200 kHz was drawn through as
+# if it had been measured (audit FMT-04).
+GAP_STEPS = 2.5
+
+
+def point_step_khz(freqs_khz):
+    """The usual distance of the points of a scan (sorted, kHz). The upper
+    part of the distances is taken, so that grids that nearly coincide
+    (2.56 MS/s) do not make the step look tiny."""
+    d = np.diff(np.asarray(freqs_khz, dtype=np.float64))
+    d = d[d > 0]
+    if d.size == 0:
+        return 0.
+    return float(np.percentile(d, 75))
+
+
+def gap_mask(grid_khz, freqs_khz, step=WWB_STEP_KHZ):
+    """True for grid cells (``step`` kHz wide) inside a gap of the scan: no
+    measured point within half a cell, and the measured points on both sides
+    further apart than ``max(GAP_STEPS x point step, 2 x step)``.
+    ``freqs_khz``: the measured points, sorted."""
     grid_khz = np.asarray(grid_khz, dtype=np.float64)
     f = np.asarray(freqs_khz, dtype=np.float64)
-    if f.size < 2 or grid_khz.size == 0:
-        return np.zeros(grid_khz.size, dtype=bool)
-    step = float(np.median(np.diff(f)))
-    limit = max(200.0, 4.0 * step)
+    if grid_khz.size == 0:
+        return np.zeros(0, dtype=bool)
+    if f.size < 2:
+        return np.zeros(grid_khz.size, dtype=bool) if f.size else np.ones(grid_khz.size, dtype=bool)
+    limit = max(GAP_STEPS * point_step_khz(f), 2.0 * step)
     i = np.clip(np.searchsorted(f, grid_khz), 1, f.size - 1)
-    wide = (f[i] - f[i - 1]) > limit
+    wide = (f[i] - f[i - 1]) > limit + 1e-6
     dist = np.minimum(np.abs(grid_khz - f[i - 1]), np.abs(f[i] - grid_khz))
-    return wide & (dist > step)
+    return wide & (dist > step / 2.0 + 1e-6)
+
+
+def has_point(grid_khz, freqs_khz, step):
+    """True for grid cells with a point of ``freqs_khz`` (sorted) within half a step."""
+    f = np.asarray(freqs_khz, dtype=np.float64)
+    if f.size == 0:
+        return np.zeros(grid_khz.size, dtype=bool)
+    j = np.searchsorted(f, grid_khz)
+    right = np.abs(f[np.minimum(j, f.size - 1)] - grid_khz)
+    left = np.abs(grid_khz - f[np.maximum(j - 1, 0)])
+    return np.minimum(left, right) <= step / 2.0 + 1e-6
+
+
+def cell_values(grid_khz, freqs_khz, dB, step):
+    """V22.14 (audit AUD23-01): the level of every grid cell is the HIGHEST
+    measured point within half a step of it. Interpolation at the grid
+    frequency lost narrow carriers when the point step was not the grid step
+    (-41 dB with window 1024). A cell without a point gets the nearest one
+    (gaps are marked by the caller)."""
+    f = np.asarray(freqs_khz, dtype=np.float64)
+    dB = np.asarray(dB, dtype=np.float64)
+    n = grid_khz.size
+    half = step / 2.0
+    out = np.full(n, -np.inf)
+    pos = (f - grid_khz[0]) / float(step)
+    for k in (np.floor(pos + 0.5), np.ceil(pos - 0.5)):     # a point on a cell edge: both
+        k = np.clip(k, 0, n - 1).astype(np.int64)
+        # the first and the last cell also take the points beyond them (less
+        # than one step), so a carrier at an end of the scan is not lost
+        near = (np.abs(f - grid_khz[k]) <= half + 1e-6) | \
+            (((k == 0) & (f < grid_khz[0]) & (grid_khz[0] - f < step)) |
+             ((k == n - 1) & (f > grid_khz[-1]) & (f - grid_khz[-1] < step)))
+        np.maximum.at(out, k[near], dB[near])
+    empty = ~np.isfinite(out)
+    if empty.any():
+        i = np.clip(np.searchsorted(f, grid_khz[empty]), 1, max(f.size - 1, 1))
+        i = np.minimum(i, f.size - 1)
+        left = np.maximum(i - 1, 0)
+        use_left = np.abs(grid_khz[empty] - f[left]) <= np.abs(f[i] - grid_khz[empty])
+        out[empty] = dB[np.where(use_left, left, i)]
+    return out
 
 
 def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=None):
     """Scan values on a whole-kHz grid (``step`` kHz) inside ``lo``..``hi`` kHz,
     as WWB expects. Returns (grid_khz int64 array, dB array). The spectrum is
-    not changed. Grid points in a gap of the scan (V18, several ranges) get
+    not changed. A grid cell shows the highest point in it (V22.14). Cells in
+    a gap of the scan (V18, several ranges; a tile without data) get
     NO_DATA_DB; with ``gaps='drop'`` they are left out."""
-    freqs_khz = np.rint(np.asarray(spectrum.sample_data['frequency'], dtype=np.float64) * 1000.)
+    freqs_khz = np.asarray(spectrum.sample_data['frequency'], dtype=np.float64) * 1000.
+    freqs_khz = np.around(freqs_khz, 3)
     dB = clean_dB(spectrum.sample_data['dbFS'])
     if freqs_khz.size == 0:
         return np.zeros(0, np.int64), np.zeros(0)
     order = np.argsort(freqs_khz, kind='stable')
     freqs_khz, dB = freqs_khz[order], dB[order]
-    first = int(np.ceil(max(freqs_khz[0], lo) / step)) * step
-    last = int(np.floor(min(freqs_khz[-1], hi) / step)) * step
-    if freqs_khz[0] < lo or freqs_khz[-1] > hi:
+    ends = np.rint(freqs_khz[[0, -1]])
+    first = int(np.ceil(max(ends[0], lo) / step)) * step
+    last = int(np.floor(min(ends[1], hi) / step)) * step
+    if ends[0] < lo or ends[1] > hi:
         logger.warning('WWB accepts only %d-%d MHz: export clipped to %.3f-%.3f MHz',
                        lo // 1000, hi // 1000, first / 1000., last / 1000.)
     if last < first:
         raise ValueError('scan %.3f-%.3f MHz is outside the %d-%d MHz range WWB accepts'
-                         % (freqs_khz[0] / 1000., freqs_khz[-1] / 1000., lo // 1000, hi // 1000))
+                         % (ends[0] / 1000., ends[1] / 1000., lo // 1000, hi // 1000))
     grid = np.arange(first, last + 1, step, dtype=np.int64)
-    values = np.around(np.interp(grid, freqs_khz, dB), decimals=1)
-    gap = gap_mask(grid, freqs_khz)
+    inside = (freqs_khz >= lo - 0.5) & (freqs_khz <= hi + 0.5)
+    measured = inside & (dB > NO_DATA_DB + 0.5)
+    if measured.any():
+        values = cell_values(grid, freqs_khz[measured], dB[measured], step)
+        gap = gap_mask(grid, freqs_khz[measured], step)
+        # beyond the first / last measured point (points without data there)
+        gap |= (grid < freqs_khz[measured][0] - step / 2.0 - 1e-6) | \
+            (grid > freqs_khz[measured][-1] + step / 2.0 + 1e-6)
+        nodata = inside & ~measured
+        if nodata.any():
+            # a cell with points, none of them with data: not measured
+            values[has_point(grid, freqs_khz[nodata], step) &
+                   ~has_point(grid, freqs_khz[measured], step)] = NO_DATA_DB
+    else:
+        values = np.full(grid.size, NO_DATA_DB)
+        gap = np.ones(grid.size, dtype=bool)
+    values = np.around(values, decimals=1)
     if gap.any():
         if gaps == 'drop':
             grid, values = grid[~gap], values[~gap]
@@ -348,20 +427,41 @@ def wsm_time(dt):
 def wsm_levels(spectrum, step=WSM_STEP_KHZ, scale=WSM_LEVEL_SCALE):
     """(grid_khz, level_db 0..48, floor_dbFS): our scan on the whole-kHz grid,
     as dB above the floor (20th percentile, not the median: in a band full of
-    TV multiplexes the median sits on them). Gaps of a scan of several
-    ranges get level 0 (WSM needs every row between start and stop)."""
+    TV multiplexes the median sits on them). Cells without data (a gap of the
+    scan) get the highest level, "occupied": WSM needs every row between start
+    and stop, and what was not measured must not look free (V22.14, audit
+    AUD23-02; until V22.13 it was written as 0 = free)."""
     grid, values = wwb_grid(spectrum, step=step)
     measured = values > NO_DATA_DB + 0.5
     if not measured.any():
         raise ValueError('WSM export: the scan has no measured points')
     floor = float(np.percentile(values[measured], 20))
     lv = np.clip(np.rint((values - floor) * float(scale)), 0, WSM_LEVEL_MAX_DB).astype(np.int64)
-    lv[~measured] = 0
+    lv[~measured] = WSM_LEVEL_MAX_DB
     return grid, lv, floor
+
+
+def unmeasured_spans(grid, levels_missing, step=WSM_STEP_KHZ):
+    """[(lo MHz, hi MHz)] of the runs of True in ``levels_missing``."""
+    out = []
+    for k in np.flatnonzero(levels_missing):
+        f = int(grid[k])
+        if out and f - out[-1][1] <= step:
+            out[-1][1] = f
+        else:
+            out.append([f, f])
+    return [(a / 1000., b / 1000.) for a, b in out]
 
 
 def wsm_csv(spectrum, dt=None, receiver=None, scale=WSM_LEVEL_SCALE, squelch=WSM_SQUELCH_DB):
     grid, lv, floor = wsm_levels(spectrum, scale=scale)
+    missing = wwb_grid(spectrum, step=WSM_STEP_KHZ)[1] <= NO_DATA_DB + 0.5
+    if missing.any():
+        spans = unmeasured_spans(grid, missing)
+        logging.getLogger('wwb_scanner.status').warning(
+            'WSM export: %d points were not measured, they are written as OCCUPIED (level %d): %s MHz',
+            int(missing.sum()), WSM_LEVEL_MAX_DB,
+            ', '.join('%.3f-%.3f' % s for s in spans[:4]) + (' ...' if len(spans) > 4 else ''))
     dt = scan_local_dt(spectrum, dt)
     name = receiver or ('RTL-SDR %s' % (spectrum.name or 'scan')).strip()
     name = name.replace(';', ',').replace('\r', ' ').replace('\n', ' ')[:60]

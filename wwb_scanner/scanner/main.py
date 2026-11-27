@@ -366,6 +366,15 @@ class ScannerBase(JSONMixin):
         """V17 clean scan (tile ripple, own spurs, floor shape). The values as
         measured are kept in spectrum.raw_dbFS (saved with the scan).
         Returns a short note for the status line."""
+        spectrum = self.spectrum
+        if getattr(spectrum, 'image_originals', None) is not None:
+            # V22.14 (audit RF-01): hidden images stay in the values as measured,
+            # also when no cleaning follows
+            with spectrum.data_update_lock:
+                sd = spectrum.sample_data
+                spectrum.raw_dbFS = measured_levels(
+                    spectrum, np.asarray(sd['frequency'], dtype=np.float64),
+                    np.asarray(sd['dbFS'], dtype=np.float64))
         pc = self.config.processing
         want_r = bool(pc.get('clean_ripple'))
         want_s = bool(pc.get('clean_spurs'))
@@ -410,7 +419,7 @@ class ScannerBase(JSONMixin):
         if why:
             info['floor_skipped'] = why
         with spectrum.data_update_lock:
-            spectrum.raw_dbFS = y.copy()
+            spectrum.raw_dbFS = measured_levels(spectrum, f, y)
             spectrum.cleanup_info = info
             sd.data['dbFS'] = yc
             sd.data['magnitude'] = cleanup.from_db(yc)
@@ -469,6 +478,21 @@ class ScannerBase(JSONMixin):
     def _deserialize(self, **kwargs):
         data = kwargs.get('sample_collection')
         self.sample_collection = SampleCollection.from_json(data, scanner=self)
+
+def measured_levels(spectrum, f, y):
+    """``y`` (levels at ``f`` MHz) with the values as measured at the points
+    where images of strong carriers were hidden (spectrum.image_originals)."""
+    out = np.array(y, dtype=np.float64)
+    orig = getattr(spectrum, 'image_originals', None)
+    if orig is None or out.size == 0:
+        return out
+    fo, yo = orig
+    f = np.asarray(f, dtype=np.float64)
+    i = np.clip(np.searchsorted(f, fo - 1e-7), 0, f.size - 1)
+    hit = np.abs(f[i] - fo) < 1e-6
+    out[i[hit]] = yo[hit]
+    return out
+
 
 def keep_awake(on):
     """V20.5.2: Windows must not go to sleep during a scan. On the user's

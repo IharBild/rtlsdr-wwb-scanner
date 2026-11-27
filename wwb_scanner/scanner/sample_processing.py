@@ -81,6 +81,16 @@ def clip_ratio(iq):
     return float(np.count_nonzero(clipped)) / a.size
 
 
+def dead_buffer(iq):
+    """V22.14 (audit AUD23-03 / DSPC-02): True when every sample is the same
+    (all bytes 127, all 0 ...): the dongle sent no signal. Taken as a tile it
+    gave levels of -140 or -420 dBFS/Hz ("free"), or a false overload."""
+    a = np.asarray(iq)
+    if a.size < 2:
+        return True
+    return bool(np.all(a == a.flat[0]))
+
+
 class SdrTimeout(Exception):
     """The dongle did not answer in time (a USB call that never returns)."""
 
@@ -631,6 +641,11 @@ class SampleSet(JSONMixin):
                 run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)    # old data from before retuning
                 iq = run_with_timeout(rx.read, READ_TIMEOUT, num_samples)
                 self.check_budget()
+                if dead_buffer(iq):
+                    logger.warning('read at %s Hz: all samples are the same, no signal from the '
+                                   'dongle (attempt %d)', self.center_frequency, attempt + 1)
+                    iq = None
+                    continue
                 break
             except SdrTimeout as exc:
                 logger.error('read at %s Hz: %s', self.center_frequency, exc)
@@ -692,6 +707,8 @@ class SampleSet(JSONMixin):
                 run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)
                 x = run_with_timeout(rx.read, READ_TIMEOUT, num_samples)
                 self.check_budget()
+                if dead_buffer(x):
+                    continue
                 cr = clip_ratio(x)
                 tried.append((x, g_set, cr))
                 best = (x, g_set, cr)
@@ -753,7 +770,7 @@ class SampleSet(JSONMixin):
         run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)
         x = run_with_timeout(rx.read, READ_TIMEOUT, n)
         self.check_budget()
-        if x is None:
+        if x is None or dead_buffer(x):
             return False
         cr = clip_ratio(x)
         drop = self.real_drop(g0, g_low)        # V20.5 (nominal without a table)
@@ -790,7 +807,7 @@ class SampleSet(JSONMixin):
         run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)
         x = run_with_timeout(rx.read, READ_TIMEOUT, n)
         self.check_budget()
-        if x is None or clip_ratio(x) >= OVERLOAD_RATIO:
+        if x is None or dead_buffer(x) or clip_ratio(x) >= OVERLOAD_RATIO:
             return None
         x = np.asarray(x[:sweeps * per_sweep], dtype=np.complex128)
         offs, Pfull, keep = self.tile_psd(x)
@@ -1653,6 +1670,9 @@ class SampleCollection(JSONMixin):
         auto gain or the spur cleaning on, any strong narrow carrier)."""
         self.images = []
         self.images_hidden = False
+        spectrum = getattr(self.scanner, 'spectrum', None)
+        if spectrum is not None:
+            spectrum.image_originals = None
         if self.aborted:
             return
         zones = list(getattr(self, 'zone_floors', None) and [z for z, _ in self.zone_floors] or [])
@@ -1702,6 +1722,8 @@ class SampleCollection(JSONMixin):
             if f.size < 8:
                 return
             y = np.asarray(sd['dbFS'], dtype=np.float64)
+            measured = np.array(y)          # V22.14: as measured, before any replacement
+            replaced = np.zeros(f.size, dtype=bool)
             changed = False
             for z in zones:
                 c = z['carrier'] / 1e6
@@ -1748,7 +1770,12 @@ class SampleCollection(JSONMixin):
                         v = min(lv + (rv - lv) * t, y[i])
                         sd.data['magnitude'][i] = 10. ** (v / 10.)
                         sd.data['dbFS'][i] = v
+                        replaced[i] = True
                     changed = True
+            if changed:
+                # V22.14 (audit RF-01, invariant 2): the images are only hidden;
+                # the values as measured go into raw_dbFS (main.measured_levels)
+                spectrum.image_originals = (f[replaced].copy(), measured[replaced].copy())
         if changed:
             spectrum.set_data_updated()
             logger.info('images of strong carriers replaced by the floor around them: %s',

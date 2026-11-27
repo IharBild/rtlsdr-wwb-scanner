@@ -71,14 +71,15 @@ def test_W2_levels_floor_tv_and_mic(tmpdir):
     assert np.median(lv[grid > 655000]) <= 2
 
 
-def test_W3_gaps_of_several_ranges_are_zero_rows(tmpdir):
+def test_W3_gaps_of_several_ranges_are_occupied_rows(tmpdir):
     f1 = 626 + np.arange(400) * 0.025
     f2 = 650 + np.arange(400) * 0.025
     y = np.r_[np.full(400, -80.), np.full(400, -80.)]
     grid, lv, floor = E.wsm_levels(_spectrum(np.r_[f1, f2], y + np.r_[np.zeros(399), 10, np.zeros(400)]))
     assert grid[0] == 626000 and np.all(np.diff(grid) == 25)       # every row present
     gap = (grid > 636100) & (grid < 649900)
-    assert gap.any() and np.all(lv[gap] == 0)
+    # V22.14 (audit AUD23-02): not measured = "occupied", never "free"
+    assert gap.any() and np.all(lv[gap] == E.WSM_LEVEL_MAX_DB)
 
 
 def test_W4_time_without_locale():
