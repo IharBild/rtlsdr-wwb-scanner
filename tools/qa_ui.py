@@ -496,7 +496,7 @@ def v18_checks(app, win, controls, si):
         v = e.evaluate()
         return (v[0] if isinstance(v, tuple) else v), (e.error().toString() if e.hasError() else '')
     errs = []
-    for sid in ('Shure|BLX|K3E', 'Shure|PSM 300|S8'):
+    for sid in ('Shure|BLX|K3E', 'Shure|PSM 300|S8', 'Shure|PSM 300|T11'):
         errs.append(js('setChosen(%s, true)' % json.dumps(sid))[1])
     pump(app, 0.3)
     count, e1 = js('info.count')

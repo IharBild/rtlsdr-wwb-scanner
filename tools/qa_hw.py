@@ -1465,7 +1465,7 @@ def v18_installed():
 
 @guard('H12', 'скан нескольких диапазонов (V18)')
 def h12_bands(lab, h2):
-    """QLX-D G51 + BLX K3E + PSM300 S8 in one run: only these ranges are
+    """QLX-D G51 + BLX K3E + PSM300 S8 and T11 in one run: only these ranges are
     measured, nothing in the gaps, faster than one range over all of them."""
     import numpy as np
     s = lab.scan('bands', 470, 865, ranges=BANDS_H12, clean=True, auto_gain=True)

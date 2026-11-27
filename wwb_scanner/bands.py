@@ -61,7 +61,7 @@ _S = [
     ('Shure', 'PSM 300', 'L19', [(630, 654)], ''),
     ('Shure', 'PSM 300', 'M16', [(686, 710)], ''),
     ('Shure', 'PSM 300', 'Q25', [(742, 766)], ''),
-    ('Shure', 'PSM 300', 'S8', [(823, 832), (863, 865)], ''),
+    ('Shure', 'PSM 300', 'S8', [(823, 832)], ''),    # V22.14: 863-865 is T11
     ('Shure', 'PSM 300', 'T11', [(863, 865)], ''),
     ('Shure', 'PSM 900', 'G6E', [(470, 506)], ''),
     ('Shure', 'PSM 900', 'G7E', [(506, 542)], ''),
@@ -117,7 +117,7 @@ _S = [
     ('Shure', 'BLX', 'K14', [(614, 638)], ''),
     ('Shure', 'BLX', 'M17', [(662, 686)], ''),
     ('Shure', 'BLX', 'Q25', [(742, 766)], ''),
-    ('Shure', 'BLX', 'S8', [(823, 832), (863, 865)], ''),
+    ('Shure', 'BLX', 'S8', [(823, 832)], ''),        # V22.14: 863-865 is T11
     ('Shure', 'BLX', 'T11', [(863, 865)], ''),
     ('Shure', 'SLX', 'G4E', [(470, 494)], ''),
     ('Shure', 'SLX', 'G5E', [(494, 518)], ''),
@@ -239,10 +239,14 @@ _C = [
         _r(A8, 'limited', 'indoor only'),
     ], source='Bundesnetzagentur general allocation; ' + _CEPT, regulator='BNetzA',
         url='https://www.bundesnetzagentur.de'),
+    # V22.14: ERC/REC 25-10 Annex 4 (edition of 12.10.2023), checked 27.11.2026:
+    # tuning range A4 is 733-757.5 MHz (757.5-758 was shown as open). 694-703 MHz
+    # is not part of that table and was not checked again.
     _country('LT', 'Lithuania', _EU, [
         _r(A2, 'light', 'light licensing (registration)'),
         _r(A3, 'light', 'light licensing (registration)'),
-    ] + _gaps('limited', 'being re-farmed for mobile (IMT 700)') + [
+        _r((694.0, 703.0), 'limited', 'being re-farmed for mobile (IMT 700)'),
+        _r((733.0, 757.5), 'limited', 'being re-farmed for mobile (IMT 700)'),
         _r(A5, 'light', 'light licensing (registration)'),
         _r(A7, 'light', 'light licensing (registration)'),
         _r(A8, 'light', 'light licensing (registration)'),
@@ -454,7 +458,9 @@ _C = [
         note='700 MHz band still used for TV; mobile bands not marked'),
     _country('RS', 'Serbia', _OTHER, [
         _r(A3, 'allowed', 'CEPT table: 470-786 possible'),
-        _r((694, 790), 'unknown', 'CEPT table: possible up to 786; the 700 MHz band may be '
+        # V22.14: ERC/REC 25-10 Annex 4 (edition of 12.10.2023), checked
+        # 27.11.2026: the CEPT table ends at 786 MHz
+        _r((694, 786), 'unknown', 'CEPT table: possible up to 786; the 700 MHz band may be '
                                   'given to mobile networks - check with RATEL'),
     ], regulator='RATEL', url='https://www.ratel.rs', mobile=False, srd=False,
         note='only partial data in the CEPT table'),

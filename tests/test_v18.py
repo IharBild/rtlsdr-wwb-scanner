@@ -79,7 +79,8 @@ def test_B5_system_summary_warns():
 
 
 def test_B6_segments_merge_and_clip():
-    sel = B.selection(['Shure|QLX-D|G51', 'Shure|PSM 300|S8', 'Sennheiser|ew 100 G3/G4|A1',
+    sel = B.selection(['Shure|QLX-D|G51', 'Shure|PSM 300|S8', 'Shure|PSM 300|T11',   # V22.14
+                       'Sennheiser|ew 100 G3/G4|A1',
                        'Sennheiser|ew 300 G4|1G8', 'no|such|band'])
     segs, outside = B.scan_segments(sel)
     assert segs == [(470.0, 534.0), (823.0, 832.0), (863.0, 865.0)]
@@ -216,7 +217,8 @@ def test_U1_window_tables():
     assert len(d.countries()) == len(B.COUNTRIES)
     rows = d.systems('PL')
     assert len(rows) == len(B.SYSTEMS) and all(r['label'] for r in rows)
-    s = d.summary('PL', json.dumps(['Shure|QLX-D|G51', 'Shure|PSM 300|S8']))
+    s = d.summary('PL', json.dumps(['Shure|QLX-D|G51', 'Shure|PSM 300|S8',
+                                    'Shure|PSM 300|T11']))       # V22.14: S8 is 823-832 only
     assert s['count'] == 3 and json.loads(s['segments'])[0] == [470.0, 534.0]
     assert s['seconds'] < s['fullSeconds']
     assert d.summary('PL', 'not json')['count'] == 0
