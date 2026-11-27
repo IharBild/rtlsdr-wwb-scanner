@@ -434,6 +434,9 @@ class ScannerBase(JSONMixin):
         serial = getattr(getattr(self, 'sdr_wrapper', None), 'serial', None)
         if serial is not None:
             info['dongle'] = serial         # V22.4: whose calibrations were used
+        if (info.get('hf') or {}).get('unknown'):
+            # V22.14: the gain without a calibration from 0.5 MHz
+            info['hf']['no_calibration'] = [round(float(self.gain), 1)]
         if profile is not None:
             info['calibration'] = profile.get('meta', {}).get('created')
             if profile.get('leaks'):
@@ -456,6 +459,7 @@ class ScannerBase(JSONMixin):
                 parts.append('kept on the spur grid: %s MHz' % ', '.join(
                     '%.3f (+%.0f dB)' % (k[0], k[1]) for k in kept[:4]) +
                     (' and %d more' % (len(kept) - 4) if len(kept) > 4 else ''))
+            parts += hf_note_parts(info)
             parts += comb_note_parts(info)
         if info.get('ripple'):
             parts.append('tile ripple')
@@ -1074,6 +1078,7 @@ class Scanner(ScannerBase):
         parts = []
         if info.get('spurs'):
             parts.append('%d own spurs hidden' % len(info.get('spurs_removed') or []))
+            parts += hf_note_parts(info)
             parts += comb_note_parts(info)
         if info.get('ripple'):
             parts.append('tile ripple')
@@ -1136,6 +1141,26 @@ class Scanner(ScannerBase):
         self.spectrum.rebuild(tiles)
         logger.info('spectrum rebuilt from %d tiles in %.2f s', len(tiles), time.time() - t0)
 
+def hf_note_parts(info):
+    """V22.14: the own lines below 31 MHz in the status line of a scan."""
+    hf = info.get('hf') if isinstance(info, dict) else None
+    if not hf:
+        return []
+    out = []
+    hidden, kept = hf.get('hidden') or [], hf.get('kept') or []
+    if hidden:
+        out.append('%d own line(s) below 31 MHz hidden' % len(hidden))
+    if kept:
+        out.append('kept below 31 MHz: %s MHz' % ', '.join(
+            '%.3f (+%.0f dB)' % (k[0], k[1]) for k in kept[:4]) +
+            (' and %d more' % (len(kept) - 4) if len(kept) > 4 else ''))
+    gains = sorted(set(hf.get('no_calibration') or []))
+    if gains:
+        out.append('own lines below 31 MHz NOT hidden at %s dB (calibrate the dongle at this gain)' %
+                   ', '.join('%.1f' % g for g in gains))
+    return out
+
+
 def comb_note_parts(info):
     """V22.10: the comb of the kit in the status line of a scan."""
     comb = info.get('comb') if isinstance(info, dict) else None
@@ -1171,6 +1196,10 @@ def merge_band_infos(infos, plan=None):
         out['comb'] = {'f0_mhz': combs[0].get('f0_mhz'),
                        'hidden': [x for c in combs for x in c.get('hidden') or []],
                        'kept': [x for c in combs for x in c.get('kept') or []]}
+    hfs = [i['hf'] for i in infos if i.get('hf')]
+    if hfs:         # V22.14
+        out['hf'] = {key: [x for h in hfs for x in h.get(key) or []]
+                     for key in ('hidden', 'kept', 'no_calibration')}
     out['spurs'] = any(i.get('spurs') for i in infos)
     out['ripple'] = any(i.get('ripple') for i in infos)
     out['flatten'] = bool(infos) and all(i.get('flatten') for i in infos)

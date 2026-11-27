@@ -511,7 +511,7 @@ class ScannerInterface(GenericQObject):
 
     @Slot()
     def calibrate(self):
-        """Scan 31-1766 MHz WITHOUT antenna and save the dongle profile."""
+        """Scan 0.5-1766 MHz WITHOUT antenna and save the dongle profile."""
         self._begin(calibrating=True)
 
     @Slot(result='QVariantMap')

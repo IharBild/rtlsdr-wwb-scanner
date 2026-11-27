@@ -57,6 +57,17 @@ EXTRA_SPURS_MHZ = [480.0]  # USB 2.0 clock of the dongle
 EXTERNAL_DB = 3.0          # other peaks in the calibration = transmitters nearby
 SPUR_MIN_DB = 0.5          # spur centre at least this much over its surroundings
 SPUR_SHOULDER_DB = 1.0     # points 75-100 kHz away at most this much over them
+# V22.14 (decision of 27.11.2026): the calibration starts at 0.5 MHz. Below
+# HF_BELOW_MHZ the dongle has own lines that are on no grid (user's V4,
+# without antenna, 27.11: 4.05, 8.35, 15.15, 22.225 MHz and weaker ones, the
+# same in five scans). The calibration keeps them ('hf_lines'), a scan hides
+# them like the other own spurs, up to their level without antenna +
+# SPUR_CAL_MARGIN_DB. The floor shape and levelling stay as before: from
+# HF_BELOW_MHZ up only.
+HF_BELOW_MHZ = 31.0
+HF_COVER_MHZ = 1.0         # a calibration starting above this does not know the HF lines
+HF_LINE_MIN_DB = 2.0       # a line in the calibration: this much over its surroundings
+                           # (below it the five scans differ: noise)
 RIPPLE_MIN_PERIODS = 40    # shorter scans use the ripple of the calibration
 RIPPLE_CLIP_DB = 3.0       # points further than this from the floor are signals
 GAIN_TOLERANCE_DB = 0.6
@@ -216,9 +227,19 @@ def ignore_leaks(f_mhz, floor_db):
 # ---------------------------------------------------------------- profile
 
 def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None):
-    """Dongle profile from a scan WITHOUT antenna (wide range, e.g. 31-1766)."""
+    """Dongle profile from a scan WITHOUT antenna (wide range, e.g.
+    0.5-1766). V22.14: ripple, floor shape and spurs from HF_BELOW_MHZ up;
+    below it only the own lines ('hf_lines')."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
+    hf = None
+    main = f >= HF_BELOW_MHZ - 0.5 * BIN_MHZ
+    if main.any() and not main.all():
+        f_all, y_all = f, y
+        f, y = f[main], y[main]
+        ripple = measure_ripple(f, y, start_mhz, period_bins)[0]
+        if ripple is not None and f_all[0] <= HF_COVER_MHZ:
+            hf = find_hf_lines(f_all, remove_ripple(f_all, y_all, start_mhz, ripple))
     ripple, n = measure_ripple(f, y, start_mhz, period_bins)
     if ripple is None:
         raise ValueError('calibration scan is too short')
@@ -269,8 +290,80 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None):
         leaks=leaks,
         meta=dict(meta or {}),
     )
+    if hf is not None:
+        prof['hf_lines'] = hf
     prof['meta'].setdefault('created', time.strftime('%Y-%m-%d %H:%M:%S'))
     return prof
+
+
+def find_hf_lines(f_mhz, y_db):
+    """V22.14: [[MHz, dB over the surroundings]] of the narrow lines below
+    HF_BELOW_MHZ in a scan without antenna."""
+    f = np.asarray(f_mhz, dtype=np.float64)
+    y = np.asarray(y_db, dtype=np.float64)
+    if f.size < 25:
+        return []
+    step = float(np.median(np.diff(f)))
+    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
+        return []
+    p = from_db(y)
+    out = []
+    for i in range(10, f.size - 10):
+        if f[i] >= HF_BELOW_MHZ - 0.5 * BIN_MHZ:
+            break
+        if y[i] < y[i - 1] or y[i] <= y[i + 1]:
+            continue
+        t = _tone(p, f, i, step)
+        if t is not None and t[0] >= HF_LINE_MIN_DB:
+            out.append([round(float(f[i]), 4), round(t[0], 1)])
+    return out
+
+
+def on_spur_grid(f_mhz):
+    return abs(f_mhz - round(f_mhz / SPUR_STEP_MHZ) * SPUR_STEP_MHZ) <= SPUR_NEAR_MHZ or \
+        any(abs(f_mhz - x) <= SPUR_NEAR_MHZ for x in EXTRA_SPURS_MHZ)
+
+
+def hide_hf_lines(f_mhz, y_db, lines):
+    """V22.14: hide the dongle's own lines below HF_BELOW_MHZ that the
+    calibration knows (``lines``: [[MHz, dB without antenna]]). A line is
+    hidden while it looks like one narrow tone and stands at most
+    SPUR_CAL_MARGIN_DB above its level without antenna; a stronger one is
+    kept (may be a transmitter). Lines on the 14.4 MHz grid are left to
+    hide_spurs. Returns (y_db, hidden MHz, kept [[MHz, dB]])."""
+    f = np.asarray(f_mhz, dtype=np.float64)
+    y = np.asarray(y_db, dtype=np.float64).copy()
+    hidden, kept = [], []
+    if f.size < 25:
+        return y, hidden, kept
+    step = float(np.median(np.diff(f)))
+    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
+        return y, hidden, kept
+    p = from_db(y)
+    done = set()
+    for item in lines or []:
+        try:
+            fr, db = float(item[0]), float(item[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if not np.isfinite(fr + db) or fr >= HF_BELOW_MHZ or on_spur_grid(fr):
+            continue
+        i = int(np.argmin(np.abs(f - fr)))
+        if abs(f[i] - fr) > step:
+            continue
+        # the line may sit one point to the side (the grid of another start)
+        j = max(range(max(i - 1, 0), min(i + 2, f.size)), key=lambda k: p[k])
+        t = _tone(p, f, j, step)
+        if j in done or t is None or t[0] < SPUR_MIN_DB:
+            continue
+        done.add(j)
+        centre_db, line = t
+        if centre_db > db + SPUR_CAL_MARGIN_DB:
+            kept.append([round(float(f[j]), 4), round(centre_db, 1)])
+            continue
+        p[j - 2:j + 3] = line[2:7]
+        hidden.append(round(float(f[j]), 4))
+    return to_db(p), hidden, kept
 
 
 def save_profile(prof, path):
@@ -326,15 +419,13 @@ def known_spur_levels(profile):
     out = {}
     if not profile:
         return out
-    for key in ('spurs', 'external'):
+    for key in ('spurs', 'external', 'hf_lines'):
         for item in profile.get(key) or []:
             try:
                 fr, db = float(item[0]), float(item[1])
             except (TypeError, ValueError, IndexError):
                 continue
-            on_grid = abs(fr - round(fr / SPUR_STEP_MHZ) * SPUR_STEP_MHZ) <= SPUR_NEAR_MHZ or \
-                any(abs(fr - x) <= SPUR_NEAR_MHZ for x in EXTRA_SPURS_MHZ)
-            if on_grid:
+            if on_spur_grid(fr):
                 k = round(fr, 1)
                 out[k] = max(out.get(k, 0.), db)
     return out
@@ -563,6 +654,14 @@ def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
         info['spurs_removed'] = gone
         info['spurs_kept'] = kept
         info['spur_limit_db'] = None if np.isinf(spur_limit_db) else float(spur_limit_db)
+        if f[0] < HF_BELOW_MHZ - 0.5 * BIN_MHZ:
+            # V22.14: own lines below 31 MHz, known from the calibration only
+            known_from = spur_profile if spur_profile is not None else profile
+            lines = None if known_from is None else known_from.get('hf_lines')
+            y, gone_hf, kept_hf = hide_hf_lines(f, y, lines)
+            info['hf'] = {'hidden': gone_hf, 'kept': kept_hf}
+            if lines is None:
+                info['hf']['unknown'] = True
         # V22.10: the comb of the kit, under the same switch
         y, comb = hide_comb(f, y)
         if comb is not None:
@@ -580,7 +679,7 @@ def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
 
 # ---------------------------------------------------------------- calibration files
 
-CALIBRATION_RANGE_MHZ = (31.0, 1766.0)
+CALIBRATION_RANGE_MHZ = (0.5, 1766.0)   # V22.14: from 0.5 MHz (before: 31)
 
 
 def calibration_dir():
@@ -633,6 +732,11 @@ def status_text(gain, sample_rate):
     text = 'Calibrated %s at gain %.1f dB: floor %.1f dB, %d own spurs.' % (
         m.get('created', '?'), float(m.get('gain', gain)), prof.get('floor_ref_db', 0.),
         len(prof.get('spurs', [])))
+    if 'hf_lines' in prof:
+        text += ' %d own lines below %.0f MHz.' % (len(prof['hf_lines']), HF_BELOW_MHZ)
+    else:
+        text += ' Made without the range below %.0f MHz: the own lines there are not hidden, ' \
+                'calibrate again.' % HF_BELOW_MHZ
     ext = prof.get('external') or []
     if ext:
         text += ' %d outside signal(s) were received during the calibration.' % len(ext)
@@ -690,6 +794,11 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None):
     path = save_profile(prof, path)
     text = 'Calibration saved (gain %.1f dB): floor %.1f dB, %d own spurs' % (
         meta['gain'], prof['floor_ref_db'], len(prof['spurs']))
+    hf = prof.get('hf_lines')
+    if hf:
+        strongest = sorted(hf, key=lambda e: -e[1])[:6]
+        text += '; %d own lines below %.0f MHz (%s MHz)' % (
+            len(hf), HF_BELOW_MHZ, ', '.join('%.3f' % e[0] for e in sorted(strongest)))
     ext = sorted(prof.get('external') or [], key=lambda e: -e[1])
     if ext:
         text += '; received without antenna: %s MHz (own transmitters on? they are NOT removed from scans)' % (

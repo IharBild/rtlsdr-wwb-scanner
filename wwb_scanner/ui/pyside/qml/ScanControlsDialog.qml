@@ -238,7 +238,9 @@ Dialog {
                               "the exported files. A stronger or wider signal on such a frequency stays " +
                               "and is marked: it may be a transmitter. The weak lines every 4.16 MHz " +
                               "that some laptops and USB set-ups add (not more than 7 dB) are hidden " +
-                              "the same way. With the flat-top window these tones are wider than 75 kHz " +
+                              "the same way. Below 31 MHz the dongle's own lines are those of the " +
+                              "calibration without antenna at the same gain; a line is hidden up to " +
+                              "6 dB above its level there. With the flat-top window these tones are wider than 75 kHz " +
                               "and are not hidden. Off: nothing is hidden."
                     }
                     Switch {
@@ -481,7 +483,7 @@ Dialog {
             wrapMode: Text.Wrap
             text: '1. Unscrew the antenna (leave the connector empty).\n' +
                   '2. If you can, switch off your own transmitters (IEM, mics).\n' +
-                  '3. OK starts a scan 31-1766 MHz (about 3 minutes) with the ' +
+                  '3. OK starts a scan 0.5-1766 MHz (about 3 minutes) with the ' +
                   'current gain. It records the floor shape of this dongle.\n\n' +
                   'Repeat it when you change the gain or the dongle, or after a ' +
                   'driver (DLL) update.'

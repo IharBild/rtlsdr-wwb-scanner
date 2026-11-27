@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 status = logging.getLogger('wwb_scanner.status')
 
 SCAN = 'scan'
-FLOOR_CALIBRATION = 'floor_calibration'      # 31-1766 MHz without antenna (cleanup.py)
+FLOOR_CALIBRATION = 'floor_calibration'      # 0.5-1766 MHz without antenna (cleanup.py)
 GAIN_CALIBRATION = 'gain_calibration'        # real gain steps on signals of the air (gain_cal.py)
 KINDS = (SCAN, FLOOR_CALIBRATION, GAIN_CALIBRATION)
 
