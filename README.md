@@ -351,8 +351,7 @@ release: [v22.3](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/tag/v22
   Axient Digital, UHF-R, BLX, SLX, PGX, GLX-D) and Sennheiser systems (ew 100 G3/G4,
   ew 300 G4). Scans only the bands of the chosen systems in one run. Each band is marked
   with what the chosen country allows for PMSE: 27 EU countries, Norway, Iceland,
-  Switzerland, Liechtenstein, United Kingdom, Ukraine, Serbia (partial data) and Belarus
-  (no reliable public data).
+  Switzerland, Liechtenstein, United Kingdom, Ukraine, Serbia (partial data) and Belarus.
 - **WWB export.** CSV in the WWB layout (kHz), `.sdb2` and `.sdb3` (WWB 7). Gaps in a scan
   stay gaps: no invented values. The levels are dBFS/Hz at the gain of the scan (WWB shows
   them as dBm): set exclusion thresholds relative to the floor of the scan.

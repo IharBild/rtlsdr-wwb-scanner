@@ -62,7 +62,7 @@ def _at(code, f):
     ('PL', 827, 'allowed'), ('PL', 864, 'free'), ('PL', 1380, 'no'),
     ('DE', 611, 'no'), ('DE', 620, 'free'), ('DE', 745, 'free'), ('DE', 1500, 'limited'),
     ('LT', 600, 'light'), ('NL', 557, 'no'), ('NL', 610, 'licence'), ('RO', 578, 'licence'),
-    ('RO', 600, 'free'), ('UA', 750, 'licence'), ('BY', 600, 'unknown'), ('ES', 175.5, 'limited'),
+    ('RO', 600, 'free'), ('UA', 750, 'licence'), ('BY', 600, 'free'), ('ES', 175.5, 'limited'),
     ('ES', 200, 'no'), ('GB', 610, 'licence'), ('NO', 480, 'unknown'), ('NO', 500, 'free'),
 ])
 def test_B4_known_rules(code, f, want):

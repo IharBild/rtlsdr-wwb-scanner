@@ -18,6 +18,12 @@ Sources (checked 2026-11):
   (V21.1: was "until 31.12.2032")
 * Romania: ANCOM RO-IR MICRO, edition 5/2025 (22.12.2025)
 * Ukraine: NKEK resolution No 361 of 03.07.2024 (lists of radio equipment)
+* Belarus (V22.14): State Commission on Radio Frequencies (SCRF) decision No 12K/12
+  of 28.08.2012, edition of 06.09.2022, annex 10, valid until 30.09.2027; no
+  frequency permit: Ministry of Communications resolution No 9 of 01.07.2013,
+  item 11; no registration: resolution No 7 of 14.06.2013, item 11.
+  Item 18 of resolution No 9 (66-74, 174-230, 470-790, 821-832, 863-870 MHz) was
+  only for Minsk during the 2019 European Games and is NOT used here.
 * Manufacturer band charts (Shure, Sennheiser) for the systems.
 
 The tables are a guide for planning, not a legal document: rules change
@@ -452,9 +458,45 @@ _C = [
                                   'given to mobile networks - check with RATEL'),
     ], regulator='RATEL', url='https://www.ratel.rs', mobile=False, srd=False,
         note='only partial data in the CEPT table'),
-    _country('BY', 'Belarus', _OTHER, [], source='no reliable public source found',
-             mobile=False, srd=False,
-             note='Belarus is not in the CEPT table; check with the State Commission on Radio Frequencies'),
+    # V22.14: SCRF decision 12K/12, annex 10 (short range audio devices), checked 27.11.2026.
+    # Only the bands listed there; everything else stays 'unknown' or is a known mobile band.
+    _country('BY', 'Belarus', _OTHER, [
+        _r((29.7, 47.0), 'free', 'up to 10 mW ERP, channel up to 50 kHz'),
+        _r((66.0, 74.0), 'free', 'up to 20 mW ERP (transmitter 10 mW, antenna 3 dB)'),
+        _r((87.5, 92.0), 'free', 'up to 20 mW ERP (transmitter 10 mW, antenna 3 dB)'),
+        _r((92.0, 100.0), 'no', 'only 50 nW FM transmitters, no radio microphones'),
+        _r((100.0, 108.0), 'free', 'up to 20 mW ERP (transmitter 10 mW, antenna 3 dB)'),
+        _r((144.0, 174.0), 'free', 'up to 20 mW ERP'),
+        _r((147.0, 151.0), 'no', 'excluded from the 144-230 MHz allocation'),
+        _r((162.7, 163.0), 'no', 'excluded from the 144-230 MHz allocation'),
+        _r((168.5, 174.0), 'no', 'excluded from the 144-230 MHz allocation'),
+        _r(A2, 'free', 'up to 50 mW ERP'),
+        _r((216.0, 230.0), 'free', 'up to 20 mW ERP'),
+        _r((470.0, 694.0), 'free', 'up to 50 mW ERP'),
+        # still in annex 10, but TV is being cleared from 694-790 for mobile: not plain 'free'
+        _r((694.0, 786.0), 'allowed', 'up to 50 mW ERP; planned for mobile networks: check that '
+                                      'the frequency is empty'),
+        _r((786.0, 789.0), 'allowed', 'up to 12 mW ERP; planned for mobile networks: check that '
+                                      'the frequency is empty'),
+        _r((790.0, 823.0), 'no', 'LTE 800 (mobile)'),
+        _r((823.0, 826.0), 'free', 'up to 20 mW EIRP, body-worn up to 100 mW'),
+        _r((826.0, 832.0), 'free', 'up to 100 mW EIRP'),
+        _r((832.0, 862.0), 'no', 'LTE 800 (mobile)'),
+        _r(A6, 'free', 'up to 10 mW ERP'),
+        _r((880.0, 915.0), 'no', 'GSM/UMTS 900 (mobile)'),
+        _r((925.0, 960.0), 'no', 'GSM/UMTS 900 (mobile)'),
+        _r(A7, 'free', '20/500 mW EIRP as listed; body-worn or scanning (SSP) devices up to 50 mW'),
+        _r((1492.0, 1518.0), 'limited', 'indoor only, up to 50 mW EIRP'),
+        _r(A8, 'limited', 'indoor only, up to 50 mW EIRP'),
+        _r((1656.5, 1660.5), 'no', 'hearing assistance only (2 mW), not for radio microphones'),
+        _r((1710.0, 1766.0), 'no', 'LTE/GSM 1800 (mobile)'),
+        _r((1785.0, 1804.8), 'free', '20/50 mW EIRP; body-worn or scanning (SSP) devices up to 50 mW'),
+    ], source='SCRF decision 12K/12 (ed. 06.09.2022) annex 10, valid until 30.09.2027; '
+              'MinSvyazi resolutions 7 and 9 of 2013; checked 2026-11',
+        regulator='SCRF / BelGIE', url='https://www.belgie.by/upload/files/pdf/reshenie_12k_12.pdf',
+        mobile=False, srd=False,
+        note='equipment must match these terms and the technical regulations; no interference, '
+             'no protection. Resolution 7 was amended on 11.02.2025: that text is not checked'),
 ]
 
 COUNTRIES = dict((c['code'], c) for c in _C)
