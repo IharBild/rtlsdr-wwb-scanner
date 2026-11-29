@@ -184,7 +184,7 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
     both. **Not yet on Windows with the dongle.**
 - **V22.14** - **No false "free", settings checked, own HF lines** (27.11.2026).
   - Export. WWB files: a 25 kHz cell shows the highest point in it (a narrow carrier was lost
-    with window sizes other than 96); a hole in the scan stays "no data" up to its edges. WSM
+    with window sizes other than 96); `.sdb3` keeps a hole in the scan as "no data" up to its edges. WSM
     CSV: what was not measured is written as **occupied**, with a warning (it was "free"). A tile
     in which all samples are the same is a gap. Hidden images stay in the raw data.
   - Import: limits on size, points and passes; damaged and foreign files give an error that
@@ -202,7 +202,13 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
     function, zoom, Bands and number fields fixed; new program icon.
   - Bands: Belarus rules (SCRF decision No 12K/12, annex 10); Shure S8 is 823-832 MHz;
     Lithuania 733-757.5 MHz; Serbia 694-786 MHz.
-  - Checked in the simulator. **Not yet on the dongle, in WWB or in WSM.**
+  - Checked in the simulator, on a V4 under Windows 11, in WWB 7.9 (`.sdb3`, CSV) and in
+    WSM 4.9 (27-29.11.2026).
+  - **Known issues.** *Shure WWB CSV* has no rows for a hole in the scan, and WWB 7.9 draws a
+    straight line across it, which looks like a measured free part: **export scans with holes
+    as `.sdb3`**. The WSM "written as occupied" warning reaches only the log file (the status
+    line is overwritten at once). With several Bands ranges chosen, the first value typed into
+    Start or End Freq is lost: type it again (also in V22.13).
 - **V22.13** - **Rest of the external audit** (23.11.2026). Chart: 15 001 points no longer drop to
   7 501 on the chart; one missing tile is drawn as a hole; the number of chart points follows the
   real spacing of the points (Window size other than 25 kHz). History and files: the weights of
@@ -372,8 +378,9 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
   ew 300 G4). Scans only the bands of the chosen systems in one run. Each band is marked
   with what the chosen country allows for PMSE: 27 EU countries, Norway, Iceland,
   Switzerland, Liechtenstein, United Kingdom, Ukraine, Serbia (partial data) and Belarus.
-- **WWB export.** CSV in the WWB layout (kHz), `.sdb2` and `.sdb3` (WWB 7). Gaps in a scan
-  stay gaps: no invented values. The levels are dBFS/Hz at the gain of the scan (WWB shows
+- **WWB export.** CSV in the WWB layout (kHz), `.sdb2` and `.sdb3` (WWB 7). No values are
+  invented for gaps in a scan; for a scan with gaps use `.sdb3` (WWB 7.9 draws a straight line
+  across a gap of the CSV). The levels are dBFS/Hz at the gain of the scan (WWB shows
   them as dBm): set exclusion thresholds relative to the floor of the scan.
 - **Sennheiser WSM.** *File > Export > Sennheiser WSM CSV* writes the layout of WSM's own
   receiver scans (EM 300-500 G3); WSM receiver scans can be imported and laid over an
@@ -475,8 +482,8 @@ copy the folder from `C:\wwb_backup` back.
    systems you bring. The next scan covers only those bands.
 3. Once per gain setting: **Scan settings > Calibrate dongle...** with the antenna removed
    (levels the noise floor; below 31 MHz it hides the dongle's own lines).
-4. Scan, then **File > Export**: `.sdb3` (WWB 7) or *Shure WWB CSV* for WWB,
-   *Sennheiser WSM CSV* for WSM.
+4. Scan, then **File > Export**: `.sdb3` (WWB 7) or *Shure WWB CSV* for WWB (a scan of
+   several ranges: `.sdb3` only), *Sennheiser WSM CSV* for WSM.
 
 The country rules are a guide for planning, **not a legal document**. Rules change;
 check with the national regulator before a show (Poland: UKE, Germany: BNetzA, UK: Ofcom).
@@ -546,11 +553,16 @@ Windows: быстрее, без собственных помех донгла �
   служба скана и события, сканы из нескольких проходов (основа режима «Точный») и
   интерфейс приёмника (основа для других приёмников). Проверено на V4 18.11.2026.
 - V22.14 (27.11.2026): неизмеренное не выглядит свободным (WWB: максимум в ячейке 25 кГц,
-  разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
+  в `.sdb3` разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
   настроек до открытия донгла; усиление по полосам не поднимается через неизмеренные ступени;
   калибровка донгла с 0,5 МГц и скрытие его собственных линий ниже 31 МГц (нужна повторная
   калибровка на каждом усилении); исправления окна, значок; Беларусь, S8, Литва, Сербия.
-  Проверено на имитаторе. **На донгле, в WWB и WSM ещё не проверено.**
+  Проверено на имитаторе, на V4 под Windows 11, в WWB 7.9 и WSM 4.9 (27–29.11.2026).
+  **Известные проблемы.** В Shure CSV нет строк для разрыва скана, и WWB 7.9 рисует там
+  прямую — участок выглядит измеренным и свободным: **сканы с разрывами экспортируйте в
+  `.sdb3`**. Предупреждение о записи «занято» для WSM попадает только в журнал. При нескольких
+  выбранных диапазонах Bands первое значение, введённое в Start или End Freq, теряется:
+  введите ещё раз (так же в V22.13).
 - V22.13: остаток внешнего аудита. График: 15 001 точка больше не превращается в 7 501, одна
   пропущенная плитка рисуется разрывом, число точек графика — по реальному шагу. История и файлы:
   веса перемеренных точек и продуктов сохраняются, пустые проходы читаются, испорченный индекс
