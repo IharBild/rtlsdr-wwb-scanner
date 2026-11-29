@@ -10,7 +10,6 @@ Import it inside a function in ``scanner/config.py``,
 """
 from dataclasses import dataclass
 
-from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
 from wwb_scanner.receivers.rtlsdr import IF_BW_MAX_HZ
 from wwb_scanner.scanner import config as _config
 from wwb_scanner.scanner import sample_processing as _sp
@@ -54,8 +53,8 @@ RTL_SDR = DeviceProfile(
     sample_rates=(),
     sample_rate_ranges=_config.SAMPLE_RATE_RANGES_HZ,
     default_sample_rate=_config.TESTED['sample_rate'],
-    freq_min_hz=int(MIN_FREQ_MHZ * 1000000),
-    freq_max_hz=int(MAX_FREQ_MHZ * 1000000),
+    freq_min_hz=int(_config.RTL_RANGE_MHZ[0] * 1000000),
+    freq_max_hz=int(_config.RTL_RANGE_MHZ[1] * 1000000),
     settle_samples=_sp.NUM_SAMPLES_DISCARDED,
     clip_level=_sp.CLIP_LEVEL,
     usable_bandwidth_ratio=2 * _sp.DEFAULT_TILE_KEEP_RATIO,

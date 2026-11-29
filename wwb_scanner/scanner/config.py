@@ -21,10 +21,11 @@ V22.0 (audit 16.11, item 1): one schema for the whole program.
 import math
 
 from wwb_scanner.utils.config import Config
-from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ  # noqa: F401 (read from here too)
+from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
 
 # V22.8 (external audit B7): the range a scan may cover is checked against the
-# receiver profile (V23); for the RTL-SDR it is MIN_FREQ_MHZ ... MAX_FREQ_MHZ.
+# receiver profile (V23); the RTL-SDR profile takes its range from here.
+RTL_RANGE_MHZ = (MIN_FREQ_MHZ, MAX_FREQ_MHZ)
 
 # V22.9 (external audit P2-GAIN1, P2-RATE1, P2-FCORR1): what the dongle
 # takes. RTL2832U sample rates (librtlsdr): 225-300 kHz and 900-3200 kHz.
