@@ -30,6 +30,7 @@
 | `check.py --full`, `67fa88f`, py3.13 | 1511 passed, 7 skipped, 1 xfailed, 493,52 с |
 | `check.py --full`, `67fa88f`, py3.11 | 1511 passed, 7 skipped, 1 xfailed, 499,79 с |
 | golden и эталон побитности | без изменений |
+| `qa_ui.py`, py3.13 (код `67fa88f`) | 54 OK, 0 FAIL |
 | `pyflakes`, `vermin -t=3.11-` по изменённым файлам | без замечаний |
 
 ## Отличия от текста задания (подтвердить)
