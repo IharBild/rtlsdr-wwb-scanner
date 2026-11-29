@@ -1,6 +1,7 @@
 """QA plan group P: speed and memory without the dongle.
 
-python tools/qa_perf.py  -> prints one line per measurement
+python tools/qa_perf.py             -> prints one line per measurement
+python tools/qa_perf.py --pipeline  -> only P12: scan with and without the tile pipeline
 """
 import cProfile
 import io
@@ -150,7 +151,56 @@ def p11_settling():
               % (fc / 1e6, settle, settle / fs * 1000, p[0] - ref))
 
 
+class TimedDongle(sim.FakeRtlSdr):
+    """A dongle whose reading takes the receive time (n / fs) and almost no
+    CPU: one block of noise, made once, is handed out again and again."""
+    TUNE_S = 0.021              # set_center_freq of the owner's scan
+    _block = None
+
+    def _read_samples(self, num_samples):
+        self.calls['read_samples'] += 1
+        t_end = time.perf_counter() + num_samples / self._fs
+        if TimedDongle._block is None or TimedDongle._block.size < num_samples:
+            rng = np.random.RandomState(1)
+            n = max(num_samples, 1 << 17)
+            TimedDongle._block = (rng.randn(n) + 1j * rng.randn(n)) * 0.03
+        x = TimedDongle._block[:num_samples].copy()
+        time.sleep(max(0., t_end - time.perf_counter()))
+        return x
+
+
+def p12_pipeline(start=470, end=700, repeats=3):
+    """V23 stage 8: the same scan with and without processing beside the reading."""
+    res = {}
+    for _ in range(repeats):
+        for on in (False, True):
+            sdrwrapper.RtlSdr = lambda serial_number=None: TimedDongle(tune_delay=TimedDongle.TUNE_S)
+            cfg = sim.make_config(start, end)
+            cfg['processing']['pipeline'] = on
+            sc = smain.Scanner(config=cfg, history=None)
+            sc.run_scan()
+            rows = sc.sample_collection.timing._durations()
+            wall = max(r['end'] for r in rows) - rows[0]['start']
+            mean = {k: sum(r[k] for r in rows) / len(rows) * 1000
+                    for k in ('tune', 'read', 'process', 'insert')}
+            res.setdefault(on, []).append((wall, len(rows), mean))
+    out = {}
+    for on in (False, True):
+        runs = sorted(res[on], key=lambda r: r[0])
+        wall, tiles, m = runs[len(runs) // 2]
+        out[on] = wall
+        print('P12 pipeline %-3s %d tiles: %.2f s (runs %s), per tile %.1f ms; tune %.1f, samples %.1f, '
+              'welch+crop %.1f, merge %.1f ms' % ('on' if on else 'off', tiles, wall,
+              ', '.join('%.2f' % r[0] for r in res[on]), wall / tiles * 1000,
+              m['tune'], m['read'], m['process'], m['insert']))
+    print('P12 saved by the pipeline: %.2f s = %.1f %%' % (out[False] - out[True],
+                                                       (out[False] - out[True]) / out[False] * 100))
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--pipeline']:
+        p12_pipeline()
+        sys.exit(0)
     p1_tile_compute()
     p2_merge_growth()
     p3_p4_full_scan()
@@ -161,3 +211,4 @@ if __name__ == '__main__':
         print('P6/P7 need PySide6')
     p10_timing_overhead()
     p11_settling()
+    p12_pipeline()
