@@ -9,6 +9,8 @@ import StatusTools 1.0
 
 ApplicationWindow {
     id: window
+    // macOS has no family "monospace": Qt warns about it while the window loads
+    readonly property string monoFont: Qt.platform.os === 'osx' ? 'Menlo' : 'monospace'
     visible: true
 
     width: 800
@@ -170,7 +172,7 @@ ApplicationWindow {
                 Layout.preferredWidth: 110
                 Layout.leftMargin: 12
                 font.pointSize: 9
-                font.family: 'monospace'
+                font.family: window.monoFont
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Qt.AlignLeft
             }
@@ -182,7 +184,7 @@ ApplicationWindow {
                 objectName: 'levelReadout'
                 Layout.preferredWidth: contentWidth
                 font.pointSize: 9
-                font.family: 'monospace'
+                font.family: window.monoFont
                 color: window.accent
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Qt.AlignLeft

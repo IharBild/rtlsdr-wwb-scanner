@@ -34,7 +34,8 @@ def test_check_runner_failures_are_named_and_cut(tmpdir):
     assert '7 failed' in r.stdout and '1 passed' in r.stdout
     for i in range(7):
         assert 'test_bad_%d' % i in r.stdout          # every failed test is named
-    blocks = r.stdout.split('\n--- ')[1:]
+    shown = r.stdout.rstrip().rsplit('\n', 1)[0]       # without the line of the total
+    blocks = shown.split('\n--- ')[1:]
     assert len(blocks) == 5                            # tracebacks of the first five
     assert all(len(b.strip().splitlines()) <= 16 for b in blocks)
 
