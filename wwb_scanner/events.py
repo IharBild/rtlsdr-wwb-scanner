@@ -23,7 +23,8 @@ An event is a dict with at least ``kind``; the kinds are:
 - ``tile``      center_mhz, points (one tile measured);
 - ``scan_finished``  result (wwb_scanner.service.ScanResult).
 
-Callbacks run in the thread that emits (usually the scan thread); a
+Callbacks run in the thread that emits (the scan thread; "tile" and
+"progress" also the thread that processes the tiles, pipeline.py); a
 callback that fails is logged and never stops the scan.
 """
 import itertools

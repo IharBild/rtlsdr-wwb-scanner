@@ -8,10 +8,15 @@
 2. `Scanner` opens the dongle (`wwb_scanner/scanner/sdrwrapper.py`,
    `wwb_scanner/receivers/rtlsdr.py`) and builds one `SampleSet` per tile.
 3. `SampleCollection.scan_all_freqs` walks the tiles. A tile tunes, throws away
-   `NUM_SAMPLES_DISCARDED` samples, reads once and calls `process_samples` (PSD:
-   `wwb_scanner/scanner/psd.py`) in the same thread, before the next tune
-   (`wwb_scanner/scanner/sample_processing.py`).
-4. `on_sample_set_processed` puts the kept bins into a `Spectrum`
+   `NUM_SAMPLES_DISCARDED` samples, reads once
+   (`wwb_scanner/scanner/sample_processing.py`) and goes to `process_samples`
+   (PSD: `wwb_scanner/scanner/psd.py`) in the one worker thread of
+   `wwb_scanner/scanner/pipeline.py` while the next tile is received (at most
+   two tiles accepted, order kept). A clipped or re-read tile, every tile read
+   again after the loop, and all tiles with `processing.pipeline` off are
+   processed in the scan thread. The dongle is used by the scan thread only.
+   An error in the processing ends the scan; what was measured is kept.
+4. `on_sample_set_processed` (under a lock; in the thread that processed) puts the kept bins into a `Spectrum`
    (`wwb_scanner/scan_objects/spectrum.py`).
 5. After the last tile the spectrum is cropped to the ranges, cleaned
    (`wwb_scanner/scanner/cleanup.py`) and saved to the history
@@ -45,6 +50,7 @@ Scanning and DSP
 - `wwb_scanner/scanner/__init__.py`: package.
 - `wwb_scanner/scanner/main.py`: scan sequence, tiles, banded gain, finishing.
 - `wwb_scanner/scanner/sample_processing.py`: tiles, overload, images, peak checks.
+- `wwb_scanner/scanner/pipeline.py`: the worker thread that processes tiles.
 - `wwb_scanner/scanner/config.py`: settings, their limits, tested defaults.
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
 - `wwb_scanner/scanner/windows.py`: FFT windows.

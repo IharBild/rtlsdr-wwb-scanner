@@ -306,6 +306,7 @@ class ProcessingConfig(Config):
         clean_spurs=TESTED['clean_spurs'],      # V17: hide the dongle's own carriers (V20.9: k x 14.4 MHz, up to +20 dB)
         clean_images=TESTED['clean_images'],    # V20.9: replace images of strong carriers by the floor (off: only marked)
         clean_floor=TESTED['clean_floor'],      # V17: level the floor (needs a calibration)
+        pipeline=True,                          # V23: process a tile while the next one is received
     )
 
 

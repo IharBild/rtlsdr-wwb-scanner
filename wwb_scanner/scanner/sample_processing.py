@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 from wwb_scanner.core import JSONMixin
 from wwb_scanner.scanner.scan_timing import ScanTiming
 from wwb_scanner.scanner import watchdog as _watchdog
+from wwb_scanner.scanner.pipeline import TilePipeline
 
 _window_cache = {}
 def make_window(name, size):
@@ -493,6 +494,7 @@ class SampleSet(JSONMixin):
     clip_ratio = 0.
     clip_ratio_first = None     # V17: before the re-measurement with lower gain
     gain_drop = 0.              # V17: dB the gain was lowered for this tile (V20.5: real)
+    reread = False              # V23: the tile needed a second reading
     nominal_drop = 0.           # V20.5: the same, nominal (for messages)
     raw_normal = None           # V20: samples of the normal-gain reading (until processed)
     powers_normal = None        # V20: PSD with the normal gain (kept bins)
@@ -639,7 +641,9 @@ class SampleSet(JSONMixin):
         rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
         num_samples = int(-(-num_samples // 512) * 512)   # multiple of 512
         iq = None
+        self.reread = False
         for attempt in range(2):
+            self.reread = attempt > 0
             try:
                 run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)    # old data from before retuning
                 iq = run_with_timeout(rx.read, READ_TIMEOUT, num_samples)
@@ -672,7 +676,11 @@ class SampleSet(JSONMixin):
                 # V20: both readings go into the tile (merge_low_gain)
                 self.raw_normal = np.asarray(normal[:sweeps * per_sweep], dtype=np.complex128)
         self.raw = np.asarray(iq[:sweeps * per_sweep], dtype=np.complex128).reshape(sweeps, per_sweep)
-        self.process_samples()
+        dispatch = getattr(self.collection, 'dispatch', None)
+        if dispatch is None:
+            self.process_samples()
+        else:
+            dispatch(self)
     def _auto_gain_enabled(self):
         try:
             return bool(self.scanner.sampling_config.get('auto_gain'))
@@ -921,8 +929,10 @@ class SampleSet(JSONMixin):
                                           normal_gain_db=gain_db, low_floor_db=low_floor_db)
         return True
 
-    def process_samples(self):
-        self._tick('got_data')
+    def process_samples(self, deferred=False):
+        """PSD of the tile, then into the spectrum. ``deferred`` (V23): this
+        runs in the worker thread, beside the reading of the next tile."""
+        self._tick('process_start' if deferred else 'got_data')
         fc = self.center_frequency
 
         offs, Pfull, keep = self.tile_psd(self.raw)
@@ -989,6 +999,8 @@ class SampleCollection(JSONMixin):
         self.processed_keys = set()
         self.missing_tiles = []
         self.t_scan_start = None     # V22.8: time budget of the peak check
+        self.pipeline = None         # V23 stage 8: TilePipeline while the tiles are scanned
+        self._insert_lock = threading.RLock()
     def calc_progress(self):
         num_sets = len(self.sample_sets)
         if not num_sets:
@@ -1009,20 +1021,59 @@ class SampleCollection(JSONMixin):
         sample_set = SampleSet(collection=self, center_frequency=freq)
         self.add_sample_set(sample_set)
         return sample_set
-    def scan_all_freqs(self):
-        self.scanning.set()
-        if getattr(self.scanner, 'stop_requested', False):
-            # V22.8 (audit A6): Stop came between the start and this line
-            self.scanning.clear()
-        self.reopened = 0        # V20.4: dongle opened again after a USB error
-        complete_events = set()
-        self.aborted = False
-        self.abort_reason = ''
-        self.gain_lost = ''
-        self.t_scan_start = time.monotonic()
-        self.tile_errors = 0
-        self.processed_keys = set()
-        keys = sorted(self.sample_sets.keys())
+    # ------------------------------------------------------------ V23 stage 8
+    def _new_pipeline(self):
+        """The worker that processes tiles beside the reading; None when
+        processing.pipeline is off."""
+        try:
+            on = self.scanner.config.processing.get('pipeline')
+        except Exception:
+            return None
+        if on is not None and not on:
+            return None
+        return TilePipeline(self._processing_failed)
+
+    def _close_pipeline(self):
+        pipeline, self.pipeline = self.pipeline, None
+        if pipeline is not None:
+            pipeline.close()
+
+    def dispatch(self, sample_set):
+        """Process a tile that has just been received: in the worker thread,
+        or here when there is none. A clipped tile and a tile that had to be
+        read again are processed here, after the tiles before them."""
+        pipeline = self.pipeline
+        if pipeline is None:
+            sample_set.process_samples()
+            return
+        if (sample_set.raw_normal is not None or sample_set.clip_ratio >= OVERLOAD_RATIO
+                or sample_set.reread):
+            pipeline.drain()
+            try:
+                sample_set.process_samples()
+            except Exception as exc:
+                self._processing_failed(sample_set, exc)
+                sample_set.complete.set()
+            return
+        sample_set._tick('got_data')
+        pipeline.submit(sample_set)
+
+    def _processing_failed(self, sample_set, exc):
+        """An error in the processing of a tile ends the scan: with the tiles
+        processed beside the reading it would otherwise be seen late and
+        repeat. What was measured is kept."""
+        mhz = sample_set.center_frequency / 1e6
+        sample_set.raw = sample_set.raw_normal = None
+        reason = 'processing of the tile at %.3f MHz failed' % mhz
+        if not self.abort_reason:
+            self.abort_reason = reason
+        self.tile_errors += 1
+        self.aborted = True
+        logger.error('Scan stopped: %s (%s: %s). The measured part is kept; see the log.',
+                     reason, type(exc).__name__, exc, exc_info=exc)
+
+    def _scan_tiles(self, keys, complete_events):
+        """Receive every tile in the order of ``keys``."""
         for n, key in enumerate(keys):
             if not self.scanning.is_set():
                 break
@@ -1047,6 +1098,26 @@ class SampleCollection(JSONMixin):
                     self.aborted = True
             if not sample_set.complete.is_set():
                 complete_events.add(sample_set.complete)
+    def scan_all_freqs(self):
+        self.scanning.set()
+        if getattr(self.scanner, 'stop_requested', False):
+            # V22.8 (audit A6): Stop came between the start and this line
+            self.scanning.clear()
+        self.reopened = 0        # V20.4: dongle opened again after a USB error
+        complete_events = set()
+        self.aborted = False
+        self.abort_reason = ''
+        self.gain_lost = ''
+        self.t_scan_start = time.monotonic()
+        self.tile_errors = 0
+        self.processed_keys = set()
+        keys = sorted(self.sample_sets.keys())
+        self.pipeline = self._new_pipeline()
+        try:
+            self._scan_tiles(keys, complete_events)
+        finally:
+            # every tile that was accepted is processed before anything looks at the result
+            self._close_pipeline()
         self.retry_failed_tiles(keys)
         self.remeasure_neighbours(keys)
         self.remove_images()
@@ -2076,8 +2147,9 @@ class SampleCollection(JSONMixin):
             self.scanning.clear()
             self.stopped.wait()
     def on_sample_set_processed(self, sample_set):
-        self.processed_keys.add(sample_set.center_frequency)
-        self.scanner.on_sample_set_processed(sample_set)
+        with self._insert_lock:
+            self.processed_keys.add(sample_set.center_frequency)
+            self.scanner.on_sample_set_processed(sample_set)
     def _serialize(self):
         return {'sample_sets':
             {k: v._serialize() for k, v in self.sample_sets.items()},
