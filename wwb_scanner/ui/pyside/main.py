@@ -21,10 +21,22 @@ def apply_style():
     QQuickStyle affects only Controls 2; the QT_QUICK_CONTROLS_STYLE variable
     is also read by Controls 1 (file dialogs), which has no Fusion and warns.
     A style given in QT_QUICK_CONTROLS_STYLE wins."""
+    apply_default_font()
     if os.environ.get('QT_QUICK_CONTROLS_STYLE'):
         return
     if not qt.set_quick_style('Fusion'):
         os.environ['QT_QUICK_CONTROLS_STYLE'] = 'Fusion'
+
+def apply_default_font():
+    """V23: on macOS the default font of a Qt platform may be a name that does
+    not exist there ("Sans Serif": the offscreen platform in CI); Qt warns
+    about it when the window loads. Only that case is changed."""
+    if sys.platform != 'darwin':
+        return
+    font = QtGui.QGuiApplication.font()
+    if font.family() == 'Sans Serif':
+        font.setFamily('Helvetica')
+        QtGui.QGuiApplication.setFont(font)
 
 def register_qml_types():
     from wwb_scanner.ui.pyside import status
