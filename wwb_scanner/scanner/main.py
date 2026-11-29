@@ -985,7 +985,9 @@ class Scanner(ScannerBase):
                 raw = getattr(band, 'raw_dbFS', None)
                 raw = y.copy() if raw is None or np.size(raw) != y.size else np.asarray(raw, dtype=np.float64)
                 sh = gain_plan.level_shift(f, gain, g0, drop)
-                parts.append((f, y - sh, raw - sh))
+                # the weights go along (AUD-21): the level shift leaves them
+                parts.append((f, y - sh, raw - sh,
+                              np.array(sd._get_counts(), dtype=np.float64)))
                 info = dict(getattr(band, 'cleanup_info', None) or {})
                 info.update(ranges=[list(r) for r in ranges], gain=gain,
                             level_shift_db=[round(float(sh.min()), 2), round(float(sh.max()), 2)])
@@ -1034,18 +1036,23 @@ class Scanner(ScannerBase):
         f = np.concatenate([p[0] for p in parts])
         y = np.concatenate([p[1] for p in parts])
         raw = np.concatenate([p[2] for p in parts])
+        counts = np.concatenate([p[3] for p in parts])
         order = np.argsort(f, kind='stable')
-        f, y, raw = f[order], y[order], raw[order]
+        f, y, raw, counts = f[order], y[order], raw[order], counts[order]
         keep = np.concatenate([[True], np.diff(f) > 1e-9])     # a band edge measured twice
-        f, y, raw = f[keep], y[keep], raw[keep]
+        f, y, raw, counts = f[keep], y[keep], raw[keep], counts[keep]
         info = None
         if infos is not None:
             info = merge_band_infos(infos, plan)
             serial = getattr(getattr(self, 'sdr_wrapper', None), 'serial', None)
             if serial is not None:
                 info['dongle'] = serial
+        points = SampleArray.create(frequency=f, dbFS=y)
+        if not points.set_counts(counts):
+            logger.warning('gain per band: the weights of the points were not kept '
+                           '(%d weights, %d points)', counts.size, points.size)
         with main.data_update_lock:
-            main.sample_data = SampleArray.create(frequency=f, dbFS=y)
+            main.sample_data = points
             if info is not None:
                 main.raw_dbFS = raw
                 main.cleanup_info = info
