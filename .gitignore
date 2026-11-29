@@ -64,3 +64,6 @@ venv*
 
 # reference files for format tests
 !tests/reference/*.csv
+
+# personal settings of Claude Code (copy of docs/claude-settings.example.json)
+.claude/settings.local.json
