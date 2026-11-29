@@ -112,3 +112,14 @@ def _no_real_dongle_library(monkeypatch):
         return
     monkeypatch.setitem(scan_dll._cache, 'lib', None)
 
+
+
+def pytest_collection_modifyitems(config, items):
+    """V23: mark the tests of slow_tests.txt as "slow" (tools/check.py --fast),
+    without editing the test files."""
+    listed = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'slow_tests.txt')
+    with open(listed, encoding='utf-8') as fh:
+        slow = {line.strip() for line in fh if line.strip() and not line.startswith('#')}
+    for item in items:
+        if item.nodeid in slow:
+            item.add_marker(pytest.mark.slow)

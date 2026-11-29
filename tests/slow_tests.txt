@@ -1,0 +1,31 @@
+# Tests that took more than 5 s on V22.14 (Linux, Python 3.13, USB model).
+# "python tools/check.py --fast" leaves them out.
+tests/test_integration.py::test_I3_calibration_then_levelled_scan
+tests/test_qa_stability.py::test_S11_concurrent_reader
+tests/test_qa_stability.py::test_S13_no_dongle
+tests/test_qa_stability.py::test_S8_S10_many_scans
+tests/test_v16.py::test_scan_failure_is_logged_as_error
+tests/test_v20.py::test_49_6_db_carrier_level_right_and_weak_signals_not_hidden
+tests/test_v20.py::test_auto_gain_off_reads_nothing_again
+tests/test_v20.py::test_dongle_error_in_neighbour_pass_sets_gain_back
+tests/test_v20.py::test_moderate_overload_no_plateau
+tests/test_v20.py::test_neighbour_limit_is_reported
+tests/test_v20.py::test_neighbour_tiles_read_again_with_low_gain
+tests/test_v20.py::test_nothing_changes_without_overload
+tests/test_v201.py::test_at_least_30_tiles_read_again
+tests/test_v201.py::test_clipped_tile_that_stopped_early_is_read_with_the_gain_of_its_zone
+tests/test_v201.py::test_images_of_the_mic_at_plus_minus_fs_are_replaced
+tests/test_v202.py::test_graph_gets_bands_and_image_marks
+tests/test_v204.py::test_a_mic_that_auto_gain_can_handle_is_measurable
+tests/test_v204.py::test_tiles_clipped_at_the_lowest_gain_are_not_measurable
+tests/test_v205.py::test_calibration_measures_the_steps_of_the_dongle
+tests/test_v205.py::test_tile_that_keeps_failing_is_skipped_and_the_rest_saved
+tests/test_v205.py::test_usb_error_on_the_first_sweep_is_survived
+tests/test_v209.py::test_weak_real_signal_at_the_image_frequency_survives
+tests/test_v211.py::test_request_stop_returns_at_once_even_when_usb_hangs
+tests/test_v212.py::test_clipping_mic_and_check_together
+tests/test_v221.py::test_floor_calibration_is_finished_by_the_core
+tests/test_v2210.py::test_no_comb_in_plain_noise_with_random_peaks
+tests/test_v2214_window.py::test_deleting_the_selected_imported_scan_keeps_the_program_running
+tests/test_v227.py::test_banded_scan
+tests/test_v227.py::test_banded_scan_levels_each_band_with_its_own_calibration
