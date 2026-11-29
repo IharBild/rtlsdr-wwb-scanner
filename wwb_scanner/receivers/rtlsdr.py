@@ -49,6 +49,10 @@ class RtlSdrReceiver(Receiver):
     name = 'rtlsdr'
     def __init__(self, dev):
         self.dev = dev
+    @property
+    def profile(self):
+        from wwb_scanner.receivers.profile import RTL_SDR    # it imports this module
+        return RTL_SDR
     def tune(self, freq_hz):
         with call(self.dev) as d:
             d.set_center_freq(freq_hz)
