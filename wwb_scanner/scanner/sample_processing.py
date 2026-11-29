@@ -46,15 +46,22 @@ DEFAULT_TILE_KEEP_RATIO = 0.39
 DEFAULT_TILE_CENTER_GAP_HZ = 30000.
 
 
-def tile_keep(sampling_config):
+def tile_keep(sampling_config, profile=None):
     """(keep ratio, centre gap Hz) of the tiles: the settings, or the
     defaults above when they are not set (V22.0: one place for both the
-    tile step and the bins kept)."""
+    tile step and the bins kept). V23: ``profile`` of a receiver other than
+    the RTL-SDR - half of its usable bandwidth is kept by default."""
     get = getattr(sampling_config, 'get', None)
     half = get('tile_keep_ratio') if get else None
     gap = get('tile_center_gap_hz') if get else None
-    return (DEFAULT_TILE_KEEP_RATIO if half is None else float(half),
+    usual = DEFAULT_TILE_KEEP_RATIO if profile is None else profile.usable_bandwidth_ratio / 2
+    return (usual if half is None else float(half),
             DEFAULT_TILE_CENTER_GAP_HZ if gap is None else float(gap))
+
+def other_profile(scanner):
+    """V23: ScanConfig.other_profile of a scanner; None without settings."""
+    fn = getattr(getattr(scanner, 'config', None), 'other_profile', None)
+    return None if fn is None else fn()
 
 def next_2_to_pow(val):
     val -= 1
@@ -537,12 +544,17 @@ class SampleSet(JSONMixin):
     @frequencies.setter
     def frequencies(self, value):
         self._frequencies = value
+    def _tile_shape(self):
+        shape = getattr(self.scanner, 'tile_shape', None)
+        if shape is None:
+            return self.scanner.sweeps_per_scan, self.scanner.samples_per_sweep
+        return shape()
     @property
     def sweeps_per_scan(self):
-        return self.scanner.sweeps_per_scan
+        return self._tile_shape()[0]
     @property
     def samples_per_sweep(self):
-        return self.scanner.samples_per_sweep
+        return self._tile_shape()[1]
     @property
     def window_size(self):
         return getattr(self.scanner, 'window_size', NPERSEG)
@@ -624,8 +636,7 @@ class SampleSet(JSONMixin):
         self.tile_t0 = time.monotonic()
         scanner = self.scanner
         freq = self.center_frequency
-        sweeps_per_scan = scanner.sweeps_per_scan
-        samples_per_sweep = scanner.samples_per_sweep
+        sweeps_per_scan, samples_per_sweep = self.sweeps_per_scan, self.samples_per_sweep
         rx = receiver_of(scanner)
         if not self.tune(rx, freq):
             self._tick('tuned')
@@ -969,7 +980,7 @@ class SampleSet(JSONMixin):
         self.complete.set()
     def good_bins_mask(self, offsets_hz, rs):
         """True for FFT bins that are used: not near the tile edge, not at DC."""
-        half, gap = tile_keep(self.scanner.sampling_config)
+        half, gap = tile_keep(self.scanner.sampling_config, other_profile(self.scanner))
         a = np.abs(offsets_hz)
         return (a <= half * rs) & (a > gap)
     def calc_expected_freqs(self):
@@ -1328,7 +1339,7 @@ class SampleCollection(JSONMixin):
         """V22.13 (external audit AUD-20): the keep ratio of the tiles as the
         tiles were cut (tile_keep of the settings), not the default 0.39."""
         try:
-            return tile_keep(self.scanner.sampling_config)[0]
+            return tile_keep(self.scanner.sampling_config, other_profile(self.scanner))[0]
         except Exception:
             return DEFAULT_TILE_KEEP_RATIO
 

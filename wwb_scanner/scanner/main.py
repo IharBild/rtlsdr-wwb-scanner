@@ -17,9 +17,10 @@ from wwb_scanner import events
 from wwb_scanner.receivers import as_receiver
 events.install_log_bridge()       # V22.1: status records -> events
 from wwb_scanner.scanner.sdrwrapper import SdrWrapper
-from wwb_scanner.scanner.config import ScanConfig
+from wwb_scanner.scanner.config import ScanConfig, tile_samples, window_size_for
 from wwb_scanner.scanner.sample_processing import (
     tile_keep,
+    other_profile,
     SampleCollection,
     WINDOW_TYPES,
 )
@@ -592,13 +593,20 @@ class Scanner(ScannerBase):
     @samples_per_sweep.setter
     def samples_per_sweep(self, value):
         self.sampling_config.samples_per_sweep = value
+    def tile_shape(self):
+        """V23: (rows, samples per row) of one tile. RTL-SDR: the settings;
+        another receiver: one row of config.tile_samples."""
+        if other_profile(self) is None:
+            return self.sweeps_per_scan, self.samples_per_sweep
+        return 1, tile_samples(self.sampling_config)
     @property
     def step_size(self):
         c = self.sampling_config
         overlap = c.sweep_overlap_ratio
         # V22.9 (external audit P3-15): computed again when the settings it
         # comes from change (before, the first value stayed for ever)
-        key = (c.sample_rate, overlap, self.window_size, tile_keep(c))
+        keep = tile_keep(c, other_profile(self))
+        key = (c.sample_rate, overlap, self.window_size, keep)
         step_size = getattr(self, '_step_size', None)
         if step_size is not None and getattr(self, '_step_key', None) == key:
             return step_size
@@ -618,7 +626,7 @@ class Scanner(ScannerBase):
         # the centre (DC spike). The neighbour tile must cover that gap, so
         # the step may not exceed KEEP*rs - GAP (0.9 MHz at 2.4 MS/s);
         # Overlap Ratio 0.8 gave holes next to the tile centres.
-        keep_ratio, center_gap = tile_keep(c)
+        keep_ratio, center_gap = keep
         max_step = ((keep_ratio * rs - center_gap) // resolution) * resolution
         if step_size > max_step:
             logger.warning('Overlap Ratio %s gives holes in the scan; step limited to %.3f MHz',
@@ -640,7 +648,7 @@ class Scanner(ScannerBase):
         step_size = hz_to_mhz(step_size)
         self._step_size = step_size
         # the key of the settings as they are now (the dongle's real rate is in them)
-        self._step_key = (c.sample_rate, overlap, self.window_size, tile_keep(c))
+        self._step_key = (c.sample_rate, overlap, self.window_size, keep)
         logger.info(f'step_size: {step_size!r}, equal_spacing: {self._equal_spacing}')
         return step_size
     @property
@@ -660,7 +668,7 @@ class Scanner(ScannerBase):
         rs = c.sampling.get('sample_rate') or 2.4e6
         if not w:
             # not set: 25 kHz bins, like the UI default (None used to stop the scan)
-            return int(round(rs / 25e3))
+            return window_size_for(rs)
         from wwb_scanner.scanner.config import effective_window
         follows = c.sampling.get('window_follows_rate')
         return effective_window(w, rs, True if follows is None else bool(follows))

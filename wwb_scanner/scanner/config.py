@@ -73,6 +73,42 @@ def whole_number(v):
 # 82 at 2.048, 102 at 2.56 MS/s). Off: the window size is used as it is.
 WINDOW_REF_RATE_HZ = 2.4e6
 
+# The width of a point of the scan when the window size is not set.
+POINT_HZ = 25e3
+
+
+def window_size_for(sample_rate, bin_hz=POINT_HZ):
+    """V23: the FFT window whose bins are about ``bin_hz`` wide (96 at
+    2.4 MS/s, 102 at 2.56: bins of 25.098 kHz)."""
+    return int(round(sample_rate / bin_hz))
+
+
+def welch_segments(samples, window):
+    """Segments scanner/psd.welch averages (50 % overlap)."""
+    overlap = window // 2
+    return (samples - overlap) // (window - overlap)
+
+
+def tile_samples(sampling):
+    """V23: samples of one tile of a receiver other than the RTL-SDR: as many
+    Welch segments as the settings give on the RTL-SDR at 2.4 MS/s (the same
+    averaging; decision of the owner, 29.11.2026), a multiple of 512.
+    On the RTL-SDR a tile is Samples Per Sweep x Sweeps Per Scan at any rate."""
+    rate = float(sampling.get('sample_rate'))
+    set_window = sampling.get('window_size')
+    if set_window:
+        follows = sampling.get('window_follows_rate')
+        window = effective_window(set_window, rate, True if follows is None else bool(follows))
+        reference = int(set_window)
+    else:
+        window = window_size_for(rate)
+        reference = window_size_for(WINDOW_REF_RATE_HZ)
+    segments = welch_segments(int(sampling.get('samples_per_sweep'))
+                              * int(sampling.get('sweeps_per_scan')), reference)
+    overlap = window // 2
+    needed = segments * (window - overlap) + overlap
+    return -(-needed // 512) * 512
+
 
 def effective_window(window_size, sample_rate, follows=True):
     """The FFT window used at ``sample_rate`` for the window size set at
@@ -146,6 +182,12 @@ class ScanConfig(Config):
         """V23: the DeviceProfile of these settings (UnknownProfile)."""
         from wwb_scanner.receivers.profile import get_profile
         return get_profile(self.device.get('profile'))
+    def other_profile(self):
+        """V23: the profile when these settings are for a receiver other than
+        the RTL-SDR, else None (the RTL-SDR rules stay as they were)."""
+        if self.device.get('profile') in (None, 'rtlsdr'):
+            return None
+        return self.profile()
     def segments(self):
         """[(lo, hi)] MHz of this scan. ValueError / TypeError when the
         ranges are not pairs of numbers."""
@@ -228,11 +270,12 @@ class ScanConfig(Config):
         why = self.device_problem()
         if why:
             return why
+        other = self.other_profile()        # V23: None for the RTL-SDR
         follows = s.get('window_follows_rate')
         follows = True if follows is None else bool(follows)
         w = s.get('window_size')
         if w is None:
-            window = int(round(rate / 25e3))        # 25 kHz bins (main.Scanner.window_size)
+            window = window_size_for(rate)          # 25 kHz bins (main.Scanner.window_size)
         else:
             n = whole_number(w)
             if n is None or not MIN_WINDOW_SIZE <= n <= MAX_WINDOW_SIZE:
@@ -241,6 +284,9 @@ class ScanConfig(Config):
             window = effective_window(n, rate, follows)
         v = s.get('samples_per_sweep')
         per_sweep = whole_number(v)
+        if other is not None:
+            # counted like on the RTL-SDR at 2.4 MS/s (tile_samples)
+            window = whole_number(w) if w is not None else window_size_for(WINDOW_REF_RATE_HZ)
         if per_sweep is None or per_sweep < max(1, window):
             return ('Samples Per Sweep must be a whole number, at least the window size of %d '
                     'points (it is %r).' % (window, v))
@@ -249,9 +295,13 @@ class ScanConfig(Config):
         if sweeps is None or sweeps < 1:
             return 'Sweeps Per Scan must be a whole number, at least 1 (it is %r).' % (v,)
         total = per_sweep * sweeps
+        counted = 'Samples Per Sweep x Sweeps Per Scan is'
+        if other is not None and total <= MAX_SAMPLES_PER_TILE:
+            total = tile_samples(s)
+            counted = 'These settings need'
         if total > MAX_SAMPLES_PER_TILE:
-            return ('Samples Per Sweep x Sweeps Per Scan is %d samples per tile: the limit is %d.'
-                    % (total, MAX_SAMPLES_PER_TILE))
+            return ('%s %d samples per tile: the limit is %d.'
+                    % (counted, total, MAX_SAMPLES_PER_TILE))
         if total / rate > MAX_TILE_READ_S:
             return ('One tile would take %.0f s to read (limit %.0f s): lower Samples Per Sweep '
                     'or Sweeps Per Scan.' % (total / rate, MAX_TILE_READ_S))
@@ -265,13 +315,16 @@ class ScanConfig(Config):
             if k is None or not 0 < k <= 0.5:
                 return ('tile_keep_ratio must be above 0 and at most 0.5 (it is %r): the edges of '
                         'a tile roll off.' % (keep,))
+            if other is not None and 2 * k > other.usable_bandwidth_ratio + 1e-9:
+                return ('tile_keep_ratio must be at most %g for the %s (it is %r).'
+                        % (other.usable_bandwidth_ratio / 2, other.name, keep))
         else:
             k = None
         gap = s.get('tile_center_gap_hz')
         if gap is not None:
-            from wwb_scanner.scanner.sample_processing import DEFAULT_TILE_KEEP_RATIO
+            from wwb_scanner.scanner.sample_processing import tile_keep
             g = finite_number(gap)
-            half = (DEFAULT_TILE_KEEP_RATIO if k is None else k) * rate
+            half = (tile_keep(None, other)[0] if k is None else k) * rate
             if g is None or not 0 <= g < half:
                 return ('tile_center_gap_hz must be 0 or more and below %.0f Hz, the kept half of '
                         'a tile (it is %r).' % (half, gap))

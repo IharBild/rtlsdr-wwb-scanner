@@ -52,7 +52,7 @@ Scanning and DSP
 - `wwb_scanner/scanner/main.py`: scan sequence, tiles, banded gain, finishing.
 - `wwb_scanner/scanner/sample_processing.py`: tiles, overload, images, peak checks.
 - `wwb_scanner/scanner/pipeline.py`: the worker thread that processes tiles.
-- `wwb_scanner/scanner/config.py`: settings, their limits, tested defaults.
+- `wwb_scanner/scanner/config.py`: settings, their limits, tested defaults, samples of a tile.
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
 - `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.
