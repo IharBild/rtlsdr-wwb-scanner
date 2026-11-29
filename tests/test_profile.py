@@ -110,3 +110,100 @@ def test_no_import_cycle(module):
             'assert ScanConfig().check() is None, ScanConfig().check()\n' % module)
     p = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60)
     assert p.returncode == 0, p.stderr
+
+
+# --- settings of a profile ---------------------------------------------------
+
+def airspy(**sampling):
+    conf = cfgmod.ScanConfig.for_profile('airspy_mini')
+    conf.scan_range = [470., 536.]
+    conf.sampling.update(sampling)
+    return conf
+
+
+def test_rtl_settings_are_stored_as_before():
+    conf = cfgmod.ScanConfig()
+    assert 'profile' not in conf.device._serialize()
+    assert conf.profile() is prof.RTL_SDR
+    assert cfgmod.ScanConfig.for_profile('rtlsdr')._serialize() == conf._serialize()
+
+
+def test_settings_of_each_profile_start_with_its_own_values():
+    conf = cfgmod.ScanConfig.for_profile('airspy_mini')
+    assert conf.device.profile == 'airspy_mini' and conf.profile() is prof.AIRSPY_MINI
+    assert (conf.device.gain, conf.sampling.sample_rate) == (10, 6000000)
+    again = cfgmod.ScanConfig(conf._serialize())
+    assert again.profile() is prof.AIRSPY_MINI and again.device.gain == 10
+    assert again.device.unknown_keys == []
+    rtl = cfgmod.ScanConfig()
+    assert (rtl.device.gain, rtl.sampling.sample_rate) == (33.8, 2.4e6)
+
+
+def test_old_settings_read_unchanged():
+    old = {'device': {'gain': 20.7, 'freq_correction': 3},
+           'sampling': {'sample_rate': 2.048e6}}
+    conf = cfgmod.ScanConfig(old)
+    assert conf.profile() is prof.RTL_SDR
+    assert (conf.device.gain, conf.device.freq_correction, conf.sampling.sample_rate) == (20.7, 3, 2.048e6)
+    assert conf.check() is None
+
+
+def test_airspy_settings_pass():
+    conf = airspy(window_size=240, window_follows_rate=False)
+    assert conf.check() is None
+    assert conf.warnings() == []       # the RTL2832U warnings are for the RTL
+
+
+@pytest.mark.parametrize('gain', [-1, 22, 33.8, 10.5, True, float('nan'), 'x'])
+def test_airspy_gain_is_an_index(gain):
+    conf = airspy()
+    conf.device.gain = gain
+    why = conf.device_problem()
+    assert why and 'index' in why and '0' in why and '21' in why
+
+
+@pytest.mark.parametrize('gain', [0, 10, 21, 10.0])
+def test_airspy_gain_accepted(gain):
+    conf = airspy()
+    conf.device.gain = gain
+    assert conf.device_problem() is None
+
+
+@pytest.mark.parametrize('rate', [2.4e6, 10e6, 3000001])
+def test_airspy_sample_rate_is_one_of_the_list(rate):
+    why = airspy(sample_rate=rate).device_problem()
+    assert why and '3000' in why and '6000' in why
+
+
+def test_airspy_frequency_range():
+    conf = airspy()
+    for segment, ok in (([24., 1700.], True), ([0.5, 100.], False), ([1600., 1766.], False)):
+        conf.scan_range = segment
+        why = conf.out_of_range()
+        assert (why is None) == ok, (segment, why)
+        if why:
+            assert '24-1700 MHz' in why
+
+
+def test_airspy_ignores_a_frequency_correction():
+    conf = airspy()
+    conf.device.freq_correction = 100000
+    assert conf.device_problem() is None
+
+
+def test_rtl_texts_are_unchanged():
+    conf = cfgmod.ScanConfig()
+    conf.device.gain = 60
+    assert conf.device_problem() == 'The gain must be 0-49.6 dB (it is 60).'
+    conf = cfgmod.ScanConfig()
+    conf.scan_range = [1700., 1800.]
+    assert conf.out_of_range() == ('The dongle scans 0.5-1766 MHz: 1700-1800 MHz is outside '
+                                   'that range.')
+
+
+def test_unknown_profile_in_settings_is_a_text():
+    conf = cfgmod.ScanConfig({'device': {'profile': 'hackrf'}})
+    why = conf.check()
+    assert why and "'hackrf'" in why
+    assert conf.device_problem() == why
+    assert conf.warnings() == []

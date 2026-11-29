@@ -14,14 +14,17 @@ V22.0 (audit 16.11, item 1): one schema for the whole program.
 - Only the keys below exist. A key with a typo is an error; keys of earlier
   versions found in stored settings (fft_size, rtl_crop, smoothing ...) are
   dropped when the settings are read.
+- V23: the limits of the gain, the sample rate and the frequency are those of
+  the receiver profile (receivers/profile.py). Settings without a profile are
+  RTL-SDR settings, as before.
 """
 import math
 
 from wwb_scanner.utils.config import Config
-from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
+from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ  # noqa: F401 (read from here too)
 
-# V22.8 (external audit B7): the range a scan may cover is MIN_FREQ_MHZ ...
-# MAX_FREQ_MHZ (wwb_scanner/limits.py, imported above).
+# V22.8 (external audit B7): the range a scan may cover is checked against the
+# receiver profile (V23); for the RTL-SDR it is MIN_FREQ_MHZ ... MAX_FREQ_MHZ.
 
 # V22.9 (external audit P2-GAIN1, P2-RATE1, P2-FCORR1): what the dongle
 # takes. RTL2832U sample rates (librtlsdr): 225-300 kHz and 900-3200 kHz.
@@ -126,6 +129,22 @@ class ScanConfig(Config):
         cls = {'device': DeviceConfig, 'sampling': SamplingConfig,
                'processing': ProcessingConfig}[key]
         return super(ScanConfig, self)._deserialize_child(key, val, cls)
+    @classmethod
+    def for_profile(cls, key):
+        """V23: new settings for one kind of receiver, with its own gain and
+        sample rate (a gain in dB and a gain index are never mixed)."""
+        from wwb_scanner.receivers import profile as profiles
+        p = profiles.get_profile(key)
+        conf = cls()
+        if p is not profiles.RTL_SDR:       # RTL settings are stored as before
+            conf.device.profile = p.key
+            conf.device.gain = p.default_gain
+            conf.sampling.sample_rate = p.default_sample_rate
+        return conf
+    def profile(self):
+        """V23: the DeviceProfile of these settings (UnknownProfile)."""
+        from wwb_scanner.receivers.profile import get_profile
+        return get_profile(self.device.get('profile'))
     def segments(self):
         """[(lo, hi)] MHz of this scan. ValueError / TypeError when the
         ranges are not pairs of numbers."""
@@ -141,33 +160,53 @@ class ScanConfig(Config):
             segs = self.segments()
         except (TypeError, ValueError, OverflowError):
             return None
+        try:
+            p = self.profile()
+        except ValueError as exc:
+            return str(exc)
+        low, high = p.freq_min_hz / 1e6, p.freq_max_hz / 1e6
         for lo, hi in segs:
             if not (math.isfinite(lo) and math.isfinite(hi)):
                 continue
-            if lo < MIN_FREQ_MHZ or hi > MAX_FREQ_MHZ:
+            if lo < low or hi > high:
                 return ('The dongle scans %g-%g MHz: %g-%g MHz is outside that range.'
-                        % (MIN_FREQ_MHZ, MAX_FREQ_MHZ, lo, hi))
+                        % (low, high, lo, hi))
         return None
     def device_problem(self):
         """V22.9: None, or why the dongle can not take the gain, the sample
         rate or the frequency correction of these settings (text). A gain
         that was not a number became 0 dB, 100 dB became 49.6 dB, 100000 ppm
         was passed on."""
+        try:
+            p = self.profile()
+        except ValueError as exc:
+            return str(exc)
         g = self.device.get('gain')
         if g is not None:
-            gv = finite_number(g)
-            if gv is None or not (MIN_GAIN_DB - 0.05 <= gv <= MAX_GAIN_DB + 0.05):
-                return 'The gain must be %g-%g dB (it is %r).' % (MIN_GAIN_DB, MAX_GAIN_DB, g)
+            if p.gain_unit == 'dB':
+                gv = finite_number(g)
+                if gv is None or not (p.gain_min - 0.05 <= gv <= p.gain_max + 0.05):
+                    return 'The gain must be %g-%g dB (it is %r).' % (p.gain_min, p.gain_max, g)
+            else:
+                n = whole_number(g)
+                if n is None or not p.gain_min <= n <= p.gain_max:
+                    return ('The gain of the %s is a gain index, a whole number from %d to %d '
+                            '(it is %r).' % (p.name, p.gain_min, p.gain_max, g))
         r = self.sampling.get('sample_rate')
         rv = finite_number(r)
         # V22.14 (AUD23-06): whole Hz, no tolerance - on the V4 225000, 300001,
         # 900000 and 3200001 Hz are refused, 225001 and 900001 are taken
-        if rv is not None and rv > 0 and not any(lo <= round(rv) <= hi
-                                                 for lo, hi in SAMPLE_RATE_RANGES_HZ):
+        if p.sample_rates:
+            if rv is not None and rv > 0 and rv not in p.sample_rates:
+                return ('The %s takes a sample rate of %s kHz (it is %.10g kHz).'
+                        % (p.name, ' or '.join('%g' % (x / 1e3) for x in p.sample_rates),
+                           rv / 1e3))
+        elif rv is not None and rv > 0 and not any(lo <= round(rv) <= hi
+                                                   for lo, hi in p.sample_rate_ranges):
             return ('The dongle takes a sample rate of 225-300 kHz or 900-3200 kHz, without '
                     '225 and 900 kHz themselves (it is %.10g kHz).' % (rv / 1e3))
         c = self.device.get('freq_correction')
-        if c not in (None, 0):
+        if p.has_ppm and c not in (None, 0):      # without ppm the value is not used
             cv = finite_number(c)
             if cv is None or abs(cv) > MAX_PPM or cv != int(cv):
                 return ('The frequency correction must be a whole number of ppm, at most %d '
@@ -239,6 +278,8 @@ class ScanConfig(Config):
     def warnings(self):
         """V22.9 (external audit P3-14): settings that scan, but not well."""
         out = []
+        if self.device.get('profile') not in (None, 'rtlsdr'):
+            return out                          # both are about the RTL2832U
         r = finite_number(self.sampling.get('sample_rate')) or 0.
         if r > STABLE_SAMPLE_RATE_HZ + 1:
             out.append('Sample rate %.3f MS/s is above %.2f MS/s, the stable limit of the RTL2832U: '
@@ -275,6 +316,7 @@ class ScanConfig(Config):
 
 
 class DeviceConfig(Config):
+    META_KEYS = ('profile',)    # V23: key of the receiver profile; not stored for the RTL-SDR
     DEFAULTS = dict(
         serial_number=None,
         device_index=None,      # V22.4: used when two dongles have the same serial number
