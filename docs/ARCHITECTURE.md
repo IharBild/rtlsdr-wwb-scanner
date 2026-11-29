@@ -29,7 +29,8 @@ Core and service
 - `wwb_scanner/limits.py`: frequency range of the dongle.
 - `wwb_scanner/paths.py`: data folders.
 - `wwb_scanner/portable.py`: the portable program.
-- `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows.
+- `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
+  librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle.
 - `wwb_scanner/bands.py`: country and system bands.
 - `wwb_scanner/log_config.py`: logging.

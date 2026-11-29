@@ -9,12 +9,25 @@ adds that folder (and the folder of the environment itself) when it holds
 the DLL. It is called by ``wwb_scanner/__init__.py``, before anything
 imports ``rtlsdr``.
 
-Nothing happens on other systems or when no DLL is there.
+Nothing happens on Windows when no DLL is there.
+
+V23: Linux and macOS. pyrtlsdr searches the system for librtlsdr there. A
+library built from our sources (drivers/rtlsdr-scanner-v8/CMakeLists.txt)
+and installed into ``<environment>/lib/rtlsdr-scanner`` comes first: it is
+offered to pyrtlsdr through the loader it asks before its own search (the
+``pyrtlsdrlib`` module). Without that library nothing changes.
 """
+import ctypes
+import logging
 import os
 import sys
+import types
+
+logger = logging.getLogger(__name__)
 
 DLL_NAMES = ('rtlsdr.dll', 'librtlsdr.dll')
+UNIX_LIBRARY_NAMES = {'linux': 'librtlsdr.so', 'darwin': 'librtlsdr.dylib'}
+UNIX_LIBRARY_DIR = os.path.join('lib', 'rtlsdr-scanner')
 
 _added = []          # keep the handles: closing one removes the folder again
 
@@ -33,10 +46,37 @@ def find_dll_dir(prefix=None):
     return None
 
 
+def _offer_unix_library():
+    """Linux and macOS: make pyrtlsdr load our library when it is installed.
+    Returns its folder, or None (not installed, or pyrtlsdr already loaded)."""
+    name = UNIX_LIBRARY_NAMES.get(sys.platform)
+    if name is None or 'rtlsdr.librtlsdr' in sys.modules:
+        return None
+    folder = os.path.join(sys.prefix, UNIX_LIBRARY_DIR)
+    path = os.path.join(folder, name)
+    if not os.path.isfile(path):
+        return None
+
+    def load_librtlsdr():
+        try:
+            return ctypes.CDLL(path)
+        except OSError as exc:
+            logger.warning('%s can not be loaded (%s): looking for a system librtlsdr', path, exc)
+            return None
+
+    loader = types.ModuleType('pyrtlsdrlib')
+    loader.load_librtlsdr = load_librtlsdr
+    sys.modules['pyrtlsdrlib'] = loader
+    return folder
+
+
 def prepare():
-    """Add the folder with the dongle DLL to the DLL search path (Windows,
-    Python 3.8+). Returns the folder, or None."""
-    if sys.platform != 'win32' or not hasattr(os, 'add_dll_directory'):
+    """Make the dongle library findable: on Windows (Python 3.8+) add the
+    folder with the DLL to the DLL search path, on Linux and macOS offer our
+    library to pyrtlsdr. Returns the folder, or None."""
+    if sys.platform != 'win32':
+        return _offer_unix_library()
+    if not hasattr(os, 'add_dll_directory'):
         return None
     d = find_dll_dir()
     if d is None:

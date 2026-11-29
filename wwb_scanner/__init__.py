@@ -1,5 +1,6 @@
 # V21.3: on Windows with Python 3.8+ let pyrtlsdr find rtlsdr.dll in the
-# Scripts folder of this Python (virtual environment); see dllpath.py
+# Scripts folder of this Python (virtual environment); V23: on Linux and
+# macOS our built librtlsdr, when installed; see dllpath.py
 try:
     from wwb_scanner import dllpath as _dllpath
     _dllpath.prepare()
