@@ -36,3 +36,11 @@ def test_main_default_font_only_replaces_the_missing_one_on_macos(platform, fami
     r = subprocess.run([sys.executable, '-c', SCRIPT, platform, family], cwd=ROOT, env=env,
                        capture_output=True, text=True, timeout=120)
     assert 'FONT %s True' % expected in r.stdout, r.stdout + r.stderr[-2000:]
+
+
+def test_main_qml_names_no_font_that_macos_lacks():
+    with open(os.path.join(ROOT, 'wwb_scanner', 'ui', 'pyside', 'qml', 'main.qml'),
+              encoding='utf-8') as f:
+        text = f.read()
+    assert "Qt.platform.os === 'osx' ? 'Menlo' : 'monospace'" in text
+    assert "font.family: 'monospace'" not in text
