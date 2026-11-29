@@ -34,6 +34,10 @@ NPERSEG = 128
 
 # Samples thrown away after retuning (about 7 ms at 2.4 MS/s)
 NUM_SAMPLES_DISCARDED = 16384
+# Experiment (tools/settle_experiment.py): samples dropped after the retune of a
+# scan tile; None: NUM_SAMPLES_DISCARDED. Reads after a change of the gain keep
+# the full number (their settling was not measured). TODO-HW
+RETUNE_SAMPLES_DISCARDED = None
 
 # Fraction of the sample rate on each side of the centre that is kept
 # (0.39 -> about +-0.94 MHz of 2.4 MHz). RTL-SDR tile edges roll off by ~3 dB.
@@ -645,7 +649,9 @@ class SampleSet(JSONMixin):
         for attempt in range(2):
             self.reread = attempt > 0
             try:
-                run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)    # old data from before retuning
+                # old data from before retuning
+                run_with_timeout(rx.read, READ_TIMEOUT,
+                                 RETUNE_SAMPLES_DISCARDED or NUM_SAMPLES_DISCARDED)
                 iq = run_with_timeout(rx.read, READ_TIMEOUT, num_samples)
                 self.check_budget()
                 if dead_buffer(iq):
@@ -1112,6 +1118,9 @@ class SampleCollection(JSONMixin):
         self.tile_errors = 0
         self.processed_keys = set()
         keys = sorted(self.sample_sets.keys())
+        if RETUNE_SAMPLES_DISCARDED:
+            logger.warning('experiment: %d samples dropped after a retune (normal: %d)',
+                           RETUNE_SAMPLES_DISCARDED, NUM_SAMPLES_DISCARDED)
         self.pipeline = self._new_pipeline()
         try:
             self._scan_tiles(keys, complete_events)
