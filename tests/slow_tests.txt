@@ -29,3 +29,5 @@ tests/test_v2210.py::test_no_comb_in_plain_noise_with_random_peaks
 tests/test_v2214_window.py::test_deleting_the_selected_imported_scan_keeps_the_program_running
 tests/test_v227.py::test_banded_scan
 tests/test_v227.py::test_banded_scan_levels_each_band_with_its_own_calibration
+tests/test_bitwise_baseline.py::test_bitwise_scenario[overload_images]
+tests/test_bitwise_baseline.py::test_bitwise_scenario[band_gain]

@@ -1,0 +1,278 @@
+{
+ "Linux-x86_64-numpy2.4.6-X86_V3": {
+  "commit": "bf6cf61cb2b2cec14768d388a9378e408b2faa22",
+  "python": "3.11.18",
+  "scenarios": {
+   "band_gain": {
+    "dbFS": "0ebf6838b82ca5ffda8799be2eb7f9485c2311d273a279a225ec9d5db280d2ac",
+    "frequency": "541bbbbfafc25cc7097aefe2c6d16fec5e61a32fab58b611dc6cc57a20776107",
+    "magnitude": "1c004f3ba326928ad5f32822c4b4c34aca093ee69e387b49139f41485ab1450c",
+    "points": 9201,
+    "raw_dbFS": "0ebf6838b82ca5ffda8799be2eb7f9485c2311d273a279a225ec9d5db280d2ac"
+   },
+   "hf_low": {
+    "dbFS": "4207498a9ad2db29f50ab63f5ba27a25f1940170cc0ab40e09e4fbf0120d2ad8",
+    "frequency": "60643ab7c7b2ef45ad12a35bf7ea4d3507db402f83fd764a5f090419c8b6d462",
+    "magnitude": "738f0d2dc9a58feec3b63dae293c26abe541478c493407908de4a210718be3fd",
+    "points": 1381,
+    "raw_dbFS": "616ea97108082a119b808af3eda1504f48c042a334ef490ad7072bf65d73520f"
+   },
+   "overload_images": {
+    "dbFS": "de16ad0526d80648462f63aa0e5f95e066d851251be5644c581749542a57bddb",
+    "frequency": "d10dd5df3bb588d4af9e67988f7509616fe1def07c63a1c2cd10bcf64abf6115",
+    "magnitude": "2656365d9d23d40b042fe41e498140fda9cd04a6f6d90256da49dd6ee122b782",
+    "points": 561,
+    "raw_dbFS": "4e2313f8eb2349cdab78acfabd0d5049cbb755e35781a1f3885525e0c0698977"
+   },
+   "peak_check": {
+    "dbFS": "411f6dab0b88baac0fb8ab0aff7e934c5b9c77ce7c1358c96d81fd1f8a804978",
+    "frequency": "f7dd4fa6ff4aec99b4af36c66a7a1053b84348b3132dd3659de358ebb99d208a",
+    "magnitude": "865f3b1308de6af5437b528b75d8e03677095605b3a34f420b994a0906e71802",
+    "points": 481,
+    "raw_dbFS": "none"
+   },
+   "two_ranges": {
+    "dbFS": "daf99503f5cd39e256323af159c19284871f42a547721e602319fd262695d1e2",
+    "frequency": "6dd17f480cc1c2e0b852698c11657e2a5c1508424f921e92c4e1ce50b5d029fc",
+    "magnitude": "b227b29c5ff3120e86f509ae87f3cd6a57c8d6da772a38b03caad8f8d417b063",
+    "points": 2402,
+    "raw_dbFS": "01b9e101021b66ef35ab1408f72f8030ec2082965358655007f4af92374ec1c2"
+   },
+   "uhf_clean_autogain": {
+    "dbFS": "f1cbbb5b1b55f883b3c88592cb3db019ce0244f72468bc8807247d39e42a6ac2",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "caf876f593073378cef696a60a2045ec286e597621b3654037fd021f922a861d",
+    "points": 3601,
+    "raw_dbFS": "453bb5f759e4dc809c4e154ad3d566610736c67cdd15dbac1c087552575d0666"
+   },
+   "uhf_rate_2560": {
+    "dbFS": "c32cbf91afc9646e46c5a5f495312e5f23ce3aaa6717e51e8337173dd428bf7f",
+    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
+    "magnitude": "c8bf468ff510e1be5cc0422919cbe4b5f0054dbaa7c767e48928e023d83231d2",
+    "points": 1230,
+    "raw_dbFS": "c1f20af5e81c712fa39e2dd87593a305b62a0875b82852e07c23a797fae0f866"
+   },
+   "uhf_raw": {
+    "dbFS": "963c83302169327e4f8b0068d683c33d7ee192c606cc6396689c67b643143d8e",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "6d2119e885a4eaefa4dce9776b90bf78c70aefa6b0bf89b604a6865c6a150c5b",
+    "points": 3601,
+    "raw_dbFS": "none"
+   },
+   "vhf_clean": {
+    "dbFS": "8c3cbb7424e4bf00e802bb4da6472ac2b3e03f9401da6f0abeddea64b0b11390",
+    "frequency": "cbd618044b52c934f72bb7049c3f47c494026ebc9eb2927228e246a08b8b6aef",
+    "magnitude": "f3c55deef7053d162817987528686729831ecd1c956572984be664a393078dd6",
+    "points": 4801,
+    "raw_dbFS": "a4c3703aedb0519dcda9fdac42e9167fd74aa3c8dbea54344aa6525772168a27"
+   }
+  }
+ },
+ "Linux-x86_64-numpy2.4.6-X86_V3+X86_V4+AVX512_ICL+AVX512_SPR": {
+  "commit": "bf6cf61cb2b2cec14768d388a9378e408b2faa22",
+  "python": "3.11.18",
+  "scenarios": {
+   "band_gain": {
+    "dbFS": "034ddef29ee4acc7c94b75975c455f1bbb9446e6a8c66ef7c1a3b15db5cccc3c",
+    "frequency": "541bbbbfafc25cc7097aefe2c6d16fec5e61a32fab58b611dc6cc57a20776107",
+    "magnitude": "96ec629f1bb9a288957d88e7a87a7c9ebb979b7c6d711d3cf28a1cf2b34634b5",
+    "points": 9201,
+    "raw_dbFS": "034ddef29ee4acc7c94b75975c455f1bbb9446e6a8c66ef7c1a3b15db5cccc3c"
+   },
+   "hf_low": {
+    "dbFS": "b20b60c2dec173d432acc226fc00316c9f7a83b8cccdae23aa78836a792a4c40",
+    "frequency": "60643ab7c7b2ef45ad12a35bf7ea4d3507db402f83fd764a5f090419c8b6d462",
+    "magnitude": "b98c4c9145a49acdeec4f8bed72f447cf4dab7489b68ea485547ca56b19f1d12",
+    "points": 1381,
+    "raw_dbFS": "b900137bbf9d4445dae9a192b8df1d1edf39dd2b053cd8e80ee98aef217fe20b"
+   },
+   "overload_images": {
+    "dbFS": "4ea475eb7d7e0306676d541767e4fbee4e1065485bf728d2920bd461bc5afdc5",
+    "frequency": "d10dd5df3bb588d4af9e67988f7509616fe1def07c63a1c2cd10bcf64abf6115",
+    "magnitude": "caf34cfc1130ac958f1a7fb912701a017104047ac7a7a54373c9601149ea8190",
+    "points": 561,
+    "raw_dbFS": "809484b6935bf91a2fda4227d400e3f40711e3895f853016cb0d76cdda8076f9"
+   },
+   "peak_check": {
+    "dbFS": "cbf28fa991842a0134b02bdebc9b4d59206418ca8086ccc65f3ca445df6b952f",
+    "frequency": "f7dd4fa6ff4aec99b4af36c66a7a1053b84348b3132dd3659de358ebb99d208a",
+    "magnitude": "865f3b1308de6af5437b528b75d8e03677095605b3a34f420b994a0906e71802",
+    "points": 481,
+    "raw_dbFS": "none"
+   },
+   "two_ranges": {
+    "dbFS": "37b9e6bd1fb8bcd64bc00f535a98c4015e050333fcfb569de217840716e5826f",
+    "frequency": "6dd17f480cc1c2e0b852698c11657e2a5c1508424f921e92c4e1ce50b5d029fc",
+    "magnitude": "9d58ce77e8f2c2e8237b0e5e673abe953804b0fb3bd269b433de886b2610f982",
+    "points": 2402,
+    "raw_dbFS": "6e790add35f809d9740c3d836077fe7748e8b40176389df6387b869c4050bdda"
+   },
+   "uhf_clean_autogain": {
+    "dbFS": "ce3ed78998c2f3fb3269cee0ba7c675cae67ab4c7d78da8ac062f2fcaf363187",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "6aae3f3b77dd8da34ac4e7d4afcc6b5ec1de24c935f2dce119601f4d41930341",
+    "points": 3601,
+    "raw_dbFS": "a220123e98ffc782f188be091e680df8457ec9145b9ee9208d3d6a283f63663b"
+   },
+   "uhf_rate_2560": {
+    "dbFS": "933e134f7601eee5aac98cd73a1a3208a28e27c8dcda1c37bda888b07a700ced",
+    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
+    "magnitude": "5010fffb062a3ccb83948d13864ca990889bf94b267bcd5bdb34da0adfb6063a",
+    "points": 1230,
+    "raw_dbFS": "1df7a1fe7253bbc7d490b8c86aeb6dafa788900bc02f16907029083ac7b9d3a1"
+   },
+   "uhf_raw": {
+    "dbFS": "529c5be21b4ec22ccf99d077dc42fc24189015b588b4f85f0a7636a00e8ab588",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "6d2119e885a4eaefa4dce9776b90bf78c70aefa6b0bf89b604a6865c6a150c5b",
+    "points": 3601,
+    "raw_dbFS": "none"
+   },
+   "vhf_clean": {
+    "dbFS": "53b7cb0f49135464ef8db351ea44890f38e90bc6f8ae41461f73a83e958d93ca",
+    "frequency": "cbd618044b52c934f72bb7049c3f47c494026ebc9eb2927228e246a08b8b6aef",
+    "magnitude": "1d7fec9c7e67e08453df23586f8d26cfa1579984554e97666e3c3d08bedcf6f6",
+    "points": 4801,
+    "raw_dbFS": "bdf19aca7c605cc7e535ac7f516cc9938f93f9c5ccb9c71b9d6b03b7ed0f63dc"
+   }
+  }
+ },
+ "Linux-x86_64-numpy2.5.5-X86_V3": {
+  "commit": "bf6cf61cb2b2cec14768d388a9378e408b2faa22",
+  "python": "3.13.18",
+  "scenarios": {
+   "band_gain": {
+    "dbFS": "0ebf6838b82ca5ffda8799be2eb7f9485c2311d273a279a225ec9d5db280d2ac",
+    "frequency": "541bbbbfafc25cc7097aefe2c6d16fec5e61a32fab58b611dc6cc57a20776107",
+    "magnitude": "1c004f3ba326928ad5f32822c4b4c34aca093ee69e387b49139f41485ab1450c",
+    "points": 9201,
+    "raw_dbFS": "0ebf6838b82ca5ffda8799be2eb7f9485c2311d273a279a225ec9d5db280d2ac"
+   },
+   "hf_low": {
+    "dbFS": "4207498a9ad2db29f50ab63f5ba27a25f1940170cc0ab40e09e4fbf0120d2ad8",
+    "frequency": "60643ab7c7b2ef45ad12a35bf7ea4d3507db402f83fd764a5f090419c8b6d462",
+    "magnitude": "738f0d2dc9a58feec3b63dae293c26abe541478c493407908de4a210718be3fd",
+    "points": 1381,
+    "raw_dbFS": "616ea97108082a119b808af3eda1504f48c042a334ef490ad7072bf65d73520f"
+   },
+   "overload_images": {
+    "dbFS": "de16ad0526d80648462f63aa0e5f95e066d851251be5644c581749542a57bddb",
+    "frequency": "d10dd5df3bb588d4af9e67988f7509616fe1def07c63a1c2cd10bcf64abf6115",
+    "magnitude": "2656365d9d23d40b042fe41e498140fda9cd04a6f6d90256da49dd6ee122b782",
+    "points": 561,
+    "raw_dbFS": "4e2313f8eb2349cdab78acfabd0d5049cbb755e35781a1f3885525e0c0698977"
+   },
+   "peak_check": {
+    "dbFS": "411f6dab0b88baac0fb8ab0aff7e934c5b9c77ce7c1358c96d81fd1f8a804978",
+    "frequency": "f7dd4fa6ff4aec99b4af36c66a7a1053b84348b3132dd3659de358ebb99d208a",
+    "magnitude": "865f3b1308de6af5437b528b75d8e03677095605b3a34f420b994a0906e71802",
+    "points": 481,
+    "raw_dbFS": "none"
+   },
+   "two_ranges": {
+    "dbFS": "daf99503f5cd39e256323af159c19284871f42a547721e602319fd262695d1e2",
+    "frequency": "6dd17f480cc1c2e0b852698c11657e2a5c1508424f921e92c4e1ce50b5d029fc",
+    "magnitude": "b227b29c5ff3120e86f509ae87f3cd6a57c8d6da772a38b03caad8f8d417b063",
+    "points": 2402,
+    "raw_dbFS": "01b9e101021b66ef35ab1408f72f8030ec2082965358655007f4af92374ec1c2"
+   },
+   "uhf_clean_autogain": {
+    "dbFS": "f1cbbb5b1b55f883b3c88592cb3db019ce0244f72468bc8807247d39e42a6ac2",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "caf876f593073378cef696a60a2045ec286e597621b3654037fd021f922a861d",
+    "points": 3601,
+    "raw_dbFS": "453bb5f759e4dc809c4e154ad3d566610736c67cdd15dbac1c087552575d0666"
+   },
+   "uhf_rate_2560": {
+    "dbFS": "c32cbf91afc9646e46c5a5f495312e5f23ce3aaa6717e51e8337173dd428bf7f",
+    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
+    "magnitude": "c8bf468ff510e1be5cc0422919cbe4b5f0054dbaa7c767e48928e023d83231d2",
+    "points": 1230,
+    "raw_dbFS": "c1f20af5e81c712fa39e2dd87593a305b62a0875b82852e07c23a797fae0f866"
+   },
+   "uhf_raw": {
+    "dbFS": "963c83302169327e4f8b0068d683c33d7ee192c606cc6396689c67b643143d8e",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "6d2119e885a4eaefa4dce9776b90bf78c70aefa6b0bf89b604a6865c6a150c5b",
+    "points": 3601,
+    "raw_dbFS": "none"
+   },
+   "vhf_clean": {
+    "dbFS": "8c3cbb7424e4bf00e802bb4da6472ac2b3e03f9401da6f0abeddea64b0b11390",
+    "frequency": "cbd618044b52c934f72bb7049c3f47c494026ebc9eb2927228e246a08b8b6aef",
+    "magnitude": "f3c55deef7053d162817987528686729831ecd1c956572984be664a393078dd6",
+    "points": 4801,
+    "raw_dbFS": "a4c3703aedb0519dcda9fdac42e9167fd74aa3c8dbea54344aa6525772168a27"
+   }
+  }
+ },
+ "Linux-x86_64-numpy2.5.5-X86_V3+X86_V4+AVX512_ICL+AVX512_SPR": {
+  "commit": "bf6cf61cb2b2cec14768d388a9378e408b2faa22",
+  "python": "3.13.18",
+  "scenarios": {
+   "band_gain": {
+    "dbFS": "034ddef29ee4acc7c94b75975c455f1bbb9446e6a8c66ef7c1a3b15db5cccc3c",
+    "frequency": "541bbbbfafc25cc7097aefe2c6d16fec5e61a32fab58b611dc6cc57a20776107",
+    "magnitude": "96ec629f1bb9a288957d88e7a87a7c9ebb979b7c6d711d3cf28a1cf2b34634b5",
+    "points": 9201,
+    "raw_dbFS": "034ddef29ee4acc7c94b75975c455f1bbb9446e6a8c66ef7c1a3b15db5cccc3c"
+   },
+   "hf_low": {
+    "dbFS": "b20b60c2dec173d432acc226fc00316c9f7a83b8cccdae23aa78836a792a4c40",
+    "frequency": "60643ab7c7b2ef45ad12a35bf7ea4d3507db402f83fd764a5f090419c8b6d462",
+    "magnitude": "b98c4c9145a49acdeec4f8bed72f447cf4dab7489b68ea485547ca56b19f1d12",
+    "points": 1381,
+    "raw_dbFS": "b900137bbf9d4445dae9a192b8df1d1edf39dd2b053cd8e80ee98aef217fe20b"
+   },
+   "overload_images": {
+    "dbFS": "4ea475eb7d7e0306676d541767e4fbee4e1065485bf728d2920bd461bc5afdc5",
+    "frequency": "d10dd5df3bb588d4af9e67988f7509616fe1def07c63a1c2cd10bcf64abf6115",
+    "magnitude": "caf34cfc1130ac958f1a7fb912701a017104047ac7a7a54373c9601149ea8190",
+    "points": 561,
+    "raw_dbFS": "809484b6935bf91a2fda4227d400e3f40711e3895f853016cb0d76cdda8076f9"
+   },
+   "peak_check": {
+    "dbFS": "cbf28fa991842a0134b02bdebc9b4d59206418ca8086ccc65f3ca445df6b952f",
+    "frequency": "f7dd4fa6ff4aec99b4af36c66a7a1053b84348b3132dd3659de358ebb99d208a",
+    "magnitude": "865f3b1308de6af5437b528b75d8e03677095605b3a34f420b994a0906e71802",
+    "points": 481,
+    "raw_dbFS": "none"
+   },
+   "two_ranges": {
+    "dbFS": "37b9e6bd1fb8bcd64bc00f535a98c4015e050333fcfb569de217840716e5826f",
+    "frequency": "6dd17f480cc1c2e0b852698c11657e2a5c1508424f921e92c4e1ce50b5d029fc",
+    "magnitude": "9d58ce77e8f2c2e8237b0e5e673abe953804b0fb3bd269b433de886b2610f982",
+    "points": 2402,
+    "raw_dbFS": "6e790add35f809d9740c3d836077fe7748e8b40176389df6387b869c4050bdda"
+   },
+   "uhf_clean_autogain": {
+    "dbFS": "ce3ed78998c2f3fb3269cee0ba7c675cae67ab4c7d78da8ac062f2fcaf363187",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "6aae3f3b77dd8da34ac4e7d4afcc6b5ec1de24c935f2dce119601f4d41930341",
+    "points": 3601,
+    "raw_dbFS": "a220123e98ffc782f188be091e680df8457ec9145b9ee9208d3d6a283f63663b"
+   },
+   "uhf_rate_2560": {
+    "dbFS": "933e134f7601eee5aac98cd73a1a3208a28e27c8dcda1c37bda888b07a700ced",
+    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
+    "magnitude": "5010fffb062a3ccb83948d13864ca990889bf94b267bcd5bdb34da0adfb6063a",
+    "points": 1230,
+    "raw_dbFS": "1df7a1fe7253bbc7d490b8c86aeb6dafa788900bc02f16907029083ac7b9d3a1"
+   },
+   "uhf_raw": {
+    "dbFS": "529c5be21b4ec22ccf99d077dc42fc24189015b588b4f85f0a7636a00e8ab588",
+    "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
+    "magnitude": "6d2119e885a4eaefa4dce9776b90bf78c70aefa6b0bf89b604a6865c6a150c5b",
+    "points": 3601,
+    "raw_dbFS": "none"
+   },
+   "vhf_clean": {
+    "dbFS": "53b7cb0f49135464ef8db351ea44890f38e90bc6f8ae41461f73a83e958d93ca",
+    "frequency": "cbd618044b52c934f72bb7049c3f47c494026ebc9eb2927228e246a08b8b6aef",
+    "magnitude": "1d7fec9c7e67e08453df23586f8d26cfa1579984554e97666e3c3d08bedcf6f6",
+    "points": 4801,
+    "raw_dbFS": "bdf19aca7c605cc7e535ac7f516cc9938f93f9c5ccb9c71b9d6b03b7ed0f63dc"
+   }
+  }
+ }
+}
