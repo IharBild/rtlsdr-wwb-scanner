@@ -5,7 +5,8 @@ name: Tests (v4-fixes, no dongle)
 
 on:
   push:
-    branches: [ v4-fixes ]
+    # V23: the branch of V23.0 too, while it is developed
+    branches: [ v4-fixes, v23-multi-device ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ v4-fixes ]
@@ -51,6 +52,20 @@ jobs:
             pins: ''
             pytest: 'pytest'
             window: true
+          # V23 stage 9: macOS, Apple silicon and Intel (GitHub ends x86_64
+          # with the macos-15 image, autumn 2027)
+          - name: macOS arm64, Python 3.13 (PySide6)
+            os: macos-latest
+            python: '3.13'
+            pins: ''
+            pytest: 'pytest'
+            window: true
+          - name: macOS Intel, Python 3.13 (PySide6)
+            os: macos-15-intel
+            python: '3.13'
+            pins: ''
+            pytest: 'pytest'
+            window: true
     env:
       QT_QPA_PLATFORM: offscreen
       PYTHONIOENCODING: utf-8
@@ -83,3 +98,67 @@ jobs:
       - name: Program window with the simulator (U1-U41)
         if: matrix.window
         run: python tools/qa_ui.py
+
+  # V23 stage 9: the dongle library built from our sources on Linux and macOS
+  driver:
+    name: Dongle library (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-22.04, macos-latest, macos-15-intel ]
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Build tools and libusb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake pkg-config libusb-1.0-0-dev
+
+      - name: Build tools and libusb (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          command -v cmake || brew install cmake
+          brew install pkgconf libusb
+
+      - name: Build the library and install it into the Python environment
+        shell: bash
+        run: |
+          prefix=$(python -c 'import sys; print(sys.prefix)')
+          cmake -S drivers/rtlsdr-scanner-v8 -B build-driver
+          cmake --build build-driver
+          cmake --install build-driver --prefix "$prefix"
+          file "$prefix"/lib/rtlsdr-scanner/librtlsdr.*
+          python -c 'import platform; print("runner:", platform.machine())'
+
+      - name: Install the scanner
+        shell: bash
+        run: python -m pip install . pytest
+
+      - name: The installed program loads this library
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          python - <<'EOF'
+          import wwb_scanner
+          from rtlsdr.librtlsdr import librtlsdr
+          from wwb_scanner import scan_dll
+          print(librtlsdr._name)
+          print(scan_dll.build_info())
+          assert 'rtlsdr-scanner' in librtlsdr._name
+          assert scan_dll.is_scanner_build() and 'CMake' in scan_dll.build_info()
+          EOF
+
+      - name: Tests of the library
+        shell: bash
+        run: |
+          lib=$(ls "$(python -c 'import sys; print(sys.prefix)')"/lib/rtlsdr-scanner/librtlsdr.*)
+          WWB_DRIVER_LIB="$lib" python -m pytest -q tests/test_v23_driver_library.py -p no:cacheprovider -rs
