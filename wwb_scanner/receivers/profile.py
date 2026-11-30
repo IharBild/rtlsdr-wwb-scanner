@@ -16,6 +16,10 @@ from wwb_scanner.scanner import sample_processing as _sp
 
 GAIN_UNITS = {'db_steps': 'dB', 'airspy_index': 'index'}
 
+# V23 stage 8c: what a receiver to come could do by itself. No receiver of the
+# program has one and nothing in the program asks for them yet.
+CAPABILITIES = frozenset({'hw_sweep', 'timestamps', 'onboard_psd'})
+
 
 @dataclass(frozen=True)
 class DeviceProfile:
@@ -41,6 +45,8 @@ class DeviceProfile:
     has_hf_lines: bool              # calibration of the own HF lines below 31 MHz
     has_rtl_artifacts: bool         # own spurs, comb and tile ripple (scanner/cleanup.py)
     tile_step_ratio: float          # step of the tiles / sample rate, before rounding to bins
+    sample_format: str = ''         # of the samples the receiver sends ('u8', 'f32')
+    capabilities: frozenset = frozenset()   # of CAPABILITIES
 
     def gain_text(self, gain):
         """A gain for the window and the messages, with its unit."""
@@ -77,6 +83,7 @@ RTL_SDR = DeviceProfile(
     has_rtl_artifacts=True,
     # half the Overlap Ratio of the tested settings: 0.775 MHz at 2.4 MS/s
     tile_step_ratio=_config.TESTED['sweep_overlap_ratio'] / 2,
+    sample_format='u8',
 )
 
 AIRSPY_MINI = DeviceProfile(
@@ -103,6 +110,7 @@ AIRSPY_MINI = DeviceProfile(
     has_rtl_artifacts=False,
     # TODO-HW: as the RTL-SDR; the roll-off at the edges of the band is not measured
     tile_step_ratio=RTL_SDR.tile_step_ratio,
+    sample_format='f32',
 )
 
 PROFILES = {p.key: p for p in (RTL_SDR, AIRSPY_MINI)}

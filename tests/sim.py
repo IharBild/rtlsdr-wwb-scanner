@@ -67,6 +67,27 @@ class Air(object):
         x += self.dc
         return x
 
+    def stream(self, fc, fs, block, total=None, seed=0):
+        """V23 stage 8c: the same air in blocks of ``block`` samples, each made
+        when it is asked for (``total`` None: without end). Tones keep their
+        phase from block to block. Noise bands need the whole signal at once
+        and are not streamed."""
+        if self.bands:
+            raise ValueError('noise bands can not be streamed')
+        rng = np.random.RandomState(seed % (2 ** 31))
+        tones = [((f - fc) / fs, a, rng.uniform(0, 2 * np.pi)) for f, a in self.tones
+                 if abs(f - fc) < fs / 2. * 0.98]
+        start = 0
+        while total is None or start < total:
+            m = int(block) if total is None else int(min(block, total - start))
+            x = (rng.randn(m) + 1j * rng.randn(m)) * (self.noise / np.sqrt(2))
+            k = np.arange(start, start + m, dtype=np.float64)
+            for cycles, a, phase in tones:
+                x += a * np.exp(1j * (2 * np.pi * np.mod(cycles * k, 1.) + phase))
+            x += self.dc
+            yield x
+            start += m
+
     def iq_wide(self, fc, fs_w, n, seed):
         """V20: the same air sampled at the rate of the dongle's internal ADC
         (``fs_w``, several times the output rate), so tones outside the

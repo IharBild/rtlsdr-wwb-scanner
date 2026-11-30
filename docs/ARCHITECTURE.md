@@ -62,6 +62,7 @@ Scanning and DSP
   (default), `opt64` (bit for bit the same), `f32` (single precision, within 0.01 dB);
   `processing.dsp_threads` for the last two.
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
+- `wwb_scanner/scanner/level_cal.py`: the place for a level calibration; not used.
 - `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.
 - `wwb_scanner/scanner/gain_cal.py`: calibration of the real gain steps.
@@ -135,3 +136,35 @@ the tile keep ratio and centre gap, and the neighbour, image and peak checks in
 History, file formats and bands do not depend on the receiver.
 
 Drivers: `drivers/rtlsdr-scanner-v8` is the current one, see `drivers/README.md`.
+
+## Scaling (Масштабирование): a plan, there is no code for it
+
+For a receiver to come with many times more data. No such device is here; nothing below
+was measured on one.
+
+- **Assumptions.** A stream of about 1 GB/s: 240 MS/s of 14-16 bit I/Q in two bytes each
+  (240e6 x 2 x 2 = 960 MB/s).
+- **Time of a tile and number of tiles.** With the same 25 kHz points and the same number
+  of Welch segments a tile has samples in proportion to the sample rate, so its time of
+  reception stays (81920 / 2.4 MS/s = 34 ms; at 240 MS/s about 8.19 million samples, again
+  34 ms) plus the retune and settling of that device. The tiles are as much wider as the
+  rate is higher (step 0.325 x rate: 78 MHz instead of 0.78), so there are about 100 times
+  fewer. A tile of 240 MS/s is just under `MAX_SAMPLES_PER_TILE` (2^23).
+- **Native data plane.** Reception into buffers made beforehand, FFT on several threads or
+  on a GPU, all in native code; Python gets the result only. A tile as complex128 would be
+  about 131 MB, so no copy of it should reach Python. The rules for native code are those
+  of the processing engines (C ABI and ctypes, a numpy fallback, no compiler at install).
+- **Stream interface and result frame.** A `stream()` of the receiver and a frame with
+  frequencies, PSD, time and flags of lost samples. Not to be introduced before there is a
+  device.
+- **Own lines.** One map of the lines a receiver makes itself, for every receiver and
+  frequency, instead of `hf_lines` below 31 MHz.
+- **Graph and storage.** The graph reduces points by minimum and maximum and gets a
+  waterfall; scans are stored in blocks.
+- **The CPU path stays the reference**: results of a GPU differ between vendors, so they
+  are compared with `reference` and never replace it as the standard.
+
+In place already (no behaviour changes): `DeviceProfile.sample_format` and `capabilities`,
+`scanner/level_cal.py` (not used), `Air.stream` of the simulator (`tests/sim.py`) and the
+scaling test `tests/test_scaling_fast_profile.py` with a test profile of 24 MS/s.
+
