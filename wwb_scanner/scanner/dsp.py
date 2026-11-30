@@ -36,6 +36,7 @@ class UnknownBackend(ValueError):
 
 class ReferenceBackend(object):
     name = 'reference'
+    sample_dtype = np.complex128    # asked from a receiver that has the choice
 
     def __init__(self, threads=1):
         pass                            # one batched FFT: no threads of its own
@@ -159,6 +160,7 @@ class F32Backend(_BlockBackend):
     bin within 0.01 dB of ``reference``). NumPy 2.0 or newer."""
     name = 'f32'
     cdtype, rdtype = np.complex64, np.float32
+    sample_dtype = np.complex64
 
     def __init__(self, threads=1):
         if not NUMPY_2:

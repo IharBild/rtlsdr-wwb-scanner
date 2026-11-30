@@ -136,6 +136,8 @@ def available_serial_numbers():
 
 class AirspyReceiver(Receiver):
     name = 'airspy'
+    # V23: what read() returns; the engine f32 (scanner/dsp.py) sets complex64
+    sample_dtype = np.complex128
 
     @staticmethod
     def get_device_serial_addresses():
@@ -353,10 +355,22 @@ class AirspyReceiver(Receiver):
                     data = self._wait_for(n, SdrTimeout)
                 finally:
                     self._wanted = 0
-        x = np.frombuffer(data, dtype=np.float32).astype(np.float64)
+        return self._samples(data)
+
+    def _samples(self, data):
+        """The float32 I/Q ``data`` as ``sample_dtype``, limited to +-1.
+        TODO-HW: the scale of libairspy's float32 samples is not measured; the
+        filter of the library may go above full scale."""
+        x = np.frombuffer(data, dtype=np.float32)
+        if self.sample_dtype is np.complex64:
+            if x.size:      # a view of the received bytes; copied only to limit it
+                peak = max(float(x.max()), -float(x.min()))
+                self.peak = max(self.peak, peak)
+                if not peak <= 1.:
+                    x = np.clip(x, -1., 1.)
+            return x.view(np.complex64)
+        x = x.astype(np.float64)
         if x.size:
-            # TODO-HW: the scale of libairspy's float32 samples is not measured; the
-            # filter of the library may go above full scale
             self.peak = max(self.peak, float(np.abs(x).max()))
             np.clip(x, -1., 1., out=x)
         return x.view(np.complex128)

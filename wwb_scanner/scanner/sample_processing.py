@@ -502,6 +502,8 @@ class SampleSet(JSONMixin):
         reader for every tile cost more time than the reading itself, and
         a cancel that never completes was one source of hangs."""
         rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        if hasattr(rx, 'sample_dtype'):   # V23: a receiver that can hand out single precision
+            rx.sample_dtype = _dsp.backend_of(self.scanner).sample_dtype
         num_samples = int(-(-num_samples // 512) * 512)   # multiple of 512
         iq = None
         self.reread = False
