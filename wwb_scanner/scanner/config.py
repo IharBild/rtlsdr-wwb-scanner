@@ -267,7 +267,7 @@ class ScanConfig(Config):
             return 'The sample rate must be a number above 0 (it is %r).' % (r,)
         if self.device.get('gain') is None:
             return 'The gain is not set: choose it in Device Settings.'
-        why = self.device_problem()
+        why = self.device_problem() or self.engine_problem()
         if why:
             return why
         other = self.other_profile()        # V23: None for the RTL-SDR
@@ -357,6 +357,20 @@ class ScanConfig(Config):
         if p is None or p.supports_gain_remeasure:
             return None
         return 'The gain step calibration is not available for the %s.' % p.name
+    def engine_problem(self):
+        """V23: None, or why the processing engine of the settings can not be used."""
+        from wwb_scanner.scanner import dsp
+        try:
+            dsp.get_backend(self.processing.get('backend'))
+        except ValueError as exc:
+            return str(exc)
+        n = self.processing.get('dsp_threads')
+        if n is not None:
+            w = whole_number(n)
+            if w is None or not 1 <= w <= dsp.MAX_THREADS:
+                return ('processing.dsp_threads must be a whole number from 1 to %d (it is %r).'
+                        % (dsp.MAX_THREADS, n))
+        return None
     def check(self):
         """None, or why these settings can not be scanned (text)."""
         why = self.unavailable()
@@ -412,6 +426,9 @@ class SamplingConfig(Config):
 
 
 class ProcessingConfig(Config):
+    # V23: the engine of a tile (scanner/dsp.py) and its threads; stored only when set,
+    # so the settings of a scan look as before
+    META_KEYS = ('backend', 'dsp_threads')
     DEFAULTS = dict(
         clean_ripple=TESTED['clean_ripple'],    # V17: remove the tile ripple (no calibration needed)
         clean_spurs=TESTED['clean_spurs'],      # V17: hide the dongle's own carriers (V20.9: k x 14.4 MHz, up to +20 dB)

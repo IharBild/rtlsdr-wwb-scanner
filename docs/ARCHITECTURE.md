@@ -11,7 +11,8 @@
 3. `SampleCollection.scan_all_freqs` walks the tiles. A tile tunes, throws away
    `NUM_SAMPLES_DISCARDED` samples, reads once
    (`wwb_scanner/scanner/sample_processing.py`) and goes to `process_samples`
-   (PSD: `wwb_scanner/scanner/psd.py`) in the one worker thread of
+   (PSD: the engine of `wwb_scanner/scanner/dsp.py`; the default is
+   `wwb_scanner/scanner/psd.py`) in the one worker thread of
    `wwb_scanner/scanner/pipeline.py` while the next tile is received (at most
    two tiles accepted, order kept). A clipped or re-read tile, every tile read
    again after the loop, and all tiles with `processing.pipeline` off are
@@ -57,6 +58,7 @@ Scanning and DSP
 - `wwb_scanner/scanner/rtl_heuristics.py`: pure functions for tiles read with two gains.
 - `wwb_scanner/scanner/pipeline.py`: the worker thread that processes tiles.
 - `wwb_scanner/scanner/config.py`: settings, their limits, tested defaults, samples of a tile.
+- `wwb_scanner/scanner/dsp.py`: the processing engines (`processing.backend`).
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
 - `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.

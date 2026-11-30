@@ -6,6 +6,8 @@ import threading
 import numpy as np
 # V21.3.1: own Welch (one batched FFT); scipy 1.16+ welch loops in Python
 from wwb_scanner.scanner import psd as _psd
+# V23: the engine of a tile (conversion, clipping, PSD) is chosen by name (dsp.py)
+from wwb_scanner.scanner import dsp as _dsp
 # V22.6: own windows (hann, blackmanharris, flattop): scipy is not needed
 from wwb_scanner.scanner import windows as _windows
 from wwb_scanner.scanner.windows import WINDOW_TYPES
@@ -538,16 +540,17 @@ class SampleSet(JSONMixin):
             return
         sweeps, per_sweep = self.raw.shape
         other = other_profile(self.scanner)     # V23: None for the RTL-SDR
-        self.clip_ratio = (clip_ratio(iq) if other is None else
-                           clip_ratio(iq, other.clip_level))
+        engine = _dsp.backend_of(self.scanner)
+        self.clip_ratio = (engine.clip_ratio(iq) if other is None else
+                           engine.clip_ratio(iq, other.clip_level))
         self.raw_normal = None
         if self.clip_ratio >= OVERLOAD_RATIO and self._auto_gain_enabled():
             normal = iq
             iq = self.remeasure_lower_gain(rx, num_samples, iq)
             if iq is not normal:
                 # V20: both readings go into the tile (merge_low_gain)
-                self.raw_normal = np.asarray(normal[:sweeps * per_sweep], dtype=np.complex128)
-        self.raw = np.asarray(iq[:sweeps * per_sweep], dtype=np.complex128).reshape(sweeps, per_sweep)
+                self.raw_normal = engine.iq_to_complex(normal[:sweeps * per_sweep])
+        self.raw = engine.iq_to_complex(iq[:sweeps * per_sweep]).reshape(sweeps, per_sweep)
         dispatch = getattr(self.collection, 'dispatch', None)
         if dispatch is None:
             self.process_samples()
@@ -599,7 +602,7 @@ class SampleSet(JSONMixin):
                 self.check_budget()
                 if dead_buffer(x):
                     continue
-                cr = clip_ratio(x)
+                cr = _dsp.backend_of(scanner).clip_ratio(x)
                 tried.append((x, g_set, cr))
                 best = (x, g_set, cr)
                 if cr < OVERLOAD_RATIO:
@@ -662,10 +665,11 @@ class SampleSet(JSONMixin):
         self.check_budget()
         if x is None or dead_buffer(x):
             return False
-        cr = clip_ratio(x)
+        engine = _dsp.backend_of(self.scanner)
+        cr = engine.clip_ratio(x)
         drop = self.real_drop(g0, g_low)        # V20.5 (nominal without a table)
         self.nominal_drop = float(g0) - float(g_low)
-        x = np.asarray(x[:sweeps * per_sweep], dtype=np.complex128) * (10. ** (drop / 20.))
+        x = engine.iq_to_complex(x[:sweeps * per_sweep]) * (10. ** (drop / 20.))
         offs, Pfull, keep = self.tile_psd(x)
         P = Pfull[keep]
         if P.shape != np.shape(normal):
@@ -697,9 +701,10 @@ class SampleSet(JSONMixin):
         run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)
         x = run_with_timeout(rx.read, READ_TIMEOUT, n)
         self.check_budget()
-        if x is None or dead_buffer(x) or clip_ratio(x) >= OVERLOAD_RATIO:
+        engine = _dsp.backend_of(self.scanner)
+        if x is None or dead_buffer(x) or engine.clip_ratio(x) >= OVERLOAD_RATIO:
             return None
-        x = np.asarray(x[:sweeps * per_sweep], dtype=np.complex128)
+        x = engine.iq_to_complex(x[:sweeps * per_sweep])
         offs, Pfull, keep = self.tile_psd(x)
         P = Pfull[keep]
         if P.shape != np.shape(self.powers):
@@ -743,7 +748,7 @@ class SampleSet(JSONMixin):
         samples = np.asarray(samples).ravel()
         win_size = self.window_size
         win = make_window(self.scanner.sampling_config.window_type, win_size)
-        freqs, Pxx = _psd.welch(samples, rs, win, win_size)
+        freqs, Pxx = _dsp.backend_of(self.scanner).welch(samples, rs, win, win_size)
 
         # Plain PSD of the tile, centred on fc. (The old irfft -> translate_freq
         # -> rfft chain made the result depend on the centre frequency.)
