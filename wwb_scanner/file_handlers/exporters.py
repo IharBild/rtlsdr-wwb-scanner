@@ -10,6 +10,7 @@ import xml.dom.minidom as minidom
 import logging
 
 import numpy as np
+from wwb_scanner.scan_objects import receiver_info
 
 logger = logging.getLogger(__name__)
 
@@ -354,6 +355,9 @@ class NumpyExporter(BaseExporter):
         counts = sp.sample_data.counts_if_weighted() if hasattr(sp.sample_data, 'counts_if_weighted') else None
         if counts is not None:
             arrays['counts'] = counts
+        info = getattr(sp, 'named_receiver', None)         # V23
+        if info:
+            arrays.update(receiver_info.to_arrays(info))
         buf = io.BytesIO()
         np.savez(buf, **arrays)
         write_atomic(self.filename, buf.getvalue())

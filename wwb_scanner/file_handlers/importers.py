@@ -207,7 +207,7 @@ class NumpyImporter(BaseImporter):
     own .npz export); before only the points were read."""
     _extension = 'npz'
     KEYS = ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels', 'pass_times', 'timestamp_utc',
-            'counts')
+            'counts', 'device_key', 'sample_rate', 'bits', 'gain')
     def __call__(self):
         from wwb_scanner.utils.numpyjson import load_npz_members
         from wwb_scanner.scan_objects.passes import ScanPasses
@@ -253,6 +253,8 @@ class NumpyImporter(BaseImporter):
                 spectrum.timestamp_utc = ts
         if counts is not None:
             spectrum.sample_data.set_counts(counts)
+        from wwb_scanner.scan_objects import receiver_info
+        spectrum.receiver_info = receiver_info.from_arrays(arrays)      # V23
         if raw is not None:
             raw = np.asarray(raw, dtype=np.float64)
             if raw.ndim == 1 and raw.shape == (spectrum.sample_data.size,):

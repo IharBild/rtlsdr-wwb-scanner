@@ -17,6 +17,7 @@ import numpy as np
 from wwb_scanner.core import JSONMixin
 from wwb_scanner.utils.color import Color
 from wwb_scanner.scan_objects.samplearray import SampleArray
+from wwb_scanner.scan_objects import receiver_info as receiver_info_mod
 
 EPOCH = datetime.datetime(1970, 1, 1)
 
@@ -57,6 +58,7 @@ class Spectrum(JSONMixin):
                 v = marks.get(k)
                 if isinstance(v, list):
                     setattr(self, k, [dict(x) for x in v if isinstance(x, dict)])
+        self.receiver_info = kwargs.get('receiver_info')     # V23
         raw = kwargs.get('raw_dbFS')
         if raw is not None:
             self.raw_dbFS = raw
@@ -91,6 +93,19 @@ class Spectrum(JSONMixin):
         # and which of their views the points are; None: a scan of one pass
         self.passes = kwargs.get('passes')
         self.pass_view = kwargs.get('pass_view')
+    @property
+    def receiver_info(self):
+        """V23: device_key, sample_rate, bits and gain of the receiver of the
+        scan; a scan that does not name one is an RTL-SDR scan."""
+        info = self._receiver_info
+        return dict(receiver_info_mod.DEFAULT if info is None else info)
+    @receiver_info.setter
+    def receiver_info(self, value):
+        self._receiver_info = None if value is None else dict(value)
+    @property
+    def named_receiver(self):
+        """The receiver info that was set (None: none, nothing is saved)."""
+        return self._receiver_info
     @property
     def datetime_utc(self):
         return getattr(self, '_datetime_utc', None)

@@ -799,6 +799,7 @@ class Scanner(ScannerBase):
                                  'again' % (self._open_error,))
             raise IOError('RTL-SDR dongle not found or busy (unplug/replug it, '
                           'close other SDR programs)')
+        self.spectrum.receiver_info = self.receiver_info()
         # V22.7: own gain per band (gain_plan.py): a short probe first
         self.gain_plan = None
         if self._band_gain_wanted():
@@ -849,6 +850,12 @@ class Scanner(ScannerBase):
             (logging.getLogger('wwb_scanner.status').info if ok else
              logging.getLogger('wwb_scanner.status').warning)(text)
     # ------------------------------------------------ V22.7: gain per band
+    def receiver_info(self):
+        """V23: what a saved scan says about the receiver it was made with."""
+        from wwb_scanner.receivers.profile import RTL_SDR
+        p = other_profile(self) or RTL_SDR
+        return dict(device_key=p.key, sample_rate=float(self.sample_rate), bits=p.bits,
+                    gain=float(self.gain))
     def _band_gain_wanted(self):
         try:
             return (bool(self.sampling_config.get('band_gain')) and

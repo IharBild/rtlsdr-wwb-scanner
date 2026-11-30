@@ -440,7 +440,8 @@ class DBStore(object):
         if bad_chars or os.path.basename(name) != name or name in ('.', '..') or os.path.isabs(name):
             return None
         return name
-    def _write_points(self, eid, data, sample_data, name=None, raw_dbFS=None, passes=None, counts=None):
+    def _write_points(self, eid, data, sample_data, name=None, raw_dbFS=None, passes=None, counts=None,
+                      receiver=None):
         if not os.path.isdir(self.scans_dir):
             os.makedirs(self.scans_dir, exist_ok=True)
         own = self._safe_name(name)
@@ -461,6 +462,9 @@ class DBStore(object):
             arrays.update(passes.to_arrays())       # V22.2: every pass of the scan
         if counts is not None:
             arrays['counts'] = np.asarray(counts, dtype=np.float64)   # V22.13 (AUD-21)
+        if receiver:
+            from wwb_scanner.scan_objects import receiver_info
+            arrays.update(receiver_info.to_arrays(receiver))        # V23
         # V22.14 (AUD23-15, STAB-HIST-01): a temporary file of its own, on disk
         # (fsync) before it takes the name - like the index (JsonDB._write)
         fd, tmp = tempfile.mkstemp(dir=self.scans_dir, prefix=name + '.', suffix='.tmp.npz')
@@ -530,7 +534,8 @@ class DBStore(object):
         if points is not None:
             data['sample_data_file'] = self._write_points(
                 eid, data, points, name, raw_dbFS=getattr(spectrum, 'raw_dbFS', None),
-                passes=getattr(spectrum, 'passes', None), counts=getattr(self, '_counts', None))
+                passes=getattr(spectrum, 'passes', None), counts=getattr(self, '_counts', None),
+                receiver=getattr(spectrum, 'named_receiver', None))
             if getattr(spectrum, 'passes', None) is not None:
                 data['passes'] = len(spectrum.passes)
         if new:
@@ -575,7 +580,8 @@ class DBStore(object):
             try:
                 z = load_npz_members(os.path.join(self.scans_dir, name),
                                      ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels',
-                                      'pass_times', 'counts'),
+                                      'pass_times', 'counts', 'device_key', 'sample_rate',
+                                      'bits', 'gain'),
                                      'scan %s, points file %s' % (eid, name),
                                      required=('sample_data',))
                 rec['sample_data'] = SampleArray(data=z['sample_data'])
@@ -586,6 +592,10 @@ class DBStore(object):
                 logging.getLogger(__name__).error('%s', exc)
                 rec['points_error'] = str(exc)
                 return rec
+            from wwb_scanner.scan_objects import receiver_info
+            info = receiver_info.from_arrays(z)                 # V23
+            if info is not None:
+                rec['receiver_info'] = info
             if 'raw_dbFS' in z:
                 raw = np.asarray(z['raw_dbFS'], dtype=np.float64)
                 if raw.shape == (rec['sample_data'].size,):

@@ -68,6 +68,7 @@ Scans and files
 - `wwb_scanner/scan_objects/spectrum.py`: points of a scan and metadata.
 - `wwb_scanner/scan_objects/samplearray.py`: array of points.
 - `wwb_scanner/scan_objects/passes.py`: several passes of one scan.
+- `wwb_scanner/scan_objects/receiver_info.py`: the receiver named in a saved scan.
 - `wwb_scanner/file_handlers/__init__.py`: package.
 - `wwb_scanner/file_handlers/exporters.py`: WWB CSV, sdb2, sdb3, WSM CSV.
 - `wwb_scanner/file_handlers/importers.py`: the same formats, with limits.
