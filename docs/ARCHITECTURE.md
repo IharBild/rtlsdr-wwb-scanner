@@ -58,7 +58,9 @@ Scanning and DSP
 - `wwb_scanner/scanner/rtl_heuristics.py`: pure functions for tiles read with two gains.
 - `wwb_scanner/scanner/pipeline.py`: the worker thread that processes tiles.
 - `wwb_scanner/scanner/config.py`: settings, their limits, tested defaults, samples of a tile.
-- `wwb_scanner/scanner/dsp.py`: the processing engines (`processing.backend`).
+- `wwb_scanner/scanner/dsp.py`: the processing engines (`processing.backend`): `reference`
+  (default), `opt64` (bit for bit the same), `f32` (single precision, within 0.01 dB);
+  `processing.dsp_threads` for the last two.
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
 - `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.
