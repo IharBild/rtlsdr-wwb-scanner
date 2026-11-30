@@ -376,7 +376,9 @@ class AirspyReceiver(Receiver):
                 self._ring.clear()
                 self._head = 0
                 self.buffered = 0
-                raise SamplesDropped('%d samples were lost on the way from the Airspy' % lost)
+                exc = SamplesDropped('%d samples were lost on the way from the Airspy' % lost)
+                exc.lost = lost
+                raise exc
             if not self._skip and self.buffered >= n:
                 return self._take(n)
             if self._lib.airspy_is_streaming(self._handle) != STREAMING:

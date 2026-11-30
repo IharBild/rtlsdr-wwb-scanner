@@ -42,18 +42,18 @@ MIN_STEP_DB = 6.0         # a smaller level difference tells nothing
 DISCARDED_NOW = 16384
 
 
-def block_levels(iq):
-    n = iq.size // BLOCK
-    x = np.asarray(iq[:n * BLOCK]).reshape(n, BLOCK)
+def block_levels(iq, block=BLOCK):
+    n = iq.size // block
+    x = np.asarray(iq[:n * block]).reshape(n, block)
     x = x - np.mean(x[n // 2:])                       # the DC offset of the tuner
     return 10. * np.log10(np.maximum(np.mean(np.abs(x) ** 2, axis=1), 1e-20))
 
 
-def unsettled_samples(iq):
+def unsettled_samples(iq, block=BLOCK):
     """(samples until the level stays steady, level of the first block minus
     the steady level in dB). The first value is None when the level is not
     steady even in the first half of the record."""
-    p = block_levels(iq)
+    p = block_levels(iq, block)
     tail = p[p.size // 2:]
     ref = float(np.median(tail))
     half = tail.size // 2
@@ -68,7 +68,7 @@ def unsettled_samples(iq):
     last = int(bad.max())
     if last >= p.size // 2:
         return None, step
-    return (last + 1) * BLOCK, step
+    return (last + 1) * block, step
 
 
 class SimDongle(object):
