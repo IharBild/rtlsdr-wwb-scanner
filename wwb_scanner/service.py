@@ -100,7 +100,9 @@ def prepare(kind, base, when=None):
         conf.sampling.verify_peaks = False
         conf.sampling.band_gain = False
         conf.processing.update(off)
-        name = 'Calibration without antenna, gain %s dB' % base.device.gain
+        gain = base.device.gain
+        name = 'Calibration without antenna, gain %s' % (
+            '%s dB' % gain if other is None else other.gain_text(gain))
     else:
         conf.gain_calibration = False
         # V20.7: the start time in the name (rename in the scan list)

@@ -194,8 +194,11 @@ ApplicationWindow {
             InfoTip {
                 objectName: 'levelUnitTip'
                 text: "The level is the spectral density relative to the dongle's full scale " +
-                      "(dBFS/Hz) at the current gain. It is NOT dBm: the same microphone reads " +
-                      "about 34 dB higher at 33.8 dB gain than at 0 dB. A narrow carrier reads " +
+                      "(dBFS/Hz) at the current gain. It is NOT dBm: " +
+                      (device_config.airspy ?
+                       "the reading of the same microphone depends on the gain index. " :
+                       "the same microphone reads about 34 dB higher at 33.8 dB gain than at 0 dB. ") +
+                      "A narrow carrier reads " +
                       "about 46 dB below its power in dBFS (25 kHz points, Hann window). " +
                       "Compare a level only with the floor of the same scan. The exported " +
                       "files hold the same numbers; WWB shows them as dBm. A scan opened " +

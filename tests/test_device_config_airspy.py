@@ -99,6 +99,11 @@ def test_scan_settings_follow_the_chosen_device():
         print('gain calibration:', why)
         text = si.calibrationInfo()['dongleText']
         assert text == 'Calibrations of the Airspy Mini %s' % AIR[0], text
+        assert si.gainText(12., 'airspy') == 'index 12', si.gainText(12., 'airspy')
+        assert si.gainText(33.8, 'rtlsdr') == '33.8 dB' and si.gainText(33.8, '') == '33.8 dB'
+        info = si.calibrationInfo()
+        assert info['floorText'] == 'none for index 12 - the floor is not levelled', info
+        assert 'gain index 12' in info['floorTip'] and '12.0 dB' not in info['floorTip'], info
         g, text = si.suggestGain(False)
         assert g == -1. and 'not available for the Airspy Mini' in text, text
         si.deviceInfo = rtl

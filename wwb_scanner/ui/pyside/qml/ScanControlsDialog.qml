@@ -433,7 +433,8 @@ Dialog {
                         elide: Text.ElideRight
                         font.pointSize: 9
                         opacity: 0.85
-                        text: 'Gain now: ' + (root.scanner ? root.scanner.gain.toFixed(1) + ' dB' : '?')
+                        text: root.suggestNote !== '' ? root.suggestNote : 'Gain now: ' + (root.scanner ?
+                              root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
                     }
                 }
             }
@@ -504,6 +505,12 @@ Dialog {
     signal gainSuggested(real gain)
     // V21.1 (audit D2): the gain when the dialog opened; Cancel puts it back
     property real gainAtOpen: -1
+    // what "Suggest gain" said; '': the label shows the gain of the next scan
+    property string suggestNote: ''
+    // V23: which receiver is chosen; a note about another one goes
+    readonly property string deviceDriver: root.scanner && root.scanner.deviceInfo ?
+                                           root.scanner.deviceInfo.driver : ''
+    onDeviceDriverChanged: root.suggestNote = ''
     function suggestGain(){
         if (!root.scanner)
             return;
@@ -512,10 +519,10 @@ Dialog {
             if (root.gainAtOpen < 0)
                 root.gainAtOpen = root.scanner.gain;
             root.gainSuggested(r[0]);
-            suggestGainLbl.text = 'Set to ' + r[1];
+            root.suggestNote = 'Set to ' + r[1];
             root.updateCalibrationText();       // its calibration (per gain)
         } else {
-            suggestGainLbl.text = r[1];
+            root.suggestNote = r[1];
         }
     }
 
@@ -563,7 +570,7 @@ Dialog {
         if (root.gainAtOpen >= 0) {
             // V21.1: a suggested gain was applied at once and stayed after Cancel
             root.gainSuggested(root.gainAtOpen);
-            suggestGainLbl.text = '';
+            root.suggestNote = '';
         }
         root.gainAtOpen = -1;
         reloadSettings();

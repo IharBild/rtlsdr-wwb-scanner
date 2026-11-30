@@ -398,12 +398,24 @@ def load_profile(path):
     return prof
 
 
+def receiver_profile(key=None):
+    """V23: the profile ``key``, or that of the chosen receiver."""
+    from wwb_scanner import dongles
+    from wwb_scanner.receivers.profile import get_profile
+    if key is None:
+        other = dongles.active_other()
+        key = None if other is None else other[0]
+    return get_profile(key)
+
+
 def profile_matches(prof, gain=None, sample_rate=None, period_bins=None):
     """'' when the profile fits these settings, else the reason."""
     m = prof.get('meta', {})
     pg = m.get('gain')
     if gain is not None and pg is not None and abs(float(pg) - float(gain)) > GAIN_TOLERANCE_DB:
-        return 'calibration was made at gain %.1f dB, the scan uses %.1f dB' % (pg, gain)
+        receiver = receiver_profile(m.get('device_key', 'rtlsdr'))
+        return 'calibration was made at gain %s, the scan uses %s' % (
+            receiver.gain_text(pg), receiver.gain_text(gain))
     ps = m.get('sample_rate')
     if sample_rate is not None and ps is not None and abs(float(ps) - float(sample_rate)) > 1:
         return 'calibration was made at %.3f MS/s, the scan uses %.3f MS/s' % (ps / 1e6, sample_rate / 1e6)
@@ -701,7 +713,8 @@ def find_profile(gain, sample_rate, period_bins=None):
     except (TypeError, ValueError):
         return None, 'gain unknown'
     if not os.path.exists(path):
-        return None, 'no calibration for gain %.1f dB (Scan settings > Calibrate dongle)' % float(gain)
+        return None, ('no calibration for gain %s (Scan settings > Calibrate dongle)'
+                      % receiver_profile().gain_text(gain))
     try:
         prof = load_profile(path)
     except Exception as exc:
@@ -727,11 +740,12 @@ def status_text(gain, sample_rate):
         return ''
     prof, why = find_profile(gain, sample_rate)
     if prof is None:
-        return 'Not calibrated for gain %.1f dB: the floor is not levelled. Spurs and ripple ' \
-               'are removed without calibration.' % float(gain)
+        return 'Not calibrated for gain %s: the floor is not levelled. Spurs and ripple ' \
+               'are removed without calibration.' % receiver_profile().gain_text(gain)
     m = prof.get('meta', {})
-    text = 'Calibrated %s at gain %.1f dB: floor %.1f dB, %d own spurs.' % (
-        m.get('created', '?'), float(m.get('gain', gain)), prof.get('floor_ref_db', 0.),
+    text = 'Calibrated %s at gain %s: floor %.1f dB, %d own spurs.' % (
+        m.get('created', '?'), receiver_profile(m.get('device_key', 'rtlsdr')).gain_text(m.get('gain', gain)),
+        prof.get('floor_ref_db', 0.),
         len(prof.get('spurs', [])))
     if 'hf_lines' in prof:
         text += ' %d own lines below %.0f MHz.' % (len(prof['hf_lines']), HF_BELOW_MHZ)
@@ -801,8 +815,9 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
         except (IOError, OSError):
             logger.exception('backup of %s', path)
     path = save_profile(prof, path)
-    text = 'Calibration saved (gain %.1f dB): floor %.1f dB, %d own spurs' % (
-        meta['gain'], prof['floor_ref_db'], len(prof['spurs']))
+    text = 'Calibration saved (gain %s): floor %.1f dB, %d own spurs' % (
+        receiver_profile(meta.get('device_key', 'rtlsdr')).gain_text(meta['gain']),
+        prof['floor_ref_db'], len(prof['spurs']))
     hf = prof.get('hf_lines')
     if hf:
         strongest = sorted(hf, key=lambda e: -e[1])[:6]

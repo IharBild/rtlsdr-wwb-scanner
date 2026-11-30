@@ -200,13 +200,15 @@ def _floor_info(cleanup, gain, sample_rate):
     if prof is None and 'broken' in why:
         return {'floorState': 'warn', 'floorText': 'broken - calibrate again without antenna', 'floorTip': why}
     if prof is None:
-        return {'floorState': 'none', 'floorText': 'none for %.1f dB - the floor is not levelled' % float(gain),
+        return {'floorState': 'none',
+                'floorText': 'none for %s - the floor is not levelled' % cleanup.receiver_profile().gain_text(gain),
                 'floorTip': 'No calibration for this gain (%s). Spurs and ripple are still removed; '
                             'the floor is levelled only with a calibration made at the same gain.' % why}
     m = prof.get('meta', {})
     created = m.get('created')
     ext = prof.get('external') or []
-    parts = [_short_date(created), '%.1f dB' % float(m.get('gain', gain)), '%d spurs' % len(prof.get('spurs', []))]
+    parts = [_short_date(created), cleanup.receiver_profile().gain_text(m.get('gain', gain)),
+             '%d spurs' % len(prof.get('spurs', []))]
     state = 'ok'
     age = _age_days(created)
     if ext:
@@ -503,6 +505,12 @@ class ScannerInterface(GenericQObject):
         except Exception as exc:
             out.update(stepsState='warn', stepsText='can not be read: %s' % exc, stepsTip='')
         return out
+
+    @Slot(float, str, result=str)
+    def gainText(self, gain, driver):
+        """V23: a gain with its unit; ``driver``: of the chosen device."""
+        from wwb_scanner.receivers.profile import get_profile
+        return get_profile('airspy_mini' if driver == 'airspy' else None).gain_text(gain)
 
     @Slot(bool, result='QVariantList')
     def suggestGain(self, auto_gain):

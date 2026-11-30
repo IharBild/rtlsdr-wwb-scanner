@@ -41,6 +41,12 @@ class DeviceProfile:
     has_hf_lines: bool              # calibration of the own HF lines below 31 MHz
     has_rtl_artifacts: bool         # own spurs, comb and tile ripple (scanner/cleanup.py)
 
+    def gain_text(self, gain):
+        """A gain for the window and the messages, with its unit."""
+        if self.gain_unit == 'dB':
+            return '%.1f dB' % float(gain)
+        return '%s %d' % (self.gain_unit, round(float(gain)))
+
     @property
     def gain_unit(self):
         return GAIN_UNITS[self.gain_model]

@@ -1360,6 +1360,9 @@ def v23_airspy_checks(app, win, controls, si):
                bool(rates.property('visible')))
         _qml_eval(rates, 'root.accept()')
         pump(app, 0.3)
+        texts = lambda: (str(win.findChild(QtCore.QObject, 'suggestGainLabel').property('text')),
+                         str(win.findChild(QtCore.QObject, 'levelUnitTip').property('text')))
+        air_texts = texts()
         cfg.startFreq, cfg.endFreq = 470., 482.
         pump(app, 0.2)
         controls[0].scannerState.emit(True)
@@ -1374,12 +1377,17 @@ def v23_airspy_checks(app, win, controls, si):
         _qml_eval(rates, pick % 'rtlsdr')
         pump(app, 0.5)
         back = (float(si.gain), float(si.sampleRate), bool(rates.property('visible')))
+        rtl_texts = texts()
+        words = (air_texts[0] == 'Gain now: index 10' and '33.8 dB gain' not in air_texts[1]
+                 and 'gain index' in air_texts[1]
+                 and rtl_texts[0] == 'Gain now: %.1f dB' % rtl[0] and '33.8 dB gain' in rtl_texts[1])
         ok = (found and air == (10., 6000., [3000., 6000.], True) and scan[0]
               and 'airspy_set_freq' in lib.names() and lib.open_handles == 0
-              and back == (rtl[0], rtl[1], False))
+              and back == (rtl[0], rtl[1], False) and words)
         check('U56', ok, 'listed %s; Airspy: gain %s, %s kHz, rates %s; scan ok %s, %s points, %s; '
               'dongle again: %s (before %s)' % (found, air[0], air[1], air[2], scan[0], scan[1],
-                                                scan[2], back[:2], rtl))
+                                                scan[2], back[:2], rtl)
+              + '; gain labels %s: %r then %r' % (words, air_texts[0], rtl_texts[0]))
     except Exception as exc:
         check('U56', False, 'error: %r' % exc)
     finally:
