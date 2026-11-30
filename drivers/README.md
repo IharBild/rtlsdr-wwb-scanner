@@ -53,3 +53,32 @@ files. `install_dll.py` keeps `.before-v8` (v7) for `rollback`.
 Status: built 23.11.2026 in the sandbox; tested on the real dongle 23.11.2026 (qa_pc
 standard: 0 FAIL, full scan 31-1766 MHz in 155 s). The default driver since V22.12 (the
 portable build and the installation steps use it).
+
+## libairspy (V23: Airspy Mini)
+
+Not part of this repository: no binaries are stored here. The program loads it at run time
+(`wwb_scanner/receivers/airspy.py`); without it the RTL-SDR works as before and no Airspy
+is listed. `WWB_AIRSPY_LIB` names the library file when it is not found by itself.
+Source: https://github.com/airspy/airspyone_host (folder `libairspy`, BSD licence in the
+header of `src/airspy.c`); the code of V23 was written against commit `fc61ab6`. It needs
+libusb 1.0 and a threads library.
+
+NOT tested with a real Airspy on any platform. Whether a packaged release (1.0.10) has every
+function that is used here was not checked; if one is missing, the program says its name.
+
+- Windows. The library is looked for as `airspy.dll` in `<venv>\Scripts` and on the DLL search
+  path. Building it (README of airspyone_host): Visual Studio solution in `libairspy/vc` with
+  libusb 1.0.20 and pthreads-win32 2.9.1, or MSYS2/mingw64 with CMake (then `libusb-1.0.dll`
+  and `libwinpthread-1.dll` have to be next to it). The Python and the DLL must both be 64-bit.
+  Loading the dependencies from `<venv>\Scripts` is not verified. A ready-made `airspy.dll`
+  from airspy.com was not identified. Device driver: Windows normally installs WinUSB by
+  itself; otherwise "WinUSB Compatibility Driver" on https://airspy.com/download/
+- macOS. `brew install airspy` (https://formulae.brew.sh/formula/airspy: version 1.0.10,
+  depends on libusb; on 30.11.2026 the page marked the formula deprecated, to be disabled on
+  30.05.2027). The library is looked for in `/opt/homebrew/lib` and `/usr/local/lib`. Or build
+  from source with CMake.
+- Linux. Debian / Ubuntu: package `libairspy0` (1.0.10 in current releases), or from source:
+  `sudo apt-get install build-essential cmake libusb-1.0-0-dev pkg-config`, then in the source
+  folder `mkdir build; cd build; cmake ../ -DINSTALL_UDEV_RULES=ON; make; sudo make install;
+  sudo ldconfig`.
+
