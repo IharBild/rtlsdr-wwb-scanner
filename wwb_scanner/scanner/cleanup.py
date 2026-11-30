@@ -228,24 +228,29 @@ def ignore_leaks(f_mhz, floor_db):
 
 # ---------------------------------------------------------------- profile
 
-def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None):
+def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None, artifacts=True):
     """Dongle profile from a scan WITHOUT antenna (wide range, e.g.
     0.5-1766). V22.14: ripple, floor shape and spurs from HF_BELOW_MHZ up;
-    below it only the own lines ('hf_lines')."""
+    below it only the own lines ('hf_lines').
+    V23: ``artifacts`` False (a receiver without the ripple, spurs and lines
+    of the RTL-SDR): the floor shape of the whole range, nothing else."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
     hf = None
-    main = f >= HF_BELOW_MHZ - 0.5 * BIN_MHZ
+    main = f >= HF_BELOW_MHZ - 0.5 * BIN_MHZ if artifacts else np.ones(f.size, dtype=bool)
     if main.any() and not main.all():
         f_all, y_all = f, y
         f, y = f[main], y[main]
         ripple = measure_ripple(f, y, start_mhz, period_bins)[0]
         if ripple is not None and f_all[0] <= HF_COVER_MHZ:
             hf = find_hf_lines(f_all, remove_ripple(f_all, y_all, start_mhz, ripple))
-    ripple, n = measure_ripple(f, y, start_mhz, period_bins)
-    if ripple is None:
-        raise ValueError('calibration scan is too short')
-    yc = remove_ripple(f, y, start_mhz, ripple)
+    if artifacts:
+        ripple, n = measure_ripple(f, y, start_mhz, period_bins)
+        if ripple is None:
+            raise ValueError('calibration scan is too short')
+        yc = remove_ripple(f, y, start_mhz, ripple)
+    else:
+        ripple, yc = np.zeros(int(period_bins)), y
     floor = running_median(yc, FLOOR_BINS, ends='odd')
     # the floor shape itself must be smooth: median again over 6 MHz of the
     # 2 MHz median would flatten the 300 MHz hump edge too much, so only a
@@ -257,10 +262,14 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None):
     k_near = np.abs(f - np.rint(f / SPUR_STEP_MHZ) * SPUR_STEP_MHZ) <= SPUR_NEAR_MHZ
     for x in EXTRA_SPURS_MHZ:
         k_near |= np.abs(f - x) <= SPUR_NEAR_MHZ
+    if not artifacts:
+        k_near = np.zeros(f.size, dtype=bool)
     centre = []                      # one centre point per spur
     spur = np.zeros(f.size, dtype=bool)
     cands = list(np.arange(np.ceil(f[0] / SPUR_STEP_MHZ), np.floor(f[-1] / SPUR_STEP_MHZ) + 1) * SPUR_STEP_MHZ)
     cands += [x for x in EXTRA_SPURS_MHZ if f[0] <= x <= f[-1]]
+    if not artifacts:
+        cands = []
     for kf in sorted(cands):
         m = np.flatnonzero(np.abs(f - kf) <= SPUR_NEAR_MHZ)
         if not m.size:
@@ -726,7 +735,7 @@ def status_text(gain, sample_rate):
         len(prof.get('spurs', [])))
     if 'hf_lines' in prof:
         text += ' %d own lines below %.0f MHz.' % (len(prof['hf_lines']), HF_BELOW_MHZ)
-    else:
+    elif m.get('device_key', 'rtlsdr') == 'rtlsdr':
         text += ' Made without the range below %.0f MHz: the own lines there are not hidden, ' \
                 'calibrate again.' % HF_BELOW_MHZ
     ext = prof.get('external') or []
@@ -742,11 +751,15 @@ CAL_FLOOR_MAX_DB = -80.     # V20.7.3: the dongle's own floor is about -96 dB at
 CAL_CLIP_MAX_SHARE = 0.1    # V20.7.3: share of tiles clipping in a calibration scan
 
 
-def check_calibration_scan(f, y, prof, clipped_share=None):
+def check_calibration_scan(f, y, prof, clipped_share=None, receiver=None):
     """'' if the scan looks like a scan without antenna, else the reason."""
     if clipped_share is not None and clipped_share > CAL_CLIP_MAX_SHARE:
         return ('%.0f %% of the tiles clipped - the dongle input is overloaded (antenna connected, or a '
                 'dongle fault: unplug it and plug it in again)' % (100. * clipped_share))
+    # TODO-HW (V23): CAL_FLOOR_MAX_DB was measured on the RTL-SDR only
+    if receiver is not None and prof.get('floor_ref_db', -200.) > CAL_FLOOR_MAX_DB:
+        return ('the floor is %.1f dB, above the limit of %.0f dB - something strong reaches the '
+                'input (is the antenna connected?)' % (prof['floor_ref_db'], CAL_FLOOR_MAX_DB))
     if prof.get('floor_ref_db', -200.) > CAL_FLOOR_MAX_DB:
         return ('the floor is %.1f dB, the dongle alone gives about -96 dB - something strong reaches '
                 'the input (antenna connected, or a dongle fault: unplug it and plug it in again)'
@@ -765,16 +778,20 @@ def check_calibration_scan(f, y, prof, clipped_share=None):
     return ''
 
 
-def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None):
+def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiver=None):
     """Build and save the profile from a scan without antenna.
     Returns (saved, text for the status line). The previous profile of that
-    gain is kept as <name>.prev.npz (V20.7.3)."""
+    gain is kept as <name>.prev.npz (V20.7.3).
+    V23: ``receiver``: its DeviceProfile when it is not the RTL-SDR."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
     bin_mhz = float(np.median(np.diff(f)))
     period = int(round(step_mhz / bin_mhz))
-    prof = build_profile(f, y, start_mhz, period, meta=meta)
-    why = check_calibration_scan(f, y, prof, clipped_share)
+    if receiver is not None:
+        meta = dict(meta, device_key=receiver.key)
+    prof = build_profile(f, y, start_mhz, period, meta=meta,
+                         artifacts=receiver is None or receiver.has_rtl_artifacts)
+    why = check_calibration_scan(f, y, prof, clipped_share, receiver=receiver)
     if why:
         return False, 'Calibration NOT saved (the previous one is kept): %s. Unscrew the antenna and calibrate again.' % why
     path = profile_path(meta['gain'], meta['sample_rate'])

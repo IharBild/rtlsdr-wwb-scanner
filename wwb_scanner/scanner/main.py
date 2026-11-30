@@ -405,6 +405,10 @@ class ScannerBase(JSONMixin):
         want_r = bool(pc.get('clean_ripple'))
         want_s = bool(pc.get('clean_spurs'))
         want_f = bool(pc.get('clean_floor'))
+        other = other_profile(self)
+        if other is not None and not other.has_rtl_artifacts:
+            # V23: tile ripple, own spurs and their lines are those of the RTL-SDR
+            want_r = want_s = False
         if not (want_r or want_s or want_f):
             return ''
         from wwb_scanner.scanner import cleanup

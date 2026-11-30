@@ -57,6 +57,7 @@ CAL_FILE_RE = re.compile(r'^(dongle_gain.*\.npz|gain_steps_fs.*\.json|gain_profi
 
 _lock = threading.RLock()
 _active = None          # serial (str) of the active dongle, None: not set in this process
+_other = None           # V23: (profile key, serial) while another receiver than an RTL-SDR is active
 _warned = set()         # duplicate serials already reported in this process
 
 
@@ -147,7 +148,16 @@ def active():
 
 
 def calibration_dir(create=False):
-    """The calibration folder of the active dongle (see the module text)."""
+    """The calibration folder of the active dongle (see the module text).
+    V23: another receiver has its own ``calibration/<profile>/sn-<serial>/``;
+    the folders of the RTL-SDR stay where they were."""
+    other = _other
+    if other is not None:
+        name = re.sub(r'[^A-Za-z0-9_-]+', '_', other[0])[:32]
+        d = os.path.join(calibration_root(), name, key(other[1]))
+        if create:
+            os.makedirs(d, exist_ok=True)
+        return d
     s = active()
     if s is None:
         return calibration_root(create)
@@ -172,12 +182,26 @@ def _dongle_folders(root):
         return []
 
 
-def use(serial, product=None):
+def leave_other():
+    """V23: an RTL-SDR is used again (also one without a serial number)."""
+    global _other
+    with _lock:
+        _other = None
+
+
+def use(serial, product=None, profile=None):
     """Make ``serial`` the active dongle (the scanner opened it, or the
     window chose it). Registers the dongle; the first dongle after the update
     gets the calibrations made before V22.4. Returns the number of files
-    copied to it (0 normally)."""
-    global _active
+    copied to it (0 normally).
+    V23: a ``profile`` other than the RTL-SDR only selects its calibration
+    folder; it is not put into the list of RTL-SDR dongles."""
+    global _active, _other
+    if profile not in (None, 'rtlsdr'):
+        with _lock:
+            _other = (str(profile), serial)
+        return 0
+    leave_other()
     serial = '' if serial is None else str(serial)
     with _lock:
         _active = serial
@@ -243,9 +267,9 @@ def _bind_legacy(reg, root, k, serial):
 
 def reset():
     """Forget the active dongle of this process (tests, a new data folder)."""
-    global _active
+    global _active, _other
     with _lock:
-        _active = None
+        _active = _other = None
         _warned.clear()
 
 

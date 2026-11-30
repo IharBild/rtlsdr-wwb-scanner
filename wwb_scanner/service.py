@@ -84,7 +84,12 @@ def prepare(kind, base, when=None):
     elif kind == FLOOR_CALIBRATION:
         # whole range, values exactly as measured
         from wwb_scanner.scanner import cleanup
-        conf.scan_range = list(cleanup.CALIBRATION_RANGE_MHZ)
+        try:
+            other = conf.other_profile()    # V23: None for the RTL-SDR
+        except ValueError:
+            other = None                    # unknown: refused by the checks
+        conf.scan_range = (list(cleanup.CALIBRATION_RANGE_MHZ) if other is None else
+                           [other.freq_min_hz / 1e6, other.freq_max_hz / 1e6])
         conf.scan_ranges = None
         conf.gain_calibration = False
         conf.sampling.auto_gain = False
@@ -180,10 +185,14 @@ def finish_floor_calibration(scanner, serial=None):
             serial = getattr(getattr(scanner, 'sdr_wrapper', None), 'serial', None)
         if serial:
             meta['serial'] = serial
+        extra = {}
+        fn = getattr(scanner.config, 'other_profile', None)
+        if fn is not None and fn() is not None:         # V23: not the RTL-SDR
+            extra['receiver'] = fn()
         ok, text = cleanup.calibrate(
             np.asarray(sd['frequency'], dtype=float), np.asarray(sd['dbFS'], dtype=float),
             float(scanner.config.scan_range[0]), scanner.step_size, meta,
-            clipped_share=clipped_share(scanner))
+            clipped_share=clipped_share(scanner), **extra)
     except Exception as exc:
         logging.getLogger('wwb_scanner').error('Calibration failed: %s', exc, exc_info=True)
         return False, 'Calibration failed: %s' % exc

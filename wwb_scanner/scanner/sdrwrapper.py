@@ -211,8 +211,13 @@ class SdrWrapper(object):
             sdr = None
         if sdr is not None:
             self.serial = serial
-            if serial is not None:
-                dongles.use(serial)
+            key = dc.get('profile')         # V23: None for the RTL-SDR
+            if key not in (None, 'rtlsdr'):
+                dongles.use(serial, profile=key)
+            else:
+                dongles.leave_other()
+                if serial is not None:
+                    dongles.use(serial)
             try:
                 scan_dll.configure(sdr)
             except Exception:
