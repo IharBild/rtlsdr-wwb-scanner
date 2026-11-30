@@ -13,6 +13,11 @@ error).
 """
 
 
+class SamplesDropped(IOError):
+    """V23: samples were lost on the way from the receiver: what was read is
+    not one piece of the air and is not used; the tile is read again."""
+
+
 class Receiver(object):
     """What the scanner needs from a receiver."""
     name = 'receiver'
