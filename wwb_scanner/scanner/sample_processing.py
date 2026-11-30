@@ -1,5 +1,5 @@
 from wwb_scanner import events
-from wwb_scanner.receivers import as_receiver, receiver_of
+from wwb_scanner.receivers import SamplesDropped, as_receiver, receiver_of
 import bisect
 import time
 import threading
@@ -521,6 +521,13 @@ class SampleSet(JSONMixin):
                 logger.error('read at %s Hz: %s', self.center_frequency, exc)
                 self.abort_scan()
                 break
+            except SamplesDropped as exc:
+                # V23: like a PLL that did not lock: tried again, else the tile stays
+                # without data and is read again after the others
+                logger.warning('read at %s Hz: %s (attempt %d)',
+                               self.center_frequency, exc, attempt + 1)
+                iq = None
+                continue
             except Exception:
                 logger.exception('read failed at %s Hz (attempt %s)', self.center_frequency, attempt + 1)
                 if self.device_closed(rx):

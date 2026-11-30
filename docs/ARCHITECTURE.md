@@ -5,8 +5,9 @@
 1. The window (`wwb_scanner/ui/pyside/scanner.py`) hands the settings to
    `wwb_scanner/service.py`, which runs a `Scanner` (`wwb_scanner/scanner/main.py`).
    The core never imports the window; it reports through `wwb_scanner/events.py`.
-2. `Scanner` opens the dongle (`wwb_scanner/scanner/sdrwrapper.py`,
-   `wwb_scanner/receivers/rtlsdr.py`) and builds one `SampleSet` per tile.
+2. `Scanner` opens the receiver (`wwb_scanner/scanner/sdrwrapper.py`; the profile of the
+   settings chooses `wwb_scanner/receivers/rtlsdr.py` or `wwb_scanner/receivers/airspy.py`)
+   and builds one `SampleSet` per tile.
 3. `SampleCollection.scan_all_freqs` walks the tiles. A tile tunes, throws away
    `NUM_SAMPLES_DISCARDED` samples, reads once
    (`wwb_scanner/scanner/sample_processing.py`) and goes to `process_samples`

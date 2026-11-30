@@ -163,7 +163,7 @@ def scan(monkeypatch, tmpdir, profile, fs, end=486., air=None):
     monkeypatch.setenv('USERPROFILE', str(tmpdir))
     monkeypatch.setenv('WWB_SCANNER_DATA', str(tmpdir.join('data')))
     device = sim.FakeRtlSdr if profile == 'rtlsdr' else IndexGainSim
-    monkeypatch.setattr(sdrwrapper, 'RtlSdr',
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr' if profile == 'rtlsdr' else 'Airspy',
                         lambda serial_number=None, device_index=None: device(air=air))
     sc = main.Scanner(config=conf, history=None)
     sc.run_scan()

@@ -47,6 +47,19 @@ def rtlsdr_class():
         RtlSdr = _RtlSdr
     return RtlSdr
 
+
+# V23: the same for the Airspy backend (libairspy is loaded when it is opened)
+Airspy = None
+
+
+def airspy_class():
+    global Airspy
+    if Airspy is None:
+        from wwb_scanner.receivers.airspy import AirspyReceiver
+        Airspy = AirspyReceiver
+    return Airspy
+
+
 def _is_open(dev):
     """pyrtlsdr: device_opened; a Receiver (V22.3): is_open."""
     v = getattr(dev, 'device_opened', None)
@@ -201,23 +214,27 @@ class SdrWrapper(object):
         from wwb_scanner import dongles
         dc = self.scanner.device_config
         serial_number = dc.serial_number
-        cls = rtlsdr_class()
+        key = dc.get('profile')             # V23: None for the RTL-SDR
+        rtl = dongles.driver_of(key) == 'rtlsdr'
+        cls = rtlsdr_class() if rtl else airspy_class()
         # V22.4: which dongle this opens (its calibrations are used); two
         # dongles with one serial number are opened by the chosen index
         serial, kwargs = dongles.resolve(cls, serial_number, dc.get('device_index'))
         try:
             sdr = cls(**kwargs)
         except IOError:
+            if not rtl:
+                raise           # V23: the text of libairspy goes to the user
             sdr = None
         if sdr is not None:
+            if not rtl:
+                self.serial = serial or getattr(sdr, 'serial', None)
+                dongles.use(self.serial, profile=key)
+                return sdr
             self.serial = serial
-            key = dc.get('profile')         # V23: None for the RTL-SDR
-            if key not in (None, 'rtlsdr'):
-                dongles.use(serial, profile=key)
-            else:
-                dongles.leave_other()
-                if serial is not None:
-                    dongles.use(serial)
+            dongles.leave_other()
+            if serial is not None:
+                dongles.use(serial)
             try:
                 scan_dll.configure(sdr)
             except Exception:

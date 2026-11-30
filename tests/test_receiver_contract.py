@@ -188,7 +188,7 @@ def _scan(monkeypatch, tmpdir, profile):
             made.append(sim.SimAirspyReceiver(
                 sim.FakeRtlSdr(profile=profile, streaming=True, air=air)))
         return made[-1]
-    monkeypatch.setattr(sdrwrapper, 'RtlSdr', factory)
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr' if profile is RTL_SDR else 'Airspy', factory)
     dongles.reset()
     # the window is set for 2.4 MS/s (96): 240 at 6 MS/s, bins of 25 kHz on both
     conf = sim.make_config(START, END, fs=2.4e6 if profile is RTL_SDR else 6e6)

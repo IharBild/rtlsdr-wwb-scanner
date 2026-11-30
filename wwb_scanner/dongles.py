@@ -61,6 +61,20 @@ _other = None           # V23: (profile key, serial) while another receiver than
 _warned = set()         # duplicate serials already reported in this process
 
 
+# V23: which backend opens the receiver of a profile
+DRIVERS = {'rtlsdr': 'rtlsdr', 'airspy_mini': 'airspy'}
+
+
+def driver_of(profile=None):
+    """'rtlsdr' or 'airspy' for the profile key of the settings (None: RTL-SDR)."""
+    if profile is None:
+        return 'rtlsdr'
+    try:
+        return DRIVERS[profile]
+    except (KeyError, TypeError):
+        raise ValueError('Unknown receiver %r.' % (profile,))
+
+
 def key(serial):
     """Folder name of a dongle: ``sn-`` + its serial number (only letters,
     digits, '.', '_' and '-'; anything else becomes '_')."""

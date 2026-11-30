@@ -59,7 +59,7 @@ def scan(monkeypatch, conf, air, history=None, serial=None):
         return made[-1]
     if serial is not None:
         factory.get_device_serial_addresses = lambda: [serial]
-    monkeypatch.setattr(sdrwrapper, 'RtlSdr', factory)
+    monkeypatch.setattr(sdrwrapper, 'Airspy' if conf['device'].get('profile') else 'RtlSdr', factory)
     sc = main.Scanner(config=conf, history=history)
     sc.run_scan()
     assert sc.error is None, sc.error
