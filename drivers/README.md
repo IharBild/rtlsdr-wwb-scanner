@@ -1,5 +1,22 @@
 # Drivers
 
+## librtlsdr by platform
+
+- Windows: `python drivers\rtlsdr-scanner-v8\install_dll.py` with the environment of the
+  scanner active (see `rtlsdr-scanner-v8/README_RU.txt`).
+- Linux and macOS (V23): the same patched sources, built on the computer. Needs a C compiler,
+  cmake, git, pkg-config and libusb 1.0 (Debian / Ubuntu: `apt install build-essential cmake
+  git pkg-config libusb-1.0-0-dev`; macOS: `brew install cmake pkg-config libusb`):
+
+  ```bash
+  cmake -S drivers/rtlsdr-scanner-v8 -B build-driver
+  cmake --build build-driver
+  cmake --install build-driver --prefix <Python environment of the scanner>
+  ```
+
+  Without it a system librtlsdr is used. The build was checked in a Linux sandbox without a
+  dongle; no scan with a dongle was made on Linux or macOS (`docs/macos-todo.md`).
+
 `rtlsdr-scanner-v4/` - rtlsdr.dll for RTL-SDR Blog V4, scanner build (x64 and x86),
 with command line tools, sources (patches 0001-0005 on rtl-sdr-blog aed0ea1), USB model,
 A/B test script `dll_ab_test.py` and SHA256SUMS. Read `README_RU.txt` first.

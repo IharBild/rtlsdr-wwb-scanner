@@ -1,0 +1,44 @@
+"""V23, stage 10: the version number and what the documents say about it."""
+import configparser
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.join(ROOT, 'tools'))
+import qa_common   # noqa: E402
+
+
+def read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding='utf-8') as fh:
+        return fh.read()
+
+
+def test_version():
+    cfg = configparser.ConfigParser()
+    cfg.read(os.path.join(ROOT, 'setup.cfg'), encoding='utf-8')
+    assert cfg['metadata']['version'] == '23.0.0'
+
+
+def test_marker_of_the_version():
+    release, path, text = qa_common.MARKERS[-1]
+    assert release == 'V23.0'
+    assert text in read('wwb_scanner', *path.split('/'))
+
+
+def test_a_manifest_of_the_release():
+    latest = qa_common.latest_manifest(os.path.join(ROOT, 'tools'))
+    assert os.path.basename(latest) == 'manifest_V23.0.json' and os.path.isfile(latest)
+
+
+def test_readme_says_what_is_checked():
+    text = read('README.md')
+    assert 'Current version: **V23.0** in the branch `v23-multi-device`' in text
+    assert 'not released' in text and 'Airspy Mini has never been tried on a device' in text
+    assert '## Receivers (V23)' in text
+
+
+def test_changelog_and_drivers():
+    assert '## V23.0' in read('CHANGELOG.md')
+    drivers = read('drivers', 'README.md')
+    assert '## librtlsdr by platform' in drivers
+    assert 'cmake -S drivers/rtlsdr-scanner-v8' in drivers

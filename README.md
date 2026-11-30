@@ -10,8 +10,30 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V22.14** in the branch `v4-fixes` (installed by the command below). Tagged
-versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch is the original upstream code and is not used here.
+Current version: **V23.0** in the branch `v23-multi-device`. It is **not released** and has
+not been checked on a dongle yet. The last checked release is **V22.14** in the branch
+`v4-fixes`, and the commands in "Installation" below install that one. To try V23.0 use
+`.../archive/refs/heads/v23-multi-device.zip` instead. Tagged versions are on the
+[releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch
+is the original upstream code and is not used here.
+
+## Receivers (V23)
+
+| | RTL-SDR Blog V4 | Airspy Mini |
+|---|---|---|
+| State | checked up to V22.14; V23.0 not yet | **Airspy Mini has never been tried on a device** (simulator only) |
+| ADC | 8 bit | 12 bit |
+| Sample rate | 2.4 MS/s (default) | 6 or 3 MS/s |
+| Frequencies in the program | up to 1766 MHz | 24-1700 MHz |
+| Gain | dB, steps of the tuner | linearity gain index 0-21 |
+| Library | `rtlsdr.dll` / `librtlsdr` | `libairspy` (not included) |
+
+Choose the receiver in Device Settings. Each receiver keeps its own calibrations. With an
+Airspy these functions are not available: auto gain (a clipped tile is only reported), the
+peak check, gain per band, image removal, the gain step calibration, hiding the RTL-SDR's own
+spurs and tile ripple, and its HF lines. Values still to be measured on an Airspy are marked
+`TODO-HW` in the code (settling after a retune, clipping level, scale of the samples, usable
+bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/README.md).
 
 Русская часть — [в конце страницы](#по-русски).
 
@@ -182,6 +204,10 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V23.0** - **Receiver profiles, Airspy Mini backend, faster tile handling** (30.11.2026,
+  not released). A tile is processed while the next one is received; processing engines
+  `reference` (default), `opt64` and `f32`; Linux and macOS library build. Checked in the
+  simulator only. Details: [CHANGELOG.md](CHANGELOG.md).
 - **V22.14** - **No false "free", settings checked, own HF lines** (27.11.2026).
   - Export. WWB files: a 25 kHz cell shows the highest point in it (a narrow carrier was lost
     with window sizes other than 96); `.sdb3` keeps a hole in the scan as "no data" up to its edges. WSM
@@ -512,6 +538,12 @@ Shure, Wireless Workbench and Sennheiser are trademarks of their owners; this pr
 not affiliated with them.
 
 ## По-русски
+
+**V23.0** (ветка `v23-multi-device`) не выпущена и на донгле ещё не проверена; проверенная
+версия — **V22.14**, её и ставят команды из раздела «Installation». Новое в V23.0: профили
+приёмников и поддержка Airspy Mini (**на устройстве не проверялась ни разу**), обработка
+куска спектра одновременно с приёмом следующего, сборка библиотеки для Linux и macOS.
+Подробно — [CHANGELOG.md](CHANGELOG.md).
 
 Сканер радиоэфира для радиомикрофонов и in-ear-систем на недорогом донгле RTL-SDR Blog V4.
 Скан экспортируется в Shure Wireless Workbench (`.sdb3`, `.sdb2`, `.csv`) для подбора частот.
