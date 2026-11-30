@@ -86,3 +86,12 @@ def test_without_the_library_it_says_so(tmp_path):
     assert p.returncode == 1 and 'libairspy was not found' in out and 'Traceback' not in out, out
     assert not (tmp_path / 'airspy-probe.md').exists()
     assert airspy.LIBRARY_ENV == 'WWB_AIRSPY_LIB'
+
+
+def test_the_script_runs_from_the_project_folder_without_installation(tmp_path):
+    env = {k: v for k, v in os.environ.items() if k != 'PYTHONPATH'}
+    p = subprocess.run([sys.executable, os.path.join(TOOLS, 'airspy_probe.py'), '--a', '600',
+                        '--b', '500', '--trials', '1', '--seconds', '0.1', '--simulate',
+                        '--out', str(tmp_path)], env=env, cwd=str(tmp_path),
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=200)
+    assert p.returncode == 0, p.stdout.decode('utf-8', 'replace')[-1500:]

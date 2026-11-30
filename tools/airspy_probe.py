@@ -39,6 +39,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = HERE if os.path.isdir(os.path.join(HERE, 'tests')) else os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+sys.path.append(KIT)          # an installed wwb_scanner comes first
 
 from rtl_settle_probe import MIN_STEP_DB, unsettled_samples     # noqa: E402
 
