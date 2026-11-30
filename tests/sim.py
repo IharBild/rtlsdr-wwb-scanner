@@ -6,6 +6,12 @@ so a tone shows up in every tile that covers it, at the right offset), or
 replayed from real IQ recordings of the user's RTL-SDR V4.
 
 Faults can be injected per call (exception, hang, close, PLL unlock).
+
+V23 (stage 6): with a DeviceProfile other than the RTL-SDR the simulator has
+that profile's gain steps, sample rates and ADC bits; ``streaming`` leaves
+samples of the previous frequency in the queue after a retune.
+SimAirspyReceiver puts such a device behind the Receiver interface. This is a
+model of the libairspy stream, nothing here was measured with an Airspy.
 """
 import glob
 import os
@@ -13,6 +19,9 @@ import threading
 import time
 
 import numpy as np
+
+from wwb_scanner.receivers import Receiver
+from wwb_scanner.receivers.gate import call
 
 R828D_GAINS = [0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254,
                280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496]
@@ -205,7 +214,8 @@ class FakeRtlSdr(object):
 
     def __init__(self, serial_number=None, air=None, faults=(), quantize=True,
                  tune_delay=0.0, read_delay=0.0, fail_open=False, gain_affects=False,
-                 wide_adc=None, gain_error=None, lna=None, rx_noise=0., compress_above=None):
+                 wide_adc=None, gain_error=None, lna=None, rx_noise=0., compress_above=None,
+                 profile=None, streaming=False, stale_samples=None):
         if fail_open:
             raise IOError('No devices found')
         self.air = air if air is not None else Air()
@@ -230,6 +240,20 @@ class FakeRtlSdr(object):
         self._fs = 2.048e6
         self._fc = 100e6
         self._gain = 30.0
+        # V23: another receiver than the RTL-SDR (None / RTL_SDR: as before)
+        self.profile = None if profile is None or profile.key == 'rtlsdr' else profile
+        self.streaming = bool(streaming)
+        self.stale_samples = stale_samples
+        self._stale_fc, self._stale_left = None, 0
+        if self.streaming and stale_samples is None:
+            if self.profile is None:
+                raise ValueError('streaming without a profile needs stale_samples')
+            self.stale_samples = self.profile.settle_samples
+        if self.profile is not None:
+            if gain_affects or gain_error is not None or lna is not None or wide_adc is not None:
+                raise ValueError('the gain and tuner models are those of the RTL-SDR')
+            self._fs = float(self.profile.default_sample_rate)
+            self._gain = float(self.profile.default_gain)
         self.freq_correction = 0
         self.calls = {'set_center_freq': 0, 'read_samples': 0}
         self.tuned = []
@@ -249,6 +273,9 @@ class FakeRtlSdr(object):
     @sample_rate.setter
     def sample_rate(self, v):
         self._check_open()
+        rates = None if self.profile is None else self.profile.sample_rates
+        if rates and float(v) not in rates:
+            raise IOError('sample rate %s Hz is not supported' % v)
         self._fs = float(v)
     @property
     def gain(self):
@@ -256,7 +283,7 @@ class FakeRtlSdr(object):
     @gain.setter
     def gain(self, v):
         self._check_open()
-        g = np.array(R828D_GAINS) / 10.
+        g = np.array(self.get_gains()) / 10.
         self._gain = float(g[np.abs(g - float(v)).argmin()])
         self.gains_set.append(self._gain)
     @property
@@ -264,7 +291,11 @@ class FakeRtlSdr(object):
         return self._fc
 
     def get_gains(self):
-        return list(R828D_GAINS)
+        """Tenths of the gain unit, like pyrtlsdr."""
+        p = self.profile
+        if p is None:
+            return list(R828D_GAINS)
+        return [10 * g for g in range(int(p.gain_min), int(p.gain_max) + 1)]
 
     def _check_open(self):
         if not self.device_opened:
@@ -306,6 +337,11 @@ class FakeRtlSdr(object):
         self._fault('set_center_freq', freq)
         if self.tune_delay:
             time.sleep(self.tune_delay)
+        if self.streaming:
+            # the queue still holds what was received before this retune
+            if not self._stale_left:
+                self._stale_fc = self._fc
+            self._stale_left = int(self.stale_samples)
         self._fc = float(freq)
         self.tuned.append(float(freq))
 
@@ -324,19 +360,44 @@ class FakeRtlSdr(object):
             time.sleep(self.read_delay)
         self.reads.append(int(num_samples))
         self.read_gains.append(self._gain)
-        seed = int(self._fc // 1000) + self.calls['read_samples']
+        n = int(num_samples)
+        old = min(self._stale_left, n)
+        if not old:
+            x = self._signal(self._fc, n)
+        else:
+            self._stale_left -= old
+            x = self._signal(self._stale_fc, old)
+            if n > old:
+                x = np.concatenate((x, self._signal(self._fc, n - old)))
+        if self.quantize:
+            x = self._quantize(x)
+        return x
+
+    def _quantize(self, x):
+        if self.profile is None:      # 8 bit, 0 ... 255
+            i = np.clip(np.round((x.real + 1) * 127.5), 0, 255)
+            q = np.clip(np.round((x.imag + 1) * 127.5), 0, 255)
+            return (i + 1j * q) / 127.5 - (1 + 1j)
+        half = 2. ** (self.profile.bits - 1)
+        i = np.clip(np.round(x.real * half), -half, half - 1)
+        q = np.clip(np.round(x.imag * half), -half, half - 1)
+        return (i + 1j * q) / half
+
+    def _signal(self, fc, num_samples):
+        """What the ADC gets with the tuner at ``fc``."""
+        seed = int(fc // 1000) + self.calls['read_samples']
         # levels of the Air are for gain 29.7 dB
-        g_real = self._gain + (self.gain_error(self._fc, self._gain) if self.gain_error else 0.)
+        g_real = self._gain + (self.gain_error(fc, self._gain) if self.gain_error else 0.)
         gf = 10. ** ((g_real - 29.7) / 20.) if self.gain_affects else 1.
         if self.lna is not None:
             gl = gf if self.gain_affects else 1.
-            x = self.lna.read(self.air, self._fc, self._fs, int(num_samples), seed, gl)
+            x = self.lna.read(self.air, fc, self._fs, int(num_samples), seed, gl)
             x = x + self.air.dc
         elif self.wide_adc is not None:
-            x = self.wide_adc.read(self.air, self._fc, self._fs, int(num_samples), seed, gf)
+            x = self.wide_adc.read(self.air, fc, self._fs, int(num_samples), seed, gf)
             x = x + self.air.dc
         else:
-            x = self.air.iq(self._fc, self._fs, int(num_samples), seed)
+            x = self.air.iq(fc, self._fs, int(num_samples), seed)
             if self.gain_affects:
                 x = x * gf
         if self.rx_noise or self.compress_above is not None:
@@ -349,10 +410,6 @@ class FakeRtlSdr(object):
                 sd = np.hypot(sd, extra)
             if sd:
                 x = x + (rng.randn(n) + 1j * rng.randn(n)) * (sd / np.sqrt(2))
-        if self.quantize:
-            i = np.clip(np.round((x.real + 1) * 127.5), 0, 255)
-            q = np.clip(np.round((x.imag + 1) * 127.5), 0, 255)
-            x = (i + 1j * q) / 127.5 - (1 + 1j)
         return x
 
     def set_bandwidth(self, bw):
@@ -370,6 +427,63 @@ class FakeRtlSdr(object):
             # transfer and stops the program (external audit P3-01)
             self.closed_under_call += 1
         self.device_opened = False
+
+
+class SimAirspyReceiver(Receiver):
+    """V23: what the Airspy backend (stage 7) has to do, on the simulator: the
+    first read after a retune throws away ``profile.settle_samples`` and
+    returns exactly the samples asked for."""
+    name = 'sim_airspy'
+
+    def __init__(self, dev):
+        self.dev = dev
+        self.profile = dev.profile
+        self._drop = True            # the stream starts: nothing in it counts yet
+        self.discarded = []          # samples thrown away, one entry per retune that was read
+
+    def tune(self, freq_hz):
+        with call(self):
+            self.dev.set_center_freq(freq_hz)
+            self._drop = True
+
+    def read(self, n):
+        with call(self):
+            drop = self.profile.settle_samples if self._drop else 0
+            x = self.dev.read_samples(drop + int(n))
+            if drop:
+                self._drop = False
+                self.discarded.append(drop)
+            return x[drop:]
+
+    @property
+    def gain(self):
+        with call(self):
+            return self.dev.gain
+
+    @gain.setter
+    def gain(self, value):
+        with call(self):
+            self.dev.gain = value
+
+    def gains(self):
+        with call(self):
+            return [g / 10. for g in self.dev.get_gains()]
+
+    @property
+    def sample_rate(self):
+        return self.dev.sample_rate
+
+    @sample_rate.setter
+    def sample_rate(self, hz):
+        with call(self):
+            self.dev.sample_rate = hz
+
+    @property
+    def is_open(self):
+        return self.dev.device_opened
+
+    def close(self):
+        self.dev.close()
 
 
 def vhf_gain_error(fc_hz, gain):
