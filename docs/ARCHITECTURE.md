@@ -51,6 +51,7 @@ Scanning and DSP
 - `wwb_scanner/scanner/__init__.py`: package.
 - `wwb_scanner/scanner/main.py`: scan sequence, tiles, banded gain, finishing.
 - `wwb_scanner/scanner/sample_processing.py`: tiles, overload, images, peak checks.
+- `wwb_scanner/scanner/rtl_heuristics.py`: pure functions for tiles read with two gains.
 - `wwb_scanner/scanner/pipeline.py`: the worker thread that processes tiles.
 - `wwb_scanner/scanner/config.py`: settings, their limits, tested defaults, samples of a tile.
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
@@ -118,7 +119,8 @@ Written for the RTL2832U and R82xx tuners and their artefacts:
 `wwb_scanner/receivers/rtlsdr.py`, `wwb_scanner/scan_dll/__init__.py`,
 `wwb_scanner/limits.py`; the constants `NUM_SAMPLES_DISCARDED`, `CLIP_LEVEL`,
 the tile keep ratio and centre gap, and the neighbour, image and peak checks in
-`wwb_scanner/scanner/sample_processing.py`; spurs, comb and ripple in
+`wwb_scanner/scanner/sample_processing.py` and
+`wwb_scanner/scanner/rtl_heuristics.py`; spurs, comb and ripple in
 `wwb_scanner/scanner/cleanup.py`; the gain steps in
 `wwb_scanner/scanner/gain_cal.py`, `wwb_scanner/scanner/gain_plan.py` and
 `wwb_scanner/scanner/gain_profile.py`.
