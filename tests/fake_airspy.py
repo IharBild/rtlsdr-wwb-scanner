@@ -174,3 +174,34 @@ class FakeAirspyLib(object):
             if self._stop.is_set() or self.push(x):
                 break
             time.sleep(0.001)
+
+
+class PacedAirspyLib(FakeAirspyLib):
+    """For speed measurements (V23, stage 8b): a buffer is complete every
+    BUFFER / fs seconds, as from a device, and always holds the same noise (made
+    once, so that the stand-in itself costs little CPU). A model of the queue of
+    libairspy: when more than QUEUED complete buffers wait for the callback, the
+    older ones are lost and counted in dropped_samples. Real losses on a
+    computer with a device were never measured."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        rng = np.random.RandomState(1)
+        self._block = ((rng.randn(BUFFER) + 1j * rng.randn(BUFFER)) * 0.03).astype(np.complex64)
+
+    def _consumer(self):
+        period = BUFFER / float(self.fs)
+        t0, k = time.perf_counter(), 0           # k: the next buffer
+        while not self._stop.is_set():
+            now = time.perf_counter()
+            ready = t0 + (k + 1) * period
+            if now < ready:
+                self._stop.wait(ready - now)
+                continue
+            waiting = int((now - t0) / period) - k
+            lost = max(0, waiting - QUEUED)
+            k += lost + 1
+            self.buffers += 1
+            if self.push(self._block.copy(), lost * BUFFER):
+                break
+
