@@ -141,7 +141,9 @@ def test_a_hanging_read_ends_in_a_timeout(make):
     with pytest.raises(sp.SdrTimeout):
         sp.run_with_timeout(rx.read, 0.2, 4096)
     assert time.monotonic() - t0 < 0.9 and dev.hung_threads == 1
-    time.sleep(1.2)             # let the hanging call end
+    for hung in list(sp._STUCK):
+        hung.join(10)           # the hanging call ends: none is left for later tests
+    assert not sp.stuck_usb_calls()
     assert sp.run_with_timeout(rx.read, 5.0, 4096).size == 4096
 
 
