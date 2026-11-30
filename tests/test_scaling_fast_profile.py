@@ -1,6 +1,7 @@
 """V23 stage 8c, item 4: a receiver ten times faster than the RTL-SDR (a test
 profile, no device) needs no change of the core."""
 import dataclasses
+import sys
 import threading
 import tracemalloc
 
@@ -22,8 +23,11 @@ SIM_FAST = dataclasses.replace(
     default_sample_rate=FS, settle_samples=4096, sample_format='f32')
 TILE_SAMPLES = 819200           # the segments of the factory tile (1705) with a window of 960
 # Peak of process_samples of one such tile with the engine reference, measured on
-# Linux, Python 3.13, numpy 2.5 (30.11.2026): see docs/reports/stage-8c.md
-REFERENCE_PEAK_BYTES = 52420000
+# 30.11.2026 (docs/reports/stage-8c.md): Linux, Python 3.13 and 3.11, numpy 2.5:
+# 52.4 MB; Windows (GitHub CI, Python 3.13): 65.5 MB. NumPy on Windows does not
+# reuse a temporary array in "a*a + b*b" of psd.welch, which is one more real
+# array of the tile (13.1 MB); the same number on Linux with the reuse prevented.
+REFERENCE_PEAK_BYTES = 65490000 if sys.platform == 'win32' else 52420000
 CARRIER = 505.0e6
 
 
