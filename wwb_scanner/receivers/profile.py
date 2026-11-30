@@ -40,6 +40,7 @@ class DeviceProfile:
     has_bias_tee: bool              # the program can switch it
     has_hf_lines: bool              # calibration of the own HF lines below 31 MHz
     has_rtl_artifacts: bool         # own spurs, comb and tile ripple (scanner/cleanup.py)
+    tile_step_ratio: float          # step of the tiles / sample rate, before rounding to bins
 
     def gain_text(self, gain):
         """A gain for the window and the messages, with its unit."""
@@ -74,6 +75,8 @@ RTL_SDR = DeviceProfile(
     has_bias_tee=False,
     has_hf_lines=True,
     has_rtl_artifacts=True,
+    # half the Overlap Ratio of the tested settings: 0.775 MHz at 2.4 MS/s
+    tile_step_ratio=_config.TESTED['sweep_overlap_ratio'] / 2,
 )
 
 AIRSPY_MINI = DeviceProfile(
@@ -98,6 +101,8 @@ AIRSPY_MINI = DeviceProfile(
     has_bias_tee=True,
     has_hf_lines=False,
     has_rtl_artifacts=False,
+    # TODO-HW: as the RTL-SDR; the roll-off at the edges of the band is not measured
+    tile_step_ratio=RTL_SDR.tile_step_ratio,
 )
 
 PROFILES = {p.key: p for p in (RTL_SDR, AIRSPY_MINI)}

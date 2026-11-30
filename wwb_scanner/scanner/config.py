@@ -177,6 +177,7 @@ class ScanConfig(Config):
             conf.device.profile = p.key
             conf.device.gain = p.default_gain
             conf.sampling.sample_rate = p.default_sample_rate
+            conf.sampling.sweep_overlap_ratio = 2 * p.tile_step_ratio
         return conf
     def profile(self):
         """V23: the DeviceProfile of these settings (UnknownProfile)."""
