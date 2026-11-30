@@ -234,3 +234,26 @@ def test_airspy_scan(monkeypatch, tmpdir, home, name):
         spectra.append(sim.spectrum_arrays(sc))
     (f0, y0), (f1, y1) = spectra
     assert np.array_equal(f0, f1) and np.max(np.abs(y1 - y0)) <= LIMIT_DB
+
+
+def test_the_measuring_tool_reports_every_engine():
+    """Item 6 for all engines: tools/qa_perf.py --engine --all."""
+    import os
+    import subprocess
+    import sys
+    tool = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools',
+                        'qa_perf.py')
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(p for p in sys.path if p),
+               QT_QPA_PLATFORM='offscreen')
+    p = subprocess.run([sys.executable, tool, '--engine', '--all', '--quick'], env=env,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    out = p.stdout.decode('utf-8', 'replace')
+    assert p.returncode == 0, out[-2000:]
+    rows = [line for line in out.splitlines() if line.startswith('| ')]
+    engines = ['reference', 'opt64'] + (['f32'] if NUMPY_2 else [])
+    for receiver in ('RTL-SDR', 'Airspy Mini'):
+        for engine in engines:
+            mine = [r for r in rows if r.startswith('| %s | %s |' % (receiver, engine))]
+            # steps, scan, memory; threads for the engines that have them
+            assert len(mine) == (3 if engine == 'reference' else 4), (receiver, engine, out[-3000:])
+            assert all('nan' not in r for r in mine), mine

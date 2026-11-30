@@ -26,7 +26,7 @@ import numpy as np
 from numpy.lib.stride_tricks import as_strided
 import sim
 from wwb_scanner.receivers.profile import get_profile
-from wwb_scanner.scanner import sample_processing as sp, sdrwrapper, main as smain
+from wwb_scanner.scanner import dsp, sample_processing as sp, sdrwrapper, main as smain
 from wwb_scanner.scan_objects import Spectrum
 from wwb_scanner.utils import dbstore
 from wwb_scanner import scan_dll
@@ -207,7 +207,7 @@ def p12_pipeline(start=470, end=700, repeats=3):
 
 # ------------------------------------------------------------ P13 (V23, stage 8b)
 
-ENGINES = ('reference',)        # the current code; other backends do not exist yet
+ENGINES = ('reference',)        # the tables of item 6; --all adds the other engines
 PROFILES = (('RTL-SDR', None, 2.4e6), ('Airspy Mini', 'airspy_mini', 6e6))
 
 
@@ -263,7 +263,7 @@ def conversion_rtl(n, discard, repeats):
     return median_ms(times), how
 
 
-def conversion_airspy(n, settle, repeats):
+def conversion_airspy(n, settle, repeats, dtype=None):
     """The program's part with libairspy buffers: the callback copy of every
     buffer of a tile (also of the discarded ones) and read() (join, float64,
     limit, complex128). The conversion inside libairspy is not included."""
@@ -271,6 +271,8 @@ def conversion_airspy(n, settle, repeats):
     from wwb_scanner.receivers import airspy
     rx = airspy.AirspyReceiver(lib=FakeAirspyLib(auto=False))
     rx.sample_rate = 6000000
+    if dtype is not None:
+        rx.sample_dtype = dtype
     rng = np.random.RandomState(1)
     data = ((rng.randn(BUFFER) + 1j * rng.randn(BUFFER)) * 0.03).astype(np.complex64)
     t = Transfer()
@@ -310,8 +312,9 @@ def open_for(profile, lib=None):
     sdrwrapper.Airspy = Backend()
 
 
-def engine_config(profile, fs, start, end):
+def engine_config(profile, fs, start, end, processing=None):
     cfg = sim.make_config(start, end)
+    cfg['processing'].update(processing or {})
     if profile is not None:
         cfg['device']['profile'] = profile
         cfg['device']['gain'] = 10
@@ -386,7 +389,7 @@ class CountLost(logging.Handler):
             self.tiles.append(record.args[0])
 
 
-def timed_scans(profile, fs, start, end, repeats):
+def timed_scans(profile, fs, start, end, repeats, processing=None):
     """Scans with the pipeline on and reading at the speed of the receiver."""
     from fake_airspy import PacedAirspyLib
     runs = []
@@ -396,7 +399,8 @@ def timed_scans(profile, fs, start, end, repeats):
         logging.getLogger(sp.__name__).addHandler(count)
         try:
             tracemalloc.start()
-            sc = smain.Scanner(config=engine_config(profile, fs, start, end), history=None)
+            sc = smain.Scanner(config=engine_config(profile, fs, start, end, processing),
+                              history=None)
             sc.run_scan()
             peak = tracemalloc.get_traced_memory()[1]
             tracemalloc.stop()
@@ -408,7 +412,8 @@ def timed_scans(profile, fs, start, end, repeats):
         count = CountLost()
         logging.getLogger(sp.__name__).addHandler(count)
         try:
-            sc = smain.Scanner(config=engine_config(profile, fs, start, end), history=None)
+            sc = smain.Scanner(config=engine_config(profile, fs, start, end, processing),
+                              history=None)
             sc.run_scan()
         finally:
             logging.getLogger(sp.__name__).removeHandler(count)
@@ -479,7 +484,118 @@ def p13_engine(quick=False):
     print('\n'.join(notes))
 
 
+def tile_backend(profile, fs, engine, repeats):
+    """One tile through SampleSet.process_samples with ``engine``: ms, bytes."""
+    from fake_airspy import FakeAirspyLib
+    open_for(profile, FakeAirspyLib(auto=False))
+    sc = smain.Scanner(config=engine_config(profile, fs, 470, 480, {'backend': engine}),
+                       history=None)
+    be = dsp.get_backend(engine)
+    with sc.sdr_wrapper:
+        _ = sc.step_size
+        coll = sp.SampleCollection(scanner=sc)
+        ss = sp.SampleSet(scanner=sc, collection=coll, center_frequency=600e6)
+        coll.scanner = type('S', (), {'on_sample_set_processed': lambda self, s: None,
+                                      'config': sc.config})()
+        shape = (ss.sweeps_per_scan, ss.samples_per_sweep)
+        n = shape[0] * shape[1]
+        rng = np.random.RandomState(1)
+        tile = ((rng.randn(n) + 1j * rng.randn(n)) * 0.03).reshape(shape)
+        window = sp.make_window(sc.sampling_config.window_type, ss.window_size)
+        rate = sc.sample_rate
+        raw = be.iq_to_complex(tile)
+        convert, welch, total, checks = [], [], [], []
+        for _ in range(repeats):
+            t0 = time.perf_counter()
+            be.iq_to_complex(tile)
+            t1 = time.perf_counter()
+            be.welch(raw, rate, window, ss.window_size)
+            t2 = time.perf_counter()
+            sp.dead_buffer(raw)
+            be.clip_ratio(raw.ravel())
+            t3 = time.perf_counter()
+            ss.raw = raw.copy()
+            t4 = time.perf_counter()
+            ss.process_samples()
+            total.append(time.perf_counter() - t4)
+            convert.append(t1 - t0)
+            welch.append(t2 - t1)
+            checks.append(t3 - t2)
+        dsp._made.clear()               # the buffers of the engine count too
+        tracemalloc.start()
+        before = tracemalloc.get_traced_memory()[0]
+        ss.raw = be.iq_to_complex(tile)
+        ss.process_samples()
+        peak = tracemalloc.get_traced_memory()[1] - before
+        tracemalloc.stop()
+        threads = {}
+        if engine != 'reference':
+            for k in (1, 2, 4):
+                many = dsp.get_backend(engine, k)
+                times = []
+                for _ in range(repeats):
+                    t0 = time.perf_counter()
+                    many.welch(raw, rate, window, ss.window_size)
+                    times.append(time.perf_counter() - t0)
+                threads[k] = median_ms(times)
+    return {'samples': n, 'window': ss.window_size, 'cast': median_ms(convert),
+            'welch': median_ms(welch), 'checks': median_ms(checks), 'process': median_ms(total),
+            'peak': peak, 'threads': threads}
+
+
+def p13_backends(quick=False):
+    """Item 6 for every engine (--engine --all)."""
+    repeats = 3 if quick else 41
+    start, end = (470, 480) if quick else (470, 700)
+    engines = ['reference', 'opt64'] + (['f32'] if dsp.NUMPY_2 else [])
+    print('P13 engines, %s, Python %s, numpy %s, %d CPU(s); median of %d repetitions; scans '
+          '%d-%d MHz, median of %d' % (platform.platform(), platform.python_version(),
+                                       np.__version__, os.cpu_count(), repeats, start, end,
+                                       1 if quick else 3))
+    steps, scans, memory, threads = [], [], [], []
+    for name, key, fs in PROFILES:
+        for engine in engines:
+            c = tile_backend(key, fs, engine, repeats)
+            settle = (sp.NUM_SAMPLES_DISCARDED if key is None else
+                      get_profile(key).settle_samples)
+            if key is None:
+                conv = conversion_rtl(c['samples'], settle, repeats)[0] + c['cast']
+            else:
+                conv = sum(conversion_airspy(c['samples'], settle, repeats,
+                                             dsp.get_backend(engine).sample_dtype))
+            s = timed_scans(key, fs, start, end, 1 if quick else 3, {'backend': engine})
+            busy = s['process'] + s['insert']
+            receive = s['tune'] + s['read']
+            steps.append('| %s | %s | %.2f | %.2f | %.2f | %.2f |' % (
+                name, engine, conv, c['welch'], c['checks'], c['process']))
+            scans.append('| %s | %s | %d | %.1f | %.2f | %.3f | %s | %s |' % (
+                name, engine, s['tiles'], receive, busy, busy / receive, s['walls'],
+                'not modelled' if key is None else '%d of %d' % (s['lost_tiles'], s['tiles'])))
+            memory.append('| %s | %s | %.2f | %.1f |' % (name, engine, c['peak'] / 1e6,
+                                                         s['peak'] / 1e6))
+            if c['threads']:
+                t = c['threads']
+                threads.append('| %s | %s | %.2f | %.2f | %.2f | %.2f | %.2f |' % (
+                    name, engine, t[1], t[2], t[4], t[1] / t[2], t[1] / t[4]))
+
+    def table(title, head, rows):
+        print('\n%s\n\n%s\n%s' % (title, head, '|' + '---|' * (head.count('|') - 1)))
+        print('\n'.join(rows))
+    table('P13e one tile, ms', '| Receiver | Engine | Conversion (with the discarded samples) | '
+          'Welch | dead/clip check | process_samples |', steps)
+    table('P13f scan with the pipeline on, mean per tile, ms', '| Receiver | Engine | Tiles | '
+          'Tune and reading | Processing and insert | Processing / reception | Scan runs, s | '
+          'Tiles with lost samples |', scans)
+    table('P13g memory, MB (Python heap)', '| Receiver | Engine | Peak of one tile above the '
+          'start | Peak of the scan |', memory)
+    table('P13h Welch of a tile with dsp_threads, ms', '| Receiver | Engine | 1 | 2 | 4 | '
+          'Speed-up 2 | Speed-up 4 |', threads)
+
+
 if __name__ == '__main__':
+    if sys.argv[1:3] == ['--engine', '--all']:
+        p13_backends(quick='--quick' in sys.argv[3:])
+        sys.exit(0)
     if sys.argv[1:2] == ['--engine']:
         p13_engine(quick='--quick' in sys.argv[2:])
         sys.exit(0)
