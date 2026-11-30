@@ -258,7 +258,8 @@ class ScannerBase(JSONMixin):
         """V22.8 (external audit B7): the core checks the limits of the dongle
         itself (the window and the service do it too); other problems of the
         range are named by build_sample_sets as before."""
-        why = self.config.out_of_range() or self.config.settings_problem()
+        why = (self.config.unavailable() or self.config.out_of_range() or
+               self.config.settings_problem())
         if why:
             raise ScanSettingsError(why)
         for text in self.config.warnings():     # V22.9 (external audit P3-14)
@@ -861,9 +862,10 @@ class Scanner(ScannerBase):
         return dict(device_key=p.key, sample_rate=float(self.sample_rate), bits=p.bits,
                     gain=float(self.gain))
     def _band_gain_wanted(self):
+        from wwb_scanner.scanner.sample_processing import can_remeasure
         try:
             return (bool(self.sampling_config.get('band_gain')) and
-                    not self.config.get('gain_calibration'))
+                    not self.config.get('gain_calibration') and can_remeasure(self))
         except Exception:
             return False
     def make_gain_plan(self):

@@ -345,8 +345,23 @@ class ScanConfig(Config):
             out.append('At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not '
                        'compare them directly.' % (r / 1e6))
         return out
+    def unavailable(self):
+        """V23: None, or the text when this kind of scan does not exist for
+        the receiver of the settings."""
+        if not self.get('gain_calibration'):
+            return None
+        try:
+            p = self.other_profile()
+        except ValueError:
+            return None             # an unknown profile: named by device_problem
+        if p is None or p.supports_gain_remeasure:
+            return None
+        return 'The gain step calibration is not available for the %s.' % p.name
     def check(self):
         """None, or why these settings can not be scanned (text)."""
+        why = self.unavailable()
+        if why:
+            return why
         try:
             segs = self.segments()
         except (TypeError, ValueError, OverflowError):

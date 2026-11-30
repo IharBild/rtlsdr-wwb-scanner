@@ -63,6 +63,13 @@ def other_profile(scanner):
     fn = getattr(getattr(scanner, 'config', None), 'other_profile', None)
     return None if fn is None else fn()
 
+def can_remeasure(scanner):
+    """V23: True when a clipped tile can be read again with less gain (and
+    with it the neighbour tiles, the peak check, image removal and the gain
+    per band). So far only the RTL-SDR (DeviceProfile.supports_gain_remeasure)."""
+    p = other_profile(scanner)
+    return p is None or p.supports_gain_remeasure
+
 def next_2_to_pow(val):
     val -= 1
     val |= val >> 1
@@ -85,11 +92,15 @@ CLIP_LEVEL = 0.995
 OVERLOAD_RATIO = 1e-3
 
 
-def clip_ratio(iq):
+def clip_ratio(iq, level=None):
+    """Share of the samples with I or Q at ``level`` (full scale 1.0) or
+    above; ``level`` None: CLIP_LEVEL, the one of the RTL-SDR."""
     a = np.asarray(iq)
     if a.size == 0:
         return 0.
-    clipped = (np.abs(a.real) >= CLIP_LEVEL) | (np.abs(a.imag) >= CLIP_LEVEL)
+    if level is None:
+        level = CLIP_LEVEL
+    clipped = (np.abs(a.real) >= level) | (np.abs(a.imag) >= level)
     return float(np.count_nonzero(clipped)) / a.size
 
 
@@ -684,7 +695,9 @@ class SampleSet(JSONMixin):
             self.complete.set()
             return
         sweeps, per_sweep = self.raw.shape
-        self.clip_ratio = clip_ratio(iq)
+        other = other_profile(self.scanner)     # V23: None for the RTL-SDR
+        self.clip_ratio = (clip_ratio(iq) if other is None else
+                           clip_ratio(iq, other.clip_level))
         self.raw_normal = None
         if self.clip_ratio >= OVERLOAD_RATIO and self._auto_gain_enabled():
             normal = iq
@@ -698,7 +711,14 @@ class SampleSet(JSONMixin):
             self.process_samples()
         else:
             dispatch(self)
+    @property
+    def overload(self):
+        """V23: the tile clipped and the receiver can not read it again with
+        less gain: its levels are kept as measured and may be wrong."""
+        return self.clip_ratio >= OVERLOAD_RATIO and not can_remeasure(self.scanner)
     def _auto_gain_enabled(self):
+        if not can_remeasure(self.scanner):
+            return False
         try:
             return bool(self.scanner.sampling_config.get('auto_gain'))
         except Exception:
@@ -1522,6 +1542,8 @@ class SampleCollection(JSONMixin):
     # ------------------------------------------------------------ V21.2
     def _verify_enabled(self):
         sc = self.scanner
+        if not can_remeasure(sc):
+            return False
         try:
             if not bool(sc.sampling_config.get('verify_peaks')):
                 return False
@@ -1767,7 +1789,7 @@ class SampleCollection(JSONMixin):
         spectrum = getattr(self.scanner, 'spectrum', None)
         if spectrum is not None:
             spectrum.image_originals = None
-        if self.aborted:
+        if self.aborted or not can_remeasure(getattr(self, 'scanner', None)):
             return
         zones = list(getattr(self, 'zone_floors', None) and [z for z, _ in self.zone_floors] or [])
         if not zones:
@@ -1967,6 +1989,9 @@ class SampleCollection(JSONMixin):
         self.overload_note = ''
         self.overload_warn = False
         self.unmeasurable = []
+        if not can_remeasure(getattr(self, 'scanner', None)):
+            self._report_flagged_overload()
+            return
         try:
             self._report_overload()
         finally:
@@ -2106,22 +2131,7 @@ class SampleCollection(JSONMixin):
         if rr:
             nb_text += ', %d with the gain of the zone' % rr
         still = [k for k, _ in bad if self.sample_sets[k].clip_ratio >= OVERLOAD_RATIO]
-        keys = sorted(self.sample_sets)
-        steps = [b - a for a, b in zip(keys, keys[1:]) if b > a]
-        step = min(steps) if steps else 1e6
-        try:
-            fs = float(self.scanner.sample_rate)
-        except Exception:
-            fs = 2.4e6
-        half = self._keep_ratio() * fs                         # V22.13 (AUD-20)
-        groups = []
-        for k, r in bad:
-            if groups and k - groups[-1][1] <= 2.5 * step:
-                groups[-1][1] = k
-                groups[-1][2] = max(groups[-1][2], r)
-            else:
-                groups.append([k, k, r])
-        self.overload = [((a - half) / 1e6, (b + half) / 1e6, r) for a, b, r in groups]
+        self.overload = self._overload_spans(bad)
         if fixed:
             drops = [self.sample_sets[k].nominal_drop or self.sample_sets[k].gain_drop for k in fixed]
             self.remeasured = sorted(fixed)
@@ -2141,6 +2151,41 @@ class SampleCollection(JSONMixin):
                        'clipped: lower the gain or move the antenna away from transmitters',
                        self._mhz_list(self.overload),
                        100. * max(r for _, _, r in self.overload))
+
+    def _overload_spans(self, bad):
+        """[(lo_mhz, hi_mhz, clip_ratio)] of the clipped tiles ``bad``
+        [(center_hz, ratio), ...] (sorted), neighbours joined."""
+        keys = sorted(self.sample_sets)
+        steps = [b - a for a, b in zip(keys, keys[1:]) if b > a]
+        step = min(steps) if steps else 1e6
+        try:
+            fs = float(self.scanner.sample_rate)
+        except Exception:
+            fs = 2.4e6
+        half = self._keep_ratio() * fs                         # V22.13 (AUD-20)
+        groups = []
+        for k, r in bad:
+            if groups and k - groups[-1][1] <= 2.5 * step:
+                groups[-1][1] = k
+                groups[-1][2] = max(groups[-1][2], r)
+            else:
+                groups.append([k, k, r])
+        return [((a - half) / 1e6, (b + half) / 1e6, r) for a, b, r in groups]
+
+    def _report_flagged_overload(self):
+        """V23: a receiver without a second reading: the clipped tiles are
+        counted and named, nothing is changed. Whether clipping seen this way
+        is a reliable sign of overload is not known for such a receiver."""
+        self.sensitivity = []
+        bad = sorted((k, s.clip_ratio) for k, s in self.sample_sets.items() if s.overload)
+        if not bad:
+            return
+        self.overload = self._overload_spans(bad)
+        self.overload_note = ('%d tile(s) overloaded at %s MHz, kept as measured: lower the gain '
+                              'or move the antenna away' % (len(bad), self._mhz_list(self.overload)))
+        self.overload_warn = True
+        logger.warning('Overload: %s (up to %.1f %% of samples clipped)', self.overload_note,
+                       100. * max(r for _, r in bad))
 
     def report_pll(self):
         sc = getattr(self, 'scanner', None)

@@ -53,6 +53,10 @@ def start_problem(conf, kind=SCAN, dongle_found=True):
     why = conf.settings_problem()
     if why:
         return why
+    if kind == GAIN_CALIBRATION:
+        why = prepare(kind, conf)[0].unavailable()     # V23: not every receiver has it
+        if why:
+            return why
     if kind != SCAN:
         return ''           # these scans bring their own ranges
     # V22.8 (external audit B7): a list of bands is checked too (it was not)

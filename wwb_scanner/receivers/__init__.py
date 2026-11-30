@@ -6,8 +6,8 @@ in 27 places of four modules. A second RTL-SDR, another kind of receiver
 (SoapySDR: Airspy, SDRplay) or a receiver in another process (so that a USB
 call that never returns can be ended) is then one more class here.
 
-Units: frequencies in Hz, gain in dB, samples as complex numbers with full
-scale 1.0. A method that fails raises; ``is_open`` tells whether the device
+Units: frequencies in Hz, gain in ``gain_unit`` (dB, or the index of a
+gain table), samples as complex numbers with full scale of the ADC at +-1.0. A method that fails raises; ``is_open`` tells whether the device
 can still be used after an error (pyrtlsdr closes it after any library
 error).
 """
@@ -22,11 +22,11 @@ class Receiver(object):
         """Set the centre frequency."""
         raise NotImplementedError
     def read(self, n):
-        """``n`` complex samples (blocking)."""
+        """Exactly ``n`` complex samples, I and Q within +-1.0 (blocking)."""
         raise NotImplementedError
     @property
     def gain(self):
-        """The gain in use, dB."""
+        """The gain in use (``gain_unit``)."""
         raise NotImplementedError
     @gain.setter
     def gain(self, db):
@@ -34,6 +34,13 @@ class Receiver(object):
     def gains(self):
         """The gain steps of the receiver, dB, as it lists them."""
         raise NotImplementedError
+    def gain_steps(self):
+        """V23: the gain steps, lowest first (``gain_unit``)."""
+        return sorted(float(g) for g in self.gains())
+    @property
+    def gain_unit(self):
+        """V23: 'dB' or 'index' (DeviceProfile.gain_unit)."""
+        return 'dB' if self.profile is None else self.profile.gain_unit
     @property
     def sample_rate(self):
         raise NotImplementedError
