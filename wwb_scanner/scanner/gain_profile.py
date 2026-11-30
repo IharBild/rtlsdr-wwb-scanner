@@ -31,6 +31,8 @@ import zipfile
 
 import numpy as np
 
+from wwb_scanner import dongles, models
+
 logger = logging.getLogger(__name__)
 
 VERSION = 1
@@ -189,6 +191,15 @@ def _unmeasured_note(profile, w):
     return out
 
 
+def _built_in_text():
+    """V22.15: the built-in profile was measured on a Blog V4."""
+    model = dongles.active_model()
+    if model is None or model == models.REFERENCE_MODEL:
+        return 'built-in profile, Warsaw'
+    return ('built-in profile, Warsaw - measured on a Blog V4, NOT on this model: run a gain '
+            'survey of your own')
+
+
 def suggest(ranges, auto_gain, gains=None, profile=None):
     """(gain, text) for scanning ``ranges`` [(lo_mhz, hi_mhz), ...], or
     (None, reason)."""
@@ -232,5 +243,5 @@ def suggest(ranges, auto_gain, gains=None, profile=None):
         text += '; the profile covers %d-%d MHz, beyond it the nearest band is used' % (
             profile['bands'][0]['lo'], profile['bands'][-1]['hi'])
     text += ' \u00b7 %s' % ('your gain survey ' + profile.get('date', '?')[:10] if profile.get('_own')
-                       else 'built-in profile, Warsaw')
+                       else _built_in_text())
     return g, text

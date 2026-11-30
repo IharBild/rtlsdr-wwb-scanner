@@ -1,4 +1,5 @@
 import enum
+from wwb_scanner import models, scan_dll
 # V22.0: pyrtlsdr is loaded when the device list is first read, not on import
 RtlSdr = None
 
@@ -36,11 +37,13 @@ class DeviceInfo(GenericQObject):
     _n_device_serial = Signal()
     _n_tuner_type = Signal()
     _n_gains = Signal()
+    _n_model = Signal()
     def __init__(self, *args):
         self._device_index = None
         self._device_serial = None
         self._tuner_type = None
         self._gains = []
+        self._model = None
         super().__init__(*args)
 
     def _g_text(self): return str(self)
@@ -62,10 +65,22 @@ class DeviceInfo(GenericQObject):
     def _s_gains(self, value): self._generic_setter('_gains', value)
     gains = Property('QVariantList', _g_gains, _s_gains, notify=_n_gains)
 
+    # V22.15: model key (wwb_scanner/models.py), '' when not known
+    def _g_model(self): return self._model or ''
+    def _s_model(self, value): self._generic_setter('_model', value)
+    model = Property(str, _g_model, _s_model, notify=_n_model)
+
     def _get_info_from_device(self, sdr):
         tuner_type = sdr.get_tuner_type()
         self.tuner_type = TUNER_TYPE(tuner_type).name
         self.gains = [g / 10 for g in sdr.gain_values]
+        found = scan_dll.identify(sdr)
+        if found is not None:
+            self.model = found.key
+            logger.info('dongle %s: %s (USB strings "%s" / "%s")', self.device_index,
+                        found.name, found.manufacturer, found.product)
+            for text in models.open_warnings(found):
+                logging.getLogger('wwb_scanner.status').warning(text)
         self._n_text.emit()
     def get_info_from_device_index(self, device_index):
         self.device_index = device_index
@@ -88,7 +103,8 @@ class DeviceInfo(GenericQObject):
     def __repr__(self):
         return f'<{self.__class__}: {self}>'
     def __str__(self):
-        return f'{self.tuner_type} - {self.device_index} ({self.device_serial})'
+        name = models.SHORT_NAMES.get(self._model, self.tuner_type)
+        return f'{name} - {self.device_index} ({self.device_serial})'
 
 class DeviceInfoList(GenericQObject):
     _n_devices = Signal()

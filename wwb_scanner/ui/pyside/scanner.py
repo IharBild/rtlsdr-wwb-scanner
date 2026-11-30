@@ -330,7 +330,8 @@ class ScannerInterface(GenericQObject):
             if serial is not None and not self.running:
                 try:
                     from wwb_scanner import dongles
-                    dongles.use(serial, getattr(value, 'tuner_type', None))
+                    dongles.use(serial, getattr(value, 'tuner_type', None),
+                                getattr(value, 'model', None) or None)
                 except Exception:
                     logger.exception('dongle %r', serial)
                 self.calibrationChanged.emit()
@@ -470,13 +471,15 @@ class ScannerInterface(GenericQObject):
         """V20.7: the two calibrations for the Scan settings, short:
         {floor,steps}{State: ok|warn|none, Text, Tip}."""
         from wwb_scanner.scanner import cleanup, gain_cal
-        from wwb_scanner import dongles
+        from wwb_scanner import dongles, models
         sr = (self.sampleRate or 0) * 1e3
         out = {}
         try:
             # V22.4: whose calibrations these are
             serial = dongles.active()
-            out['dongleText'] = ('Calibrations of the dongle %s' % (serial or '(no serial number)')
+            model = models.SHORT_NAMES.get(dongles.active_model())
+            out['dongleText'] = ('Calibrations of the dongle %s%s' % (
+                serial or '(no serial number)', ', %s' % model if model else '')
                                  if serial is not None else 'No dongle seen yet')
         except Exception as exc:
             out['dongleText'] = 'dongle: %s' % exc

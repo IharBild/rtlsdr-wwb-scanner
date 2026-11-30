@@ -1,4 +1,4 @@
-from wwb_scanner import events
+from wwb_scanner import events, models
 import logging
 import threading
 import traceback
@@ -63,6 +63,7 @@ class SdrWrapper(object):
         self.device_lock = threading.RLock()
         self._rx = (None, None)       # V22.3: (device, its Receiver)
         self.serial = None            # V22.4: serial number of the open dongle (None: unknown)
+        self.model = None             # V22.15: its model (wwb_scanner/models.py), None: unknown
     def set_sdr_values(self):
         if not self.enable_scanner_updates:
             return
@@ -209,14 +210,18 @@ class SdrWrapper(object):
             sdr = cls(**kwargs)
         except IOError:
             sdr = None
+        self.model = None
         if sdr is not None:
             self.serial = serial
-            if serial is not None:
-                dongles.use(serial)
             try:
                 scan_dll.configure(sdr)
             except Exception:
                 traceback.print_exc()
+            # V22.15: calibrations belong to a serial number and a model
+            self.model = scan_dll.identify(sdr)
+            if serial is not None:
+                dongles.use(serial, model=self.model.key if self.model else None)
+            report_model(self.model)
         return sdr
     @property
     def receiver(self):
@@ -249,6 +254,16 @@ class SdrWrapper(object):
         self.open_sdr()
     def __exit__(self, *args):
         self.close_sdr()
+
+
+def report_model(model):
+    """V22.15: the model in the console, its warnings also in the window."""
+    if model is None:
+        return
+    events.console('dongle model: %s (USB strings "%s" / "%s")'
+                   % (model.name, model.manufacturer, model.product))
+    for text in models.open_warnings(model):
+        logging.getLogger('wwb_scanner.status').warning(text)
 
 
 def report_i2c_at_close(sdr):

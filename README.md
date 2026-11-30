@@ -408,6 +408,24 @@ Python 3.11 or newer; the window runs on PySide6. pyrtlsdr 0.4 and newer need th
 `rtlsdr-scanner-v8` driver (or v7: the same driver code on libusb 1.0.29). V22.3 is checked on the V4 (18.11.2026, see the version list
 above).
 
+## Other dongles: Blog V3 and V4L (in development, not in V22.14)
+
+The program names the model it opened (USB strings and tuner chip). **Only the V4 is checked on
+hardware**; the others are checked on a USB model of the driver, without radio.
+
+| Dongle | Shown as | Below 24 MHz |
+|---|---|---|
+| Blog V4 | `Blog V4` | upconverter |
+| Blog V4L | `Blog V4L` | upconverter; not checked on hardware |
+| Blog V3, other R820T | `R820T (V3 type)` | direct sampling: gain not used, mirror images above 14.4 MHz; the scan warns |
+| R828D without the V4 strings | `R828D (not V4)` | warning: 16 MHz crystal is assumed - a V4 with erased strings is tuned wrong |
+
+- Calibrations belong to the serial number **and the model**. Two dongles of one model with one
+  serial number still share them: give each its own (`rtl_eeprom -s`).
+- The built-in gain profile and the default tile ripple were measured on a V4. On another
+  model run "Calibrate dongle", "Calibrate gain steps" and a gain survey of your own.
+- The model is read only with the scanner library (`rtlsdr-scanner-v8`).
+
 ## Installation (Windows)
 
 1. **Dongle driver.** Plug in the V4 and install the WinUSB driver with
