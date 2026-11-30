@@ -31,6 +31,11 @@ FACTORY_OLD = dict(sampleRate=2048., gain=0., windowSize=128, samplesPerSweep=81
                    sweepsPerScan=20, sweepOverlapRatio=0.5)
 
 
+def _profile_key(device_info):
+    """V23: the receiver profile of a device of the list; None: RTL-SDR."""
+    return 'airspy_mini' if getattr(device_info, 'driver', None) == 'airspy' else None
+
+
 class ScanConfigData(GenericQObject):
     _n_startFreq = Signal()
     _n_endFreq = Signal()
@@ -330,7 +335,8 @@ class ScannerInterface(GenericQObject):
             if serial is not None and not self.running:
                 try:
                     from wwb_scanner import dongles
-                    dongles.use(serial, getattr(value, 'tuner_type', None))
+                    dongles.use(serial, getattr(value, 'tuner_type', None),
+                                profile=_profile_key(value))
                 except Exception:
                     logger.exception('dongle %r', serial)
                 self.calibrationChanged.emit()
@@ -417,6 +423,9 @@ class ScannerInterface(GenericQObject):
         # V22.4: opens the chosen one of two dongles with the same serial number
         idx = getattr(self.deviceInfo, 'device_index', None) if self.deviceInfo is not None else None
         conf.device.device_index = int(idx) if isinstance(idx, (int, float)) and idx >= 0 else None
+        key = _profile_key(self.deviceInfo)     # V23: None for the RTL-SDR
+        if key is not None:
+            conf.device.profile = key
         conf.device.gain = self.gain
         conf.sampling.sample_rate = float(self.sampleRate) * 1e3
         sc = self.scanConfig
@@ -475,8 +484,13 @@ class ScannerInterface(GenericQObject):
         out = {}
         try:
             # V22.4: whose calibrations these are
-            serial = dongles.active()
-            out['dongleText'] = ('Calibrations of the dongle %s' % (serial or '(no serial number)')
+            other = dongles.active_other()      # V23: for example an Airspy
+            serial = dongles.active() if other is None else other[1]
+            name = 'dongle'
+            if other is not None:
+                from wwb_scanner.receivers.profile import get_profile
+                name = get_profile(other[0]).name
+            out['dongleText'] = ('Calibrations of the %s %s' % (name, serial or '(no serial number)')
                                  if serial is not None else 'No dongle seen yet')
         except Exception as exc:
             out['dongleText'] = 'dongle: %s' % exc
@@ -494,6 +508,9 @@ class ScannerInterface(GenericQObject):
     def suggestGain(self, auto_gain):
         """V20.6: [gain or -1, text] for the next scan from the gain profile."""
         from wwb_scanner.scanner import gain_profile
+        if _profile_key(self.deviceInfo) is not None:
+            # V23: the gain profile holds dB steps measured on the RTL-SDR
+            return [-1., 'Suggest gain is not available for the Airspy Mini.']
         try:
             ranges = self.scan_segments() or [(self.startFreq, self.endFreq)]
             ranges = [(float(lo), float(hi)) for lo, hi in ranges]

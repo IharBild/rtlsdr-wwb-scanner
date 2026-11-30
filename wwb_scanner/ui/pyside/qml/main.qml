@@ -412,7 +412,7 @@ ApplicationWindow {
               && same(scanConfig.sweepOverlapRatio, o.sweepOverlapRatio)))
             return false;
         device_config.sampleRate = n.sampleRate;
-        device_config.setGain(n.gain);
+        device_config.setRtlGain(n.gain);
         scanConfig.windowSize = n.windowSize;
         scanConfig.samplesPerSweep = n.samplesPerSweep;
         scanConfig.sweepsPerScan = n.sweepsPerScan;
@@ -429,8 +429,8 @@ ApplicationWindow {
         id: scanner
         scanConfig: scanConfig.model
         deviceInfo: device_config.device ? device_config.device: null
-        gain: device_config.gain
-        sampleRate: device_config.sampleRate
+        gain: device_config.scanGain
+        sampleRate: device_config.scanSampleRate
         onScannerRunState: {
             scanControls.scanRunning = scanner.running;
         }

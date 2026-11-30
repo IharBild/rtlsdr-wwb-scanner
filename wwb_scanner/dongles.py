@@ -161,6 +161,12 @@ def active():
     return None if last is None else str(last)
 
 
+def active_other():
+    """V23: (profile key, serial) while another receiver than an RTL-SDR is
+    chosen; None otherwise."""
+    return _other
+
+
 def calibration_dir(create=False):
     """The calibration folder of the active dongle (see the module text).
     V23: another receiver has its own ``calibration/<profile>/sn-<serial>/``;

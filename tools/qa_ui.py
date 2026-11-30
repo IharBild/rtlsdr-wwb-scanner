@@ -324,6 +324,7 @@ def main():
     v2212_checks(app, win, si)
     v2214_dongle_checks(app, win)
     v2214_window_checks(app, win, si)
+    v23_airspy_checks(app, win, controls, si)
     v209_checks(app, win, si)
     v208_checks(app, win, controls, si, fresh, first_start)
     win.close()
@@ -1311,6 +1312,82 @@ def v2214_dongle_checks(app, win):
         if keep is not None:
             dlg.setProperty('deviceSerial', keep[0])
             dlg.setProperty('deviceIndex', keep[1])
+
+
+def v23_airspy_checks(app, win, controls, si):
+    """V23, stage 7. U56: an Airspy (stand-in for libairspy, no device) is in
+    the device list; choosing it shows its gain index and sample rates, the
+    RTL-SDR values are kept, a scan from the window runs through the Airspy
+    backend, and choosing the dongle again brings its values back."""
+    from fake_airspy import FakeAirspyLib
+    from wwb_scanner.receivers import airspy
+    from wwb_scanner.scanner import sdrwrapper
+    from wwb_scanner.ui.pyside import device_config as DC
+    dlg = win.findChild(QtCore.QObject, 'deviceConfigPopup')
+    rates = win.findChild(QtCore.QObject, 'sampleRateList')
+    if dlg is None or rates is None:
+        check('U56', False, 'Device Settings without the Airspy (V23 stage 7 not installed)')
+        return
+    lib = FakeAirspyLib(air=_ui_air())
+
+    class Backend(object):
+        def __call__(self, serial_number=None, device_index=None):
+            return airspy.AirspyReceiver(serial_number, device_index, lib=lib)
+
+        def get_device_serial_addresses(self):
+            return airspy.serial_numbers(lib)
+
+    old = (sdrwrapper.Airspy, DC.airspy_serials)
+    cfg = si.scanConfig
+    old_range = (cfg.startFreq, cfg.endFreq)
+    rtl = (float(si.gain), float(si.sampleRate))
+    sdrwrapper.Airspy = Backend()
+    DC.airspy_serials = lambda: airspy.serial_numbers(lib)
+    try:
+        _qml_eval(rates, 'root.open()')
+        _qml_eval(rates, 'root.refreshDevices()')
+        pump(app, 0.5)
+        # evaluated on a child: the ids of the dialog are known inside it
+        pick = ('(function(){ for (var i=0;i<device_list.devices.length;i++){'
+                ' if (device_list.devices[i].driver === "%s") { root.device = device_list.devices[i];'
+                ' root.showDevice(); return true; } } return false; })()')
+        found = bool(_qml_eval(rates, pick % 'airspy'))
+        pump(app, 0.5)
+        shot = os.environ.get('QA_UI_SHOT_AIRSPY')
+        if shot:
+            win.grabWindow().save(shot)
+        air = (float(si.gain), float(si.sampleRate), [float(r) for r in _qml_eval(rates, 'model')],
+               bool(rates.property('visible')))
+        _qml_eval(rates, 'root.accept()')
+        pump(app, 0.3)
+        cfg.startFreq, cfg.endFreq = 470., 482.
+        pump(app, 0.2)
+        controls[0].scannerState.emit(True)
+        t0 = time.time()
+        while time.time() - t0 < 60:
+            pump(app, 0.1)
+            if not si.running and time.time() - t0 > 1:
+                break
+        result = si.last_result
+        scan = (result is not None and result.ok, getattr(result, 'points', None),
+                getattr(result, 'error', None))
+        _qml_eval(rates, pick % 'rtlsdr')
+        pump(app, 0.5)
+        back = (float(si.gain), float(si.sampleRate), bool(rates.property('visible')))
+        ok = (found and air == (10., 6000., [3000., 6000.], True) and scan[0]
+              and 'airspy_set_freq' in lib.names() and lib.open_handles == 0
+              and back == (rtl[0], rtl[1], False))
+        check('U56', ok, 'listed %s; Airspy: gain %s, %s kHz, rates %s; scan ok %s, %s points, %s; '
+              'dongle again: %s (before %s)' % (found, air[0], air[1], air[2], scan[0], scan[1],
+                                                scan[2], back[:2], rtl))
+    except Exception as exc:
+        check('U56', False, 'error: %r' % exc)
+    finally:
+        sdrwrapper.Airspy = old[0]
+        DC.airspy_serials = old[1]
+        cfg.startFreq, cfg.endFreq = old_range
+        _qml_eval(rates, 'root.refreshDevices()')
+        pump(app, 0.3)
 
 
 def v2214_window_checks(app, win, si):

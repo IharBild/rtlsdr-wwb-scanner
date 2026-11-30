@@ -16,6 +16,19 @@ Dialog {
     // before: 2048 and 0 dB (30-37 dB less sensitive in 470-700 MHz)
     property real sampleRate: 2400
     property real gain: 33.8
+    // V23: the Airspy Mini has its own values (the gain is an index, not dB);
+    // sampleRate and gain above stay those of the RTL-SDR
+    property string deviceDriver: 'rtlsdr'
+    property real airspySampleRate: 6000
+    property real airspyGain: 10
+    readonly property bool airspy: isAirspy(root.device)
+    // what the next scan uses
+    readonly property real scanSampleRate: root.airspy ? root.airspySampleRate : root.sampleRate
+    readonly property real scanGain: root.airspy ? root.airspyGain : root.gain
+
+    function isAirspy(d){
+        return !!d && d.driver === 'airspy';
+    }
 
     onDeviceChanged:{
         // V22.14 (INFRA2-01): was device_list.device, which does not exist -
@@ -25,6 +38,7 @@ Dialog {
         if (device) {
             root.deviceIndex = device.device_index;
             root.deviceSerial = device.device_serial;
+            root.deviceDriver = root.isAirspy(device) ? 'airspy' : 'rtlsdr';
         }
     }
 
@@ -34,6 +48,9 @@ Dialog {
         property alias deviceSerial: root.deviceSerial
         property alias sampleRate: root.sampleRate
         property alias gain: root.gain
+        property alias deviceDriver: root.deviceDriver
+        property alias airspySampleRate: root.airspySampleRate
+        property alias airspyGain: root.airspyGain
     }
 
     DeviceInfoList {
@@ -61,7 +78,8 @@ Dialog {
     // V21.1 (audit D2): Cancel puts back what was set when the dialog opened
     property var atOpen: ({})
     onAboutToShow: {
-        root.atOpen = {'gain': root.gain, 'sampleRate': root.sampleRate, 'device': root.device};
+        root.atOpen = {'gain': root.gain, 'sampleRate': root.sampleRate, 'device': root.device,
+                       'airspyGain': root.airspyGain, 'airspySampleRate': root.airspySampleRate};
         sampleRateField.text = root.sampleRate.toString();
         sampleRateNote.text = '';
     }
@@ -69,13 +87,18 @@ Dialog {
         var o = root.atOpen;
         if (o.sampleRate !== undefined)
             root.sampleRate = o.sampleRate;
+        if (o.airspySampleRate !== undefined)
+            root.airspySampleRate = o.airspySampleRate;
+        if (o.airspyGain !== undefined)
+            root.airspyGain = o.airspyGain;
         if (o.device !== undefined && o.device !== root.device){
             root.device = o.device;
             if (root.device)
                 root.showDevice();
         }
         if (o.gain !== undefined)
-            root.setGain(o.gain);
+            root.setRtlGain(o.gain);
+        gainSelect.updateChoices();
         sampleRateField.text = root.sampleRate.toString();
     }
 
@@ -86,9 +109,23 @@ Dialog {
         device_list.update_devices();
     }
 
-    // V20.6: "Suggest gain" in Scan settings
+    // V20.6: "Suggest gain" in Scan settings (a gain of the chosen receiver)
     function setGain(g){
+        if (root.isAirspy(root.device))
+            root.airspyGain = g;
+        else
+            root.gain = g;
+        showGain(g);
+    }
+
+    // V23: a gain of the RTL-SDR, whatever receiver is chosen
+    function setRtlGain(g){
         root.gain = g;
+        if (!root.isAirspy(root.device))
+            showGain(g);
+    }
+
+    function showGain(g){
         var items = gainSelect.items;
         for (var i=0;i<items.length;i++){
             if (Math.abs(items[i] - g) < 0.05){
@@ -103,6 +140,9 @@ Dialog {
         var bySerial = null;
         for (var i=0;i<devices.length;i++){
             var d = devices[i];
+            // V23: a dongle and an Airspy can have the same index
+            if ((root.isAirspy(d) ? 'airspy' : 'rtlsdr') !== root.deviceDriver)
+                continue;
             if (root.deviceSerial){
                 if (d.device_serial != root.deviceSerial)
                     continue;
@@ -123,7 +163,8 @@ Dialog {
     // opened is not in the list: the line is not the device index)
     function showDevice(){
         for (var i=0;i<device_model.count;i++){
-            if (root.device && device_model.get(i).device_index == root.device.device_index){
+            if (root.device && device_model.get(i).device_index == root.device.device_index
+                    && device_model.get(i).driver === (root.isAirspy(root.device) ? 'airspy' : 'rtlsdr')){
                 device_select.currentIndex = i;
                 return;
             }
@@ -141,6 +182,7 @@ Dialog {
                 'index':i,
                 'device_index':device.device_index,
                 'device_serial':device.device_serial,
+                'driver':root.isAirspy(device) ? 'airspy' : 'rtlsdr',
                 'text':device.text,
             };
             device_model.append(data);
@@ -186,7 +228,24 @@ Dialog {
             // V21.1 (audit D2): the value is kHz (the title said Msps)
             title: "Sample Rate (kHz)"
             RowLayout {
+                // V23: the Airspy Mini has fixed sample rates
+                ComboBox {
+                    id: sampleRateList
+                    objectName: 'sampleRateList'
+                    visible: root.airspy
+                    model: root.airspy ? root.device.sample_rates : []
+                    currentIndex: {
+                        var rates = sampleRateList.model;
+                        for (var i=0;i<rates.length;i++){
+                            if (Math.abs(rates[i] - root.airspySampleRate) < 0.5)
+                                return i;
+                        }
+                        return -1;
+                    }
+                    onActivated: function(index) { root.airspySampleRate = sampleRateList.model[index]; }
+                }
                 TextField {
+                    visible: !root.airspy
                     id: sampleRateField
                     objectName: 'sampleRateField'
                     inputMethodHints: Qt.ImhFormattedNumbersOnly
@@ -208,6 +267,7 @@ Dialog {
                 Label {
                     id: sampleRateNote
                     objectName: 'sampleRateNote'
+                    visible: !root.airspy
                     color: '#f0b44c'
                     font.pointSize: 9
                 }
@@ -215,7 +275,7 @@ Dialog {
         }
 
         GroupBox {
-            title: "Gain"
+            title: root.airspy ? "Gain (index, not dB)" : "Gain"
             RowLayout {
             SpinBox {
                 id: gainSelect
@@ -226,6 +286,8 @@ Dialog {
 
                 onUpdateChoices:{
                     if (root.device){
+                        var airspy = root.isAirspy(root.device);
+                        var wanted = airspy ? root.airspyGain : root.gain;
                         gainSelect.items = root.device.gains;
                         // V20.8: the step of this tuner nearest to the wanted
                         // gain. An exact match was needed before: without it
@@ -233,7 +295,7 @@ Dialog {
                         // another value.
                         var best = -1, bestDiff = 1e9;
                         for (var i=0;i<gainSelect.items.length;i++){
-                            var d = Math.abs(gainSelect.items[i] - root.gain);
+                            var d = Math.abs(gainSelect.items[i] - wanted);
                             if (d < bestDiff){
                                 bestDiff = d;
                                 best = i;
@@ -241,8 +303,12 @@ Dialog {
                         }
                         if (best >= 0){
                             gainSelect.value = best;
-                            if (bestDiff > 0.05)
-                                root.gain = gainSelect.items[best];
+                            if (bestDiff > 0.05){
+                                if (airspy)
+                                    root.airspyGain = gainSelect.items[best];
+                                else
+                                    root.gain = gainSelect.items[best];
+                            }
                         }
                     }
                 }
@@ -260,12 +326,18 @@ Dialog {
                     return gainSelect.value;
                 }
                 onValueModified: {
-                    root.gain = gainSelect.items[gainSelect.value];
+                    if (root.isAirspy(root.device))
+                        root.airspyGain = gainSelect.items[gainSelect.value];
+                    else
+                        root.gain = gainSelect.items[gainSelect.value];
                 }
             }
             InfoTip {
                 // V20.7
-                text: 'Tuner gain (dB). Higher is more sensitive, but strong signals hit the limit ' +
+                text: root.airspy ?
+                      'Linearity gain of the Airspy Mini: an index from 0 to 21, not dB. Higher is more ' +
+                      'sensitive, but strong signals hit the limit of the converter sooner.' :
+                      'Tuner gain (dB). Higher is more sensitive, but strong signals hit the limit ' +
                       'of the 8-bit converter sooner. Scan settings > Suggest gain picks a step for ' +
                       'the scan range; the floor calibration is valid only for the gain it was made at.'
             }

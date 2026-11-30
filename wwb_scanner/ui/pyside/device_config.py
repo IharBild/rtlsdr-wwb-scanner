@@ -10,6 +10,16 @@ def _rtlsdr():
         RtlSdr = _RtlSdr
     return RtlSdr
 
+
+def airspy_serials():
+    """V23: serial numbers of the connected Airspy receivers; [] without libairspy."""
+    from wwb_scanner.receivers import airspy
+    return airspy.available_serial_numbers()
+
+
+# V23: keys of the Airspy receivers in the device list, after the RTL-SDR dongles
+AIRSPY_KEY = 1000
+
 from wwb_scanner.ui.pyside.qt import QtQml, Signal, Property
 import logging
 logger = logging.getLogger(__name__)
@@ -36,11 +46,15 @@ class DeviceInfo(GenericQObject):
     _n_device_serial = Signal()
     _n_tuner_type = Signal()
     _n_gains = Signal()
+    _n_driver = Signal()
+    _n_sample_rates = Signal()
     def __init__(self, *args):
         self._device_index = None
         self._device_serial = None
         self._tuner_type = None
         self._gains = []
+        self._driver = 'rtlsdr'      # V23: or 'airspy'
+        self._sample_rates = []      # kHz; empty: typed by the user (RTL-SDR)
         super().__init__(*args)
 
     def _g_text(self): return str(self)
@@ -61,6 +75,15 @@ class DeviceInfo(GenericQObject):
     def _g_gains(self): return self._gains
     def _s_gains(self, value): self._generic_setter('_gains', value)
     gains = Property('QVariantList', _g_gains, _s_gains, notify=_n_gains)
+
+    def _g_driver(self): return self._driver
+    def _s_driver(self, value): self._generic_setter('_driver', value)
+    driver = Property(str, _g_driver, _s_driver, notify=_n_driver)
+
+    def _g_sample_rates(self): return self._sample_rates
+    def _s_sample_rates(self, value): self._generic_setter('_sample_rates', value)
+    sample_rates = Property('QVariantList', _g_sample_rates, _s_sample_rates,
+                            notify=_n_sample_rates)
 
     def _get_info_from_device(self, sdr):
         tuner_type = sdr.get_tuner_type()
@@ -115,6 +138,41 @@ class DeviceInfoList(GenericQObject):
 
 
     def _on_update_devices(self):
+        """V23: the RTL-SDR dongles, then the Airspy receivers; a list that
+        fails does not hide the other one."""
+        self._update_rtl()
+        self._update_airspy()
+
+    def _update_airspy(self):
+        try:
+            serials = list(airspy_serials())
+        except Exception as exc:
+            logger.warning('Could not list the Airspy receivers: %s', exc)
+            return
+        found = {AIRSPY_KEY + i: s for i, s in enumerate(serials)}
+        gone = [k for k, d in self._devices.items()
+                if k >= AIRSPY_KEY and found.get(k) != d.device_serial]
+        for k in gone:
+            self._devices.pop(k)
+        added = [k for k in sorted(found) if k not in self._devices]
+        for k in added:
+            self._devices[k] = self.airspy_info(k - AIRSPY_KEY, found[k])
+        if gone or added:
+            self._n_devices.emit()
+
+    def airspy_info(self, device_index, device_serial):
+        """The list entry of an Airspy: from its profile, the device is not opened."""
+        from wwb_scanner.receivers.profile import AIRSPY_MINI as p
+        device = DeviceInfo()
+        device.driver = 'airspy'
+        device.device_index = device_index
+        device.device_serial = device_serial
+        device.tuner_type = p.name
+        device.gains = [float(g) for g in range(int(p.gain_min), int(p.gain_max) + 1)]
+        device.sample_rates = [r / 1e3 for r in p.sample_rates]
+        return device
+
+    def _update_rtl(self):
         """V18.1 (audit 1.6): a dongle pulled out during the update, or busy in
         another program, is skipped with a message; dongles no longer
         plugged in leave the list."""
@@ -131,8 +189,8 @@ class DeviceInfoList(GenericQObject):
             dongles.warn_duplicates(device_serials)
         except Exception:
             logger.exception('serial numbers')
-        gone = [i for i, d in self._devices.items()
-                if i >= len(device_serials) or d.device_serial != device_serials[i]]
+        gone = [i for i, d in self._devices.items() if i < AIRSPY_KEY and
+                (i >= len(device_serials) or d.device_serial != device_serials[i])]
         for i in gone:
             self._devices.pop(i, None)
             self._devices_by_index.pop(i, None)
