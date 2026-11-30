@@ -11,7 +11,7 @@ from fake_airspy import SERIAL, FakeAirspyLib
 from profile_scan import home_fixture, make
 from wwb_scanner import dongles
 from wwb_scanner.receivers import airspy
-from wwb_scanner.scanner import main, sample_processing as sp, sdrwrapper
+from wwb_scanner.scanner import main, sdrwrapper
 
 __all__ = ['home_fixture']
 pytestmark = pytest.mark.usefixtures('home')
