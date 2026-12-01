@@ -434,6 +434,20 @@ Python 3.11 or newer; the window runs on PySide6. pyrtlsdr 0.4 and newer need th
 `rtlsdr-scanner-v8` driver (or v7: the same driver code on libusb 1.0.29). V22.3 is checked on the V4 (18.11.2026, see the version list
 above).
 
+## Before you connect an antenna: no DC on the coax
+
+**Never connect the dongle to a coax line that carries a DC voltage.** Wireless-mic
+receivers and antenna distribution systems often put 10-15 V on their antenna lines to power
+active antennas (the Shure UA874 needs exactly that) and in-line amplifiers. The dongle's
+antenna input is not made for it and can be damaged.
+
+- Antenna taken from a receiver or distribution system, or powered through a bias injector:
+  switch that voltage off, or put a **DC block** between the powered side and the dongle.
+- A DC block also cuts the power of the active antenna: the voltage must still be fed on the
+  antenna side of the block.
+- The dongle's own bias tee (4.5 V, never switched on by this program) is no substitute for
+  10-15 V.
+
 ## Installation (Windows)
 
 1. **Dongle driver.** Plug in the V4 and install the WinUSB driver with
@@ -503,7 +517,7 @@ copy the folder from `C:\wwb_backup` back.
 
 ## Usage in short
 
-1. Antenna on, close other SDR programs, start the scanner.
+1. Antenna on (**no DC on the coax**, see above), close other SDR programs, start the scanner.
 2. Pick a range preset or press **Bands...**: choose the country and tick the bands of the
    systems you bring. The next scan covers only those bands.
 3. Once per gain setting: **Scan settings > Calibrate dongle...** with the antenna removed
@@ -551,6 +565,12 @@ not affiliated with them.
 Windows: быстрее, без собственных помех донгла в скане, с автоусилением при перегрузке,
 с диапазонами систем Shure/Sennheiser и правилами стран Европы.
 
+- **Не подключайте донгл к коаксу с постоянным напряжением.** Приёмники и антенные
+  дистрибьюторы часто подают 10–15 В на антенные линии для питания активных антенн
+  (например, Shure UA874) и усилителей: вход донгла на это не рассчитан и может выйти из
+  строя. Выключите питание на линии или поставьте **DC-блок** между стороной с питанием и
+  донглом; активной антенне напряжение тогда нужно подавать со стороны антенны. Встроенный
+  bias tee донгла (4,5 В, программа его не включает) эти 10–15 В не заменяет.
 - Установка — шаги 1–5 выше (раздел «Installation»).
 - Обновление — команда из раздела «Updating»; переход со старой версии из PyPI — раздел
   «Switching from the original…». Сканы, калибровки и настройки при этом сохраняются.
