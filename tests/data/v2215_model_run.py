@@ -3,7 +3,6 @@ USB model of one dongle: identification, a scan across 24 MHz and one in the
 PMSE band, the calibration folder. Prints one JSON line."""
 import json
 import logging
-import sys
 
 from wwb_scanner import dongles
 from wwb_scanner.scanner import main
