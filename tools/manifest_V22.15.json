@@ -31,7 +31,7 @@
   "scanner/gain_profile.py": "a8913942c9cf417fe4f8a40dc73a1113beca82cf8fb6e24fc7e62efe0e2580f2",
   "scanner/main.py": "c8ec2746d6f0902e39a9c9439116cb7e040f81f08c6ba9ea0267a482eebd4d72",
   "scanner/psd.py": "2ba698dbbb4f3639d641b76078bacbe871ce2e8f78c0c94c5fadf4186d3b23f2",
-  "scanner/sample_processing.py": "94662e334455fa9c4da594d8cc6949932c96071b1e30ce04de3d8f60cc979cac",
+  "scanner/sample_processing.py": "2b6e09bb7d9c45b841e7ad659f3ceadfd483d58792100ab6722050c0ad1b82c4",
   "scanner/scan_timing.py": "fb98c3e5622a410dab6806ac27c508ba7ed4dfdf7c63a1f860806e93922eaeb2",
   "scanner/sdrwrapper.py": "2dbed9b93ebc6175d940f8d4b8711fcf84233fd431e3f140e00bb9b2641c00d2",
   "scanner/watchdog.py": "0a5e15e83f35b5911ea2d0124d79eaa6ab6dff376bae01761959a03ccbd856b5",

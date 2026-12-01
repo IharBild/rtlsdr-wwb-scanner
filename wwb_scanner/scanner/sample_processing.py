@@ -804,6 +804,7 @@ class SampleSet(JSONMixin):
         if self.powers is None:
             return None
         self.tile_t0 = time.monotonic()
+        self.check_clipped = False          # V22.15: why a check reading is None
         if not self.tune(rx, self.center_frequency):
             return None
         sweeps, per_sweep = self.sweeps_per_scan, self.samples_per_sweep
@@ -811,7 +812,10 @@ class SampleSet(JSONMixin):
         run_with_timeout(rx.read, READ_TIMEOUT, NUM_SAMPLES_DISCARDED)
         x = run_with_timeout(rx.read, READ_TIMEOUT, n)
         self.check_budget()
-        if x is None or dead_buffer(x) or clip_ratio(x) >= OVERLOAD_RATIO:
+        if x is None or dead_buffer(x):
+            return None
+        if clip_ratio(x) >= OVERLOAD_RATIO:
+            self.check_clipped = True
             return None
         x = np.asarray(x[:sweeps * per_sweep], dtype=np.complex128)
         offs, Pfull, keep = self.tile_psd(x)
@@ -1465,6 +1469,7 @@ class SampleCollection(JSONMixin):
         self.peak_check_skipped = 0
         self.peak_check_info = ''
         self.peak_check_late = False       # V22.8: the time limit cut the check short
+        self.peak_check_clipped = 0        # V22.15: peaks clipped even with less gain
         self.peak_check_budget = None      # V22.8: seconds the check may take
         if self.aborted or not self.scanning.is_set() or not self._verify_enabled():
             return
@@ -1528,6 +1533,7 @@ class SampleCollection(JSONMixin):
         reach = max([max(abs(t[2][0] - t[0]), abs(t[2][-1] - t[0])) for t in elig] or [0.]) + df
         for c in cl:
             best = None
+            cover = []
             lo = bisect.bisect_left(centres, c['f'] - reach)
             hi = bisect.bisect_right(centres, c['f'] + reach)
             for mhz, k, fr in elig[lo:hi]:
@@ -1540,9 +1546,18 @@ class SampleCollection(JSONMixin):
                 if abs(fr[j] - c['f']) > df / 2.:
                     continue
                 d = abs(mhz - c['f'])
+                cover.append((d, k, j, float(to_db(self.sample_sets[k].powers[j]))))
                 if best is None or d < best[0]:
                     best = (d, k, j)
             if best is not None:
+                # V22.15: overlapping tiles are averaged. A product made by a
+                # clipped tile is only in that tile; the nearest tile may not
+                # see it at all (it then reads the floor and the peak is
+                # "unclear"). The tile that measured the peak is checked.
+                top = max(cover, key=lambda t: t[3])
+                near = [t for t in cover if t[1] == best[1]][0]
+                if top[3] - near[3] > VERIFY_STABLE_DB:
+                    best = top[:3]
                 c['tile'], c['bin'] = best[1], best[2]
         cl = [c for c in cl if 'tile' in c]
         budget, per_tile = self._verify_budget()
@@ -1577,6 +1592,7 @@ class SampleCollection(JSONMixin):
         events.console('checking %d peak(s) next to strong carriers with %.1f dB less gain (%d tile(s))'
               % (len(cl), g0 - g_low, len(keys)))
         reads = {k: {} for k in keys}
+        clipped = {k: set() for k in keys}     # V22.15: readings that clipped
         g_set_low = g_low
         was_aborted = self.aborted
         t_check = time.monotonic()          # V21.4.1: time of the check in the console
@@ -1607,6 +1623,8 @@ class SampleCollection(JSONMixin):
                         self.peak_check_late = True
                         break
                     reads[k][name] = self.sample_sets[k].read_check(rx)
+                    if getattr(self.sample_sets[k], 'check_clipped', False):
+                        clipped[k].add(name)
         except SdrTimeout as exc:
             logger.error('second-gain check of the peaks: %s', exc)
             stuck = True
@@ -1643,17 +1661,27 @@ class SampleCollection(JSONMixin):
             n2 = r.get('n2')
             lows = [r.get('l1'), r.get('l2')]
             kind, delta = 'unclear', None
-            if n2 is not None and all(x is not None for x in lows):
+            clip = clipped.get(k, set())
+            if all(x is not None for x in lows) and (n2 is not None or 'n2' in clip):
                 low_db = [to_db(x) + drop for x in lows]
                 floor_low = max(float(np.percentile(d, FLOOR_PERCENTILE)) for d in low_db)
-                kind, delta = classify_peak(a_db, float(to_db(n2[j])), [float(d[j]) for d in low_db],
+                # V22.15: the second normal reading clipped again (the ADC is
+                # overloaded at the scan gain): the scan reading stands for it.
+                # The two low readings still have to agree with each other.
+                n_db = float(to_db(n2[j])) if n2 is not None else a_db
+                kind, delta = classify_peak(a_db, n_db, [float(d[j]) for d in low_db],
                                             floor_low, drop)
+            elif 'l1' in clip or 'l2' in clip:
+                # V22.15: clipped even with less gain - cannot be told
+                kind = 'clipped'
             out.append({'f': c['f'], 'db': c['db'], 'kind': kind, 'tile': k / 1e6,
                         'delta': None if delta is None else round(delta, 1),
                         'drop': round(drop, 1), 'pair': c['pair']})
         self.peak_checks = out
         prods = [c for c in out if c['kind'] == 'product']
         n_real = len([c for c in out if c['kind'] == 'real'])
+        self.peak_check_clipped = len([c for c in out if c['kind'] == 'clipped'])
+        self.peak_check_low_drop = g0 - g_set_low
         self.peak_check_seconds = time.monotonic() - t_check
         events.console('peak check: %d product(s) of the dongle, %d real, %d not clear (%.1f s)'
               % (len(prods), n_real, len(out) - len(prods) - n_real, self.peak_check_seconds))
@@ -1933,6 +1961,14 @@ class SampleCollection(JSONMixin):
                 ' MHz (checked with %.0f dB less gain; marked, not removed)' % max(c['drop'] for c in prods)
         if getattr(self, 'peak_check_info', ''):
             note = (note + '; ' if note else '') + self.peak_check_info
+        if getattr(self, 'peak_check_clipped', 0):
+            # V22.15: the dongle clipped there even with less gain: such peaks
+            # may be products of the overload, they are in the scan unchecked
+            note = (note + '; ' if note else '') + \
+                '%d peak(s) next to strong carriers not checked: the dongle clipped there even ' \
+                'with %.0f dB less gain (may be products of the overload; turn on "Overload: ' \
+                're-measure with less gain" or lower the gain)' % (
+                    self.peak_check_clipped, getattr(self, 'peak_check_low_drop', 0.) or 0.)
         if getattr(self, 'peak_check_skipped', 0):
             # V22.8 (audit B5): the check is limited by time, not by tiles
             budget = getattr(self, 'peak_check_budget', None)
@@ -1994,6 +2030,15 @@ class SampleCollection(JSONMixin):
                 groups.append([lo, hi, r])
         return [(lo / 1e6, hi / 1e6, r) for lo, hi, r in groups]
 
+    @classmethod
+    def _mhz_at(cls, spans, n=6):
+        """V22.15: 'a-b, c-d MHz' or 'a-b, ... MHz and N more zone(s)' (the
+        log said "... and 3 more MHz")."""
+        text = cls._mhz_list(spans[:n], n) + ' MHz'
+        if len(spans) > n:
+            text += ' and %d more zone(s)' % (len(spans) - n)
+        return text
+
     @staticmethod
     def _mhz_list(spans, n=6):
         """V20.4: 'a-b, c-d, ... and N more' (all zones were cut to 6 before)."""
@@ -2035,25 +2080,31 @@ class SampleCollection(JSONMixin):
                 groups[-1][2] = max(groups[-1][2], r)
             else:
                 groups.append([k, k, r])
-        self.overload = [((a - half) / 1e6, (b + half) / 1e6, r) for a, b, r in groups]
+        # V22.15: cut to the scan range (a scan from 0.5 MHz said "-0.4-1.4")
+        try:
+            lo_r, hi_r = [float(v) for v in self.scanner.config.scan_range]
+        except Exception:
+            lo_r, hi_r = -1e9, 1e9
+        self.overload = [(max((a - half) / 1e6, lo_r), min((b + half) / 1e6, hi_r), r)
+                         for a, b, r in groups]
         if fixed:
             drops = [self.sample_sets[k].nominal_drop or self.sample_sets[k].gain_drop for k in fixed]
             self.remeasured = sorted(fixed)
-            where = self._mhz_list(self.overload)
+            where = self._mhz_at(self.overload)
             if not still:
-                logger.info('Overload at %s MHz: %d tile(s) measured again with %.0f-%.0f dB less gain%s '
+                logger.info('Overload at %s: %d tile(s) measured again with %.0f-%.0f dB less gain%s '
                             '(levels right)', where, len(fixed), min(drops), max(drops), nb_text)
                 return
         if lowered:
-            where = self._mhz_list(self.overload)
-            bad_at = self._mhz_list(self.unmeasurable_bands(still))
-            logger.warning('Overload at %s MHz: %d tile(s) still clipped even with %.0f dB less gain '
-                           '(at %s MHz): move the antenna away from the transmitters', where,
+            where = self._mhz_at(self.overload)
+            bad_at = self._mhz_at(self.unmeasurable_bands(still))
+            logger.warning('Overload at %s: %d tile(s) still clipped even with %.0f dB less gain '
+                           '(at %s): move the antenna away from the transmitters', where,
                            len(still), max(lowered), bad_at)
             return
-        logger.warning('Overload (signal too strong for the dongle) at %s MHz, up to %.1f %% of samples '
+        logger.warning('Overload (signal too strong for the dongle) at %s, up to %.1f %% of samples '
                        'clipped: lower the gain or move the antenna away from transmitters',
-                       self._mhz_list(self.overload),
+                       self._mhz_at(self.overload),
                        100. * max(r for _, _, r in self.overload))
 
     def report_pll(self):
