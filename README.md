@@ -195,8 +195,8 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
   - Own transmitters near the antenna with "Overload: re-measure with less gain" off: false peaks
     made by the clipping (up to 1.5 MHz from the carriers) were left unmarked, because the peak
     check could not read the clipped tile again. Now they are checked with the low-gain readings
-    and marked as products of the dongle; peaks that clip even with less gain are named in the
-    status line as not checked. The overload line no longer shows zones below the scan start.
+    (a tile that still clips with 11 dB less gain is read with 20, then 30 dB less) and marked as
+    products of the dongle; peaks that clip even then are named in the status line as not checked. The overload line no longer shows zones below the scan start.
   - Documentation: no DC voltage on the coax.
   - Still open: WWB draws a straight line across a gap of the Shure CSV - use `.sdb3`.
   - Checked in the simulator under Linux. **Not yet on Windows, with a dongle, in WWB or in WSM.**
@@ -615,7 +615,7 @@ Windows: быстрее, без собственных помех донгла �
   теряется; предупреждение WSM «записано занято» видно в окне; убраны ложная копия «от 0 МГц» и
   ошибка окна Bands; предупреждение о DC на коаксе. Свои передатчики рядом с антенной при
   выключенном «Overload: re-measure with less gain»: ложные пики от перегрузки теперь проверяются
-  с меньшим усилением и помечаются как продукты донгла, непроверенные названы в строке состояния. По-прежнему: сканы с разрывами для WWB — только
+  с меньшим усилением (−11, при клипе −20 и −30 дБ) и помечаются как продукты донгла, непроверенные названы в строке состояния. По-прежнему: сканы с разрывами для WWB — только
   `.sdb3`. Проверено на имитаторе под Linux; **на Windows, с донглом, в WWB и WSM — ещё нет.**
 - V22.14 (27.11.2026): неизмеренное не выглядит свободным (WWB: максимум в ячейке 25 кГц,
   в `.sdb3` разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
