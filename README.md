@@ -10,7 +10,7 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V22.14** in the branch `v4-fixes` (installed by the command below). Tagged
+Current version: **V22.15** in the branch `v4-fixes` (installed by the command below). Tagged
 versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch is the original upstream code and is not used here.
 
 Русская часть — [в конце страницы](#по-русски).
@@ -209,6 +209,19 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
     as `.sdb3`**. The WSM "written as occupied" warning reaches only the log file (the status
     line is overwritten at once). With several Bands ranges chosen, the first value typed into
     Start or End Freq is lost: type it again (also in V22.13).
+- **V22.15** - **Dongle model, large imported scans, window fixes** (not released yet).
+  - The program names the dongle model (Blog V3 / V4 / V4L) and keeps calibrations of different
+    models apart. Only the V4 is checked on hardware.
+  - Import: a scan from a file with more than about 30 000 points was drawn torn, with false
+    gaps, and the window could stall (also in V22.14); now it is drawn as measured. Files of 4 MB
+    and more are read in the background. A failed import names the file once, and the message is
+    replaced after a good import.
+  - Fixed known issues of V22.14: the first value typed into Start or End Freq with several Bands
+    ranges is kept; the WSM "written as occupied" warning is shown in the status line.
+  - Fixed: a false "image of 0 MHz" mark; an error message of the Bands window.
+  - Documentation: no DC voltage on the coax.
+  - Still open: WWB draws a straight line across a gap of the Shure CSV - use `.sdb3`.
+  - Checked in the simulator under Linux. **Not yet on Windows, with a dongle, in WWB or in WSM.**
 - **V22.13** - **Rest of the external audit** (23.11.2026). Chart: 15 001 points no longer drop to
   7 501 on the chart; one missing tile is drawn as a hole; the number of chart points follows the
   real spacing of the points (Window size other than 25 kHz). History and files: the weights of
@@ -408,7 +421,7 @@ Python 3.11 or newer; the window runs on PySide6. pyrtlsdr 0.4 and newer need th
 `rtlsdr-scanner-v8` driver (or v7: the same driver code on libusb 1.0.29). V22.3 is checked on the V4 (18.11.2026, see the version list
 above).
 
-## Other dongles: Blog V3 and V4L (in development, not in V22.14)
+## Other dongles: Blog V3 and V4L (since V22.15, not checked on hardware)
 
 The program names the model it opened (USB strings and tuner chip). **Only the V4 is checked on
 hardware**; the others are checked on a USB model of the driver, without radio.
@@ -601,6 +614,13 @@ Windows: быстрее, без собственных помех донгла �
   `.sdb3`**. Предупреждение о записи «занято» для WSM попадает только в журнал. При нескольких
   выбранных диапазонах Bands первое значение, введённое в Start или End Freq, теряется:
   введите ещё раз (так же в V22.13).
+- V22.15 (ещё не выпущена): программа называет модель донгла (Blog V3 / V4 / V4L) и хранит
+  калибровки разных моделей раздельно (на железе проверен только V4); импортированный скан больше
+  примерно 30 000 точек рисуется без ложных разрывов и подвисаний окна (ошибка есть и в V22.14),
+  файлы от 4 МБ читаются в фоне; первое значение Start / End при нескольких диапазонах Bands не
+  теряется; предупреждение WSM «записано занято» видно в окне; убраны ложная копия «от 0 МГц» и
+  ошибка окна Bands; предупреждение о DC на коаксе. По-прежнему: сканы с разрывами для WWB — только
+  `.sdb3`. Проверено на имитаторе под Linux; **на Windows, с донглом, в WWB и WSM — ещё нет.**
 - V22.13: остаток внешнего аудита. График: 15 001 точка больше не превращается в 7 501, одна
   пропущенная плитка рисуется разрывом, число точек графика — по реальному шагу. История и файлы:
   веса перемеренных точек и продуктов сохраняются, пустые проходы читаются, испорченный индекс
