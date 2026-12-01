@@ -23,6 +23,22 @@ ROOT = os.path.dirname(HERE)
 UNIX = [('linux', 'librtlsdr.so'), ('darwin', 'librtlsdr.dylib')]
 
 
+@pytest.fixture(autouse=True)
+def no_system_dialogs():
+    """Windows: loading a file that is not a library with the real CDLL (the test
+    of the broken library) opens the modal "Bad Image" window and the run waits
+    for a click. SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX turns it into
+    the plain error the test expects. Not checked on Windows in the sandbox."""
+    if sys.platform != 'win32':
+        yield
+        return
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    old = kernel.SetErrorMode(0x0001 | 0x8000)
+    yield
+    kernel.SetErrorMode(old)
+
+
 @pytest.fixture
 def unix(monkeypatch, tmpdir):
     """prepare(platform) in an environment at tmpdir, pyrtlsdr not imported yet."""
