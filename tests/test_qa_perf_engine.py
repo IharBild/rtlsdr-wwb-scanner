@@ -20,15 +20,24 @@ def receiver(lib):
 
 
 def test_the_paced_stand_in_sends_at_the_sample_rate():
-    rx = receiver(PacedAirspyLib())
-    try:
-        rx.tune(500e6)
-        rx.read(1)
-        t0 = time.perf_counter()
-        rx.read(20 * BUFFER)
-        took = time.perf_counter() - t0
-    finally:
-        rx.close()
+    # The stand-in counts a stall of its own thread as lost buffers (it did once
+    # on a loaded Windows CI machine: 655360 samples lost). The test is about the
+    # pace, so a read that was cut by such a loss is made again, up to 3 times.
+    took = None
+    for _ in range(3):
+        rx = receiver(PacedAirspyLib())
+        try:
+            rx.tune(500e6)
+            rx.read(1)
+            t0 = time.perf_counter()
+            rx.read(20 * BUFFER)
+            took = time.perf_counter() - t0
+            break
+        except SamplesDropped:
+            continue
+        finally:
+            rx.close()
+    assert took is not None, 'every try lost samples'
     # 20 buffers of 65536 samples at 6 MS/s: 218 ms; never faster
     assert took > 0.19, took
 
