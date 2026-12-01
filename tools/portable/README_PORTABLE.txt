@@ -4,6 +4,16 @@ WWB Scanner - portable version (Windows 10/11, 64-bit)
 Runs without installing Python. Unpack the folder anywhere you can write to
 (a USB stick, Documents, the Desktop) and start wwb_scanner.exe.
 
+WARNING: no DC voltage on the antenna cable
+-------------------------------------------
+Never connect the dongle to a coax line that carries DC. Wireless-mic receivers
+and antenna distribution systems often put 10-15 V on antenna lines (to power
+active antennas such as the Shure UA874, or amplifiers): this can damage the
+dongle. Switch that voltage off, or put a DC block between the powered side and
+the dongle; the active antenna then needs its power on the antenna side of the
+block. The dongle's own 4.5 V bias tee (never switched on by this program) is no
+substitute.
+
 The dongle needs the WinUSB driver once per PC
 ----------------------------------------------
 1. Plug in the RTL-SDR dongle.
@@ -61,6 +71,14 @@ WWB Scanner - портативная версия (Windows 10/11, 64 бит)
 
 Работает без установки Python. Распакуйте папку туда, где есть право записи
 (флешка, Документы, Рабочий стол), и запустите wwb_scanner.exe.
+
+ВНИМАНИЕ: никакого постоянного напряжения на антенном кабеле
+Не подключайте донгл к коаксу с постоянным напряжением. Приёмники и антенные
+дистрибьюторы часто подают 10-15 В на антенные линии (для активных антенн,
+например Shure UA874, или усилителей): донгл может выйти из строя. Выключите
+это напряжение или поставьте DC-блок между стороной с питанием и донглом;
+активной антенне питание тогда нужно подавать со стороны антенны. Собственный
+bias tee донгла (4,5 В, программа его не включает) их не заменяет.
 
 Драйвер WinUSB для донгла - один раз на каждом ПК
 - Подключите донгл.

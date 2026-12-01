@@ -4,6 +4,7 @@ logger = logging.getLogger(__name__)
 from wwb_scanner import events
 import os
 import sys
+import threading
 
 import numpy as np
 
@@ -13,6 +14,118 @@ QtCharts = load_charts()     # chart types loaded before QML uses them
 
 from wwb_scanner.file_handlers import BaseImporter
 from wwb_scanner.ui.pyside.utils import IntervalTimer, is_pathlike
+
+# V22.15: a file larger than this is read in a thread of its own, the window
+# stays usable meanwhile (a full 0.5-1766 MHz scan is ~2 MB as CSV)
+BACKGROUND_IMPORT_BYTES = 4 * 1024 * 1024
+
+
+class _Warnings(logging.Handler):
+    """V22.15: the warnings of this thread while a file is written or read, so
+    that the confirmation which follows does not replace them in the status
+    line of the window."""
+    def __init__(self):
+        super().__init__(logging.WARNING)
+        self.texts = []
+        self._thread = threading.get_ident()
+
+    def emit(self, record):
+        if record.thread == self._thread and record.levelno < logging.ERROR:
+            self.texts.append(record.getMessage())
+
+    def __enter__(self):
+        logging.getLogger('wwb_scanner').addHandler(self)
+        return self
+
+    def __exit__(self, *exc):
+        logging.getLogger('wwb_scanner').removeHandler(self)
+        return False
+
+
+def _report_done(text, warnings):
+    """One line for the window: warnings first (then in their colour)."""
+    log = logging.getLogger('wwb_scanner.status')
+    if warnings:
+        log.warning('%s | %s', ' | '.join(warnings), text)
+    else:
+        log.info('%s', text)
+
+
+def _log_import_error(filename, exc):
+    logger.error('Could not open %s: %s', os.path.basename(filename), exc,
+                 exc_info=exc if not isinstance(exc, (ValueError, OSError)) else None)
+
+
+class ScanFileLoader(QtCore.QObject):
+    """V22.15: reads large scan files in the background. The graph of the scan
+    is made only when the file has been read (QML: ``finished``), so a file
+    that fails leaves nothing in the list of scans."""
+    _done = Signal(int)
+    finished = Signal(int, bool)        # token, the file was read
+    _n_busy = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._results = {}
+        self._pending = {}
+        self._last = 0
+        self._done.connect(self._on_done, QtCore.Qt.QueuedConnection)
+
+    def _g_busy(self): return bool(self._pending)
+    busy = Property(bool, _g_busy, notify=_n_busy)
+
+    @Slot(QtCore.QUrl, result=int)
+    def start(self, uri):
+        """A token (> 0) when the file is read in the background, 0 when it
+        is small (or can not be examined) and is to be read at once."""
+        filename = uri.toLocalFile()
+        try:
+            size = os.path.getsize(filename)
+        except OSError:
+            return 0
+        if size <= BACKGROUND_IMPORT_BYTES:
+            return 0
+        self._last += 1
+        token = self._last
+        self._pending[token] = filename
+        self._n_busy.emit()
+        logging.getLogger('wwb_scanner.status').info(
+            'Opening %s (%.0f MB)...', os.path.basename(filename), size / float(1 << 20))
+        # daemon: closing the window does not wait for a file being read
+        threading.Thread(target=self._read, args=(token, filename), daemon=True,
+                         name='wwb-import').start()
+        return token
+
+    def _read(self, token, filename):
+        with _Warnings() as warnings:
+            try:
+                result = (BaseImporter.import_file(filename), None)
+            except Exception as exc:
+                result = (None, exc)
+        self._results[token] = result + (warnings.texts,)
+        try:
+            self._done.emit(token)
+        except RuntimeError:        # the window is gone
+            pass
+
+    def _on_done(self, token):
+        filename = self._pending.pop(token)
+        self._n_busy.emit()
+        spectrum, exc, warnings = self._results[token]
+        if exc is not None:
+            del self._results[token]
+            _log_import_error(filename, exc)
+            self.finished.emit(token, False)
+            return
+        self.finished.emit(token, True)
+        self._results.pop(token, None)
+        _report_done('Opened %s' % os.path.basename(filename), warnings)
+
+    def take(self, token):
+        """The scan of ``token``, once; None when there is none."""
+        result = self._results.pop(token, None)
+        return result[0] if result else None
+
 
 GRAPH_DTYPE = np.dtype([
     ('x', np.float64),
@@ -499,13 +612,24 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             spectrum = BaseImporter.import_file(filename)
         except Exception as exc:
             # V18.1: shown in the window (status line + dialog), not only the console
-            logger.error('Could not open %s: %s', os.path.basename(filename), exc,
-                         exc_info=not isinstance(exc, (ValueError, OSError)))
+            _log_import_error(filename, exc)
             return False
+        self._show_imported(spectrum)
+        return True
+
+    @Slot(QtCore.QObject, int, result=bool)
+    def load_from_loader(self, loader, token):
+        """V22.15: the scan a ScanFileLoader has read."""
+        spectrum = loader.take(token)
+        if spectrum is None:
+            return False
+        self._show_imported(spectrum)
+        return True
+
+    def _show_imported(self, spectrum):
         spectrum.set_data_updated()
         self.spectrum = spectrum
         self.update_spectrum_data()
-        return True
 
     @Slot(str)
     def set_export_format(self, fmt):
@@ -525,7 +649,8 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._csv_format = None
         events.console('export to %s (%s)' % (filename, fmt))
         try:
-            self.spectrum.export_to_file(filename=filename, frequency_format=fmt)
+            with _Warnings() as warnings:
+                self.spectrum.export_to_file(filename=filename, frequency_format=fmt)
         except Exception as exc:
             logger.error('Could not save %s: %s', os.path.basename(filename), exc,
                          exc_info=not isinstance(exc, (ValueError, OSError)))
@@ -534,7 +659,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         # V21.0 (audit A5, step 1): the export is confirmed in the window,
         # with what the numbers in the file are
         note = EXPORT_LEVEL_NOTE_WSM if fmt == 'wsm' else EXPORT_LEVEL_NOTE
-        logging.getLogger('wwb_scanner.status').info('Exported %s. %s', os.path.basename(filename), note)
+        _report_done('Exported %s. %s' % (os.path.basename(filename), note), warnings.texts)
 
     @Slot(QtCore.QUrl, str)
     def save_to_file_as(self, uri, name_filter):
@@ -675,4 +800,5 @@ class LiveSpectrumGraphData(SpectrumGraphData):
 def register_qml_types():
     QtQml.qmlRegisterType(GraphTableModel, 'GraphUtils', 1, 0, 'GraphTableModel')
     QtQml.qmlRegisterType(SpectrumGraphData, 'GraphUtils', 1, 0, 'SpectrumGraphData')
+    QtQml.qmlRegisterType(ScanFileLoader, 'GraphUtils', 1, 0, 'ScanFileLoader')
     QtQml.qmlRegisterType(LiveSpectrumGraphData, 'GraphUtils', 1, 0, 'LiveSpectrumGraphData')

@@ -138,7 +138,23 @@ Item {
         viewController.setDataExtents(minValue, maxValue);
     }
 
+    // V22.15: large files are read in the background; the scan is added to
+    // the graph when it has been read
+    ScanFileLoader {
+        id: fileLoader
+        objectName: 'scanFileLoader'
+        onFinished: function(token, ok) {
+            if (!ok)
+                return;
+            addModel({}, function(obj){
+                obj.load_from_loader(fileLoader, token);
+            });
+        }
+    }
+
     onLoadFromFile: function(fileName) {
+        if (fileLoader.start(fileName) > 0)
+            return;
         var before = root.activeSpectrum;
         addModel({}, function(obj){
             if (obj.load_from_file(fileName))

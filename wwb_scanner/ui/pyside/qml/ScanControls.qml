@@ -45,8 +45,10 @@ RowLayout {
         Layout.leftMargin: 6
         labelFontSize: 10
         onSubmit: function(value) {
+            // V22.15: clearing the ranges puts the old value of the config
+            // back into the field, so the typed one is the signal's ``value``
             root.config.scanRanges = '';
-            root.config.startFreq = startFreqInput.value;
+            root.config.startFreq = value;
         }
     }
     NumberInput {
@@ -54,8 +56,10 @@ RowLayout {
         name: 'End Freq'
         labelFontSize: 10
         onSubmit: function(value) {
+            // V22.15: clearing the ranges puts the old value of the config
+            // back into the field, so the typed one is the signal's ``value``
             root.config.scanRanges = '';
-            root.config.endFreq = endFreqInput.value;
+            root.config.endFreq = value;
         }
     }
 

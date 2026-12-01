@@ -83,6 +83,10 @@ Item {
         return graphData.load_from_file(fileName);
     }
 
+    function load_from_loader(loader, token){
+        return graphData.load_from_loader(loader, token);
+    }
+
     function save_to_file(fileName){
         graphData.save_to_file(fileName);
     }
