@@ -52,7 +52,11 @@ def _report_done(text, warnings):
 
 
 def _log_import_error(filename, exc):
-    logger.error('Could not open %s: %s', os.path.basename(filename), exc,
+    name = os.path.basename(filename)
+    reason = str(exc)
+    if reason.startswith(name + ':'):       # V22.15: the importers name the file too
+        reason = reason[len(name) + 1:].strip()
+    logger.error('Could not open %s: %s', name, reason,
                  exc_info=exc if not isinstance(exc, (ValueError, OSError)) else None)
 
 
@@ -613,12 +617,15 @@ class SpectrumGraphData(QtQuick.QQuickItem):
     def load_from_file(self, uri):
         filename = uri.toLocalFile()
         try:
-            spectrum = BaseImporter.import_file(filename)
+            with _Warnings() as warnings:
+                spectrum = BaseImporter.import_file(filename)
         except Exception as exc:
             # V18.1: shown in the window (status line + dialog), not only the console
             _log_import_error(filename, exc)
             return False
         self._show_imported(spectrum)
+        # V22.15: also replaces the red line of a file that could not be opened
+        _report_done('Opened %s' % os.path.basename(filename), warnings.texts)
         return True
 
     @Slot(QtCore.QObject, int, result=bool)
