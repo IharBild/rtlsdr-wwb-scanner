@@ -331,8 +331,11 @@ VERIFY_MIN_BUDGET_S = 10.
 VERIFY_MAX_BUDGET_S = 60.
 VERIFY_MAX_TILES = 400        # upper limit whatever the time
 VERIFY_MIN_TILES = 6
-
-
+# V22.15: a tile whose low readings still clip is read again (both low
+# readings) with this much less gain than the scan, step by step, until it
+# no longer clips. Only such tiles: a deeper drop raises the floor of the
+# low reading (scaled back) and weak peaks could no longer be told.
+VERIFY_DEEPER_DB = (20., 30.)
 
 
 
@@ -1555,6 +1558,7 @@ class SampleCollection(JSONMixin):
               % (len(cl), g0 - g_low, len(keys)))
         reads = {k: {} for k in keys}
         clipped = {k: set() for k in keys}     # V22.15: readings that clipped
+        low_of = {}                            # V22.15: low gain set per tile (deeper steps)
         g_set_low = g_low
         was_aborted = self.aborted
         t_check = time.monotonic()          # V21.4.1: time of the check in the console
@@ -1587,6 +1591,8 @@ class SampleCollection(JSONMixin):
                     reads[k][name] = self.sample_sets[k].read_check(rx)
                     if getattr(self.sample_sets[k], 'check_clipped', False):
                         clipped[k].add(name)
+            # V22.15: tiles clipped with the low gain: deeper steps
+            low_of = self._verify_deeper(rx, g0, gains, keys, reads, clipped, g_set_low, hard_until)
         except SdrTimeout as exc:
             logger.error('second-gain check of the peaks: %s', exc)
             stuck = True
@@ -1618,7 +1624,7 @@ class SampleCollection(JSONMixin):
             k, j = c['tile'], c['bin']
             st = self.sample_sets[k]
             r = reads.get(k, {})
-            drop = st.real_drop(g0, g_set_low)
+            drop = st.real_drop(g0, low_of.get(k, g_set_low))
             a_db = float(to_db(st.powers[j]))
             n2 = r.get('n2')
             lows = [r.get('l1'), r.get('l2')]
@@ -1643,7 +1649,7 @@ class SampleCollection(JSONMixin):
         prods = [c for c in out if c['kind'] == 'product']
         n_real = len([c for c in out if c['kind'] == 'real'])
         self.peak_check_clipped = len([c for c in out if c['kind'] == 'clipped'])
-        self.peak_check_low_drop = g0 - g_set_low
+        self.peak_check_low_drop = max([g0 - g_set_low] + [g0 - g for g in low_of.values()])
         self.peak_check_seconds = time.monotonic() - t_check
         events.console('peak check: %d product(s) of the dongle, %d real, %d not clear (%.1f s)'
               % (len(prods), n_real, len(out) - len(prods) - n_real, self.peak_check_seconds))
@@ -1658,6 +1664,53 @@ class SampleCollection(JSONMixin):
                         'by %.0f dB or more (a real signal: 0 dB); marked, kept in the scan',
                         c['f'], c['db'], ' (2 x %.3f - %.3f)' % c['pair'] if c['pair'] else '',
                         c['drop'], c['delta'])
+
+    def _verify_deeper(self, rx, g0, gains, keys, reads, clipped, g_low, hard_until):
+        """V22.15: both low readings again with VERIFY_DEEPER_DB less gain
+        for the tiles whose low readings clipped, step by step. A tile takes
+        the new readings only when both were made. Returns {tile: low gain
+        set} for the tiles read again."""
+        low_of = {}
+        last = g_low
+        for extra in VERIFY_DEEPER_DB:
+            todo = [k for k in keys if ('l1' in clipped[k] or 'l2' in clipped[k])
+                    and all(n in reads[k] for n in ('l1', 'n2', 'l2'))]
+            if not todo:
+                break
+            lower = [g for g in gains if g <= g0 - extra + 0.5 and g < last - 0.05]
+            if not lower:
+                break
+            g = lower[-1]
+            if self.aborted or not self.scanning.is_set() or not getattr(rx, 'is_open', True):
+                break
+            run_with_timeout(setattr, TUNE_TIMEOUT, rx, 'gain', g)
+            try:
+                g_set = float(rx.gain)
+            except Exception:
+                g_set = g
+            last = g_set
+            events.console('peak check: %d tile(s) clipped with less gain, read with %.1f dB less'
+                           % (len(todo), g0 - g_set))
+            new = {k: {} for k in todo}
+            clip = {k: set() for k in todo}
+            for name in ('l1', 'l2'):
+                for k in todo:
+                    if self.aborted or not self.scanning.is_set() or not getattr(rx, 'is_open', True):
+                        return low_of
+                    if time.monotonic() > hard_until:
+                        self.peak_check_late = True
+                        break
+                    new[k][name] = self.sample_sets[k].read_check(rx)
+                    if getattr(self.sample_sets[k], 'check_clipped', False):
+                        clip[k].add(name)
+            for k in todo:
+                if 'l1' in new[k] and 'l2' in new[k]:
+                    reads[k]['l1'], reads[k]['l2'] = new[k]['l1'], new[k]['l2']
+                    clipped[k] = (clipped[k] - {'l1', 'l2'}) | clip[k]
+                    low_of[k] = g_set
+            if self.peak_check_late:
+                break
+        return low_of
 
     def remove_images(self):
         """V20.2: images of strong carriers (clipping zones and, with the

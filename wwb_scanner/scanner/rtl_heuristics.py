@@ -31,6 +31,11 @@ VERIFY_STABLE_DB = 3.         # the two normal readings (and the two low ones) a
 VERIFY_REAL_TOL_DB = 3.       # a real signal: low reading within this of the normal one
 VERIFY_PRODUCT_MIN_DB = 6.
 VERIFY_PRODUCT_FRACTION = 0.7
+# V22.15: with the deeper steps (20 / 30 dB less) 0.7 x the drop would ask a
+# product to fall 21 dB more than a real signal; a real one stays within
+# VERIFY_REAL_TOL_DB (+ the error of the gain steps, a few dB), so 12 dB is
+# enough. Unchanged for the usual 11 dB check (0.7 x 10.9 = 7.6 dB).
+VERIFY_PRODUCT_MAX_DB = 12.
 VERIFY_SEEN_DB = 3.           # a low reading counts above its own floor + this
 
 
@@ -55,7 +60,7 @@ def classify_peak(a_db, n_db, low_dbs, low_floor_db, drop_db):
     if exact and max(low_dbs) - min(low_dbs) > VERIFY_STABLE_DB:
         return 'varying', None
     bounds = [n_db - (v if v > seen else seen) for v in low_dbs]
-    thr = max(VERIFY_PRODUCT_MIN_DB, VERIFY_PRODUCT_FRACTION * float(drop_db))
+    thr = max(VERIFY_PRODUCT_MIN_DB, min(VERIFY_PRODUCT_FRACTION * float(drop_db), VERIFY_PRODUCT_MAX_DB))
     least = min(bounds)
     if least >= thr:
         return 'product', float(least)
