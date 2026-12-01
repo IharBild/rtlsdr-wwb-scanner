@@ -182,7 +182,7 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
-- **V22.15** - **Dongle model, large imported scans, window fixes** (not released yet).
+- **V22.15** - **Dongle model, large imported scans, window fixes** (01.12.2026).
   - The program names the dongle model (Blog V3 / V4 / V4L) and keeps calibrations of different
     models apart. Only the V4 is checked on hardware.
   - Import: a scan from a file with more than about 30 000 points was drawn torn, with false
@@ -199,7 +199,7 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
     products of the dongle; peaks that clip even then are named in the status line as not checked. The overload line no longer shows zones below the scan start.
   - Documentation: no DC voltage on the coax.
   - Still open: WWB draws a straight line across a gap of the Shure CSV - use `.sdb3`.
-  - Checked in the simulator under Linux. **Not yet on Windows, with a dongle, in WWB or in WSM.**
+  - Checked in the simulator under Linux and on Windows 11 with a Blog V4 and an antenna (01.12.2026: full run of the QA kit with a 30-minute load, 257 PASS, 0 FAIL; 2 WARN caused by the air: overload from own transmitters, an FM station on the 100 kHz grid). **Not yet checked:** that the new marks of false peaks appear on the real dongle (a repeat scan with transmitters on), WWB 7.9 and WSM 4.9 with V22.15 files, the portable build, GitHub CI.
 - **V22.14** - **No false "free", settings checked, own HF lines** (27.11.2026).
   - Export. WWB files: a 25 kHz cell shows the highest point in it (a narrow carrier was lost
     with window sizes other than 96); `.sdb3` keeps a hole in the scan as "no data" up to its edges. WSM
@@ -608,7 +608,7 @@ Windows: быстрее, без собственных помех донгла �
   копируются из реестра). Настройки по умолчанию — в ядре; без tinydb. В ядре появились
   служба скана и события, сканы из нескольких проходов (основа режима «Точный») и
   интерфейс приёмника (основа для других приёмников). Проверено на V4 18.11.2026.
-- V22.15 (ещё не выпущена): программа называет модель донгла (Blog V3 / V4 / V4L) и хранит
+- V22.15 (01.12.2026): программа называет модель донгла (Blog V3 / V4 / V4L) и хранит
   калибровки разных моделей раздельно (на железе проверен только V4); импортированный скан больше
   примерно 30 000 точек рисуется без ложных разрывов и подвисаний окна (ошибка есть и в V22.14),
   файлы от 4 МБ читаются в фоне; первое значение Start / End при нескольких диапазонах Bands не
@@ -616,7 +616,7 @@ Windows: быстрее, без собственных помех донгла �
   ошибка окна Bands; предупреждение о DC на коаксе. Свои передатчики рядом с антенной при
   выключенном «Overload: re-measure with less gain»: ложные пики от перегрузки теперь проверяются
   с меньшим усилением (−11, при клипе −20 и −30 дБ) и помечаются как продукты донгла, непроверенные названы в строке состояния. По-прежнему: сканы с разрывами для WWB — только
-  `.sdb3`. Проверено на имитаторе под Linux; **на Windows, с донглом, в WWB и WSM — ещё нет.**
+  `.sdb3`. Проверено на имитаторе под Linux и на Windows 11 с V4 и антенной (01.12.2026: полный прогон набора проверок с нагрузкой 30 мин — 257 PASS, 0 FAIL, 2 WARN от радиообстановки). **Ещё не проверено:** новые пометки ложных пиков на настоящем донгле (повторный скан с включёнными передатчиками), WWB 7.9 и WSM 4.9 с файлами V22.15, portable-сборка, CI на GitHub.
 - V22.14 (27.11.2026): неизмеренное не выглядит свободным (WWB: максимум в ячейке 25 кГц,
   в `.sdb3` разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
   настроек до открытия донгла; усиление по полосам не поднимается через неизмеренные ступени;
