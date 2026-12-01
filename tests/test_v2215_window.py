@@ -224,3 +224,32 @@ def test_the_readmes_warn_about_dc_on_the_coax(path, words):
         text = f.read()
     for word in words:
         assert word in text, word
+
+
+# ------------------------------------------------------------------ large scans on the graph
+
+@pytest.mark.parametrize('n', [15001, 40000, 70000, 250000])
+def test_a_large_scan_from_a_file_has_no_false_gaps(n):
+    pytest.importorskip('wwb_scanner.ui.pyside.qt')
+    np = pytest.importorskip('numpy')
+    from wwb_scanner.ui.pyside import graph
+    data = np.zeros(n, dtype=graph.GRAPH_DTYPE)
+    data['x'] = 470. + 0.005 * np.arange(n)
+    data['y'] = -98. + np.random.default_rng(n).normal(0, 1.2, n)
+    hole = slice(n // 2, n // 2 + 400)                      # 2 MHz that were not measured
+    data = np.delete(data, np.arange(n)[hole])
+    got = []
+
+    class Model:
+        def set_from_graph_dtype(self, pts):
+            got.append(pts)
+
+    g = graph.SpectrumGraphData()
+    g._model = Model()              # no chart: the points go to the model
+    g.xy_data = data
+    g._set_series_from_data()
+    pts = got[-1]
+    gaps = pts[pts['y'] == graph.GAP_Y]
+    assert gaps.size == 2, gaps.size
+    assert pts.size <= graph.MAX_GRAPH_POINTS + 2
+    assert 470. + 0.005 * (n // 2) - 0.1 < gaps['x'][0] < gaps['x'][1] < 470. + 0.005 * (n // 2 + 400) + 0.1
