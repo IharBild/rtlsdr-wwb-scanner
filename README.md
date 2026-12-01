@@ -182,6 +182,19 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V22.15** - **Dongle model, large imported scans, window fixes** (not released yet).
+  - The program names the dongle model (Blog V3 / V4 / V4L) and keeps calibrations of different
+    models apart. Only the V4 is checked on hardware.
+  - Import: a scan from a file with more than about 30 000 points was drawn torn, with false
+    gaps, and the window could stall (also in V22.14); now it is drawn as measured. Files of 4 MB
+    and more are read in the background. A failed import names the file once, and the message is
+    replaced after a good import.
+  - Fixed known issues of V22.14: the first value typed into Start or End Freq with several Bands
+    ranges is kept; the WSM "written as occupied" warning is shown in the status line.
+  - Fixed: a false "image of 0 MHz" mark; an error message of the Bands window.
+  - Documentation: no DC voltage on the coax.
+  - Still open: WWB draws a straight line across a gap of the Shure CSV - use `.sdb3`.
+  - Checked in the simulator under Linux. **Not yet on Windows, with a dongle, in WWB or in WSM.**
 - **V22.14** - **No false "free", settings checked, own HF lines** (27.11.2026).
   - Export. WWB files: a 25 kHz cell shows the highest point in it (a narrow carrier was lost
     with window sizes other than 96); `.sdb3` keeps a hole in the scan as "no data" up to its edges. WSM
@@ -209,19 +222,6 @@ versions are on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scann
     as `.sdb3`**. The WSM "written as occupied" warning reaches only the log file (the status
     line is overwritten at once). With several Bands ranges chosen, the first value typed into
     Start or End Freq is lost: type it again (also in V22.13).
-- **V22.15** - **Dongle model, large imported scans, window fixes** (not released yet).
-  - The program names the dongle model (Blog V3 / V4 / V4L) and keeps calibrations of different
-    models apart. Only the V4 is checked on hardware.
-  - Import: a scan from a file with more than about 30 000 points was drawn torn, with false
-    gaps, and the window could stall (also in V22.14); now it is drawn as measured. Files of 4 MB
-    and more are read in the background. A failed import names the file once, and the message is
-    replaced after a good import.
-  - Fixed known issues of V22.14: the first value typed into Start or End Freq with several Bands
-    ranges is kept; the WSM "written as occupied" warning is shown in the status line.
-  - Fixed: a false "image of 0 MHz" mark; an error message of the Bands window.
-  - Documentation: no DC voltage on the coax.
-  - Still open: WWB draws a straight line across a gap of the Shure CSV - use `.sdb3`.
-  - Checked in the simulator under Linux. **Not yet on Windows, with a dongle, in WWB or in WSM.**
 - **V22.13** - **Rest of the external audit** (23.11.2026). Chart: 15 001 points no longer drop to
   7 501 on the chart; one missing tile is drawn as a hole; the number of chart points follows the
   real spacing of the points (Window size other than 25 kHz). History and files: the weights of
@@ -603,6 +603,13 @@ Windows: быстрее, без собственных помех донгла �
   копируются из реестра). Настройки по умолчанию — в ядре; без tinydb. В ядре появились
   служба скана и события, сканы из нескольких проходов (основа режима «Точный») и
   интерфейс приёмника (основа для других приёмников). Проверено на V4 18.11.2026.
+- V22.15 (ещё не выпущена): программа называет модель донгла (Blog V3 / V4 / V4L) и хранит
+  калибровки разных моделей раздельно (на железе проверен только V4); импортированный скан больше
+  примерно 30 000 точек рисуется без ложных разрывов и подвисаний окна (ошибка есть и в V22.14),
+  файлы от 4 МБ читаются в фоне; первое значение Start / End при нескольких диапазонах Bands не
+  теряется; предупреждение WSM «записано занято» видно в окне; убраны ложная копия «от 0 МГц» и
+  ошибка окна Bands; предупреждение о DC на коаксе. По-прежнему: сканы с разрывами для WWB — только
+  `.sdb3`. Проверено на имитаторе под Linux; **на Windows, с донглом, в WWB и WSM — ещё нет.**
 - V22.14 (27.11.2026): неизмеренное не выглядит свободным (WWB: максимум в ячейке 25 кГц,
   в `.sdb3` разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
   настроек до открытия донгла; усиление по полосам не поднимается через неизмеренные ступени;
@@ -614,13 +621,6 @@ Windows: быстрее, без собственных помех донгла �
   `.sdb3`**. Предупреждение о записи «занято» для WSM попадает только в журнал. При нескольких
   выбранных диапазонах Bands первое значение, введённое в Start или End Freq, теряется:
   введите ещё раз (так же в V22.13).
-- V22.15 (ещё не выпущена): программа называет модель донгла (Blog V3 / V4 / V4L) и хранит
-  калибровки разных моделей раздельно (на железе проверен только V4); импортированный скан больше
-  примерно 30 000 точек рисуется без ложных разрывов и подвисаний окна (ошибка есть и в V22.14),
-  файлы от 4 МБ читаются в фоне; первое значение Start / End при нескольких диапазонах Bands не
-  теряется; предупреждение WSM «записано занято» видно в окне; убраны ложная копия «от 0 МГц» и
-  ошибка окна Bands; предупреждение о DC на коаксе. По-прежнему: сканы с разрывами для WWB — только
-  `.sdb3`. Проверено на имитаторе под Linux; **на Windows, с донглом, в WWB и WSM — ещё нет.**
 - V22.13: остаток внешнего аудита. График: 15 001 точка больше не превращается в 7 501, одна
   пропущенная плитка рисуется разрывом, число точек графика — по реальному шагу. История и файлы:
   веса перемеренных точек и продуктов сохраняются, пустые проходы читаются, испорченный индекс
