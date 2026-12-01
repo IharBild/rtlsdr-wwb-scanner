@@ -598,7 +598,11 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             return
         t0 = time.time()
         step = self._check_decimation()
-        pts = with_gaps(decimate_max(self.xy_data, self._decim_k), gap_limit(step, self._decim_k))
+        # V22.15: a scan from a file has no planned size; its gap limit must use
+        # the group size that is really applied, else (more than ~30 000 points)
+        # most pairs of chart points looked like a hole and the line was torn up
+        k = self._decim_k or group_size_for(self.xy_data.size)
+        pts = with_gaps(decimate_max(self.xy_data, k), gap_limit(step, k))
         if not self._replace_series(pts):
             self.model.set_from_graph_dtype(pts)
         dt = time.time() - t0
