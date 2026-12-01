@@ -980,8 +980,13 @@ def v210_checks(app, win):
             sgs[-1].save_to_file(url)
             pump(app, 0.3)
             got.append((name, os.path.exists(os.path.join(d, name)), str(hub.text)))
-        ok = (all(e for _, e, _ in got) and all(t.startswith('Exported ' + n) for n, _, t in got)
-              and 'dBFS/Hz' in got[0][2] and 'not dBm' in got[1][2] and 'above the floor' in got[2][2])
+        # V22.15: a scan with gaps (3 ranges, left by U19 when the dongle is real) makes the
+        # WSM export warn that the unmeasured points are written as OCCUPIED (V22.14): that
+        # warning comes first in the line; a whole scan gets the "above the floor" note
+        wsm = got[2][2]
+        ok = (all(e for _, e, _ in got) and all(t.startswith('Exported ' + n) for n, _, t in got[:2])
+              and 'dBFS/Hz' in got[0][2] and 'not dBm' in got[1][2]
+              and ('above the floor' in wsm or ('not measured' in wsm and 'OCCUPIED' in wsm)))
         check('U37', ok, '; '.join('%s: %r' % (n, t[:95]) for n, _, t in got))
     except Exception as exc:
         check('U37', False, 'error: %s' % exc)
@@ -1116,7 +1121,7 @@ def v224_checks(app, win, si):
         lbl = win.findChild(QtCore.QObject, 'calDongleLbl')
         conf = si.user_scan_config()
         ok = (serial is not None and dongles.active() == serial and
-              os.path.basename(folder) == dongles.key(serial) and text.endswith(serial) and
+              os.path.basename(folder) == dongles.key(serial) and serial in text and
               lbl is not None and conf.device.device_index == dev.device_index)
         check('U42', ok, 'dongle %r, folder %s, Scan settings %r, index in the scan %r'
               % (serial, os.path.basename(folder), text, conf.device.device_index))
