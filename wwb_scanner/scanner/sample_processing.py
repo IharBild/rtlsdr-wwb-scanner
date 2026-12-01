@@ -1,4 +1,5 @@
 from wwb_scanner import events
+from wwb_scanner.limits import MIN_FREQ_MHZ
 from wwb_scanner.receivers import as_receiver, receiver_of
 import bisect
 import time
@@ -1700,6 +1701,10 @@ class SampleCollection(JSONMixin):
             for c, lv in self.strong_carriers():
                 if all(abs(c - z) > IMAGE_HALF_HZ for z, _ in carriers):
                     carriers.append((c, lv))
+        # V22.15: below the range of the dongle there is no signal to have an
+        # image - a "carrier" at 0.000 MHz is the leak of the upconverter's
+        # oscillator in the first tile; it gave an image at 28.800 MHz
+        carriers = [(c, lv) for c, lv in carriers if c >= MIN_FREQ_MHZ * 1e6]
         if not carriers:
             return
         try:

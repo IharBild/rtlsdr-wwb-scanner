@@ -253,3 +253,58 @@ def test_a_large_scan_from_a_file_has_no_false_gaps(n):
     assert gaps.size == 2, gaps.size
     assert pts.size <= graph.MAX_GRAPH_POINTS + 2
     assert 470. + 0.005 * (n // 2) - 0.1 < gaps['x'][0] < gaps['x'][1] < 470. + 0.005 * (n // 2 + 400) + 0.1
+
+
+# ------------------------------------------------------------------ small defects
+
+def test_a_leak_at_0_hz_is_not_a_carrier_with_an_image():
+    """The message was "images ... replaced: 28.800 (..., of 0.000)"."""
+    from wwb_scanner.scanner import sample_processing as sp
+
+    class Config:
+        processing = {'clean_spurs': False, 'clean_images': True}
+        sampling_config = {'auto_gain': False}
+
+    class Scanner:
+        spectrum = None
+        config = Config()
+        sampling_config = Config.sampling_config
+
+    c = sp.SampleCollection.__new__(sp.SampleCollection)
+    c.scanner = Scanner()
+    c.aborted = False
+    c.sample_sets = {}
+    got = []
+    c._replace_images = lambda zones, replace=True: got.append([z['carrier'] for z in zones])
+    c.zone_floors = [({'carrier': 0.0}, None)]
+    c.remove_images()
+    assert got == []
+    c.zone_floors = [({'carrier': 0.0}, None), ({'carrier': 638.2e6}, None)]
+    c.remove_images()
+    assert got == [[638.2e6]]
+
+
+_IMPORT_MESSAGES = _WINDOW + r'''
+line = win.findChildren(QtCore.QObject, 'statusLine')[0]
+
+def load(path):
+    js('loadFromFile(%s)' % json.dumps(QtCore.QUrl.fromLocalFile(os.path.abspath(path)).toString()))
+    pump(1.0)
+    return line.property('text')
+
+with open('bad.csv', 'w') as f:
+    f.write('not;a;scan\n')
+text = load('bad.csv')
+assert text.startswith('Could not open bad.csv') and text.count('bad.csv') == 1, text
+assert line.property('color').name() == '#ff6b6b'
+with open('good.csv', 'w') as f:
+    f.write(''.join('%.3f,%.1f\n' % (470 + 0.025 * i, -60 - i % 7) for i in range(200)))
+text = load('good.csv')
+assert text.startswith('Opened good.csv'), text
+assert line.property('color').name() != '#ff6b6b'
+print('child ok', flush=True)
+'''
+
+
+def test_import_messages(tmpdir):
+    _child(_IMPORT_MESSAGES, tmpdir)

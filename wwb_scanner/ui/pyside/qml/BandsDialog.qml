@@ -165,9 +165,10 @@ Dialog {
                         height: 26
                         padding: 0
                         onClicked: root.setChosen(model.id, !model.on)
-                        ToolTip.visible: hovered && model.detail.length > 0
+                        // V22.15: while the list is rebuilt a row has no data for a moment
+                        ToolTip.visible: hovered && !!model.detail
                         ToolTip.delay: 400
-                        ToolTip.text: model.detail
+                        ToolTip.text: model.detail || ''
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
