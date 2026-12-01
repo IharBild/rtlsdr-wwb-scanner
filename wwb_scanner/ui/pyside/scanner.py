@@ -75,7 +75,19 @@ class ScanConfigData(GenericQObject):
         self._verifyPeaks = config.TESTED['verify_peaks']   # V21.2: second-gain check
         self._bandGain = config.TESTED['band_gain']         # V22.7: own gain per band
         self._scanRanges = ''
+        self._receiver = None               # V23: profile key, None: RTL-SDR
         super().__init__(*args)
+
+    def use_receiver(self, key):
+        """V23: the Overlap Ratio follows the profile of the selected receiver
+        while it is the default of the previous one; a value chosen by the user
+        stays."""
+        from wwb_scanner.receivers.profile import get_profile
+        old = 2 * get_profile(self._receiver).tile_step_ratio
+        new = 2 * get_profile(key).tile_step_ratio
+        self._receiver = key
+        if abs(new - old) > 1e-9 and abs(float(self.sweepOverlapRatio) - old) < 1e-9:
+            self.sweepOverlapRatio = new
 
     def _generic_property_changed(self, attr, old_value, new_value):
         self.configUpdate.emit()
@@ -324,13 +336,21 @@ class ScannerInterface(GenericQObject):
     scannerInitialized = Property(bool, _g_scannerInitialized, _s_scannerInitialized, notify=_n_scannerInitialized)
 
     def _g_scanConfig(self): return self._scanConfig
-    def _s_scanConfig(self, value): self._generic_setter('_scanConfig', value)
+    def _s_scanConfig(self, value):
+        self._generic_setter('_scanConfig', value)
+        self._follow_receiver()
+
+    def _follow_receiver(self):
+        if self._scanConfig is not None and self._deviceInfo is not None:
+            self._scanConfig.use_receiver(_profile_key(self._deviceInfo))
     scanConfig = Property(ScanConfigData, _g_scanConfig, _s_scanConfig, notify=_n_scanConfig)
 
     def _g_deviceInfo(self): return self._deviceInfo
     def _s_deviceInfo(self, value):
         changed = value is not self._deviceInfo
         self._generic_setter('_deviceInfo', value)
+        if changed:
+            self._follow_receiver()
         if changed and value is not None:
             # V22.4: the calibrations shown and used are those of this dongle
             serial = getattr(value, 'device_serial', None)
