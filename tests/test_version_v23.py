@@ -32,8 +32,10 @@ def test_a_manifest_of_the_release():
 
 def test_readme_says_what_is_checked():
     text = read('README.md')
-    assert 'Current version: **V23.0** in the branch `v23-multi-device`' in text
-    assert 'not released' in text and 'Airspy Mini has never been tried on a device' in text
+    assert 'Current version: **V23.0** (02.12.2026) in the branch `v23-multi-device`' in text
+    # released: still says what was not checked (Airspy on a device, Mac)
+    assert 'Airspy Mini has never been tried on a device' in text
+    assert '**Not checked:** an Airspy on a device' in text
     assert '## Receivers (V23)' in text
 
 
