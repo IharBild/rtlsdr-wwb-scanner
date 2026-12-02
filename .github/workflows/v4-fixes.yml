@@ -5,8 +5,7 @@ name: Tests (v4-fixes, no dongle)
 
 on:
   push:
-    # V23: the branch of V23.0 too, while it is developed
-    branches: [ v4-fixes, v23-multi-device ]
+    branches: [ v4-fixes ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ v4-fixes ]
