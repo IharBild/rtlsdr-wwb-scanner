@@ -7,7 +7,7 @@ import QtCharts 2.13
 
 Dialog {
     id: root
-    title: 'Theme'
+    title: qsTr("Theme")
     modal: true
     anchors.centerIn: Overlay.overlay
     property alias theme: settings.chartThemeV15
@@ -27,11 +27,11 @@ Dialog {
     ColumnLayout {
     Switch {
         id: darkSwitch
-        text: 'Dark window'
+        text: qsTr("Dark window")
         checked: root.darkWindow
         onToggled: root.darkWindow = checked
     }
-    Label { text: 'TV channels on the graph' }
+    Label { text: qsTr("TV channels on the graph") }
     ComboBox {
         id: tvCombo
         Layout.preferredWidth: 220
@@ -41,15 +41,26 @@ Dialog {
         onActivated: function(index) { root.tvPlan = values[index] }
     }
     BoxCheck {
-        text: "Mark the dongle's own spurs (k x 14.4 MHz)"
+        text: qsTr("Mark the dongle's own spurs (k x 14.4 MHz)")
         checked: root.showSpurs
         onToggled: root.showSpurs = checked
     }
-    Label { text: 'Graph' }
+    Label { text: qsTr("Graph") }
     ComboBox {
         id: combo
         Layout.preferredWidth: 220
         textRole: 'text'
+        // V23.1: the list keeps the English names (they are the keys); what is
+        // shown is translated, in the same order as the ListElements below
+        readonly property var shownNames: [qsTr("Studio (matches window)"), qsTr("Light"),
+            qsTr("Cerulean Blue"), qsTr("Dark"), qsTr("Brown Sand"), qsTr("Natural (NCS) Blue"),
+            qsTr("High Contrast"), qsTr("Icy Blue"), qsTr("Qt")]
+        displayText: currentIndex >= 0 ? shownNames[currentIndex] : ''
+        delegate: ItemDelegate {
+            width: combo.width
+            text: combo.shownNames[index]
+            highlighted: combo.highlightedIndex === index
+        }
         model: ListModel {
             ListElement { text:'Studio (matches window)'; value:100 }
             ListElement { text:'Light'; value:ChartView.ChartThemeLight }

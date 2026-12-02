@@ -12,6 +12,10 @@ ApplicationWindow {
     // macOS has no family "monospace": Qt warns about it while the window loads
     readonly property string monoFont: Qt.platform.os === 'osx' ? 'Menlo' : 'monospace'
     visible: true
+    // V23.1: the version after the name ("wwb_scanner V23.1"); an uninstalled
+    // copy has no version and shows the name alone
+    title: Qt.application.version ? Qt.application.name + ' ' + Qt.application.version
+                                  : Qt.application.name
 
     width: 800
     height: 600
@@ -34,6 +38,8 @@ ApplicationWindow {
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
     }
+    // V23.1: language of the window (View > Language)
+    Language { id: language; objectName: 'language' }
     property bool darkUi: uiSettings.darkWindow
     property color accent: "#3aa0ff"
 
@@ -76,6 +82,16 @@ ApplicationWindow {
                     exportDialog.open();
                 }
             }
+            MenuSeparator { }
+            Action {
+                text: qsTr("Save s&ession...")
+                onTriggered: window.askSessionSave()
+            }
+            Action {
+                text: qsTr("Open se&ssion...")
+                onTriggered: sessionOpenDialog.open()
+            }
+            MenuSeparator { }
             Action {
                 text: qsTr("&Device Settings")
                 onTriggered: device_config.open()
@@ -132,6 +148,20 @@ ApplicationWindow {
                 checkable: true
                 checked: uiSettings.showProductMarks
                 onTriggered: uiSettings.showProductMarks = checked
+            }
+            // V23.1: the language applies at once; the names are English on purpose
+            Menu {
+                objectName: 'languageMenu'
+                title: qsTr("&Language")
+                Repeater {
+                    model: language.languages
+                    MenuItem {
+                        text: modelData.name
+                        checkable: true
+                        checked: language.code === modelData.code
+                        onTriggered: language.select(modelData.code)
+                    }
+                }
             }
         }
     }
@@ -193,16 +223,11 @@ ApplicationWindow {
             // V21.0 (audit A5, step 1): what the number is
             InfoTip {
                 objectName: 'levelUnitTip'
-                text: "The level is the spectral density relative to the dongle's full scale " +
-                      "(dBFS/Hz) at the current gain. It is NOT dBm: " +
+                text: qsTr("The level is the spectral density relative to the dongle's full scale (dBFS/Hz) at the current gain. It is NOT dBm: ") +
                       (device_config.airspy ?
-                       "the reading of the same microphone depends on the gain index. " :
-                       "the same microphone reads about 34 dB higher at 33.8 dB gain than at 0 dB. ") +
-                      "A narrow carrier reads " +
-                      "about 46 dB below its power in dBFS (25 kHz points, Hann window). " +
-                      "Compare a level only with the floor of the same scan. The exported " +
-                      "files hold the same numbers; WWB shows them as dBm. A scan opened " +
-                      "from a file of another device keeps the levels of that device."
+                       qsTr("the reading of the same microphone depends on the gain index. ") :
+                       qsTr("the same microphone reads about 34 dB higher at 33.8 dB gain than at 0 dB. ")) +
+                      qsTr("A narrow carrier reads about 46 dB below its power in dBFS (25 kHz points, Hann window). Compare a level only with the floor of the same scan. The exported files hold the same numbers; WWB shows them as dBm. A scan opened from a file of another device keeps the levels of that device.")
             }
 
             Item { Layout.preferredWidth: 12 }
@@ -244,7 +269,7 @@ ApplicationWindow {
                      : statusHub.level == 'warning' ? '#f0b44c' : palette.windowText
                 verticalAlignment: Text.AlignVCenter
                 ToolTip.visible: statusMouse.containsMouse && text.length > 0
-                ToolTip.text: text + (statusHub.logFile ? '\nLog: ' + statusHub.logFile : '')
+                ToolTip.text: text + (statusHub.logFile ? '\n' + qsTr("Log: %1").arg(statusHub.logFile) : '')
                 MouseArea {
                     id: statusMouse
                     anchors.fill: parent
@@ -291,6 +316,7 @@ ApplicationWindow {
 
     ScanControlsDialog {
         id: scanControlsDialog
+        objectName: 'scanControlsDialog'
         scanner: scanner
         config: scanConfig
         onGainSuggested: function(gain) { device_config.setGain(gain) }     // V20.6
@@ -341,10 +367,153 @@ ApplicationWindow {
         return !!(s && s.scanner && s.scanner.running);
     }
 
+    // V23.1: a session = the scans on the graph + venue + notes in one file
+    // (wwb_scanner/session.py); the window only asks for the name and the notes
+    SessionFiles {
+        id: sessionFiles
+        objectName: 'sessionFiles'
+    }
+
+    function sessionProblem(text) {
+        errorText.text = text;
+        if (!errorDialog.opened)
+            errorDialog.open();
+    }
+
+    function askSessionSave() {
+        if (chartWrapper.hasRunningScan()) {
+            sessionProblem(qsTr("A scan is still running: wait until it ends, then save the session."));
+            return;
+        }
+        var n = chartWrapper.sessionSpectra().length;
+        if (n === 0) {
+            sessionProblem(qsTr("There are no scans on the graph: scan or open some first."));
+            return;
+        }
+        sessionSaveDialog.count = n;
+        sessionSaveDialog.open();
+    }
+
+    function withSessionExtension(url) {
+        var s = String(url);
+        return s.toLowerCase().slice(-11) === '.wwbsession' ? s : s + '.wwbsession';
+    }
+
+    // returns {ok, text}; the window calls it from the file dialog
+    function saveSessionTo(url, venue, notes) {
+        if (chartWrapper.hasRunningScan())
+            return {'ok': false, 'text': qsTr("a scan is still running")};
+        var spectra = chartWrapper.sessionSpectra();
+        if (spectra.length === 0)
+            return {'ok': false, 'text': qsTr("there are no scans on the graph")};
+        return sessionFiles.save(spectra, venue, notes, Qt.resolvedUrl(withSessionExtension(url)));
+    }
+
+    // returns {ok, text, venue, notes, eids}; shows the scans on the graph
+    function openSessionFrom(url) {
+        var res = sessionFiles.open(Qt.resolvedUrl(url));
+        if (!res.ok)
+            return res;
+        chartWrapper.openFromHistory(res.eids);
+        if (res.notes) {
+            sessionNotesDialog.venue = res.venue;
+            sessionNotesDialog.notes = res.notes;
+            sessionNotesDialog.open();
+        }
+        return res;
+    }
+
+    Dialog {
+        id: sessionSaveDialog
+        objectName: 'sessionSaveDialog'
+        property int count: 0
+        title: qsTr("Save session")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, window.width - 40)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        ColumnLayout {
+            width: parent.width
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("The session holds the %1 scan(s) that are on the graph now.").arg(sessionSaveDialog.count)
+            }
+            Label { text: qsTr("Venue") }
+            TextField {
+                id: sessionVenue
+                Layout.fillWidth: true
+                selectByMouse: true
+            }
+            Label { text: qsTr("Notes") }
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 110
+                TextArea {
+                    id: sessionNotes
+                    wrapMode: TextEdit.Wrap
+                    selectByMouse: true
+                }
+            }
+        }
+        onAccepted: sessionSaveFile.open()
+    }
+
+    WwbFileDialog {
+        id: sessionSaveFile
+        title: qsTr("Save session as")
+        saveMode: true
+        nameFilters: ['Measurement session (*.wwbsession)']
+        property var folderSettings: WwbSettings {
+            category: 'Folder Preferences'
+            property alias sessionFolder: sessionSaveFile.folder
+        }
+        onAccepted: {
+            window.saveSessionTo(sessionSaveFile.fileUrl, sessionVenue.text, sessionNotes.text);
+            sessionSaveFile.close();
+        }
+        onRejected: sessionSaveFile.close()
+    }
+
+    WwbFileDialog {
+        id: sessionOpenDialog
+        title: qsTr("Open session")
+        nameFilters: ['Measurement session (*.wwbsession)']
+        property var folderSettings: WwbSettings {
+            category: 'Folder Preferences'
+            property alias sessionFolder: sessionOpenDialog.folder
+        }
+        onAccepted: {
+            var res = window.openSessionFrom(sessionOpenDialog.fileUrl);
+            if (res.ok) {
+                sessionVenue.text = res.venue;      // the next save starts from this card
+                sessionNotes.text = res.notes;
+            }
+            sessionOpenDialog.close();
+        }
+        onRejected: sessionOpenDialog.close()
+    }
+
+    Dialog {
+        id: sessionNotesDialog
+        property string venue: ''
+        property string notes: ''
+        title: venue ? qsTr("Session: %1").arg(venue) : qsTr("Session notes")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, window.width - 40)
+        standardButtons: Dialog.Ok
+        Label {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: sessionNotesDialog.notes
+        }
+    }
+
     Dialog {
         id: exportUnfinishedDialog
         objectName: 'exportUnfinishedDialog'
-        title: 'Scan not finished'
+        title: qsTr("Scan not finished")
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
@@ -352,8 +521,7 @@ ApplicationWindow {
         Label {
             width: parent.width
             wrapMode: Text.Wrap
-            text: 'The scan is still running: the file would hold only the part measured so far. ' +
-                  'Wait until the scan ends, or export this part anyway?'
+            text: qsTr("The scan is still running: the file would hold only the part measured so far. Wait until the scan ends, or export this part anyway?")
         }
         onAccepted: {
             console.log('export: unfinished scan exported on request');
@@ -364,7 +532,7 @@ ApplicationWindow {
 
     Dialog {
         id: errorDialog
-        title: 'Problem'
+        title: qsTr("Problem")
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
@@ -396,9 +564,7 @@ ApplicationWindow {
         if (scanConfig.bandGain)
             return false;
         scanConfig.bandGain = true;
-        scanner.statusNote('"Own gain per band" is on now (Scan settings): each band gets the '
-                           + 'gain that gives it the lowest floor. Switch it off there if you need one '
-                           + 'gain for the whole scan');
+        scanner.statusNote(qsTr("\"Own gain per band\" is on now (Scan settings): each band gets the gain that gives it the lowest floor. Switch it off there if you need one gain for the whole scan"));
         return true;
     }
     function replaceOldFactorySettings() {

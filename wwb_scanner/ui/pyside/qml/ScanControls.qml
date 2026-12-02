@@ -41,7 +41,7 @@ RowLayout {
 
     NumberInput {
         id: startFreqInput
-        name: 'Start Freq'
+        name: qsTr("Start Freq")
         Layout.leftMargin: 6
         labelFontSize: 10
         onSubmit: function(value) {
@@ -53,7 +53,7 @@ RowLayout {
     }
     NumberInput {
         id: endFreqInput
-        name: 'End Freq'
+        name: qsTr("End Freq")
         labelFontSize: 10
         onSubmit: function(value) {
             // V22.15: clearing the ranges puts the old value of the config
@@ -115,7 +115,7 @@ RowLayout {
         text: '+'
         enabled: !root.scanRunning
         ToolTip.visible: hovered
-        ToolTip.text: 'Save the current range as a preset'
+        ToolTip.text: qsTr("Save the current range as a preset")
         onClicked: {
             var lo = root.startFreq, hi = root.endFreq;
             for (var i = 0; i < customPresets.length; i++)
@@ -133,7 +133,7 @@ RowLayout {
                  && presetModel.count > presetCombo.currentIndex
                  && presetModel.get(presetCombo.currentIndex).custom
         ToolTip.visible: hovered
-        ToolTip.text: 'Delete the selected own preset'
+        ToolTip.text: qsTr("Delete the selected own preset")
         onClicked: {
             var it = presetModel.get(presetCombo.currentIndex), c = [];
             for (var i = 0; i < customPresets.length; i++)
@@ -149,7 +149,7 @@ RowLayout {
     // V18: bands of the systems + country rules
     ToolButton {
         id: bandsBtn
-        text: root.rangeCount > 1 ? 'Bands: ' + root.rangeCount + ' ranges' : 'Bands...'
+        text: root.rangeCount > 1 ? qsTr("Bands: %1 ranges").arg(root.rangeCount) : qsTr("Bands...")
         enabled: !root.scanRunning
         highlighted: root.rangeCount > 1
         ToolTip.visible: hovered
@@ -202,14 +202,14 @@ RowLayout {
 
     ToolButton {
         id: scanStartBtn
-        text: "Start"
+        text: qsTr("Start")
         icon.name: 'media-playback-start'
         enabled: root.scanReady
         onClicked: root.scannerState(true)
     }
     ToolButton {
         id: scanStopBtn
-        text: "Stop"
+        text: qsTr("Stop")
         icon.name: 'media-playback-stop'
         Layout.rightMargin: 6
         // enabled: !root.scanReady

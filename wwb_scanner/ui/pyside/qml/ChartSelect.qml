@@ -119,7 +119,7 @@ Item {
         id: renameDialog
         objectName: 'renameScanDialog'
         property int itemIndex: -1
-        title: 'Rename scan'
+        title: qsTr("Rename scan")
         modal: true
         parent: Overlay.overlay
         anchors.centerIn: parent
@@ -142,7 +142,7 @@ Item {
                 wrapMode: Text.Wrap
                 font.pointSize: 9
                 opacity: 0.85
-                text: 'For example the time, the place or "mics on" / "mics off".'
+                text: qsTr("For example the time, the place or \"mics on\" / \"mics off\".")
             }
             TextField {
                 id: nameField
@@ -159,7 +159,7 @@ Item {
         id: deleteDialog
         objectName: 'deleteScanDialog'
         property int itemIndex: -1
-        title: 'Delete scan'
+        title: qsTr("Delete scan")
         modal: true
         parent: Overlay.overlay
         anchors.centerIn: parent
@@ -172,9 +172,8 @@ Item {
             deleteDialog.itemIndex = index;
             var running = !!(spectrum.scanner && spectrum.scanner.running);
             deleteDialog.standardButtons = running ? Dialog.Cancel : (Dialog.Yes | Dialog.Cancel);
-            deleteLbl.text = running ? 'This scan is running: stop it first.' :
-                ('Remove "' + spectrum.name + '" from the graph? A scan that was not ' +
-                 'exported to a file is lost.');
+            deleteLbl.text = running ? qsTr("This scan is running: stop it first.") :
+                qsTr("Remove \"%1\" from the graph? A scan that was not exported to a file is lost.").arg(spectrum.name);
             deleteDialog.open();
         }
         Label {

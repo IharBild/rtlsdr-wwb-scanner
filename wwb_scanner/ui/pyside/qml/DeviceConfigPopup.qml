@@ -7,7 +7,7 @@ import DeviceConfig 1.0
 Dialog {
     id: root
     objectName: 'deviceConfigPopup'
-    title: 'Device Settings'
+    title: qsTr("Device Settings")
     anchors.centerIn: Overlay.overlay
     property var device
     property real deviceIndex
@@ -198,7 +198,7 @@ Dialog {
     ColumnLayout {
         anchors.fill: parent
         GroupBox {
-            title: 'Device Select'
+            title: qsTr("Device Select")
             Layout.fillWidth: true
             // V21.1 (audit D2): the list showed "R828D - 0 (" only
             implicitWidth: 340
@@ -226,7 +226,7 @@ Dialog {
 
         GroupBox {
             // V21.1 (audit D2): the value is kHz (the title said Msps)
-            title: "Sample Rate (kHz)"
+            title: qsTr("Sample Rate (kHz)")
             RowLayout {
                 // V23: the Airspy Mini has fixed sample rates
                 ComboBox {
@@ -259,7 +259,7 @@ Dialog {
                             root.sampleRate = v;
                             // V22.9 (external audit P3-14): above 2560 kHz the
                             // dongle drops samples and the levels are lower
-                            sampleRateNote.text = v > 2560 ? 'above 2560: samples may drop, levels lower' : '';
+                            sampleRateNote.text = v > 2560 ? qsTr("above 2560: samples may drop, levels lower") : '';
                         }
                         sampleRateField.text = root.sampleRate.toString();
                     }
@@ -275,7 +275,7 @@ Dialog {
         }
 
         GroupBox {
-            title: root.airspy ? "Gain (index, not dB)" : "Gain"
+            title: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain")
             RowLayout {
             SpinBox {
                 id: gainSelect
@@ -335,11 +335,8 @@ Dialog {
             InfoTip {
                 // V20.7
                 text: root.airspy ?
-                      'Linearity gain of the Airspy Mini: an index from 0 to 21, not dB. Higher is more ' +
-                      'sensitive, but strong signals hit the limit of the converter sooner.' :
-                      'Tuner gain (dB). Higher is more sensitive, but strong signals hit the limit ' +
-                      'of the 8-bit converter sooner. Scan settings > Suggest gain picks a step for ' +
-                      'the scan range; the floor calibration is valid only for the gain it was made at.'
+                      qsTr("Linearity gain of the Airspy Mini: an index from 0 to 21, not dB. Higher is more sensitive, but strong signals hit the limit of the converter sooner.") :
+                      qsTr("Tuner gain (dB). Higher is more sensitive, but strong signals hit the limit of the 8-bit converter sooner. Scan settings > Suggest gain picks a step for the scan range; the floor calibration is valid only for the gain it was made at.")
             }
             }
         }

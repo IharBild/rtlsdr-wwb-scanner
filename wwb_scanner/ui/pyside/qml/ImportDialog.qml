@@ -4,7 +4,7 @@ import WwbCompat 1.0
 // V21.4: WwbFileDialog = the same dialog on Qt 5 and Qt 6 (qml/compat)
 WwbFileDialog {
     id: root
-    title: "Please choose a file"
+    title: qsTr("Please choose a file")
     nameFilters: [
         'Scan Files (*.csv *.sdb2 *.sdb3)',
         'Sennheiser WSM scan (*.csv)',

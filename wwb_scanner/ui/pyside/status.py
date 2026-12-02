@@ -69,7 +69,9 @@ def _on_event(event):
     of the window (any thread; the hub queues them to the window thread)."""
     hub = _active['hub']
     if hub is not None:
-        hub.post(event.get('level', 'info'), event.get('text', ''))
+        # V23.1: the window shows the message in its language; the log file keeps the English text
+        from wwb_scanner.ui.pyside import i18n
+        hub.post(event.get('level', 'info'), i18n.translate_message(event.get('text', '')))
 
 
 def setup_logging():

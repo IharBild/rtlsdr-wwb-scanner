@@ -81,7 +81,7 @@ Scans and files
 - `wwb_scanner/file_handlers/exporters.py`: WWB CSV, sdb2, sdb3, WSM CSV.
 - `wwb_scanner/file_handlers/importers.py`: the same formats, with limits.
 - `wwb_scanner/utils/__init__.py`: package.
-- `wwb_scanner/utils/dbstore.py`: history of scans.
+- `wwb_scanner/utils/dbstore.py`: history of scans; `wwb_scanner/session.py`: scans + venue in a zip. Window language: `wwb_scanner/ui/pyside/i18n.py`, texts in `wwb_scanner/ui/pyside/translations/__init__.py`, `wwb_scanner/ui/pyside/translations/rus.py`, `wwb_scanner/ui/pyside/translations/pol.py`, `wwb_scanner/ui/pyside/translations/ukr.py`, `wwb_scanner/ui/pyside/translations/bel.py`.
 - `wwb_scanner/utils/numpyjson.py`: numpy in JSON, safe npz loading.
 - `wwb_scanner/utils/config.py`: settings objects with fixed keys.
 - `wwb_scanner/utils/color.py`: colours of scans.

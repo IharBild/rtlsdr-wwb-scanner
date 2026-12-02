@@ -99,6 +99,10 @@ def prepare(kind, base, when=None):
         conf.sampling.auto_gain = False
         conf.sampling.verify_peaks = False
         conf.sampling.band_gain = False
+        per_sweep = config_mod.finite_number(conf.sampling.get('samples_per_sweep'))
+        if per_sweep and per_sweep >= 1:
+            # V23.1: the same samples per tile whatever Sweeps Per Scan the scans use
+            conf.sampling.sweeps_per_scan = max(1, int(round(cleanup.CALIBRATION_TILE_SAMPLES / per_sweep)))
         conf.processing.update(off)
         gain = base.device.gain
         name = 'Calibration without antenna, gain %s' % (

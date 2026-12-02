@@ -87,6 +87,10 @@ Item {
         return graphData.load_from_loader(loader, token);
     }
 
+    function load_from_history(eid){
+        return graphData.load_from_history(eid);
+    }
+
     function save_to_file(fileName){
         graphData.save_to_file(fileName);
     }

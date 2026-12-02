@@ -46,6 +46,8 @@ def register_qml_types():
     scanner.register_qml_types()
     from wwb_scanner.ui.pyside import bands_qt
     bands_qt.register_qml_types()
+    from wwb_scanner.ui.pyside import i18n
+    i18n.register_qml_types()
 
 QML_PATH = get_resource_filename('qml')
 # V22.14: the program icon (variant "bars"; the .svg next to it is the source)
@@ -74,6 +76,29 @@ def apply_icon(app):
 
 ORG_NAME = 'rtlsdr-wwb-scanner'
 APP_NAME = 'wwb_scanner'
+
+
+def version_label(version):
+    """'23.0.0' -> 'V23.0', '23.1.2' -> 'V23.1.2' (V23.1: the title of the window).
+    Anything that is not a plain release number (an uninstalled copy gives
+    'unknown', a development build '23.0.0.dev1') gives '' or is kept as it is:
+    a number must never be made up."""
+    text = str(version or '').strip()
+    parts = text.split('.')
+    if not text or text == 'unknown' or not all(p.isdigit() for p in parts[:3]) or len(parts) < 2:
+        return ''
+    if len(parts) == 3 and parts[2] == '0':
+        parts = parts[:2]
+    return 'V' + '.'.join(parts)
+
+
+def set_app_version(app, version=None):
+    """Put the version of the installed package on the application; the
+    window shows it after its name (``Qt.application.version`` in main.qml)."""
+    if version is None:
+        import wwb_scanner
+        version = wwb_scanner.__version__
+    app.setApplicationVersion(version_label(version))
 
 
 def setup_settings(org=ORG_NAME, app_name=APP_NAME, migrate=None):
@@ -195,6 +220,7 @@ def run(argv=None, selftest=None):
     apply_style()
     app.setOrganizationName(ORG_NAME)
     app.setApplicationName(APP_NAME)
+    set_app_version(app)
     apply_icon(app)
     logger.info('window settings: %s', setup_settings())
     app.aboutToQuit.connect(on_app_quit)
@@ -205,6 +231,9 @@ def run(argv=None, selftest=None):
     engine.addImportPath(qt.compat_qml_dir(QML_PATH))     # WwbCompat module
     register_qml_types()
     qml_main = QML_PATH / 'main.qml'
+    # V23.1: the language of the window (View > Language); the saved one is loaded here
+    from wwb_scanner.ui.pyside import i18n
+    i18n.install_saved(app)
     engine.load(str(qml_main))
     if selftest is not None:
         from wwb_scanner.ui import selftest as st

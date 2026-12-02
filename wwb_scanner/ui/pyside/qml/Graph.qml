@@ -167,6 +167,42 @@ Item {
         });
     }
 
+    // V23.1: the scans on the graph (no running one): what a session holds
+    function sessionSpectra(){
+        var out = [];
+        for (var i = 0; i < root.spectrumGraphs.length; i++) {
+            var g = root.spectrumGraphs[i];
+            if (g && g.spectrum)
+                out.push(g.spectrum);
+        }
+        return out;
+    }
+
+    function hasRunningScan(){
+        for (var i = 0; i < root.spectrumGraphs.length; i++) {
+            var g = root.spectrumGraphs[i];
+            if (g && g.scanner && g.scanner.running)
+                return true;
+        }
+        return false;
+    }
+
+    // V23.1: show the scans of the history with these numbers (an opened session)
+    function openFromHistory(eids){
+        for (var i = 0; i < eids.length; i++) {
+            (function(eid){
+                var before = root.activeSpectrum;
+                addModel({}, function(obj){
+                    if (obj.load_from_history(eid))
+                        return;
+                    root.removeSpectrum(obj);
+                    if (before)
+                        root.setActiveSpectrum(before);
+                });
+            })(eids[i]);
+        }
+    }
+
     function callable(obj){
         if (typeof(obj) == 'function'){
             return true;
@@ -434,7 +470,7 @@ Item {
                             anchors.topMargin: lossMarks.labelTop
                             anchors.horizontalCenter: parent.horizontalCenter
                             visible: parent.width > implicitWidth + 4
-                            text: '-' + modelData.db.toFixed(0) + ' dB sens.'
+                            text: qsTr("-%1 dB sens.").arg(modelData.db.toFixed(0))
                             color: '#e0a030'
                             font.pointSize: 7
                         }
@@ -471,7 +507,7 @@ Item {
                             anchors.topMargin: lossMarks.labelTop + 12
                             anchors.horizontalCenter: parent.horizontalCenter
                             visible: parent.width > implicitWidth + 4
-                            text: 'not measurable'
+                            text: qsTr("not measurable")
                             color: '#e06060'
                             font.pointSize: 7
                         }
@@ -495,8 +531,7 @@ Item {
                         Text {
                             visible: parent.span < 100
                             // V20.9: an image is left in the scan unless hiding is switched on
-                            text: (modelData.hidden ? 'image of ' : 'image? of ') + modelData.of.toFixed(3) +
-                                  (modelData.hidden ? ' (hidden)' : '')
+                            text: (modelData.hidden ? qsTr("image of %1 (hidden)") : qsTr("image? of %1")).arg(modelData.of.toFixed(3))
                             color: '#9a7cd8'
                             opacity: 0.9
                             font.pointSize: 7
@@ -526,8 +561,7 @@ Item {
                         }
                         Text {
                             visible: parent.span < 100
-                            text: 'dongle product (-' + modelData.delta.toFixed(0) + ' dB at -' +
-                                  modelData.drop.toFixed(0) + ' dB gain)'
+                            text: qsTr("dongle product (-%1 dB at -%2 dB gain)").arg(modelData.delta.toFixed(0)).arg(modelData.drop.toFixed(0))
                             color: '#e0569a'
                             opacity: 0.95
                             font.pointSize: 7
@@ -569,8 +603,8 @@ Item {
                         Text {
                             visible: parent.span < 600
                             // V20.9: a strong narrow carrier on the spur grid is not hidden
-                            text: parent.kept ? 'on spur grid +' + modelData.db.toFixed(0) + ' dB: kept'
-                                              : 'spur ' + parent.f.toFixed(1)
+                            text: parent.kept ? qsTr("on spur grid +%1 dB: kept").arg(modelData.db.toFixed(0))
+                                              : qsTr("spur %1").arg(parent.f.toFixed(1))
                             color: parent.kept ? '#ff9d2e' : '#c8913a'
                             opacity: parent.kept ? 1.0 : 0.8
                             font.pointSize: 7

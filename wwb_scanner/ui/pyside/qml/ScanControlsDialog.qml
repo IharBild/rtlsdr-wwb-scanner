@@ -20,17 +20,13 @@ Dialog {
     property alias autoGain: autoGainSwitch.checked
     property alias verifyPeaks: verifyPeaksSwitch.checked
     property alias bandGain: bandGainSwitch.checked
-    title: 'Scan settings'
+    title: qsTr("Scan settings")
 
     function stateColor(st){
         return st === 'ok' ? '#3fb950' : (st === 'warn' ? '#d29922' : root.palette.mid);
     }
-    readonly property string floorCalHelp: 'Scan without antenna (about 3 minutes) that records the ' +
-        "floor shape and the dongle's own tones. Valid only for the gain and sample rate it was made " +
-        'at: repeat it after changing the gain, the dongle or the driver.'
-    readonly property string stepsCalHelp: 'With the antenna connected (about 2 minutes): strong ' +
-        'broadcast signals are read at every gain step, up and down. The real steps of a dongle differ ' +
-        'from the nominal ones by up to 3-4 dB; Overload re-measuring uses the real ones.'
+    readonly property string floorCalHelp: qsTr("Scan without antenna (about 3 minutes) that records the floor shape and the dongle's own tones. Valid only for the gain and sample rate it was made at: repeat it after changing the gain, the dongle or the driver.")
+    readonly property string stepsCalHelp: qsTr("With the antenna connected (about 2 minutes): strong broadcast signals are read at every gain step, up and down. The real steps of a dongle differ from the nominal ones by up to 3-4 dB; Overload re-measuring uses the real ones.")
     function updateCalibrationText(){
         if (!root.scanner) {
             calibrationLbl.text = '';
@@ -42,10 +38,10 @@ Dialog {
         dongleLbl.text = c.dongleText || '';      // V22.4
         calibrationLbl.text = c.floorText;
         floorDot.state_ = c.floorState;
-        floorTip.text = root.floorCalHelp + (c.floorTip ? '\n\nNow: ' + c.floorTip : '');
+        floorTip.text = root.floorCalHelp + (c.floorTip ? '\n\n' + qsTr("Now: %1").arg(c.floorTip) : '');
         stepsLbl.text = c.stepsText;
         stepsDot.state_ = c.stepsState;
-        stepsTip.text = root.stepsCalHelp + (c.stepsTip ? '\n\nNow: ' + c.stepsTip : '');
+        stepsTip.text = root.stepsCalHelp + (c.stepsTip ? '\n\n' + qsTr("Now: %1").arg(c.stepsTip) : '');
     }
 
     Connections {
@@ -118,13 +114,13 @@ Dialog {
         width: scroller.width - 16
 
         GroupBox {
-            title: 'Sweep Parameters'
+            title: qsTr("Sweep Parameters")
 
             RowLayout {
                 anchors.fill: parent
                 NumberInput {
                     id: samplesPerSweepInput
-                    name: 'Samples Per Sweep'
+                    name: qsTr("Samples Per Sweep")
                     isFloat: false
                     // limits of scanner/config.py (samples x sweeps per tile)
                     minimumValue: 8
@@ -133,7 +129,7 @@ Dialog {
                 }
                 NumberInput {
                     id: sweepsPerScanInput
-                    name: 'Sweeps Per Scan'
+                    name: qsTr("Sweeps Per Scan")
                     isFloat: false
                     minimumValue: 1
                     maximumValue: 100000
@@ -141,7 +137,7 @@ Dialog {
                 }
                 NumberInput {
                     id: sweepOverlapRatioInput
-                    name: 'Sweep Overlap Ratio'
+                    name: qsTr("Sweep Overlap Ratio")
                     minimumValue: 0.01
                     maximumValue: 1
                     showFrame: true
@@ -150,7 +146,7 @@ Dialog {
         }
 
         GroupBox {
-            title: 'Window Parameters'
+            title: qsTr("Window Parameters")
 
             RowLayout {
                 anchors.fill: parent
@@ -179,7 +175,7 @@ Dialog {
 
                 NumberInput {
                     id: windowSizeInput
-                    name: 'Window Size'
+                    name: qsTr("Window Size")
                     isFloat: false
                     minimumValue: 8
                     maximumValue: 16384
@@ -189,7 +185,7 @@ Dialog {
                     id: freqResolutionLbl
                     property real value
                     property bool isEvenFreq: freqResolutionLbl.value*1e6 == parseInt(freqResolutionLbl.value*1e6)
-                    text: "Resolution: \n" + freqResolutionLbl.value.toString() + " MHz"
+                    text: qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString())
                     font.pointSize: 9
                     states: [
                         State {
@@ -207,6 +203,25 @@ Dialog {
             }
         }
 
+        // V23.1: back to the values the program was tested with. Changes the
+        // fields only: OK keeps them, Cancel drops them like any other field.
+        RowLayout {
+            Button {
+                id: resetButton
+                objectName: 'resetButton'
+                text: qsTr("Reset to tested values")
+                enabled: !!root.scanner
+                onClicked: root.resetToTested()
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.pointSize: 9
+                color: root.palette.mid
+                text: qsTr("Samples, sweeps, overlap and window go back to the values the program was tested with.")
+            }
+        }
+
         // V21.0: the Smoothing and Scaling groups were here (audit A4): both
         // changed the levels on the graph and in the exported files after
         // the scan had been saved.
@@ -214,7 +229,7 @@ Dialog {
         GroupBox {
             id: cleanBox
             objectName: 'cleanScanBox'
-            title: 'Clean scan'
+            title: qsTr("Clean scan")
             Layout.fillWidth: true
 
             ColumnLayout {
@@ -228,93 +243,62 @@ Dialog {
                     Switch {
                         id: cleanSpursSwitch
                         objectName: 'cleanSpursSwitch'
-                        text: "Hide dongle's own spurs"
+                        text: qsTr("Hide dongle's own spurs")
                     }
                     InfoTip {
                         Layout.rightMargin: 18
-                        text: "The dongle makes its own weak tones at multiples of 14.4 MHz (and at " +
-                              "480 MHz). A tone exactly there, only 75 kHz wide and not more than 20 dB " +
-                              "above the floor is replaced by the level around it - on the graph and in " +
-                              "the exported files. A stronger or wider signal on such a frequency stays " +
-                              "and is marked: it may be a transmitter. The weak lines every 4.16 MHz " +
-                              "that some laptops and USB set-ups add (not more than 7 dB) are hidden " +
-                              "the same way. Below 31 MHz the dongle's own lines are those of the " +
-                              "calibration without antenna at the same gain; a line is hidden up to " +
-                              "6 dB above its level there. With the flat-top window these tones are wider than 75 kHz " +
-                              "and are not hidden. Off: nothing is hidden."
+                        text: qsTr("The dongle makes its own weak tones at multiples of 14.4 MHz (and at 480 MHz). A tone exactly there, only 75 kHz wide and not more than 20 dB above the floor is replaced by the level around it - on the graph and in the exported files. A stronger or wider signal on such a frequency stays and is marked: it may be a transmitter. The weak lines every 4.16 MHz that some laptops and USB set-ups add (not more than 7 dB) are hidden the same way. Below 31 MHz the dongle's own lines are those of the calibration without antenna at the same gain; a line is hidden up to 6 dB above its level there. With the flat-top window these tones are wider than 75 kHz and are not hidden. Off: nothing is hidden.")
                     }
                     Switch {
                         id: cleanRippleSwitch
                         objectName: 'cleanRippleSwitch'
-                        text: 'Remove tile ripple'
+                        text: qsTr("Remove tile ripple")
                     }
                     InfoTip {
-                        text: 'Every 2.4 MHz tile has a slightly uneven floor (about \u00b10.2 dB) that ' +
-                              'repeats every 0.775 MHz. It is measured from the scan itself and removed. ' +
-                              'No calibration needed.'
+                        text: qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed.")
                     }
                     Switch {
                         id: cleanFloorSwitch
                         objectName: 'cleanFloorSwitch'
-                        text: 'Level the floor'
+                        text: qsTr("Level the floor")
                     }
                     InfoTip {
                         Layout.rightMargin: 18
-                        text: "Without antenna the dongle's floor is not flat (a hump below 300 MHz, about " +
-                              "2 dB lower above 1 GHz). With a floor calibration made at the same gain the " +
-                              "scan is levelled, so '3 dB over the floor' means the same in every band."
+                        text: qsTr("Without antenna the dongle's floor is not flat (a hump below 300 MHz, about 2 dB lower above 1 GHz). With a floor calibration made at the same gain the scan is levelled, so '3 dB over the floor' means the same in every band.")
                     }
                     Switch {
                         id: autoGainSwitch
                         objectName: 'autoGainSwitch'
-                        text: 'Overload: re-measure with less gain'
+                        text: qsTr("Overload: re-measure with less gain")
                     }
                     InfoTip {
-                        text: 'Tiles where a strong signal hits the limit of the 8-bit converter are read ' +
-                              'again at lower gain and scaled back by the real gain difference (Gain steps ' +
-                              'below). Levels near strong transmitters stay right instead of compressed; ' +
-                              'the scan takes a little longer.'
+                        text: qsTr("Tiles where a strong signal hits the limit of the 8-bit converter are read again at lower gain and scaled back by the real gain difference (Gain steps below). Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.")
                     }
                     Switch {
                         id: cleanImagesSwitch
                         objectName: 'cleanImagesSwitch'
-                        text: 'Hide images of strong signals'
+                        text: qsTr("Hide images of strong signals")
                     }
                     InfoTip {
                         Layout.rightMargin: 18
-                        text: 'A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. ' +
-                              'Off (default): such a copy stays in the scan and is only marked "image?" - ' +
-                              'a real weak signal there looks the same and must not disappear. On: it is ' +
-                              'replaced by the floor around it, on the graph and in the exported files.'
+                        text: qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files.")
                     }
                     Switch {
                         id: verifyPeaksSwitch
                         objectName: 'verifyPeaksSwitch'
-                        text: 'Check peaks with less gain'
+                        text: qsTr("Check peaks with less gain")
                     }
                     InfoTip {
-                        text: 'Two strong carriers (mics, IEMs next to the antenna) make false peaks in ' +
-                              'the dongle itself, at 2 f1 - f2 and 2 f2 - f1, even when nothing clips. ' +
-                              'After the scan, weaker narrow peaks there are read again with 10 dB less ' +
-                              'gain: a real signal keeps its level, a product of the dongle falls by about ' +
-                              '20 dB. Products are marked "dongle product" and named in the status line; ' +
-                              'they stay in the scan and in the files. Up to 30 tiles, about 0.2 s each; ' +
-                              'nothing is read when there are fewer than two strong carriers.'
+                        text: qsTr("Two strong carriers (mics, IEMs next to the antenna) make false peaks in the dongle itself, at 2 f1 - f2 and 2 f2 - f1, even when nothing clips. After the scan, weaker narrow peaks there are read again with 10 dB less gain: a real signal keeps its level, a product of the dongle falls by about 20 dB. Products are marked \"dongle product\" and named in the status line; they stay in the scan and in the files. Up to 30 tiles, about 0.2 s each; nothing is read when there are fewer than two strong carriers.")
                     }
                     Switch {
                         id: bandGainSwitch
                         objectName: 'bandGainSwitch'
-                        text: 'Own gain per band'
+                        text: qsTr("Own gain per band")
                     }
                     InfoTip {
                         Layout.rightMargin: 18
-                        text: 'V22.7. A short probe before the scan (a few seconds) reads every band and ' +
-                              'raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB ' +
-                              'instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the ' +
-                              'gain of the scan. Only gains with a floor calibration are used. Levels are ' +
-                              'given at the gain of the scan (the real gain difference is subtracted), so a ' +
-                              'carrier keeps its level across band edges. The gains used are named in the ' +
-                              'status line and saved with the scan.'
+                        text: qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan.")
                     }
                 }
 
@@ -333,7 +317,7 @@ Dialog {
                     columns: 4
                     columnSpacing: 8
                     rowSpacing: 4
-                    Label { text: 'Floor calibration'; font.pointSize: 9 }
+                    Label { text: qsTr("Floor calibration"); font.pointSize: 9 }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
@@ -364,11 +348,11 @@ Dialog {
                     Button {
                         id: calibrateBtn
                         objectName: 'calibrateButton'
-                        text: 'Calibrate...'
+                        text: qsTr("Calibrate...")
                         onClicked: calibrateConfirm.open()
                     }
 
-                    Label { text: 'Gain steps'; font.pointSize: 9 }
+                    Label { text: qsTr("Gain steps"); font.pointSize: 9 }
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
@@ -399,7 +383,7 @@ Dialog {
                         // V20.5
                         id: calibrateGainsBtn
                         objectName: 'calibrateGainsButton'
-                        text: 'Calibrate...'
+                        text: qsTr("Calibrate...")
                         onClicked: calibrateGainsConfirm.open()
                     }
                 }
@@ -412,16 +396,11 @@ Dialog {
                         // V20.6
                         id: suggestGainBtn
                         objectName: 'suggestGainButton'
-                        text: 'Suggest gain'
+                        text: qsTr("Suggest gain")
                         onClicked: root.suggestGain()
                     }
                     InfoTip {
-                        text: 'Sets the gain in Device Settings for the scan range and the Overload switch, ' +
-                              'from a gain profile: for every band and gain step, how much sensitivity is ' +
-                              'lost and how many tiles clip. Overload on: the most sensitive step. Overload ' +
-                              'off: the most sensitive step at which at most 5 % of the tiles clip. The ' +
-                              'built-in profile was measured at one site (Warsaw); gain_survey.py --analyze ' +
-                              'makes one for yours.'
+                        text: qsTr("Sets the gain in Device Settings for the scan range and the Overload switch, from a gain profile: for every band and gain step, how much sensitivity is lost and how many tiles clip. Overload on: the most sensitive step. Overload off: the most sensitive step at which at most 5 % of the tiles clip. The built-in profile was measured at one site (Warsaw); gain_survey.py --analyze makes one for yours.")
                     }
                     Label {
                         id: suggestGainLbl
@@ -433,7 +412,7 @@ Dialog {
                         elide: Text.ElideRight
                         font.pointSize: 9
                         opacity: 0.85
-                        text: root.suggestNote !== '' ? root.suggestNote : 'Gain now: ' + (root.scanner ?
+                        text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
                               root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
                     }
                 }
@@ -445,7 +424,7 @@ Dialog {
     Dialog {
         id: calibrateGainsConfirm
         objectName: 'calibrateGainsConfirm'
-        title: 'Calibrate gain steps'
+        title: qsTr("Calibrate gain steps")
         modal: true
         anchors.centerIn: Overlay.overlay
         width: 520
@@ -453,14 +432,7 @@ Dialog {
         Label {
             width: calibrateGainsConfirm.availableWidth
             wrapMode: Text.Wrap
-            text: '1. Keep the antenna CONNECTED: the real gain steps are measured on ' +
-                  'signals of the air (FM, DAB, TV, mobile).\n' +
-                  '2. Your own transmitters may stay on, but not right next to the antenna.\n' +
-                  '3. OK starts a short survey 30-1200 MHz and then reads the strongest ' +
-                  'tiles at every gain, up and down (about 2 minutes).\n\n' +
-                  'Auto gain then scales re-measured tiles by the real steps of this dongle ' +
-                  'instead of the nominal ones. Repeat it after changing the dongle or the ' +
-                  'sample rate.'
+            text: qsTr("1. Keep the antenna CONNECTED: the real gain steps are measured on signals of the air (FM, DAB, TV, mobile).\n2. Your own transmitters may stay on, but not right next to the antenna.\n3. OK starts a short survey 30-1200 MHz and then reads the strongest tiles at every gain, up and down (about 2 minutes).\n\nAuto gain then scales re-measured tiles by the real steps of this dongle instead of the nominal ones. Repeat it after changing the dongle or the sample rate.")
         }
         onAccepted: {
             if (root.scanner.running)
@@ -474,7 +446,7 @@ Dialog {
     Dialog {
         id: calibrateConfirm
         objectName: 'calibrateConfirm'
-        title: 'Calibrate dongle'
+        title: qsTr("Calibrate dongle")
         modal: true
         anchors.centerIn: Overlay.overlay
         width: 520
@@ -482,12 +454,7 @@ Dialog {
         Label {
             width: calibrateConfirm.availableWidth
             wrapMode: Text.Wrap
-            text: '1. Unscrew the antenna (leave the connector empty).\n' +
-                  '2. If you can, switch off your own transmitters (IEM, mics).\n' +
-                  '3. OK starts a scan 0.5-1766 MHz (about 3 minutes) with the ' +
-                  'current gain. It records the floor shape of this dongle.\n\n' +
-                  'Repeat it when you change the gain or the dongle, or after a ' +
-                  'driver (DLL) update.'
+            text: qsTr("1. Unscrew the antenna (leave the connector empty).\n2. If you can, switch off your own transmitters (IEM, mics).\n3. OK starts a scan 0.5-1766 MHz (about 3 minutes) with the current gain. It records the floor shape of this dongle.\n\nRepeat it when you change the gain or the dongle, or after a driver (DLL) update.")
         }
         onAccepted: {
             if (root.scanner.running)
@@ -519,11 +486,22 @@ Dialog {
             if (root.gainAtOpen < 0)
                 root.gainAtOpen = root.scanner.gain;
             root.gainSuggested(r[0]);
-            root.suggestNote = 'Set to ' + r[1];
+            root.suggestNote = qsTr("Set to %1").arg(r[1]);
             root.updateCalibrationText();       // its calibration (per gain)
         } else {
             root.suggestNote = r[1];
         }
+    }
+
+    function resetToTested(){
+        if (!root.scanner)
+            return;
+        var t = root.scanner.testedSettings();
+        root.samplesPerSweep = t.samplesPerSweep;
+        root.sweepsPerScan = t.sweepsPerScan;
+        root.sweepOverlapRatio = t.sweepOverlapRatio;
+        root.windowType = t.windowType;
+        root.windowSize = t.windowSize;
     }
 
     function commitSettings(){

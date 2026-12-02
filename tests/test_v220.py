@@ -117,7 +117,7 @@ def test_defaults_are_the_tested_configuration():
     t = config.TESTED
     assert (c.sampling.sample_rate, c.device.gain, c.sampling.window_type, c.sampling.window_size,
             c.sampling.samples_per_sweep, c.sampling.sweeps_per_scan, c.sampling.sweep_overlap_ratio) == \
-        (2.4e6, 33.8, 'hann', 96, 2048, 40, 0.65) == \
+        (2.4e6, 33.8, 'hann', 96, 2048, 20, 0.65) == \
         (t['sample_rate'], t['gain'], t['window_type'], t['window_size'], t['samples_per_sweep'],
          t['sweeps_per_scan'], t['sweep_overlap_ratio'])
     assert c.sampling.auto_gain and c.sampling.verify_peaks
@@ -130,7 +130,7 @@ def test_window_factory_comes_from_the_core():
     from wwb_scanner.scanner.config import TESTED
     from wwb_scanner.ui.pyside.scanner import FACTORY, ScanConfigData
     assert FACTORY == dict(sampleRate=2400., gain=33.8, windowSize=96, samplesPerSweep=2048,
-                           sweepsPerScan=40, sweepOverlapRatio=0.65)
+                           sweepsPerScan=20, sweepOverlapRatio=0.65)
     d = ScanConfigData()
     assert (d.windowType, d.cleanRipple, d.cleanSpurs, d.cleanImages, d.cleanFloor, d.autoGain,
             d.verifyPeaks) == (TESTED['window_type'], True, True, False, True, True, True)

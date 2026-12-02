@@ -42,6 +42,10 @@ REPLACE_PAUSE_S = 0.1
 SCAN_FILE_RE = re.compile(r'^scan_(\d+)_.*\.npz$')
 
 
+class PointsError(ValueError):
+    """V23.1: the points file of a scan is missing or damaged."""
+
+
 class HistoryBusy(IOError):
     """The history is locked by another program for too long."""
 
@@ -569,45 +573,53 @@ class DBStore(object):
             rec['points_error'] = 'points file name %r is not a plain file name' % (name,)
             return rec
         if name:
-            from wwb_scanner.scan_objects.samplearray import SampleArray
-            from wwb_scanner.scan_objects.passes import ScanPasses
-            from wwb_scanner.utils.numpyjson import load_npz_members
-            # V22.11 (external audit P3-19): the points file of a record can
-            # be missing or damaged (deleted by hand, a copy of the index
-            # without scans/). That was a bare FileNotFoundError / BadZipFile
-            # from deep inside; now the record comes back without points,
-            # with the reason, and the file's size is checked before reading.
             try:
-                z = load_npz_members(os.path.join(self.scans_dir, name),
-                                     ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels',
-                                      'pass_times', 'counts', 'device_key', 'sample_rate',
-                                      'bits', 'gain'),
-                                     'scan %s, points file %s' % (eid, name),
-                                     required=('sample_data',))
-                rec['sample_data'] = SampleArray(data=z['sample_data'])
-                if 'counts' in z:
-                    rec['sample_data'].set_counts(z['counts'])     # V22.13 (AUD-21)
-            except (ValueError, TypeError, KeyError) as exc:
+                rec.update(self.read_points(os.path.join(self.scans_dir, name),
+                                            'scan %s, points file %s' % (eid, name), eid))
+            except PointsError as exc:
                 import logging
                 logging.getLogger(__name__).error('%s', exc)
                 rec['points_error'] = str(exc)
                 return rec
-            from wwb_scanner.scan_objects import receiver_info
-            info = receiver_info.from_arrays(z)                 # V23
-            if info is not None:
-                rec['receiver_info'] = info
-            if 'raw_dbFS' in z:
-                raw = np.asarray(z['raw_dbFS'], dtype=np.float64)
-                if raw.shape == (rec['sample_data'].size,):
-                    rec['raw_dbFS'] = raw          # V22.8 (audit B1): read back too
-            try:
-                p = ScanPasses.from_arrays(z)
-            except (ValueError, TypeError, KeyError) as exc:
-                import logging
-                logging.getLogger(__name__).warning('scan %s: passes not read (%s)', eid, exc)
-                p = None
-            if p is not None:
-                rec['passes'] = p                  # V22.2
+        return rec
+    @staticmethod
+    def read_points(path, what, eid=None):
+        """V23.1 (moved out of get_scan, nothing changed): the fields of a scan
+        that its points file ``path`` holds: sample_data, and when the file has
+        them raw_dbFS, receiver_info and passes. A missing or damaged file:
+        PointsError (a ValueError) with the reason; the file's size is checked
+        before it is read (V22.11, external audit P3-19)."""
+        from wwb_scanner.scan_objects.samplearray import SampleArray
+        from wwb_scanner.scan_objects.passes import ScanPasses
+        from wwb_scanner.utils.numpyjson import load_npz_members
+        rec = {}
+        try:
+            z = load_npz_members(path,
+                                 ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels',
+                                  'pass_times', 'counts', 'device_key', 'sample_rate',
+                                  'bits', 'gain'),
+                                 what, required=('sample_data',))
+            rec['sample_data'] = SampleArray(data=z['sample_data'])
+            if 'counts' in z:
+                rec['sample_data'].set_counts(z['counts'])     # V22.13 (AUD-21)
+        except (ValueError, TypeError, KeyError) as exc:
+            raise PointsError(str(exc))
+        from wwb_scanner.scan_objects import receiver_info
+        info = receiver_info.from_arrays(z)                 # V23
+        if info is not None:
+            rec['receiver_info'] = info
+        if 'raw_dbFS' in z:
+            raw = np.asarray(z['raw_dbFS'], dtype=np.float64)
+            if raw.shape == (rec['sample_data'].size,):
+                rec['raw_dbFS'] = raw          # V22.8 (audit B1): read back too
+        try:
+            p = ScanPasses.from_arrays(z)
+        except (ValueError, TypeError, KeyError) as exc:
+            import logging
+            logging.getLogger(__name__).warning('scan %s: passes not read (%s)', eid, exc)
+            p = None
+        if p is not None:
+            rec['passes'] = p                  # V22.2
         return rec
     def update_scan(self, eid, **kwargs):
         table = self.scan_db.table('scans_performed')

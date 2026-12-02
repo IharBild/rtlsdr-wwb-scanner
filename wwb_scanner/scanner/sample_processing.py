@@ -2083,7 +2083,11 @@ class SampleCollection(JSONMixin):
         if rr:
             nb_text += ', %d with the gain of the zone' % rr
         still = [k for k, _ in bad if self.sample_sets[k].clip_ratio >= OVERLOAD_RATIO]
-        self.overload = self._overload_spans(bad)
+        self.overload = self._overload_spans(bad)          # all zones: data and marks stay
+        # V23.1: tiles that hold an own line of the dongle (from the floor calibration) are
+        # named apart and get no advice about the antenna
+        other_bad, own_bad = self._split_own_line_tiles(bad)
+        own_keys = {k for k, _ in own_bad}
         if fixed:
             drops = [self.sample_sets[k].nominal_drop or self.sample_sets[k].gain_drop for k in fixed]
             self.remeasured = sorted(fixed)
@@ -2092,17 +2096,66 @@ class SampleCollection(JSONMixin):
                 logger.info('Overload at %s: %d tile(s) measured again with %.0f-%.0f dB less gain%s '
                             '(levels right)', where, len(fixed), min(drops), max(drops), nb_text)
                 return
+        if own_bad:
+            self._say_own_line_zones(own_bad)
+            still = [k for k in still if k not in own_keys]
+            if not other_bad or (lowered and not still):
+                return
+            bad = other_bad
         if lowered:
-            where = self._mhz_at(self.overload)
+            where = self._mhz_at(self._overload_spans(bad) if own_bad else self.overload)
             bad_at = self._mhz_at(self.unmeasurable_bands(still))
             logger.warning('Overload at %s: %d tile(s) still clipped even with %.0f dB less gain '
                            '(at %s): move the antenna away from the transmitters', where,
                            len(still), max(lowered), bad_at)
             return
+        spans = self._overload_spans(bad) if own_bad else self.overload
         logger.warning('Overload (signal too strong for the dongle) at %s, up to %.1f %% of samples '
                        'clipped: lower the gain or move the antenna away from transmitters',
-                       self._mhz_at(self.overload),
-                       100. * max(r for _, _, r in self.overload))
+                       self._mhz_at(spans),
+                       100. * max(r for _, _, r in spans))
+
+    def _own_lines_mhz(self):
+        """V23.1: MHz of the own lines below 31 MHz that the floor calibration of the dongle
+        in use knows (cleanup.find_profile); [] without a calibration or for a receiver
+        that keeps none: then nothing is told apart."""
+        sc = getattr(self, 'scanner', None)
+        if sc is None:
+            return []
+        try:
+            from wwb_scanner.scanner import cleanup
+            prof, _ = cleanup.find_profile(sc.gain, sc.sample_rate)
+            if not prof:
+                return []
+            return [float(e[0]) for e in prof.get('hf_lines') or []
+                    if float(e[0]) < cleanup.HF_BELOW_MHZ]
+        except Exception:
+            logger.debug('own lines for the overload report not known', exc_info=True)
+            return []
+
+    def _split_own_line_tiles(self, bad):
+        """V23.1: ``bad`` [(center_hz, ratio)] -> (tiles without, tiles with an own line of the
+        dongle in the kept part of the tile). A real strong signal in the same tile as an own
+        line cannot be told from it by one reading: the text says so."""
+        lines = self._own_lines_mhz()
+        if not lines:
+            return list(bad), []
+        try:
+            fs = float(self.scanner.sample_rate)
+        except Exception:
+            fs = 2.4e6
+        half = self._keep_ratio() * fs
+        other, own = [], []
+        for k, r in bad:
+            (own if any(abs(m * 1e6 - k) <= half for m in lines) else other).append((k, r))
+        return other, own
+
+    def _say_own_line_zones(self, own_bad):
+        spans = self._overload_spans(own_bad)
+        logger.info('Overload at %s: the own lines of the dongle (known from the calibration) clip '
+                    'the input there, up to %.1f %% of samples; this is not caused by the antenna. '
+                    'A strong real signal in the same zone cannot be told from them',
+                    self._mhz_at(spans), 100. * max(r for _, _, r in spans))
 
     def _overload_spans(self, bad):
         """[(lo_mhz, hi_mhz, clip_ratio)] of the clipped tiles ``bad``

@@ -37,11 +37,11 @@ def test_welch_segments():
     assert cfgmod.welch_segments(81920, 97) == (81920 - 48) // 49
 
 
-@pytest.mark.parametrize('fs,samples', [(3e6, 102400), (6e6, 204800)])
+@pytest.mark.parametrize('fs,samples', [(3e6, 51200), (6e6, 102400)])
 def test_airspy_averages_like_the_rtl(fs, samples):
     conf = settings('airspy_mini', sample_rate=fs)
     assert cfgmod.tile_samples(conf.sampling) == samples
-    assert cfgmod.welch_segments(samples, cfgmod.window_size_for(fs)) == 1705
+    assert cfgmod.welch_segments(samples, cfgmod.window_size_for(fs)) == 852
 
 
 @pytest.mark.parametrize('fs', [3e6, 6e6])
@@ -64,10 +64,10 @@ def test_tile_samples_of_other_settings(fs, window, per_sweep, sweeps, follows):
 @pytest.mark.parametrize('fs', [1.024e6, 2.048e6, 2.4e6, 2.56e6, 3.2e6])
 def test_rtl_tiles_are_the_settings_at_every_rate(fs):
     sc = main.Scanner(config=settings(sample_rate=fs), history=None)
-    assert sc.tile_shape() == (40, 2048)
+    assert sc.tile_shape() == (20, 2048)
 
 
-@pytest.mark.parametrize('fs,n', [(3e6, 102400), (6e6, 204800)])
+@pytest.mark.parametrize('fs,n', [(3e6, 51200), (6e6, 102400)])
 def test_airspy_tile_shape(fs, n):
     sc = main.Scanner(config=settings('airspy_mini', sample_rate=fs), history=None)
     assert sc.tile_shape() == (1, n)

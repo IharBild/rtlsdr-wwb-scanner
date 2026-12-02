@@ -193,12 +193,12 @@ def test_factory_settings_are_the_tested_configuration():
         from wwb_scanner.ui.pyside.scanner import FACTORY, FACTORY_OLD, ScanConfigData
         from wwb_scanner.scanner.main import get_freq_resolution
         assert FACTORY == dict(sampleRate=2400., gain=33.8, windowSize=96, samplesPerSweep=2048,
-                               sweepsPerScan=40, sweepOverlapRatio=0.65), FACTORY
+                               sweepsPerScan=20, sweepOverlapRatio=0.65), FACTORY
         assert FACTORY_OLD == dict(sampleRate=2048., gain=0., windowSize=128, samplesPerSweep=8192,
                                    sweepsPerScan=20, sweepOverlapRatio=0.5), FACTORY_OLD
         c = ScanConfigData()
         assert (c.windowSize, c.samplesPerSweep, c.sweepsPerScan, c.sweepOverlapRatio, c.windowType) == \\
-            (96, 2048, 40, 0.65, 'hann')
+            (96, 2048, 20, 0.65, 'hann')
         # one point per 25 kHz (the grid of WWB) and a tile step of 0.775 MHz
         assert abs(get_freq_resolution(96, 2.4e6) - 25e3) < 1e-6
         print('ALL_OK')

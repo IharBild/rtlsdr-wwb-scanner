@@ -7,7 +7,7 @@ import QtQuick.Controls 2.12
 // marked with what the country allows there.
 Dialog {
     id: root
-    title: 'Bands: your systems and the country'
+    title: qsTr("Bands: your systems and the country")
     modal: true
     anchors.centerIn: Overlay.overlay
     width: Math.min(940, Overlay.overlay ? Overlay.overlay.width - 40 : 940)
@@ -91,7 +91,7 @@ Dialog {
 
         RowLayout {
             Layout.fillWidth: true
-            Label { text: 'Country:' }
+            Label { text: qsTr("Country:") }
             ComboBox {
                 id: countryCombo
                 Layout.preferredWidth: 230
@@ -107,8 +107,8 @@ Dialog {
                 elide: Text.ElideRight
                 font.pointSize: 8
                 opacity: 0.8
-                text: (root.info.regulator ? 'Regulator: ' + root.info.regulator + '.  ' : '')
-                      + 'Source: ' + (root.info.source || '')
+                text: (root.info.regulator ? qsTr("Regulator: %1.").arg(root.info.regulator) + '  ' : '')
+                      + qsTr("Source: %1").arg(root.info.source || '')
                       + (root.info.note ? '.  ' + root.info.note : '')
             }
         }
@@ -118,17 +118,17 @@ Dialog {
             TextField {
                 id: filterField
                 Layout.preferredWidth: 260
-                placeholderText: 'Filter: QLX, PSM 1000, G51, ew 300...'
+                placeholderText: qsTr("Filter: QLX, PSM 1000, G51, ew 300...")
                 selectByMouse: true
                 onTextChanged: { root.filterText = text; root.fill(); }
             }
             Label {
-                text: root.chosenIds().length + ' band(s) chosen'
+                text: qsTr("%1 band(s) chosen").arg(root.chosenIds().length)
                 Layout.leftMargin: 8
             }
             Item { Layout.fillWidth: true }
             Button {
-                text: 'Clear'
+                text: qsTr("Clear")
                 onClicked: {
                     root.chosen = ({});
                     root.settings.selected = '[]';
@@ -210,9 +210,9 @@ Dialog {
                 Layout.fillHeight: true
                 Label {
                     text: root.info.count > 0
-                          ? 'Scan plan: ' + root.info.count + ' range(s), about ' + root.timeText(root.info.seconds)
-                            + (root.info.count > 1 ? ' (one range ' + root.timeText(root.info.fullSeconds) + ')' : '')
-                          : 'Tick the bands of the systems you bring.'
+                          ? qsTr("Scan plan: %1 range(s), about %2").arg(root.info.count).arg(root.timeText(root.info.seconds))
+                            + (root.info.count > 1 ? ' ' + qsTr("(one range %1)").arg(root.timeText(root.info.fullSeconds)) : '')
+                          : qsTr("Tick the bands of the systems you bring.")
                     font.bold: true
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
@@ -234,8 +234,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     font.pointSize: 8
                     opacity: 0.8
-                    text: 'A guide for planning (data ' + '2026-11' + '), not a legal document: '
-                          + 'check with the regulator before the show.'
+                    text: qsTr("A guide for planning (data 2026-11), not a legal document: check with the regulator before the show.")
                 }
             }
         }
@@ -266,14 +265,14 @@ Dialog {
         Button {
             id: scanBandsButton
             objectName: 'scanBandsButton'
-            text: root.info.count > 1 ? 'Scan these ' + root.info.count + ' ranges' : 'Scan this range'
+            text: root.info.count > 1 ? qsTr("Scan these %1 ranges").arg(root.info.count) : qsTr("Scan this range")
             enabled: root.info.count > 0
             highlighted: true
             Layout.bottomMargin: 8
             onClicked: root.accept()
         }
         Button {
-            text: 'Close'
+            text: qsTr("Close")
             Layout.rightMargin: 10
             Layout.bottomMargin: 8
             onClicked: root.reject()

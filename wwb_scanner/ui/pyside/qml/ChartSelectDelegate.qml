@@ -56,17 +56,17 @@ RadioDelegate {
         onClicked: itemMenu.popup(menuBtn, 0, menuBtn.height)
         ToolTip.visible: hovered
         ToolTip.delay: 600
-        ToolTip.text: 'Rename or delete this scan'
+        ToolTip.text: qsTr("Rename or delete this scan")
     }
     Menu {
         id: itemMenu
         objectName: 'scanItemMenu'
         MenuItem {
-            text: 'Rename...'
+            text: qsTr("Rename...")
             onTriggered: control.renameRequested(control.itemIndex)
         }
         MenuItem {
-            text: 'Delete...'
+            text: qsTr("Delete...")
             enabled: control.canDelete
             onTriggered: control.deleteRequested(control.itemIndex)
         }

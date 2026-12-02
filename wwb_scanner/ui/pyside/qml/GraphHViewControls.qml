@@ -36,7 +36,7 @@ RowLayout {
     }
     Button {
         Layout.rightMargin: 6
-        text: 'Reset'
+        text: qsTr("Reset")
         onClicked: { controller.reset() }
     }
 }

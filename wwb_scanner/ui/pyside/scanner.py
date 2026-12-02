@@ -530,7 +530,9 @@ class ScannerInterface(GenericQObject):
             out.update(_steps_info(gain_cal, sr))
         except Exception as exc:
             out.update(stepsState='warn', stepsText='can not be read: %s' % exc, stepsTip='')
-        return out
+        # V23.1: the window shows these texts in its language
+        from wwb_scanner.ui.pyside import i18n
+        return {k: (i18n.translate_message(v) if isinstance(v, str) else v) for k, v in out.items()}
 
     @Slot(float, str, result=str)
     def gainText(self, gain, driver):
@@ -542,9 +544,10 @@ class ScannerInterface(GenericQObject):
     def suggestGain(self, auto_gain):
         """V20.6: [gain or -1, text] for the next scan from the gain profile."""
         from wwb_scanner.scanner import gain_profile
+        from wwb_scanner.ui.pyside import i18n
         if _profile_key(self.deviceInfo) is not None:
             # V23: the gain profile holds dB steps measured on the RTL-SDR
-            return [-1., 'Suggest gain is not available for the Airspy Mini.']
+            return [-1., i18n.translate_message('Suggest gain is not available for the Airspy Mini.')]
         try:
             ranges = self.scan_segments() or [(self.startFreq, self.endFreq)]
             ranges = [(float(lo), float(hi)) for lo, hi in ranges]
@@ -553,7 +556,7 @@ class ScannerInterface(GenericQObject):
         except Exception as exc:
             logger.exception('suggestGain')
             return [-1., 'Suggest gain: %s' % exc]
-        return [-1. if g is None else float(g), text]
+        return [-1. if g is None else float(g), i18n.translate_message(text)]
 
     @Slot()
     def calibrateGains(self):
@@ -570,6 +573,15 @@ class ScannerInterface(GenericQObject):
         """V20.8: {'now': FACTORY, 'old': FACTORY_OLD} for the one-time
         replacement of untouched old settings (main.qml)."""
         return {'now': dict(FACTORY), 'old': dict(FACTORY_OLD)}
+
+    @Slot(result='QVariantMap')
+    def testedSettings(self):
+        """V23.1: the sweep and window values the program was tested with
+        (config.TESTED), for "Reset to tested values" in Scan settings."""
+        t = config.TESTED
+        return dict(samplesPerSweep=t['samples_per_sweep'], sweepsPerScan=t['sweeps_per_scan'],
+                    sweepOverlapRatio=t['sweep_overlap_ratio'], windowType=t['window_type'],
+                    windowSize=t['window_size'])
 
     @Slot(str)
     def statusNote(self, text):

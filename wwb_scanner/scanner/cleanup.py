@@ -692,6 +692,13 @@ def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
 
 # ---------------------------------------------------------------- calibration files
 
+# V23.1: samples of one tile in a floor calibration (2048 x 40, the tested tile), whatever
+# Sweeps Per Scan the scans use. A tile takes about 43 ms + 0.85 ms per sweep: 80 sweeps
+# 4.2 min, 40 sweeps 2.9 min (estimates from the logs of the user's PC). The noise of
+# 40 sweeps (0.11 dB per tile) is far below the 0.5 dB at which a spur is told from the
+# floor; on the three terminated scans of 02.12.2026 it changes 1-4 of 89 spurs, two real
+# calibrations at 80 sweeps differ by 8-17.
+CALIBRATION_TILE_SAMPLES = 2048 * 40
 CALIBRATION_RANGE_MHZ = (MIN_FREQ_MHZ, MAX_FREQ_MHZ)   # V22.14: from 0.5 MHz (before: 31)
 
 

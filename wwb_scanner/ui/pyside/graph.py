@@ -637,6 +637,19 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._show_imported(spectrum)
         return True
 
+    @Slot(int, result=bool)
+    def load_from_history(self, eid):
+        """V23.1: a scan of the history (a scan of a session that was opened)."""
+        from wwb_scanner.scan_objects.spectrum import Spectrum
+        try:
+            spectrum = Spectrum.from_dbstore(eid=eid)
+        except Exception as exc:
+            logger.error('Could not open scan %s of the history: %s', eid, exc,
+                         exc_info=not isinstance(exc, (ValueError, OSError)))
+            return False
+        self._show_imported(spectrum)
+        return True
+
     def _show_imported(self, spectrum):
         spectrum.set_data_updated()
         self.spectrum = spectrum
@@ -808,8 +821,62 @@ class LiveSpectrumGraphData(SpectrumGraphData):
         self.minValue = QtCore.QPointF(min_x, self.xy_data['y'].min())
         self.maxValue = QtCore.QPointF(max_x, self.xy_data['y'].max())
 
+class SessionFiles(QtCore.QObject):
+    """V23.1: File > Save session / Open session (core: wwb_scanner/session.py).
+    A session holds the scans that are on the graph; a scan that is not in the
+    history yet (a file that was imported) is put there first."""
+
+    @staticmethod
+    def _path(uri):
+        return uri.toLocalFile() if hasattr(uri, 'toLocalFile') else str(uri)
+
+    @Slot('QVariantList', str, str, QtCore.QUrl, result='QVariantMap')
+    def save(self, spectra, venue, notes, uri):
+        from wwb_scanner import session
+        path = self._path(uri)
+        name = os.path.basename(path)
+        try:
+            eids = []
+            for sp in spectra:
+                sp = js_to_python(sp)
+                if sp is None:
+                    continue
+                if sp.eid is None:
+                    sp.save_to_dbstore()
+                if sp.eid not in eids:
+                    eids.append(sp.eid)
+            session.save(path, eids, venue=str(venue or ''), notes=str(notes or ''))
+        except (ValueError, OSError) as exc:
+            logger.error('Could not save session %s: %s', name, exc)
+            return {'ok': False, 'text': str(exc)}
+        _report_done('Saved session %s: %d scan(s)' % (name, len(eids)), [])
+        return {'ok': True, 'text': '', 'count': len(eids)}
+
+    @Slot(QtCore.QUrl, result='QVariantMap')
+    def open(self, uri):
+        """Adds the scans of the file to the history; QML shows them
+        (SpectrumGraph.load_from_history)."""
+        from wwb_scanner import session
+        path = self._path(uri)
+        try:
+            got = session.load(path)
+        except (ValueError, OSError) as exc:
+            logger.error('Could not open session %s: %s', os.path.basename(path), exc)
+            return {'ok': False, 'text': str(exc)}
+        _report_done('Opened session %s%s: %d scan(s)' % (
+            '"%s" ' % got['venue'] if got['venue'] else '', os.path.basename(path), len(got['eids'])), [])
+        return {'ok': True, 'text': '', 'venue': got['venue'], 'notes': got['notes'],
+                'eids': got['eids']}
+
+
+def js_to_python(value):
+    """An object that QML passed on (a property of type ``object``) as it is."""
+    return value.toVariant() if hasattr(value, 'toVariant') else value
+
+
 def register_qml_types():
     QtQml.qmlRegisterType(GraphTableModel, 'GraphUtils', 1, 0, 'GraphTableModel')
     QtQml.qmlRegisterType(SpectrumGraphData, 'GraphUtils', 1, 0, 'SpectrumGraphData')
     QtQml.qmlRegisterType(ScanFileLoader, 'GraphUtils', 1, 0, 'ScanFileLoader')
+    QtQml.qmlRegisterType(SessionFiles, 'GraphUtils', 1, 0, 'SessionFiles')
     QtQml.qmlRegisterType(LiveSpectrumGraphData, 'GraphUtils', 1, 0, 'LiveSpectrumGraphData')
