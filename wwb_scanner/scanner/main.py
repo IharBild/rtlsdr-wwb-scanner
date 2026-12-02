@@ -13,7 +13,7 @@ from wwb_scanner.limits import MAX_FREQ_MHZ
 MAX_TUNER_FREQ_HZ = int(MAX_FREQ_MHZ * 1000000)
 
 from wwb_scanner.core import JSONMixin
-from wwb_scanner import events
+from wwb_scanner import events, models
 from wwb_scanner.receivers import as_receiver
 events.install_log_bridge()       # V22.1: status records -> events
 from wwb_scanner.scanner.sdrwrapper import SdrWrapper
@@ -345,18 +345,25 @@ class ScannerBase(JSONMixin):
                 # V22.8 (external audit B7): a gap in the scan is a warning
                 # (it was an info line): WWB shows a straight line there
                 logging.getLogger('wwb_scanner.status').warning(
-                    'Scan %s done in %.0f s, %d tile(s) without data: the scan has a gap at %s MHz',
+                    'Scan %s done in %.0f s, %d tile(s) without data: the scan has a gap at %s MHz%s',
                     what, time.time() - t_start, len(coll.missing_tiles),
                     ', '.join('%.1f' % (k / 1e6) for k in sorted(coll.missing_tiles)[:4]) +
-                    (' ...' if len(coll.missing_tiles) > 4 else ''))
+                    (' ...' if len(coll.missing_tiles) > 4 else ''), self._model_note()[0])
             else:
                 # V20: a band that lost sensitivity next to a strong signal is
                 # named in the last message (it stays in the status line)
                 note = getattr(coll, 'overload_note', '')
                 st = logging.getLogger('wwb_scanner.status')
-                (st.warning if note and getattr(coll, 'overload_warn', False) else st.info)(
-                    'Scan %s done in %.0f s%s%s', what, time.time() - t_start, clean_note,
-                    ('; ' + note) if note else '')
+                limit, warn = self._model_note()
+                warn = warn or bool(note and getattr(coll, 'overload_warn', False))
+                (st.warning if warn else st.info)(
+                    'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, clean_note,
+                    ('; ' + note) if note else '', limit)
+    def _model_note(self):
+        """V22.15: (note for the last line of the scan, it is a warning)."""
+        model = getattr(getattr(self, 'sdr_wrapper', None), 'model', None)
+        text = models.result_note(model, self.segments)
+        return text, bool(text)
     def request_stop(self):
         """V21.1 (audit B4): ask the scan to end and return at once. The scan
         thread finishes the tile it is reading (a hanging USB read: up to
@@ -442,6 +449,12 @@ class ScannerBase(JSONMixin):
         serial = getattr(getattr(self, 'sdr_wrapper', None), 'serial', None)
         if serial is not None:
             info['dongle'] = serial         # V22.4: whose calibrations were used
+        model = getattr(getattr(self, 'sdr_wrapper', None), 'model', None)
+        if model is not None:
+            info['dongle_model'] = model.key    # V22.15
+            warnings = models.scan_warnings(model, self.segments)
+            if warnings:
+                info['model_warnings'] = warnings
         if (info.get('hf') or {}).get('unknown'):
             # V22.14: the gain without a calibration from 0.5 MHz
             info['hf']['no_calibration'] = [round(float(self.gain), 1)]
@@ -805,6 +818,8 @@ class Scanner(ScannerBase):
             raise IOError('RTL-SDR dongle not found or busy (unplug/replug it, '
                           'close other SDR programs)')
         self.spectrum.receiver_info = self.receiver_info()
+        # V22.15: what this model can not measure well in this range
+        self._warn_model()
         # V22.7: own gain per band (gain_plan.py): a short probe first
         self.gain_plan = None
         if self._band_gain_wanted():
@@ -854,6 +869,10 @@ class Scanner(ScannerBase):
             self.gain_cal_result = (ok, text)
             (logging.getLogger('wwb_scanner.status').info if ok else
              logging.getLogger('wwb_scanner.status').warning)(text)
+    def _warn_model(self):
+        model = getattr(self.sdr_wrapper, 'model', None)
+        for text in models.scan_warnings(model, self.segments):
+            logging.getLogger('wwb_scanner.status').warning(text)
     # ------------------------------------------------ V22.7: gain per band
     def receiver_info(self):
         """V23: what a saved scan says about the receiver it was made with."""
@@ -1046,9 +1065,11 @@ class Scanner(ScannerBase):
                     time.time() - t_start)
         else:
             over = getattr(coll, 'overload_note', '')
-            (st.warning if over and getattr(coll, 'overload_warn', False) else st.info)(
-                'Scan %s done in %.0f s%s%s', what, time.time() - t_start, note,
-                ('; ' + over) if over else '')
+            limit, warn = self._model_note()
+            warn = warn or bool(over and getattr(coll, 'overload_warn', False))
+            (st.warning if warn else st.info)(
+                'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, note,
+                ('; ' + over) if over else '', limit)
     def _put_bands(self, main, parts, infos=None, plan=None):
         """The finished bands into the scan's spectrum (levels at the gain of
         the scan). With ``infos``: also the raw values and what the clean

@@ -58,6 +58,31 @@ def _dev(sdr):
     return getattr(dev_p, 'value', dev_p)
 
 
+def identify(sdr):
+    """V22.15: the dongle model (wwb_scanner/models.py) of an open device,
+    or None when the library can not say (also with the stock library)."""
+    from wwb_scanner import models
+    lib = _lib()
+    dev = _dev(sdr)
+    if lib is None or dev is None or not getattr(sdr, 'device_opened', True) \
+            or not hasattr(lib, 'rtlsdr_get_usb_strings'):
+        return None
+    try:
+        strings = lib.rtlsdr_get_usb_strings
+        strings.restype = ctypes.c_int
+        strings.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+        # the driver writes up to 256 bytes into each
+        man, prod, ser = (ctypes.create_string_buffer(257) for _ in range(3))
+        if strings(dev, man, prod, ser) != 0:
+            return None
+        tuner = int(sdr.get_tuner_type())
+        return models.classify(tuner, man.value.decode('utf-8', 'replace'),
+                               prod.value.decode('utf-8', 'replace'))
+    except Exception as exc:
+        logger.warning('the dongle model could not be read: %s', exc)
+        return None
+
+
 def build_info():
     lib = _lib()
     if lib is None:

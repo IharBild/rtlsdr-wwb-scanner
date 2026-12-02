@@ -10,9 +10,11 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.0** in the branch `v23-multi-device`. It is **not released** and has
-not been checked on a dongle yet. The last checked release is **V22.14** in the branch
-`v4-fixes`, and the commands in "Installation" below install that one. To try V23.0 use
+Current version: **V23.0** in the branch `v23-multi-device`. It is **not released**. On a dongle
+it had one quick run of the QA kit (Windows 11, Blog V4 with an antenna, 01.12.2026: 276 PASS,
+0 FAIL); the control scans 0.5-1766 MHz are not done yet. The last checked release is **V22.15** in the branch
+`v4-fixes` (01.12.2026), and the commands in "Installation" below install that one. V23.0
+already contains everything of V22.15. To try V23.0 use
 `.../archive/refs/heads/v23-multi-device.zip` instead. Tagged versions are on the
 [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch
 is the original upstream code and is not used here.
@@ -21,7 +23,7 @@ is the original upstream code and is not used here.
 
 | | RTL-SDR Blog V4 | Airspy Mini |
 |---|---|---|
-| State | checked up to V22.14; V23.0 not yet | **Airspy Mini has never been tried on a device** (simulator only) |
+| State | checked up to V22.15; V23.0: one quick run (01.12.2026) | **Airspy Mini has never been tried on a device** (simulator only) |
 | ADC | 8 bit | 12 bit |
 | Sample rate | 2.4 MS/s (default) | 6 or 3 MS/s |
 | Frequencies in the program | up to 1766 MHz | 24-1700 MHz |
@@ -206,8 +208,27 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
     both. **Not yet on Windows with the dongle.**
 - **V23.0** - **Receiver profiles, Airspy Mini backend, faster tile handling** (30.11.2026,
   not released). A tile is processed while the next one is received; processing engines
-  `reference` (default), `opt64` and `f32`; Linux and macOS library build. Checked in the
-  simulator only. Details: [CHANGELOG.md](CHANGELOG.md).
+  `reference` (default), `opt64` and `f32`; Linux and macOS library build. Contains all of
+  V22.15. Checked in the simulator and in one quick run on Windows 11 with a Blog V4
+  (01.12.2026); macOS only in CI, Airspy only in the simulator. Details: [CHANGELOG.md](CHANGELOG.md).
+- **V22.15** - **Dongle model, large imported scans, window fixes** (01.12.2026).
+  - The program names the dongle model (Blog V3 / V4 / V4L) and keeps calibrations of different
+    models apart. Only the V4 is checked on hardware.
+  - Import: a scan from a file with more than about 30 000 points was drawn torn, with false
+    gaps, and the window could stall (also in V22.14); now it is drawn as measured. Files of 4 MB
+    and more are read in the background. A failed import names the file once, and the message is
+    replaced after a good import.
+  - Fixed known issues of V22.14: the first value typed into Start or End Freq with several Bands
+    ranges is kept; the WSM "written as occupied" warning is shown in the status line.
+  - Fixed: a false "image of 0 MHz" mark; an error message of the Bands window.
+  - Own transmitters near the antenna with "Overload: re-measure with less gain" off: false peaks
+    made by the clipping (up to 1.5 MHz from the carriers) were left unmarked, because the peak
+    check could not read the clipped tile again. Now they are checked with the low-gain readings
+    (a tile that still clips with 11 dB less gain is read with 20, then 30 dB less) and marked as
+    products of the dongle; peaks that clip even then are named in the status line as not checked. The overload line no longer shows zones below the scan start.
+  - Documentation: no DC voltage on the coax.
+  - Still open: WWB draws a straight line across a gap of the Shure CSV - use `.sdb3`.
+  - Checked in the simulator under Linux and on Windows 11 with a Blog V4 and an antenna (01.12.2026: full run of the QA kit with a 30-minute load, 257 PASS, 0 FAIL; 2 WARN caused by the air: overload from own transmitters, an FM station on the 100 kHz grid). **Not yet checked:** that the new marks of false peaks appear on the real dongle (a repeat scan with transmitters on), WWB 7.9 and WSM 4.9 with V22.15 files, the portable build, GitHub CI.
 - **V22.14** - **No false "free", settings checked, own HF lines** (27.11.2026).
   - Export. WWB files: a 25 kHz cell shows the highest point in it (a narrow carrier was lost
     with window sizes other than 96); `.sdb3` keeps a hole in the scan as "no data" up to its edges. WSM
@@ -434,6 +455,24 @@ Python 3.11 or newer; the window runs on PySide6. pyrtlsdr 0.4 and newer need th
 `rtlsdr-scanner-v8` driver (or v7: the same driver code on libusb 1.0.29). V22.3 is checked on the V4 (18.11.2026, see the version list
 above).
 
+## Other dongles: Blog V3 and V4L (since V22.15, not checked on hardware)
+
+The program names the model it opened (USB strings and tuner chip). **Only the V4 is checked on
+hardware**; the others are checked on a USB model of the driver, without radio.
+
+| Dongle | Shown as | Below 24 MHz |
+|---|---|---|
+| Blog V4 | `Blog V4` | upconverter |
+| Blog V4L | `Blog V4L` | upconverter; not checked on hardware |
+| Blog V3, other R820T | `R820T (V3 type)` | direct sampling: gain not used, mirror images above 14.4 MHz; the scan warns |
+| R828D without the V4 strings | `R828D (not V4)` | warning: 16 MHz crystal is assumed - a V4 with erased strings is tuned wrong |
+
+- Calibrations belong to the serial number **and the model**. Two dongles of one model with one
+  serial number still share them: give each its own (`rtl_eeprom -s`).
+- The built-in gain profile and the default tile ripple were measured on a V4. On another
+  model run "Calibrate dongle", "Calibrate gain steps" and a gain survey of your own.
+- The model is read only with the scanner library (`rtlsdr-scanner-v8`).
+
 ## Before you connect an antenna: no DC on the coax
 
 **Never connect the dongle to a coax line that carries a DC voltage.** Wireless-mic
@@ -553,8 +592,9 @@ not affiliated with them.
 
 ## По-русски
 
-**V23.0** (ветка `v23-multi-device`) не выпущена и на донгле ещё не проверена; проверенная
-версия — **V22.14**, её и ставят команды из раздела «Installation». Новое в V23.0: профили
+**V23.0** (ветка `v23-multi-device`) не выпущена; на донгле был один быстрый прогон набора
+проверок (Windows 11, V4 с антенной, 01.12.2026: 276 PASS, 0 FAIL), контрольных сканов
+0,5–1766 МГц ещё нет. V23.0 содержит всё из V22.15. Проверенная версия — **V22.15**, её и ставят команды из раздела «Installation». Новое в V23.0: профили
 приёмников и поддержка Airspy Mini (**на устройстве не проверялась ни разу**), обработка
 куска спектра одновременно с приёмом следующего, сборка библиотеки для Linux и macOS.
 Подробно — [CHANGELOG.md](CHANGELOG.md).
@@ -604,6 +644,15 @@ Windows: быстрее, без собственных помех донгла �
   копируются из реестра). Настройки по умолчанию — в ядре; без tinydb. В ядре появились
   служба скана и события, сканы из нескольких проходов (основа режима «Точный») и
   интерфейс приёмника (основа для других приёмников). Проверено на V4 18.11.2026.
+- V22.15 (01.12.2026): программа называет модель донгла (Blog V3 / V4 / V4L) и хранит
+  калибровки разных моделей раздельно (на железе проверен только V4); импортированный скан больше
+  примерно 30 000 точек рисуется без ложных разрывов и подвисаний окна (ошибка есть и в V22.14),
+  файлы от 4 МБ читаются в фоне; первое значение Start / End при нескольких диапазонах Bands не
+  теряется; предупреждение WSM «записано занято» видно в окне; убраны ложная копия «от 0 МГц» и
+  ошибка окна Bands; предупреждение о DC на коаксе. Свои передатчики рядом с антенной при
+  выключенном «Overload: re-measure with less gain»: ложные пики от перегрузки теперь проверяются
+  с меньшим усилением (−11, при клипе −20 и −30 дБ) и помечаются как продукты донгла, непроверенные названы в строке состояния. По-прежнему: сканы с разрывами для WWB — только
+  `.sdb3`. Проверено на имитаторе под Linux и на Windows 11 с V4 и антенной (01.12.2026: полный прогон набора проверок с нагрузкой 30 мин — 257 PASS, 0 FAIL, 2 WARN от радиообстановки). **Ещё не проверено:** новые пометки ложных пиков на настоящем донгле (повторный скан с включёнными передатчиками), WWB 7.9 и WSM 4.9 с файлами V22.15, portable-сборка, CI на GitHub.
 - V22.14 (27.11.2026): неизмеренное не выглядит свободным (WWB: максимум в ячейке 25 кГц,
   в `.sdb3` разрыв — «нет данных»; WSM: разрыв = «занято» с предупреждением); пределы импорта; проверка
   настроек до открытия донгла; усиление по полосам не поднимается через неизмеренные ступени;

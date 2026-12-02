@@ -29,6 +29,14 @@ the folder of the first dongle seen after the update, if it is the only
 dongle the program knows. With two dongles at once the program can not
 tell whose they were: they are left unused and each dongle is calibrated.
 
+V22.15: calibrations also belong to a **model** (wwb_scanner/models.py).
+A V3 and a V4 with the same serial number do not share a folder: the model
+seen first keeps ``sn-<serial>`` (so V22.14 still reads it), another model
+gets ``sn-<serial>+<model>``. Calibrations recorded without a model belong
+to the tuner chip noted then; with no note, to the first model seen. When
+the library can not name the model, the last known one of that serial is
+used.
+
 Many dongles (the RTL-SDR Blog V4 too) leave the factory with the same
 serial number, 00000001. Two such dongles can not be told apart: they
 share calibrations, and opening "by serial" opens the first one. The
@@ -58,6 +66,7 @@ CAL_FILE_RE = re.compile(r'^(dongle_gain.*\.npz|gain_steps_fs.*\.json|gain_profi
 _lock = threading.RLock()
 _active = None          # serial (str) of the active dongle, None: not set in this process
 _other = None           # V23: (profile key, serial) while another receiver than an RTL-SDR is active
+_active_key = None      # V22.15: its folder name
 _warned = set()         # duplicate serials already reported in this process
 
 
@@ -88,8 +97,8 @@ def calibration_root(create=False):
     return paths.calibration_root(create)
 
 
-def folder(serial, create=False):
-    d = os.path.join(calibration_root(), key(serial))
+def folder(serial, create=False, name=None):
+    d = os.path.join(calibration_root(), name or key(serial))
     if create and not os.path.isdir(d):
         os.makedirs(d, exist_ok=True)
     return d
@@ -181,7 +190,54 @@ def calibration_dir(create=False):
     s = active()
     if s is None:
         return calibration_root(create)
-    return folder(s, create)
+    return folder(s, create, name=active_key())
+
+
+def active_key():
+    """V22.15: folder name of the active dongle, or None (no dongle yet)."""
+    s = active()
+    if s is None:
+        return None
+    with _lock:
+        if _active_key is not None:
+            return _active_key
+    name = load_registry().get('last_key')
+    # a registry last written by V22.14 has no 'last_key' (or an old one)
+    if isinstance(name, str) and (name == key(s) or name.startswith(key(s) + '+')):
+        return name
+    return key(s)
+
+
+def active_model():
+    """V22.15: model key of the active dongle, or None (not known)."""
+    k = active_key()
+    if k is None:
+        return None
+    return (load_registry().get('dongles', {}).get(k) or {}).get('model')
+
+
+def _folder_key(reg, serial, model):
+    """The folder name for a dongle of ``model`` with ``serial``; records the
+    model of a folder that had none, from its tuner note."""
+    base = key(serial)
+    if model is None:
+        last = reg.get('last_key')
+        if isinstance(last, str) and (last == base or last.startswith(base + '+')):
+            return last
+        return base
+    entry = reg['dongles'].get(base)
+    if entry is None:
+        return base
+    owner = entry.get('model')
+    if owner is None:
+        from wwb_scanner import models
+        tuner = entry.get('product')          # V22.4-V22.14: the tuner name
+        if tuner not in ('R820T', 'R828D') or tuner == models.TUNER_OF.get(model):
+            return base
+        # V22.14 supported the V4 only; an R820T note: a V3 or compatible
+        entry['model'] = models.V4 if tuner == 'R828D' else models.R820T
+        owner = entry['model']
+    return base if owner == model else '%s+%s' % (base, model)
 
 
 def legacy_files():
@@ -209,14 +265,16 @@ def leave_other():
         _other = None
 
 
-def use(serial, product=None, profile=None):
+def use(serial, product=None, model=None, profile=None):
     """Make ``serial`` the active dongle (the scanner opened it, or the
     window chose it). Registers the dongle; the first dongle after the update
     gets the calibrations made before V22.4. Returns the number of files
     copied to it (0 normally).
+    V22.15: ``model`` (wwb_scanner/models.py key) keeps the calibrations of
+    different models with one serial number apart.
     V23: a ``profile`` other than the RTL-SDR only selects its calibration
     folder; it is not put into the list of RTL-SDR dongles."""
-    global _active, _other
+    global _active, _active_key, _other
     if profile not in (None, 'rtlsdr'):
         with _lock:
             _other = (str(profile), serial)
@@ -225,18 +283,21 @@ def use(serial, product=None, profile=None):
     serial = '' if serial is None else str(serial)
     with _lock:
         _active = serial
+        _active_key = key(serial)
         try:
             with _registry_lock():
-                return _register(serial, product)
+                return _register(serial, product, model)
         except Exception:
             logger.exception('dongle registry')
             return 0
 
 
-def _register(serial, product):
+def _register(serial, product, model=None):
+    global _active_key
     root = calibration_root()
     reg = load_registry()
-    k = key(serial)
+    k = _folder_key(reg, serial, model)
+    _active_key = k
     now = datetime.datetime.now().isoformat(timespec='seconds')
     entry = reg['dongles'].get(k)
     first_time = entry is None
@@ -245,8 +306,11 @@ def _register(serial, product):
     entry['last_seen'] = now
     if product:
         entry['product'] = str(product)
+    if model is not None:
+        entry['model'] = model
     reg['dongles'][k] = entry
     reg['last'] = serial
+    reg['last_key'] = k
     copied = 0
     if not reg.get('legacy'):
         copied = _bind_legacy(reg, root, k, serial)
@@ -271,7 +335,7 @@ def _bind_legacy(reg, root, k, serial):
                        'known and it is not clear whose they were. Calibrate each dongle '
                        '(Scan settings > Calibrate).')
         return 0
-    dst = folder(serial, create=True)
+    dst = folder(serial, create=True, name=k)
     copied = 0
     for n in files:
         target = os.path.join(dst, n)
@@ -287,9 +351,10 @@ def _bind_legacy(reg, root, k, serial):
 
 def reset():
     """Forget the active dongle of this process (tests, a new data folder)."""
-    global _active, _other
+    global _active, _active_key, _other
     with _lock:
         _active = _other = None
+        _active_key = None
         _warned.clear()
 
 
@@ -308,7 +373,7 @@ def duplicates(serials):
 
 def duplicate_text(serial, count):
     return ('%d dongles have the same serial number %s: the program can not tell them apart - '
-            'they share their calibrations, and the one chosen may not be the one that opens. Give '
+            'dongles of one model share their calibrations, and the one chosen may not be the one that opens. Give '
             'each dongle its own serial number (rtl_eeprom -s, one dongle plugged in at a time).'
             % (count, serial or '(none)'))
 

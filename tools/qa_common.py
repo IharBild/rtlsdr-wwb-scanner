@@ -81,6 +81,7 @@ MARKERS = [
     ('V22.12', 'scanner/config.py', 'band_gain=True,'),
     ('V22.13', 'scanner/sample_processing.py', 'def _keep_ratio'),
     ('V22.14', 'limits.py', 'MAX_FREQ_MHZ = 1766.'),
+    ('V22.15', 'ui/pyside/graph.py', 'BACKGROUND_IMPORT_BYTES'),
     ('V23.0', 'receivers/profile.py', 'class DeviceProfile'),
 ]
 

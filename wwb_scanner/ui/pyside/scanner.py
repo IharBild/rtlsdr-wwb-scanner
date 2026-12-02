@@ -358,6 +358,7 @@ class ScannerInterface(GenericQObject):
                 try:
                     from wwb_scanner import dongles
                     dongles.use(serial, getattr(value, 'tuner_type', None),
+                                getattr(value, 'model', None) or None,
                                 profile=_profile_key(value))
                 except Exception:
                     logger.exception('dongle %r', serial)
@@ -501,18 +502,23 @@ class ScannerInterface(GenericQObject):
         """V20.7: the two calibrations for the Scan settings, short:
         {floor,steps}{State: ok|warn|none, Text, Tip}."""
         from wwb_scanner.scanner import cleanup, gain_cal
-        from wwb_scanner import dongles
+        from wwb_scanner import dongles, models
         sr = (self.sampleRate or 0) * 1e3
         out = {}
         try:
             # V22.4: whose calibrations these are
             other = dongles.active_other()      # V23: for example an Airspy
             serial = dongles.active() if other is None else other[1]
-            name = 'dongle'
             if other is not None:
                 from wwb_scanner.receivers.profile import get_profile
-                name = get_profile(other[0]).name
-            out['dongleText'] = ('Calibrations of the %s %s' % (name, serial or '(no serial number)')
+                text = 'Calibrations of the %s %s' % (get_profile(other[0]).name,
+                                                      serial or '(no serial number)')
+            else:
+                # V22.15: the model of the RTL-SDR after its serial number
+                model = models.SHORT_NAMES.get(dongles.active_model())
+                text = 'Calibrations of the dongle %s%s' % (
+                    serial or '(no serial number)', ', %s' % model if model else '')
+            out['dongleText'] = (text
                                  if serial is not None else 'No dongle seen yet')
         except Exception as exc:
             out['dongleText'] = 'dongle: %s' % exc
