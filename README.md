@@ -10,12 +10,11 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.0** in the branch `v23-multi-device`. It is **not released**. On a dongle
-it had one quick run of the QA kit (Windows 11, Blog V4 with an antenna, 01.12.2026: 276 PASS,
-0 FAIL); the control scans 0.5-1766 MHz are not done yet. The last checked release is **V22.15** in the branch
-`v4-fixes` (01.12.2026), and the commands in "Installation" below install that one. V23.0
-already contains everything of V22.15. To try V23.0 use
-`.../archive/refs/heads/v23-multi-device.zip` instead. Tagged versions are on the
+Current version: **V23.0** (02.12.2026) in the branch `v23-multi-device`; the commands in
+"Installation" below install it. It contains everything of V22.15 and was checked on
+Windows 11 with a Blog V4 and an antenna (02.12.2026: full run of the QA kit with a 30-minute
+load, 289 PASS, 0 FAIL; control scans 0.5-1766 MHz). **V22.15** stays in the branch `v4-fixes`
+and gets only critical fixes from now on. Tagged versions are on the
 [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch
 is the original upstream code and is not used here.
 
@@ -23,7 +22,7 @@ is the original upstream code and is not used here.
 
 | | RTL-SDR Blog V4 | Airspy Mini |
 |---|---|---|
-| State | checked up to V22.15; V23.0: one quick run (01.12.2026) | **Airspy Mini has never been tried on a device** (simulator only) |
+| State | checked on a V4 (V23.0: 02.12.2026) | **Airspy Mini has never been tried on a device** (simulator only) |
 | ADC | 8 bit | 12 bit |
 | Sample rate | 2.4 MS/s (default) | 6 or 3 MS/s |
 | Frequencies in the program | up to 1766 MHz | 24-1700 MHz |
@@ -206,11 +205,12 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
-- **V23.0** - **Receiver profiles, Airspy Mini backend, faster tile handling** (30.11.2026,
-  not released). A tile is processed while the next one is received; processing engines
-  `reference` (default), `opt64` and `f32`; Linux and macOS library build. Contains all of
-  V22.15. Checked in the simulator and in one quick run on Windows 11 with a Blog V4
-  (01.12.2026); macOS only in CI, Airspy only in the simulator. Details: [CHANGELOG.md](CHANGELOG.md).
+- **V23.0** - **Receiver profiles, Airspy Mini backend, faster tile handling** (02.12.2026).
+  A tile is processed while the next one is received; processing engines `reference`
+  (default), `opt64` and `f32`; Linux and macOS library build. Contains all of V22.15.
+  Checked on Windows 11 with a Blog V4 and an antenna (full QA run with a 30-minute load,
+  289 PASS, 0 FAIL; control scans 0.5-1766 MHz). **Not checked:** an Airspy on a device,
+  a Mac (CI only), Stop in the middle of a scan on the dongle, WWB / WSM with V23 files. Details: [CHANGELOG.md](CHANGELOG.md).
 - **V22.15** - **Dongle model, large imported scans, window fixes** (01.12.2026).
   - The program names the dongle model (Blog V3 / V4 / V4L) and keeps calibrations of different
     models apart. Only the V4 is checked on hardware.
@@ -506,7 +506,7 @@ antenna input is not made for it and can be damaged.
    ```bat
    python -m pip install --upgrade pip
    python -m pip install ^
-     https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
+     https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v23-multi-device.zip
    ```
 
    pip installs numpy, pyrtlsdr and PySide6 (Essentials + Addons) with it.
@@ -530,7 +530,7 @@ or in the folder named by the variable `WWB_SCANNER_DATA`):
 
 ```bat
 python -m pip install --force-reinstall --no-deps ^
-  https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
+  https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v23-multi-device.zip
 ```
 
 ### Switching from the original `pip install rtlsdr-wwb-scanner`
@@ -548,7 +548,7 @@ python -m pip uninstall -y rtlsdr-wwb-scanner
 rmdir /S /Q "<that folder>"
 rem 3. install this fork without touching numpy / PySide6 / pyrtlsdr
 python -m pip install --no-deps ^
-  https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
+  https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v23-multi-device.zip
 ```
 
 Your `rtlsdr.dll` and the data folder are not touched. Going back: uninstall again and
@@ -592,9 +592,10 @@ not affiliated with them.
 
 ## По-русски
 
-**V23.0** (ветка `v23-multi-device`) не выпущена; на донгле был один быстрый прогон набора
-проверок (Windows 11, V4 с антенной, 01.12.2026: 276 PASS, 0 FAIL), контрольных сканов
-0,5–1766 МГц ещё нет. V23.0 содержит всё из V22.15. Проверенная версия — **V22.15**, её и ставят команды из раздела «Installation». Новое в V23.0: профили
+**V23.0** (02.12.2026, ветка `v23-multi-device`) — текущая версия, её ставят команды из раздела
+«Installation». Содержит всё из V22.15. Проверена на Windows 11 с V4 и антенной (полный
+прогон набора проверок с нагрузкой 30 мин: 289 PASS, 0 FAIL; контрольные сканы 0,5–1766 МГц).
+**V22.15** остаётся в ветке `v4-fixes` и получает только критические исправления. Новое в V23.0: профили
 приёмников и поддержка Airspy Mini (**на устройстве не проверялась ни разу**), обработка
 куска спектра одновременно с приёмом следующего, сборка библиотеки для Linux и macOS.
 Подробно — [CHANGELOG.md](CHANGELOG.md).

@@ -2,10 +2,15 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
-## V23.0 (30.11.2026) - not released
+## V23.0 (02.12.2026)
 
-Checked with tests and a simulator only. Nothing of V23.0 was checked on a dongle, an Airspy
-or a Mac.
+Contains everything of V22.15 (dongle model, large imports, peak check of clipped tiles).
+Checked on Windows 11 with a Blog V4 and an antenna (02.12.2026): full run of the QA kit with
+a 30-minute load - 289 PASS, 1 WARN (overload from the air), 0 FAIL; control scans
+0.5-1766 MHz with and without "Own gain per band"; the portable V22.15 selftest. CI green on
+Windows, Linux 3.11/3.13/3.14, macOS Intel and arm64. **Not checked:** an Airspy on a
+device, a Mac on hardware, Stop in the middle of a scan on the dongle, WWB 7.9 / WSM 4.9 with
+V23 files.
 
 - Receiver profiles (`receivers/profile.py`): the limits, gain, sample rates and tile of each
   receiver. The RTL-SDR measures as in V22.14.
