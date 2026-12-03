@@ -16,23 +16,23 @@ def read(*parts):
 def test_version():
     cfg = configparser.ConfigParser()
     cfg.read(os.path.join(ROOT, 'setup.cfg'), encoding='utf-8')
-    assert cfg['metadata']['version'] == '23.0.0'
+    assert cfg['metadata']['version'] == '23.1.0'
 
 
 def test_marker_of_the_version():
     release, path, text = qa_common.MARKERS[-1]
-    assert release == 'V23.0'
+    assert release == 'V23.1'
     assert text in read('wwb_scanner', *path.split('/'))
 
 
 def test_a_manifest_of_the_release():
     latest = qa_common.latest_manifest(os.path.join(ROOT, 'tools'))
-    assert os.path.basename(latest) == 'manifest_V23.0.json' and os.path.isfile(latest)
+    assert os.path.basename(latest) == 'manifest_V23.1.json' and os.path.isfile(latest)
 
 
 def test_readme_says_what_is_checked():
     text = read('README.md')
-    assert 'Current version: **V23.0** (02.12.2026) in the branch `v4-fixes`' in text
+    assert 'Current version: **V23.1** (03.12.2026) in the branch `v4-fixes`' in text
     # released: still says what was not checked (Airspy on a device, Mac)
     assert 'Airspy Mini has never been tried on a device' in text
     assert '**Not checked:** an Airspy on a device' in text
@@ -40,7 +40,7 @@ def test_readme_says_what_is_checked():
 
 
 def test_changelog_and_drivers():
-    assert '## V23.0' in read('CHANGELOG.md')
+    assert '## V23.1' in read('CHANGELOG.md') and '## V23.0' in read('CHANGELOG.md')
     drivers = read('drivers', 'README.md')
     assert '## librtlsdr by platform' in drivers
     assert 'cmake -S drivers/rtlsdr-scanner-v8' in drivers

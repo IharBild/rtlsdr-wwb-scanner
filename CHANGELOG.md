@@ -2,6 +2,31 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.1 (03.12.2026)
+
+Checked on Windows 11 with a Blog V4 and an antenna (03.12.2026): full run of the QA kit
+(302 PASS, 0 FAIL, 3 WARN: files against the V23.0 manifest, ADC overload from the air),
+dongle unplugged in the middle of a scan (finished in 27 s, 7044 points kept), 30-minute load
+(63 scans 470-800 MHz, 29.1 -> 29.0 s, no errors, memory +17 MB), control scans 0.5-1766 MHz.
+**Not checked:** macOS and Linux with a dongle, an Airspy on a device, WWB 7.9 and WSM 4.9 with
+V23.1 files, the new phase text on the screen of the PC (the logic and the text are tested).
+
+- The calibration levels the floor below 31 MHz too (`hf_freq`, `hf_floor_db` in the profile):
+  with a terminator the floor is -95.6 dBFS over the whole range (was -77 dBFS at 0.5-31 MHz).
+  Calibrations made before V23.1 work as before; the status line asks to calibrate again.
+- After the last tile the window shows what the program does (reading tiles again, peak check,
+  processing, cleaning) with "n of m"; the time left has units.
+- Overloaded scans finish faster: tile floors are cached in `finish_low_gain` (13 s -> 1 s on a
+  synthetic scan; about 80 s -> 4 s on a 0.5-1766 MHz scan with an antenna).
+- The graph cannot be scrolled or zoomed out outside the scanned range; tips are readable
+  (sentences are not cut), the reset hint has an "i"; a window title without the exe version.
+- Start / End instead of "Start Freq" / "End Freq" in Russian, Polish, Ukrainian, Belarusian;
+  messages of the program are translated (304+ templates).
+- Sweeps per scan 20 by default; "Reset to tested values"; sessions (File > Save / Open session);
+  language choice (View > Language).
+- `docs/INSTALL.md`: dongle driver and install on Windows 10/11, macOS and Linux.
+- `tools/qa_sandbox.py`: the checkout is used (not an old install), the test progress is shown.
+
 ## V23.0 (02.12.2026)
 
 Contains everything of V22.15 (dongle model, large imports, peak check of clipped tiles).

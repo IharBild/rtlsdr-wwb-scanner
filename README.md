@@ -10,10 +10,11 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.0** (02.12.2026) in the branch `v4-fixes`; the commands in
-"Installation" below install it. It contains everything of V22.15 and was checked on
-Windows 11 with a Blog V4 and an antenna (02.12.2026: full run of the QA kit with a 30-minute
-load, 289 PASS, 0 FAIL; control scans 0.5-1766 MHz). The previous line **V22.15** is the tag `v22.15`
+Current version: **V23.1** (03.12.2026) in the branch `v4-fixes`; the commands in
+"Installation" below install it. It contains everything of V23.0 and V22.15 and was checked on
+Windows 11 with a Blog V4 and an antenna (03.12.2026: full run of the QA kit, 302 PASS, 0 FAIL;
+dongle unplugged in the middle of a scan; 30-minute load, 63 scans, no errors; control scans
+0.5-1766 MHz). The previous line **V22.15** is the tag `v22.15`
 (there is no separate V22 branch any more). Tagged versions are on the
 [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch
 is the original upstream code and is not used here.
@@ -22,7 +23,7 @@ is the original upstream code and is not used here.
 
 | | RTL-SDR Blog V4 | Airspy Mini |
 |---|---|---|
-| State | checked on a V4 (V23.0: 02.12.2026) | **Airspy Mini has never been tried on a device** (simulator only) |
+| State | checked on a V4 (V23.1: 03.12.2026) | **Airspy Mini has never been tried on a device** (simulator only) |
 | ADC | 8 bit | 12 bit |
 | Sample rate | 2.4 MS/s (default) | 6 or 3 MS/s |
 | Frequencies in the program | up to 1766 MHz | 24-1700 MHz |
@@ -205,6 +206,12 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V23.1** - **Calibration levels the floor below 31 MHz, the window says what it does after
+  the last tile, faster finish of overloaded scans** (03.12.2026). Install steps for the driver
+  on Windows 10/11, macOS and Linux: [docs/INSTALL.md](docs/INSTALL.md). Checked on Windows 11
+  with a Blog V4 and an antenna (full QA run 302 PASS, 0 FAIL; unplug in a scan; 30-minute load).
+  **Not checked:** macOS and Linux with a dongle, an Airspy on a device, WWB 7.9 and WSM 4.9 with
+  V23.1 files. Details: [CHANGELOG.md](CHANGELOG.md).
 - **V23.0** - **Receiver profiles, Airspy Mini backend, faster tile handling** (02.12.2026).
   A tile is processed while the next one is received; processing engines `reference`
   (default), `opt64` and `f32`; Linux and macOS library build. Contains all of V22.15.
@@ -592,10 +599,12 @@ not affiliated with them.
 
 ## По-русски
 
-**V23.0** (02.12.2026, ветка `v4-fixes`) — текущая версия, её ставят команды из раздела
-«Installation». Содержит всё из V22.15. Проверена на Windows 11 с V4 и антенной (полный
-прогон набора проверок с нагрузкой 30 мин: 289 PASS, 0 FAIL; контрольные сканы 0,5–1766 МГц).
-**V22.15** — это тег `v22.15` (отдельной ветки V22 больше нет). Новое в V23.0: профили
+**V23.1** (03.12.2026, ветка `v4-fixes`) — текущая версия, её ставят команды из раздела
+«Installation»; установка драйвера для Windows 10/11, macOS и Linux — в [docs/INSTALL.md](docs/INSTALL.md).
+Содержит всё из V23.0 и V22.15. Проверена на Windows 11 с V4 и антенной (полный прогон набора
+проверок: 302 PASS, 0 FAIL; выдёргивание донгла посреди скана; нагрузка 30 мин, 63 скана без
+ошибок). На macOS и Linux с донглом не проверялась.
+**V22.15** — это тег `v22.15` (отдельной ветки V22 больше нет). Новое в V23.0 (V23.1: калибровка выравнивает пол и ниже 31 МГц, окно показывает, что делает программа после последней плитки): профили
 приёмников и поддержка Airspy Mini (**на устройстве не проверялась ни разу**), обработка
 куска спектра одновременно с приёмом следующего, сборка библиотеки для Linux и macOS.
 Подробно — [CHANGELOG.md](CHANGELOG.md).
