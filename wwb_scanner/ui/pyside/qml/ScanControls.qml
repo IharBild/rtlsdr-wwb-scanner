@@ -49,6 +49,11 @@ RowLayout {
         onSubmit: function(value) {
             // V22.15: clearing the ranges puts the old value of the config
             // back into the field, so the typed one is the signal's ``value``
+            // V23.1: a field that only lost the focus sends its value too; that
+            // cleared the chosen Bands ranges and the scan went over the whole span
+            if (Math.abs(value - root.config.startFreq) < 1e-9){
+                return;
+            }
             root.config.scanRanges = '';
             root.config.startFreq = value;
         }
@@ -60,6 +65,11 @@ RowLayout {
         onSubmit: function(value) {
             // V22.15: clearing the ranges puts the old value of the config
             // back into the field, so the typed one is the signal's ``value``
+            // V23.1: a field that only lost the focus sends its value too; that
+            // cleared the chosen Bands ranges and the scan went over the whole span
+            if (Math.abs(value - root.config.endFreq) < 1e-9){
+                return;
+            }
             root.config.scanRanges = '';
             root.config.endFreq = value;
         }
