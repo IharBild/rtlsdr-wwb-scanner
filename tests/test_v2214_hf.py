@@ -162,7 +162,12 @@ def test_clean_hides_them_with_the_spur_switch_only():
 
 
 def test_levelling_still_starts_at_31():
+    # V23.1: only for a calibration made before the floor below 31 MHz was kept
+    # (no 'hf_freq'); with the new calibration the levelling starts at 0.5 MHz,
+    # see test_cleanup_hf_floor_levelling.py
     prof = profile()
+    for k in ('hf_freq', 'hf_floor_db'):
+        del prof[k]
     f = grid(0.5, 60.)
     y = noise(f, seed=6)
     out, info = C.clean(f, y, 0.5, 31, ripple=False, spurs=False, profile=prof)

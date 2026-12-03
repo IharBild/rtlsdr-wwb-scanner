@@ -152,6 +152,9 @@ CATALOG = {
 
 # Messages written by the program code (status line, errors, calibration texts):
 # the format string of the code -> translation, %1 %2 ... = its values in order
+
+# Messages written by the program code (status line, errors, calibration texts):
+# the format string of the code -> translation, %1 %2 ... = its values in order
 MESSAGES = {
     'No RTL-SDR dongle found. Plug the dongle in (close other SDR programs) and press Start again.': 'Nie znaleziono dongla RTL-SDR. Podłącz dongle (zamknij inne programy SDR) i ponownie naciśnij Start.',
     'The sample rate is not set: enter it in Device Settings (for example 2400).': 'Nie ustawiono częstotliwości próbkowania: wpisz ją w ustawieniach urządzenia (np. 2400).',
@@ -457,4 +460,5 @@ MESSAGES = {
     'The %s has not moved for %.0f s (the dongle does not answer?). The state of the program is in the log file (logs/wwb_scanner.log): send it with your report.\n%s': '%1 nie rusza się od %2 s (dongle nie odpowiada?). Stan programu jest w pliku dziennika (logs/wwb_scanner.log): wyślij go ze zgłoszeniem.\n%3',
     'The FFT window %r is no longer offered (V22.6: hann, blackmanharris, flattop): hann is used.': 'Okno FFT %1 nie jest już oferowane (V22.6: hann, blackmanharris, flattop): użyto hann.',
     '%s: unknown setting(s) %s ignored - a typo? Known: %s': '%1: nieznane ustawienia %2 pominięto - literówka? Znane: %3',
+    ' The floor below %.0f MHz is not levelled: calibrate again.': ' Poziom szumu poniżej %1 MHz nie jest wyrównywany: skalibruj ponownie.',
 }

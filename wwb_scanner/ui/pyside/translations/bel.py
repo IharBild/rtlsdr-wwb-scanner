@@ -152,6 +152,9 @@ CATALOG = {
 
 # Messages written by the program code (status line, errors, calibration texts):
 # the format string of the code -> translation, %1 %2 ... = its values in order
+
+# Messages written by the program code (status line, errors, calibration texts):
+# the format string of the code -> translation, %1 %2 ... = its values in order
 MESSAGES = {
     'No RTL-SDR dongle found. Plug the dongle in (close other SDR programs) and press Start again.': 'RTL-SDR донгл не знойдзены. Падключыце донгл (закрыйце іншыя SDR-праграмы) і зноў націсніце Старт.',
     'The sample rate is not set: enter it in Device Settings (for example 2400).': 'Частата дыскрэтызацыі не зададзена: увядзіце яе ў наладах прылады (напрыклад 2400).',
@@ -457,4 +460,5 @@ MESSAGES = {
     'The %s has not moved for %.0f s (the dongle does not answer?). The state of the program is in the log file (logs/wwb_scanner.log): send it with your report.\n%s': '%1 не рухаецца %2 с (донгл не адказвае?). Стан праграмы запісаны ў файле журнала (logs/wwb_scanner.log): адправіце яго разам з паведамленнем.\n%3',
     'The FFT window %r is no longer offered (V22.6: hann, blackmanharris, flattop): hann is used.': 'Акно FFT %1 больш не прапануецца (V22.6: hann, blackmanharris, flattop): выкарыстоўваецца hann.',
     '%s: unknown setting(s) %s ignored - a typo? Known: %s': '%1: невядомыя налады %2 праігнараваны - памылка ў напісанні? Вядомыя: %3',
+    ' The floor below %.0f MHz is not levelled: calibrate again.': ' Падлога шуму ніжэй за %1 МГц не выраўноўваецца: адкалібруйце нанова.',
 }

@@ -67,6 +67,13 @@ SPUR_SHOULDER_DB = 1.0     # points 75-100 kHz away at most this much over them
 # SPUR_CAL_MARGIN_DB. The floor shape and levelling stay as before: from
 # HF_BELOW_MHZ up only.
 HF_BELOW_MHZ = 31.0
+# V23.1 (owner, 03.12.2026): the floor below HF_BELOW_MHZ is levelled too, so
+# that "x dB over the floor" means the same over the whole range. The HF floor
+# of the dongle (user's V4: -83 ... -77 dBFS, the same with a terminator and with
+# an open connector) has steps (at about 4, 12 and 28.8 MHz), so it is a median
+# over 0.5 MHz (it keeps edges and ignores the narrow own lines), no mean, and
+# no leak check (the whole HF range is 18 dB above the rest).
+HF_FLOOR_BINS = 21
 HF_COVER_MHZ = 1.0         # a calibration starting above this does not know the HF lines
 HF_LINE_MIN_DB = 2.0       # a line in the calibration: this much over its surroundings
                            # (below it the five scans differ: noise)
@@ -237,13 +244,19 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None, artifacts=True
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
     hf = None
+    hf_freq = hf_floor = None
     main = f >= HF_BELOW_MHZ - 0.5 * BIN_MHZ if artifacts else np.ones(f.size, dtype=bool)
     if main.any() and not main.all():
         f_all, y_all = f, y
         f, y = f[main], y[main]
         ripple = measure_ripple(f, y, start_mhz, period_bins)[0]
         if ripple is not None and f_all[0] <= HF_COVER_MHZ:
-            hf = find_hf_lines(f_all, remove_ripple(f_all, y_all, start_mhz, ripple))
+            yc_all = remove_ripple(f_all, y_all, start_mhz, ripple)
+            hf = find_hf_lines(f_all, yc_all)
+            low = ~main
+            if low.sum() >= HF_FLOOR_BINS:
+                hf_freq = f_all[low]
+                hf_floor = running_median(yc_all[low], HF_FLOOR_BINS, ends='edge')
     if artifacts:
         ripple, n = measure_ripple(f, y, start_mhz, period_bins)
         if ripple is None:
@@ -303,6 +316,9 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None, artifacts=True
     )
     if hf is not None:
         prof['hf_lines'] = hf
+    if hf_freq is not None:
+        prof['hf_freq'] = hf_freq
+        prof['hf_floor_db'] = hf_floor
     prof['meta'].setdefault('created', time.strftime('%Y-%m-%d %H:%M:%S'))
     return prof
 
@@ -377,15 +393,19 @@ def hide_hf_lines(f_mhz, y_db, lines):
     return to_db(p), hidden, kept
 
 
+PROFILE_ARRAYS = ('freq', 'floor_db', 'spur_pw', 'ripple_db', 'hf_freq', 'hf_floor_db')
+
+
 def save_profile(prof, path):
     d = os.path.dirname(path)
     if d and not os.path.isdir(d):
         os.makedirs(d)
-    info = {k: v for k, v in prof.items() if k not in ('freq', 'floor_db', 'spur_pw', 'ripple_db')}
+    info = {k: v for k, v in prof.items() if k not in PROFILE_ARRAYS}
+    extra = {k: prof[k] for k in ('hf_freq', 'hf_floor_db') if k in prof}
     tmp = path + '.tmp.npz'
     np.savez_compressed(tmp, freq=prof['freq'], floor_db=prof['floor_db'],
                         spur_pw=prof['spur_pw'], ripple_db=prof['ripple_db'],
-                        info=np.array(json.dumps(info)))
+                        info=np.array(json.dumps(info)), **extra)
     os.replace(tmp, path)
     return path
 
@@ -393,8 +413,9 @@ def save_profile(prof, path):
 def load_profile(path):
     with np.load(path) as d:
         prof = json.loads(str(d['info']))
-        for k in ('freq', 'floor_db', 'spur_pw', 'ripple_db'):
-            prof[k] = np.array(d[k])
+        for k in PROFILE_ARRAYS:
+            if k in d.files:
+                prof[k] = np.array(d[k])
     return prof
 
 
@@ -687,6 +708,14 @@ def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
         y = np.where(inside, y - (floor - ref), y)
         info['flatten'] = True
         info['floor_ref_db'] = round(ref, 2)
+        hf_f, hf_floor = profile.get('hf_freq'), profile.get('hf_floor_db')
+        if hf_f is not None and hf_floor is not None and len(hf_f) > 1:
+            # V23.1: the floor below 31 MHz, from the same calibration
+            hf_f = np.asarray(hf_f, dtype=np.float64)
+            low = (~inside) & (f >= hf_f[0] - 0.5 * BIN_MHZ) & (f <= hf_f[-1] + 0.5 * BIN_MHZ)
+            if low.any():
+                y = np.where(low, y - (np.interp(f, hf_f, hf_floor) - ref), y)
+                info['hf_flatten'] = True
     return y, info
 
 
@@ -756,6 +785,9 @@ def status_text(gain, sample_rate):
         len(prof.get('spurs', [])))
     if 'hf_lines' in prof:
         text += ' %d own lines below %.0f MHz.' % (len(prof['hf_lines']), HF_BELOW_MHZ)
+        if 'hf_freq' not in prof:
+            # V23.1: made before the floor below 31 MHz was kept
+            text += ' The floor below %.0f MHz is not levelled: calibrate again.' % HF_BELOW_MHZ
     elif m.get('device_key', 'rtlsdr') == 'rtlsdr':
         text += ' Made without the range below %.0f MHz: the own lines there are not hidden, ' \
                 'calibrate again.' % HF_BELOW_MHZ
