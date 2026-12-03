@@ -57,8 +57,11 @@ CATALOG = {
     'on spur grid +%1 dB: kept': 'на сетке спуров +%1 дБ: оставлен',
     'spur %1': 'спур %1',
     'Reset': 'Сброс',
-    'Start Freq': 'Нач. частота',
-    'End Freq': 'Кон. частота',
+    'Start Freq': 'Начало',
+    'End Freq': 'Конец',
+    '~%1 min %2 s left': 'осталось ~%1 мин %2 с',
+    '~%1 s left': 'осталось ~%1 с',
+    'Finishing...': 'Завершение...',
     'Save the current range as a preset': 'Сохранить текущий диапазон как пресет',
     'Delete the selected own preset': 'Удалить выбранный свой пресет',
     'Bands: %1 ranges': 'Диапазоны: %1',
@@ -140,6 +143,12 @@ CATALOG = {
     'Problem': 'Проблема',
     '"Own gain per band" is on now (Scan settings): each band gets the gain that gives it the lowest floor. Switch it off there if you need one gain for the whole scan': 'Включено «Своё усиление для каждого диапазона» (Scan settings): каждый диапазон получает усиление, дающее самый низкий пол шума. Выключите его там, если нужно одно усиление на весь скан.',
 }
+
+# Messages written by the program code (status line, errors, calibration texts):
+# the format string of the code -> translation, %1 %2 ... = its values in order
+
+# Messages written by the program code (status line, errors, calibration texts):
+# the format string of the code -> translation, %1 %2 ... = its values in order
 
 # Messages written by the program code (status line, errors, calibration texts):
 # the format string of the code -> translation, %1 %2 ... = its values in order
@@ -387,12 +396,12 @@ MESSAGES = {
     'Sweeps Per Scan must be a whole number, at least 1 (it is %r).': 'Sweeps Per Scan должно быть целым числом, не меньше 1 (сейчас %1).',
     'One tile would take %.0f s to read (limit %.0f s): lower Samples Per Sweep or Sweeps Per Scan.': 'Чтение одной плитки заняло бы %1 с (предел %2 с): уменьшите Samples Per Sweep или Sweeps Per Scan.',
     'The overlap ratio must be a number above 0 and at most 1 (it is %r).': 'Коэффициент перекрытия должен быть числом больше 0 и не более 1 (сейчас %1).',
-    'Start Freq and End Freq must be numbers (MHz).': 'Start Freq и End Freq должны быть числами (МГц).',
+    'Start Freq and End Freq must be numbers (MHz).': 'Начало и Конец должны быть числами (МГц).',
     'The dongle scans %g-%g MHz: %g-%g MHz is outside that range.': 'Донгл сканирует %1-%2 МГц: %3-%4 МГц вне этого диапазона.',
     'The frequency correction must be a whole number of ppm, at most %d (it is %r).': 'Поправка частоты должна быть целым числом ppm, не более %1 (сейчас %2).',
     'The window size must be a whole number from %d to %d (it is %r).': 'Размер окна должен быть целым числом от %1 до %2 (сейчас %3).',
     'The frequency ranges are not usable: each needs a start and an end in MHz (%r).': 'Диапазоны частот непригодны: каждому нужны начало и конец в МГц (%1).',
-    'End Freq (%g MHz) must be above Start Freq (%g MHz).': 'End Freq (%1 МГц) должна быть выше Start Freq (%2 МГц).',
+    'End Freq (%g MHz) must be above Start Freq (%g MHz).': 'Конец (%1 МГц) должен быть больше Начала (%2 МГц).',
     'The gain must be %g-%g dB (it is %r).': 'Усиление должно быть %1-%2 дБ (сейчас %3).',
     'At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not compare them directly.': 'При %1 МС/с уровни примерно на 1,4 дБ ниже, чем при 2,4 МС/с: напрямую не сравнивайте.',
     'calibration was made with another tile step': 'калибровка сделана с другим шагом плиток',
@@ -461,4 +470,8 @@ MESSAGES = {
     'The FFT window %r is no longer offered (V22.6: hann, blackmanharris, flattop): hann is used.': 'Окно FFT %1 больше не предлагается (V22.6: hann, blackmanharris, flattop): используется hann.',
     '%s: unknown setting(s) %s ignored - a typo? Known: %s': '%1: неизвестные настройки %2 проигнорированы - опечатка? Известные: %3',
     ' The floor below %.0f MHz is not levelled: calibrate again.': ' Пол шума ниже %1 МГц не выравнивается: откалибруйте заново.',
+    'Reading tiles next to strong signals again: %d of %d': 'Повторное чтение плиток рядом с сильными сигналами: %1 из %2',
+    'Checking peaks next to strong signals: %d of %d readings': 'Проверка пиков рядом с сильными сигналами: измерение %1 из %2',
+    'Processing the scan...': 'Обработка скана...',
+    'Cleaning the scan...': 'Очистка скана...',
 }

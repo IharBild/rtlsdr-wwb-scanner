@@ -264,6 +264,7 @@ class ScannerInterface(GenericQObject):
     _n_sampleRate = Signal()
     _n_spectrum = Signal()
     _n_progress = Signal()
+    _n_phase = Signal()
     _n_scannerInitialized = Signal()
     _n_calibrating = Signal()
     scannerRunState = Signal(bool)
@@ -277,6 +278,7 @@ class ScannerInterface(GenericQObject):
         self._spectrum = None
         self._scannerInitialized = False
         self._progress = -1
+        self._phase = ''
         self._calibrating = False
         self._gain_calibrating = False      # V20.5
         super().__init__(*args)
@@ -380,6 +382,10 @@ class ScannerInterface(GenericQObject):
     def _g_progress(self): return self._progress
     def _s_progress(self, value): self._generic_setter('_progress', value)
     progress = Property(float, _g_progress, _s_progress, notify=_n_progress)
+    # V23.1: what the program does after the last tile (shown instead of the time left)
+    def _g_phase(self): return self._phase
+    def _s_phase(self, value): self._generic_setter('_phase', value)
+    phase = Property(str, _g_phase, _s_phase, notify=_n_phase)
 
     def _g_calibrating(self): return self._calibrating
     def _s_calibrating(self, value): self._generic_setter('_calibrating', value)
@@ -615,6 +621,7 @@ class ScannerInterface(GenericQObject):
         self.spectrum = self.scanner.spectrum
         self.spectrum.name = name
         self.progress = 0.
+        self.phase = ''
         self.running = True
         scanner = self.scanner
         serial = getattr(self.deviceInfo, 'device_serial', None)
@@ -625,6 +632,8 @@ class ScannerInterface(GenericQObject):
             self.last_result = service.run(scanner, kind, serial)
         self.scan_thread = ScanThread(target=work)
         self.scanner.on_progress = self.scan_thread._on_scanner_progress
+        self.scanner.on_phase = self.scan_thread._on_scanner_phase
+        self.scan_thread.scannerPhase.connect(self.on_scanner_phase)
         self.scan_thread.complete.connect(self.on_scanner_finished)
         self.scan_thread.scannerProgress.connect(self.on_scanner_progress)
         # V20.8: also ends when the scan never starts (see _wait_scanner_ready)
@@ -644,6 +653,11 @@ class ScannerInterface(GenericQObject):
     @Slot()
     def on_scanner_progress(self, value):
         self.progress = value
+
+    @Slot(str)
+    def on_scanner_phase(self, text):
+        from wwb_scanner.ui.pyside import i18n
+        self.phase = i18n.translate_message(text)
 
     @Slot()
     def on_scanner_finished(self):
@@ -697,8 +711,11 @@ class ScannerInterface(GenericQObject):
 
 class ScanThread(QObjectThread):
     scannerProgress = Signal(float)
+    scannerPhase = Signal(str)
     def _on_scanner_progress(self, value):
         self.scannerProgress.emit(value)
+    def _on_scanner_phase(self, text):
+        self.scannerPhase.emit(text)
 
 def register_qml_types():
     QtQml.qmlRegisterType(ScanConfigData, 'ScanTools', 1, 0, 'ScanConfigData')

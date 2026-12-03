@@ -57,8 +57,11 @@ CATALOG = {
     'on spur grid +%1 dB: kept': 'na siatce zakłóceń +%1 dB: zostawiony',
     'spur %1': 'zakłócenie %1',
     'Reset': 'Reset',
-    'Start Freq': 'Częst. początkowa',
-    'End Freq': 'Częst. końcowa',
+    'Start Freq': 'Początek',
+    'End Freq': 'Koniec',
+    '~%1 min %2 s left': 'zostało ~%1 min %2 s',
+    '~%1 s left': 'zostało ~%1 s',
+    'Finishing...': 'Kończenie...',
     'Save the current range as a preset': 'Zapisz bieżący zakres jako preset',
     'Delete the selected own preset': 'Usuń wybrany własny preset',
     'Bands: %1 ranges': 'Zakresy: %1',
@@ -140,6 +143,12 @@ CATALOG = {
     'Problem': 'Problem',
     '"Own gain per band" is on now (Scan settings): each band gets the gain that gives it the lowest floor. Switch it off there if you need one gain for the whole scan': 'Włączono „Własne wzmocnienie dla każdego pasma” (Scan settings): każde pasmo dostaje wzmocnienie dające najniższy poziom szumu. Wyłącz to tam, jeśli potrzebujesz jednego wzmocnienia dla całego skanu.',
 }
+
+# Messages written by the program code (status line, errors, calibration texts):
+# the format string of the code -> translation, %1 %2 ... = its values in order
+
+# Messages written by the program code (status line, errors, calibration texts):
+# the format string of the code -> translation, %1 %2 ... = its values in order
 
 # Messages written by the program code (status line, errors, calibration texts):
 # the format string of the code -> translation, %1 %2 ... = its values in order
@@ -387,12 +396,12 @@ MESSAGES = {
     'Sweeps Per Scan must be a whole number, at least 1 (it is %r).': 'Sweeps Per Scan musi być liczbą całkowitą, co najmniej 1 (jest %1).',
     'One tile would take %.0f s to read (limit %.0f s): lower Samples Per Sweep or Sweeps Per Scan.': 'Odczyt jednego kafelka trwałby %1 s (limit %2 s): zmniejsz Samples Per Sweep lub Sweeps Per Scan.',
     'The overlap ratio must be a number above 0 and at most 1 (it is %r).': 'Współczynnik nakładania musi być liczbą większą od 0 i co najwyżej 1 (jest %1).',
-    'Start Freq and End Freq must be numbers (MHz).': 'Start Freq i End Freq muszą być liczbami (MHz).',
+    'Start Freq and End Freq must be numbers (MHz).': 'Początek i Koniec muszą być liczbami (MHz).',
     'The dongle scans %g-%g MHz: %g-%g MHz is outside that range.': 'Dongle skanuje %1-%2 MHz: %3-%4 MHz jest poza tym zakresem.',
     'The frequency correction must be a whole number of ppm, at most %d (it is %r).': 'Korekcja częstotliwości musi być liczbą całkowitą ppm, najwyżej %1 (jest %2).',
     'The window size must be a whole number from %d to %d (it is %r).': 'Rozmiar okna musi być liczbą całkowitą od %1 do %2 (jest %3).',
     'The frequency ranges are not usable: each needs a start and an end in MHz (%r).': 'Zakresy częstotliwości są nieużyteczne: każdy wymaga początku i końca w MHz (%1).',
-    'End Freq (%g MHz) must be above Start Freq (%g MHz).': 'End Freq (%1 MHz) musi być wyższa niż Start Freq (%2 MHz).',
+    'End Freq (%g MHz) must be above Start Freq (%g MHz).': 'Koniec (%1 MHz) musi być większy niż Początek (%2 MHz).',
     'The gain must be %g-%g dB (it is %r).': 'Wzmocnienie musi wynosić %1-%2 dB (jest %3).',
     'At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not compare them directly.': 'Przy %1 MS/s poziomy są o ok. 1,4 dB niższe niż przy 2,4 MS/s: nie porównuj ich bezpośrednio.',
     'calibration was made with another tile step': 'kalibrację wykonano z innym krokiem kafelków',
@@ -461,4 +470,8 @@ MESSAGES = {
     'The FFT window %r is no longer offered (V22.6: hann, blackmanharris, flattop): hann is used.': 'Okno FFT %1 nie jest już oferowane (V22.6: hann, blackmanharris, flattop): użyto hann.',
     '%s: unknown setting(s) %s ignored - a typo? Known: %s': '%1: nieznane ustawienia %2 pominięto - literówka? Znane: %3',
     ' The floor below %.0f MHz is not levelled: calibrate again.': ' Poziom szumu poniżej %1 MHz nie jest wyrównywany: skalibruj ponownie.',
+    'Reading tiles next to strong signals again: %d of %d': 'Ponowny odczyt kafli przy silnych sygnałach: %1 z %2',
+    'Checking peaks next to strong signals: %d of %d readings': 'Sprawdzanie pików przy silnych sygnałach: odczyt %1 z %2',
+    'Processing the scan...': 'Przetwarzanie skanu...',
+    'Cleaning the scan...': 'Czyszczenie skanu...',
 }

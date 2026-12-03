@@ -12,6 +12,8 @@ RowLayout {
     property bool scanRunning: false
     property bool scanReady: !root.scanRunning
     property alias progress: progressBar.value
+    // V23.1: what the program does after the last tile (empty while it reads tiles)
+    property string phase: ''
 
     signal scannerState(bool state)
     signal openBands()
@@ -179,15 +181,24 @@ RowLayout {
             var p = root.progress, el = (Date.now() - root.scanStartMs) / 1000;
             if (p > 0.02 && p < 1 && el > 3) {
                 var left = Math.max(0, Math.round(el * (1 - p) / p));
-                root.timeLeft = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + ' left';
+                // V23.1: with units; before it was "0:01 left" for a minute while the
+                // program worked after the last tile
+                root.timeLeft = left >= 60
+                    ? qsTr("~%1 min %2 s left").arg(Math.floor(left / 60)).arg(left % 60)
+                    : qsTr("~%1 s left").arg(left);
             }
         }
     }
     Label {
+        id: stateLabel
+        objectName: 'scanStateLabel'
         visible: root.scanRunning
-        text: root.timeLeft
+        // the phase after the last tile; "Finishing" for the moment between
+        text: root.phase ? root.phase : (root.progress >= 1 ? qsTr("Finishing...") : root.timeLeft)
         font.pointSize: 9
         Layout.minimumWidth: 70
+        Layout.maximumWidth: 380
+        elide: Text.ElideRight
         horizontalAlignment: Text.AlignRight
     }
 

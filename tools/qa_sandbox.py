@@ -37,7 +37,9 @@ TESTS = os.path.join(ROOT, 'tests')
 TMP_HOME = tempfile.mkdtemp(prefix='qa_sandbox_home_')
 os.environ['HOME'] = TMP_HOME            # before wwb_scanner is imported (data folder)
 os.environ['USERPROFILE'] = TMP_HOME
-sys.path[:0] = [HERE, TESTS]
+# V23.1: the checkout first. Before, `wwb_scanner` of the venv (an older install
+# in site-packages) was found first and SA2 compared the wrong files (03.12.2026)
+sys.path[:0] = [ROOT, HERE, TESTS]
 
 import qa_common as Q  # noqa: E402
 
@@ -303,8 +305,23 @@ def run_pytest(out, args, cov_src):
         cmd += ['-k', 'not golden and not qa_stability and not qa_correctness']
     print('\n=== pytest: %s' % ' '.join(cmd[1:]), flush=True)
     t0 = time.time()
-    p = subprocess.run(cmd, cwd=ROOT, env=sub_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=3600)
-    txt = p.stdout.decode('utf-8', 'replace')
+    # V23.1: shown while it runs (the owner took ten silent minutes for a hang)
+    print('all tests take 10-25 minutes; a dot is a passed test, F a failed one, the percentage is the progress', flush=True)
+    chunks = []
+    proc = subprocess.Popen(cmd, cwd=ROOT, env=sub_env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    for raw in iter(proc.stdout.readline, b''):
+        chunks.append(raw)
+        try:
+            sys.stdout.write(raw.decode('utf-8', 'replace'))
+            sys.stdout.flush()
+        except Exception:
+            pass
+        if time.time() - t0 > 3600:
+            proc.kill()
+            chunks.append(b'\nTIMEOUT\n')
+            break
+    proc.wait()
+    txt = b''.join(chunks).decode('utf-8', 'replace')
     with io.open(os.path.join(out, 'pytest.txt'), 'w', encoding='utf-8') as fh:
         fh.write(txt)
     cases = Q.parse_junit(junit)

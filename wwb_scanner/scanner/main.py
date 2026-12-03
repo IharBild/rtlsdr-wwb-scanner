@@ -86,6 +86,7 @@ class ScannerBase(JSONMixin):
         self.stopped_early = False      # Stop came before the first tile
         self._current_freq = None
         self._progress = 0.
+        self._phase = ''
         # V22.0 (audit 16.11, items 1-2): no settings given -> the tested
         # defaults of scanner/config.py. Before, the settings of the last
         # scan were read from the history database, so the result of a scan
@@ -133,6 +134,22 @@ class ScannerBase(JSONMixin):
         self.on_progress(value)
         self.events.emit('progress', value=value)
     def on_progress(self, value):
+        pass
+    @property
+    def phase(self):
+        return self._phase
+    def set_phase(self, text):
+        """V23.1: what the program does after the last tile was read (the
+        window showed "0:01 left" for a minute and nobody knew why). '' = the
+        scan itself. The watchdog is told too: a new phase is a sign of life."""
+        from wwb_scanner.scanner import watchdog
+        watchdog.beat()
+        if text == self._phase:
+            return
+        self._phase = text
+        self.on_phase(text)
+        self.events.emit('phase', text=text)
+    def on_phase(self, text):
         pass
     @property
     def segments(self):
@@ -443,6 +460,7 @@ class ScannerBase(JSONMixin):
                 abs(self.step_size * 1e6 - cleanup.DEFAULT_RIPPLE_STEP_HZ) < 1:
             default = cleanup.DEFAULT_RIPPLE_DB
         start = float(self.config.scan_range[0])
+        self.set_phase('Cleaning the scan...')
         yc, info = cleanup.clean(f, y, start, period, profile=profile, ripple=want_r,
                                  spurs=want_s, flatten=want_f, default_ripple=default,
                                  spur_profile=spur_profile)
@@ -784,6 +802,7 @@ class Scanner(ScannerBase):
                 except Exception:
                     logger.exception('closing the dongle failed')
         finally:
+            self.set_phase('')
             dog.stop()
             keep_awake(False)
     def _wait_for_dongle(self):

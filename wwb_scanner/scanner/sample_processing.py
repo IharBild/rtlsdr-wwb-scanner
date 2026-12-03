@@ -1017,6 +1017,7 @@ class SampleCollection(JSONMixin):
             self._close_pipeline()
         self.retry_failed_tiles(keys)
         self.remeasure_neighbours(keys)
+        self._phase('Processing the scan...')
         self.remove_images()
         try:
             self.verify_peaks()
@@ -1123,6 +1124,13 @@ class SampleCollection(JSONMixin):
                 best = (d, z)
         return best
 
+    def _phase(self, text):
+        """V23.1: tell the window (and the watchdog) what is going on now."""
+        _watchdog.beat()
+        setter = getattr(getattr(self, 'scanner', None), 'set_phase', None)
+        if setter is not None:
+            setter(text)
+
     def remeasure_neighbours(self, keys):
         """V20: tiles up to NEIGHBOUR_HZ from the carrier of a clipped tile are
         read again with the low gain of that tile and merged. Their own 8
@@ -1173,6 +1181,7 @@ class SampleCollection(JSONMixin):
             by_gain.setdefault(g, []).append(k)
         events.console('reading %d tile(s) next to strong carriers again with less gain' % len(targets))
         done = []
+        n_read = 0
         try:
             for g in sorted(by_gain, reverse=True):
                 if self.aborted or not self.scanning.is_set():
@@ -1185,6 +1194,8 @@ class SampleCollection(JSONMixin):
                 for k in sorted(by_gain[g]):
                     if self.aborted or not self.scanning.is_set():
                         break
+                    self._phase('Reading tiles next to strong signals again: %d of %d' % (n_read + 1, len(targets)))
+                    n_read += 1
                     if self.sample_sets[k].read_low_gain(rx, g_set, g0):
                         done.append(k)
                     if not getattr(rx, 'is_open', True):
@@ -1241,9 +1252,15 @@ class SampleCollection(JSONMixin):
         return sorted(out)
 
     def _tile_floor_db(self, k):
+        cache = getattr(self, '_floor_db_cache', None)
+        if cache is not None and k in cache:
+            return cache[k]
         s = self.sample_sets[k]
         p = s.powers_orig if s.powers_orig is not None else s.powers
-        return float(np.percentile(to_db(p), FLOOR_PERCENTILE))
+        v = float(np.percentile(to_db(p), FLOOR_PERCENTILE))
+        if cache is not None:
+            cache[k] = v
+        return v
 
     def floor_template(self, key, far_keys=None, span_hz=20e6):
         """V20: the usual floor at the bins of the tile ``key`` (linear): per
@@ -1260,6 +1277,15 @@ class SampleCollection(JSONMixin):
             return None
         near = [k for k in same if abs(k - key) <= span_hz]
         use = near if len(near) >= 4 else same
+        # V23.1: finish_low_gain asks for hundreds of tiles in a row, most of
+        # them with the same set of reference tiles; with strong carriers on
+        # the air (user's antenna scan 03.12.2026) this took 60-80 s while
+        # the window showed nothing. The tiles used here are far from every
+        # carrier and do not change meanwhile, so one answer per set is kept.
+        cache = getattr(self, '_template_cache', None)
+        ckey = tuple(use)
+        if cache is not None and ckey in cache:
+            return cache[ckey]
         floors = np.array([self._tile_floor_db(k) for k in use])
         quiet = [k for k, f in zip(use, floors) if f <= np.percentile(floors, 25) + 3.]
         if len(quiet) >= 2:
@@ -1267,9 +1293,21 @@ class SampleCollection(JSONMixin):
         stack = np.vstack([np.asarray(self.sample_sets[k].powers_orig if self.sample_sets[k].powers_orig
                                       is not None else self.sample_sets[k].powers, dtype=np.float64)
                            for k in use])
-        return np.percentile(stack, 30, axis=0)
+        out = np.percentile(stack, 30, axis=0)
+        if cache is not None:
+            out.setflags(write=False)       # shared by many tiles
+            cache[ckey] = out
+        return out
 
     def finish_low_gain(self):
+        self._phase('Processing the scan...')
+        self._floor_db_cache, self._template_cache = {}, {}
+        try:
+            self._finish_low_gain()
+        finally:
+            self._floor_db_cache = self._template_cache = None
+
+    def _finish_low_gain(self):
         """V20: after the scan the usual floor is known: tiles with a
         low-gain reading are merged again with it, then the spectrum is
         built again from all tiles. V20.1: with the low-gain floor of the
@@ -1569,6 +1607,7 @@ class SampleCollection(JSONMixin):
         first_until = t_check + budget / 3.
         hard_until = t_check + budget * 1.5
         stuck = False
+        n_chk = 0
         try:
             for name, g in (('l1', g_low), ('n2', g0), ('l2', g_low)):
                 if self.aborted or not self.scanning.is_set() or not getattr(rx, 'is_open', True):
@@ -1588,6 +1627,8 @@ class SampleCollection(JSONMixin):
                     if (name == 'l1' and now > first_until and reads[keys[0]]) or now > hard_until:
                         self.peak_check_late = True
                         break
+                    n_chk += 1
+                    self._phase('Checking peaks next to strong signals: %d of %d readings' % (n_chk, 3 * len(keys)))
                     reads[k][name] = self.sample_sets[k].read_check(rx)
                     if getattr(self.sample_sets[k], 'check_clipped', False):
                         clipped[k].add(name)

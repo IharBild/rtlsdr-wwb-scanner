@@ -173,6 +173,7 @@ ApplicationWindow {
             anchors.fill: parent
             config: scanConfig
             progress: scanner.progress
+            phase: scanner.phase
             onOpenBands: bandsDialog.open()
             onScannerState: function(state) {
                 if (state) {
