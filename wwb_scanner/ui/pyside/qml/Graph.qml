@@ -242,6 +242,9 @@ Item {
         if (props.isLive){
             qmlFile = 'LiveSpectrumGraph.qml';
         }
+        // isLive only picks the file; the components have no such property and
+        // Qt warns when it is passed to createObject
+        delete props.isLive;
         props['series'] = series;
         props['graphParent'] = root;
         buildComponent(root, qmlFile, props, function(obj){

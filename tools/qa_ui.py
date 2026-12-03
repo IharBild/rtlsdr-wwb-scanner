@@ -852,7 +852,7 @@ def v208_checks(app, win, controls, si, fresh, first_start):
             _qml_eval(win, 'defaultsSettings.version = 0')
             pump(app, 0.1)
         before = state()
-        new = [2400., 33.8, 96., 2048., 40., 0.65]
+        new = [2400., 33.8, 96., 2048., 20., 0.65]       # V23.1: Sweeps Per Scan default 40 -> 20
         put(2048, 0.0, 128, 8192, 20, 0.5)
         replaced = bool(_qml_eval(win, 'replaceOldFactorySettings()'))
         pump(app, 0.2)
