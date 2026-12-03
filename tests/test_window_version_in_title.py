@@ -73,3 +73,16 @@ print('child ok')
     r = subprocess.run([sys.executable, '-c', code], cwd=str(tmpdir), env=env,
                        capture_output=True, text=True, timeout=240)
     assert r.returncode == 0 and 'child ok' in r.stdout, (r.returncode, r.stdout[-2000:], r.stderr[-3000:])
+
+
+def test_no_version_is_never_an_empty_application_version():
+    """An empty application version makes Qt on Windows and macOS fall back to
+    the version of the executable (python.exe: "3.13.x"), which the window
+    title then showed as if it were the program's version (CI, 02.12)."""
+    pytest.importorskip('wwb_scanner.ui.pyside.qt')
+    from wwb_scanner.ui.pyside.qt import QApplication
+    ui_main = _ui_main()
+    app = QApplication.instance() or QApplication(['ui'])
+    ui_main.set_app_version(app, 'unknown')
+    assert app.applicationVersion() != ''
+    assert app.applicationVersion().strip() == ''

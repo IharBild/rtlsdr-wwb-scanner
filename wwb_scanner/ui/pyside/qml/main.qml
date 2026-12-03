@@ -14,8 +14,9 @@ ApplicationWindow {
     visible: true
     // V23.1: the version after the name ("wwb_scanner V23.1"); an uninstalled
     // copy has no version and shows the name alone
-    title: Qt.application.version ? Qt.application.name + ' ' + Qt.application.version
-                                  : Qt.application.name
+    // (the version of an uninstalled copy is one space, see set_app_version)
+    title: Qt.application.version.trim() ? Qt.application.name + ' ' + Qt.application.version
+                                         : Qt.application.name
 
     width: 800
     height: 600

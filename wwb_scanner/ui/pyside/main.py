@@ -98,7 +98,10 @@ def set_app_version(app, version=None):
     if version is None:
         import wwb_scanner
         version = wwb_scanner.__version__
-    app.setApplicationVersion(version_label(version))
+    # "no version" is one space, not '': Qt on Windows and macOS replaces an
+    # empty (null) version by the version of the executable (python.exe says
+    # "3.13.x"), and the title would show that as the program's version
+    app.setApplicationVersion(version_label(version) or ' ')
 
 
 def setup_settings(org=ORG_NAME, app_name=APP_NAME, migrate=None):
