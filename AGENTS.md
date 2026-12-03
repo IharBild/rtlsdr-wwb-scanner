@@ -22,8 +22,10 @@ Tests need no dongle (`tests/sim.py`). Without a display set
 
 ## Rules
 
-1. Work only inside this repository, on the branch of the task. Never commit to
-   `v4-fixes` or `master`.
+1. Work only inside this repository. The main branch is `v4-fixes` (one line
+   of development since 02.12.2026): commit there, or on a branch of the task
+   that is merged into it. Only commits that pass `tools/check.py --full` or a
+   named targeted test go in. Never commit to `master` (rule 9 covers push).
 2. Python 3.11+, window in PySide6 only, levels in dBFS/Hz only, gaps of a scan
    are never filled with invented values, license GPL-2.0.
 3. TDD for code: a failing test first.
