@@ -80,13 +80,43 @@ Item {
         }
     }
 
+    // V23.1 (owner, 03.12.2026): the view never leaves the scanned range - no
+    // negative frequencies, nothing above the last point. Zoom out stops at
+    // the whole range; the view is moved back inside after each zoom.
+    function keepInData(){
+        var span = viewScale.valueSize.x,
+            dsize = dataExtents.valueSize.x;
+        if (!(span > 0) || !(dsize > 0)){
+            return;
+        }
+        if (span >= dsize * (1 - 1e-9)){
+            viewScale.translateToX(dataExtents.valueCenter.x);
+            return;
+        }
+        var cur = viewScale.valueCenter.x,
+            lo = dataExtents.valueMin.x + span / 2,
+            hi = dataExtents.valueMax.x - span / 2,
+            pos = Math.min(Math.max(cur, lo), hi);
+        if (pos !== cur){
+            viewScale.translateToX(pos);
+        }
+    }
+
+    function zoomXBy(factor){
+        var span = viewScale.valueSize.x,
+            dsize = dataExtents.valueSize.x;
+        if (span > 0 && dsize > 0 && factor > 1){
+            factor = Math.min(factor, dsize / span);
+        }
+        viewScale.zoomX(factor);
+        keepInData();
+    }
+
     function scrollLeft(){
         var curPos = root.viewCenter.x,
             newPos = curPos - root.scrollIncr.x;
         viewScale.translateToX(newPos);
-        if (root.viewMin.x < root.dataMin.x){
-            viewScale.translateToX(curPos);
-        }
+        keepInData();               // V23.1: stops at the end, not a step short of it
         root.isScrolled = true;
     }
 
@@ -94,9 +124,7 @@ Item {
         var curPos = root.viewCenter.x,
             newPos = curPos + root.scrollIncr.x;
         viewScale.translateToX(newPos);
-        if (root.viewMax.x > root.dataMax.x){
-            viewScale.translateToX(curPos);
-        }
+        keepInData();
         root.isScrolled = true;
     }
 

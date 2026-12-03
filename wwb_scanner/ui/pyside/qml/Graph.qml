@@ -263,6 +263,7 @@ Item {
 
     GraphViewController {
         id: viewController
+        objectName: 'graphViewController'
         axisX: axisX
         axisY: axisY
     }

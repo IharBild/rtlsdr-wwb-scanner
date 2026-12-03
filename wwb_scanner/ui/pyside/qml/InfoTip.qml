@@ -8,7 +8,35 @@ Control {
     property string text
     hoverEnabled: true
     padding: 0
-    property int tipWidth: 360
+    property int tipWidth: 420
+    // V23.1 (owner, 03.12.2026): a long hint was one block of text. Every
+    // sentence goes on its own line (a sentence ends with . ! or ? and a space
+    // before a capital letter: "Off. (default)" and "0.5 dB" do not break);
+    // an empty line of the text stays an empty line. The text is escaped:
+    // the hint shows the characters it contains, not markup.
+    readonly property string html: formatTip(text)
+
+    function formatTip(src){
+        var t = String(src === undefined || src === null ? '' : src)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        var out = '', n = t.length, i, ch, nxt;
+        for (i = 0; i < n; i++){
+            ch = t.charAt(i);
+            if (ch === '\n'){
+                out += '<br>';
+                continue;
+            }
+            out += ch;
+            if ((ch === '.' || ch === '!' || ch === '?') && i + 2 < n && t.charAt(i + 1) === ' '){
+                nxt = t.charAt(i + 2);
+                if (nxt !== nxt.toLowerCase() || nxt === '\u00ab'){   // an upper-case letter or «
+                    out += '<br>';
+                    i++;
+                }
+            }
+        }
+        return out;
+    }
     implicitWidth: 16
     implicitHeight: 16
 
@@ -55,11 +83,14 @@ Control {
         margins: 6
         x: Math.round((root.width - width) / 2)
         y: -height - 6
+        padding: 10
         contentItem: Label {
-            text: tip.text
+            text: root.html
+            textFormat: Text.StyledText
             wrapMode: Text.Wrap
             width: Math.min(root.tipWidth, implicitWidth)
             font.pointSize: 9
+            lineHeight: 1.15
         }
         width: Math.min(root.tipWidth + leftPadding + rightPadding, implicitWidth)
     }

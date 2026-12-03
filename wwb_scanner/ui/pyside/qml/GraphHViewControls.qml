@@ -7,6 +7,8 @@ RowLayout {
     property GraphViewController controller
     property alias scrolling: scrollBar.scrolling
 
+    function scrollToFraction(pos){ scrollBar.posToViewScale(pos) }
+
     RoundButton {
         Layout.leftMargin: 6
         text: "\u2190"
@@ -28,11 +30,11 @@ RowLayout {
     }
     RoundButton {
         text: '+'
-        onClicked: { controller.viewScale.zoomX(1-controller.defaultZoomIncr) }
+        onClicked: { controller.zoomXBy(1-controller.defaultZoomIncr) }
     }
     RoundButton {
         text: '-'
-        onClicked: { controller.viewScale.zoomX(controller.defaultZoomIncr+1) }
+        onClicked: { controller.zoomXBy(controller.defaultZoomIncr+1) }
     }
     Button {
         Layout.rightMargin: 6

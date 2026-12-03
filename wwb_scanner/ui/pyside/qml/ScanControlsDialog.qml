@@ -213,11 +213,8 @@ Dialog {
                 enabled: !!root.scanner
                 onClicked: root.resetToTested()
             }
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                font.pointSize: 9
-                color: root.palette.mid
+            InfoTip {
+                objectName: 'resetInfoTip'
                 text: qsTr("Samples, sweeps, overlap and window go back to the values the program was tested with.")
             }
         }

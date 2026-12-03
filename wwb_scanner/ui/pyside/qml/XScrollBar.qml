@@ -29,27 +29,41 @@ Item {
         Qt.callLater(updateView);
     }
 
+    // V23.1: the handle runs over the positions of the VIEW inside the data
+    // (0 = view at the left end, 1 = at the right end); before, it ran over
+    // the position of the view centre and half a window stuck out at the ends
     function updateView(){
-        var vSize, vMin, vCenter;
+        var vSize, vCenter;
         if (dataExtents && viewScale){
-            vMin = dataExtents.valueMin.x;
+            var room = dataExtents.valueSize.x - viewScale.valueSize.x;
             vSize = viewScale.valueSize.x / dataExtents.valueSize.x;
-            vCenter = (viewScale.valueCenter.x - vMin) / dataExtents.valueSize.x;
+            if (room > 1e-9 * dataExtents.valueSize.x){
+                vCenter = (viewScale.valueMin.x - dataExtents.valueMin.x) / room;
+            } else {
+                vCenter = 0.5;
+            }
             if (Number.isNaN(vSize) || Number.isNaN(vCenter)){
                 return;
             }
-            if (vSize < 0 || vCenter < 0){
+            if (vSize < 0){
                 return;
             }
             root.viewSize = vSize;
-            root.viewCenter = vCenter;
+            root.viewCenter = Math.min(Math.max(vCenter, 0), 1);
         }
     }
 
     function posToViewScale(xPos){
         var vMin = dataExtents.valueMin.x,
-            vSize = dataExtents.valueSize.x,
-            dataCenter = xPos * vSize + vMin;
+            dsize = dataExtents.valueSize.x,
+            span = viewScale.valueSize.x,
+            room = dsize - span,
+            dataCenter;
+        if (room > 1e-9 * dsize){
+            dataCenter = vMin + span / 2 + Math.min(Math.max(xPos, 0), 1) * room;
+        } else {
+            dataCenter = vMin + dsize / 2;
+        }
         viewScale.translateToX(dataCenter);
     }
 
