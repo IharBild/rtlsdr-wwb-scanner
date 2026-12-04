@@ -1,0 +1,141 @@
+# Quick start
+
+Program version: **23.1.1** (04.12.2026). The **RTL-SDR Blog V4** is checked on Windows 10/11.
+The Blog V3 and V4L are recognised and the Airspy Mini is supported, but none of them was checked
+on hardware. macOS and Linux were not checked with a dongle either.
+
+More about what a scan shows: [How and what we measure](measurement.md).
+The window language is chosen in **View → Language** (applies at once).
+
+## Warning: no DC voltage on the coax
+
+**Never connect the dongle to a coax line that carries DC.** Receivers and antenna distribution
+systems often put 10–15 V on antenna lines for active antennas (e.g. Shure UA874) and amplifiers:
+the dongle can be damaged. Switch the voltage off or put a **DC block** between the powered side
+and the dongle; an active antenna then needs its power on the antenna side of the block. The
+dongle's bias tee (4.5 V, never switched on by this program) is no substitute for 10–15 V.
+
+## What you need
+
+- An RTL-SDR Blog V4 dongle and an antenna for your range.
+- A Windows 10/11 PC (64-bit), preferably with a short USB extension for the dongle.
+- A 50 ohm SMA load is helpful for the floor calibration.
+
+## 1. Installation (once)
+
+1. **Driver:** plug in the dongle and install WinUSB with [Zadig](https://zadig.akeo.ie/) on
+   **Interface 0**.
+2. **Python 3.13, 64-bit** (3.11–3.15 work):
+
+   ```bat
+   py -3.13 -m venv C:\wwb-scanner
+   C:\wwb-scanner\Scripts\activate
+   ```
+
+3. **The program:**
+
+   ```bat
+   python -m pip install --upgrade pip
+   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.1.1.zip
+   ```
+
+4. **Dongle library:** unpack [the same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.1.1.zip)
+   and, with the environment active, run in its folder:
+
+   ```bat
+   python drivers\rtlsdr-scanner-v8\install_dll.py
+   ```
+
+5. **Check and start:** `wwb_scanner-ui --selftest`, then `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
+
+The portable version (zip on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases))
+needs no Python, only step 1. Updating, macOS and Linux: [INSTALL.md](../../INSTALL.md).
+
+## 2. Two calibrations (for each dongle)
+
+**File → Scan Settings**, lower part of the window. The dot of a calibration: green — good,
+yellow — better repeat it (the tooltip says why), grey — none.
+
+**A. Floor calibration → Calibrate...** (about 3 minutes)
+
+1. Unscrew the antenna; better, fit a 50 ohm load.
+2. Switch your own transmitters off if you can.
+3. OK. A scan of 0.5–1766 MHz at the current gain.
+
+It is valid only for its gain and sample rate. "Own gain per band" uses only calibrated gains,
+so also calibrate the higher steps you want it to use. Repeat after changing the dongle or DLL.
+
+**B. Gain steps → Calibrate...** (about 2 minutes)
+
+1. Antenna **connected**: the steps are measured on signals on air (FM, DAB, TV, mobile).
+2. Keep your own transmitters away from the antenna.
+3. OK.
+
+Calibrations belong to the serial number and model. Many dongles have `00000001`: give two
+identical ones different numbers (`rtl_eeprom -s`).
+
+## 3. Scan
+
+1. **Antenna:** where the receiver antennas will be.
+2. **Range:** **Start Freq** / **End Freq** or the preset list (**+** saves your own, **−** deletes
+   it). Only the bands of your systems: **Bands...** → country and systems → **Scan these ranges**.
+   Back: **Bands → Scan one range again**.
+3. **Gain:** 33.8 dB by default (**Device Settings**). **Suggest gain** in Scan Settings picks a
+   step for the range.
+4. **Start.** **Stop** ends the scan; the measured part is kept. After the last tile the program
+   still re-measures, checks and cleans — wait for it to finish.
+
+Leave the other **Clean scan** switches as they are. **Reset to tested values** restores the sweep
+and window parameters.
+
+## 4. The graph
+
+- **Levels are dBFS/Hz, not dBm.** Compare a signal with the noise floor of the same scan.
+- Marks (some can be switched off in the **View** menu):
+  - `image?` — possibly a copy of a strong signal;
+  - `dongle product` — a false peak made by the dongle;
+  - `-NN dB sens.` — sensitivity lowered by a strong signal: weak ones may be missing;
+  - `not measurable` — overload even at the lowest gain;
+  - `on spur grid: kept` — a strong signal on a dongle spur frequency, not hidden.
+- **Status line** at the bottom: result and warnings (full text in the tooltip).
+- **View → Regulation strip** — the rules of the country. A guide, not a legal document (check
+  with the national regulator).
+- Dark window: **View → Theme**.
+
+## 5. Scans, sessions, export
+
+Scans in the list on the right can be renamed and deleted (⋮ or double-click).
+**File → Save session...** puts all scans now on the graph, with venue and notes, into one
+`.wwbsession` file you can move to another PC; **Open session...** adds them to the history.
+
+**File → Export:**
+
+| Type in the dialog | For | Gaps |
+|---|---|---|
+| Shure WWB 7 (`.sdb3`) | WWB 7 | "no data", 0.1 dB resolution |
+| Shure WWB CSV (`.csv`) | WWB | −140, WWB 7.9 hatches it as not scanned |
+| Shure WWB native (`.sdb2`) | WWB | "no data" |
+| Shure WWB XML (`.sdb`) | WWB 7 | "no data" |
+| Sennheiser WSM CSV (`.csv`) | WSM | written as "occupied", **see below** |
+| Numpy Files (`.npz`) | the full scan for this program | kept |
+
+- **WSM has no "not scanned" mark** and may place a microphone in a part you did not scan (the
+  program warns about it). For WSM, scan the whole range you need.
+- WWB accepts 30–2000 MHz; anything outside is not written.
+- The Calculate step in WWB with the new CSV (−140) has not been checked.
+- **File → Import:** `.csv` (WWB and WSM), `.sdb`, `.sdb2`, `.sdb3`, `.npz`.
+
+## 6. Data
+
+`%USERPROFILE%\wwb_scanner_data` (portable version: the `data` folder next to the exe): history,
+calibrations (`calibration\`), log `logs\wwb_scanner.log`, window settings. An update does not
+touch them.
+
+## 7. Troubleshooting
+
+- **Dongle not found or busy:** replug it, close SDR#, SDR++ and the like, press Start.
+- **USB error next to a strong transmitter:** wait a few seconds and try again.
+- **"THE RESULT IS NOT VALID":** the input is overloaded everywhere — replug the dongle without a
+  hub and check what is connected to the antenna input.
+- **Need help:** [GitHub Issues](https://github.com/IharBild/rtlsdr-wwb-scanner/issues), attach
+  `logs\wwb_scanner.log` and a screenshot.

@@ -19,6 +19,18 @@ dongle unplugged in the middle of a scan; 30-minute load, 63 scans, no errors; c
 [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch
 is the original upstream code and is not used here.
 
+## Manuals / Руководства
+
+| Language | Quick start | How and what we measure |
+|---|---|---|
+| English | [Quick start](docs/manual/en/quick-start.md) | [Measurement](docs/manual/en/measurement.md) |
+| Русский | [Быстрый старт](docs/manual/ru/quick-start.md) | [Как и что измеряем](docs/manual/ru/measurement.md) |
+| Polski | [Szybki start](docs/manual/pl/quick-start.md) | [Jak i co mierzymy](docs/manual/pl/measurement.md) |
+| Українська | [Швидкий старт](docs/manual/uk/quick-start.md) | [Як і що вимірюємо](docs/manual/uk/measurement.md) |
+| Беларуская | [Хуткі старт](docs/manual/be/quick-start.md) | [Як і што вымяраем](docs/manual/be/measurement.md) |
+
+Installing the driver and the program: [docs/INSTALL.md](docs/INSTALL.md).
+
 ## Receivers (V23)
 
 | | RTL-SDR Blog V4 | Airspy Mini |
@@ -606,6 +618,9 @@ Shure, Wireless Workbench and Sennheiser are trademarks of their owners; this pr
 not affiliated with them.
 
 ## По-русски
+
+Руководства на пяти языках — в разделе [Manuals / Руководства](#manuals--руководства);
+по-русски: [Быстрый старт](docs/manual/ru/quick-start.md), [Как и что измеряем](docs/manual/ru/measurement.md).
 
 **V23.1** (03.12.2026, ветка `v4-fixes`) — текущая версия, её ставят команды из раздела
 «Installation»; установка драйвера для Windows 10/11, macOS и Linux — в [docs/INSTALL.md](docs/INSTALL.md).

@@ -1,0 +1,144 @@
+# Szybki start
+
+Wersja programu: **23.1.1** (04.12.2026). Dongle **RTL-SDR Blog V4** sprawdzony w Windows 10/11.
+Program rozpoznaje Blog V3 i V4L oraz obsługuje Airspy Mini, ale nie były one sprawdzane na
+sprzęcie. macOS i Linux z donglem też nie były sprawdzane.
+
+Więcej o tym, co pokazuje skan: [Jak i co mierzymy](measurement.md).
+Nazwy menu i przycisków podano dla polskiego interfejsu (**View → Language** / **Widok → Język**,
+działa od razu).
+
+## Uwaga: żadnego napięcia stałego na kablu koncentrycznym
+
+**Nie podłączaj dongla do kabla z napięciem stałym.** Odbiorniki i dystrybutory antenowe często
+podają 10–15 V na linie antenowe dla anten aktywnych (np. Shure UA874) i wzmacniaczy: dongle może
+ulec uszkodzeniu. Wyłącz napięcie lub wstaw **DC block** między stronę z zasilaniem a dongle;
+antena aktywna musi wtedy dostać zasilanie od strony anteny. Bias tee dongla (4,5 V, program go
+nie włącza) nie zastępuje tych 10–15 V.
+
+## Czego potrzebujesz
+
+- Dongla RTL-SDR Blog V4 i anteny na potrzebny zakres.
+- Komputera z Windows 10/11 (64 bit), najlepiej z krótkim przedłużaczem USB dla dongla.
+- Przyda się obciążenie 50 Ω SMA do kalibracji poziomu szumu.
+
+## 1. Instalacja (raz)
+
+1. **Sterownik:** podłącz dongle i zainstaluj WinUSB programem [Zadig](https://zadig.akeo.ie/)
+   na **Interface 0**.
+2. **Python 3.13, 64 bit** (działają 3.11–3.15):
+
+   ```bat
+   py -3.13 -m venv C:\wwb-scanner
+   C:\wwb-scanner\Scripts\activate
+   ```
+
+3. **Program:**
+
+   ```bat
+   python -m pip install --upgrade pip
+   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.1.1.zip
+   ```
+
+4. **Biblioteka dongla:** rozpakuj [to samo archiwum](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.1.1.zip)
+   i przy aktywnym środowisku uruchom w jego folderze:
+
+   ```bat
+   python drivers\rtlsdr-scanner-v8\install_dll.py
+   ```
+
+5. **Sprawdzenie i start:** `wwb_scanner-ui --selftest`, potem `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
+
+Wersja przenośna (zip na [stronie wydań](https://github.com/IharBild/rtlsdr-wwb-scanner/releases))
+nie wymaga Pythona, tylko kroku 1. Aktualizacja, macOS i Linux: [INSTALL.md](../../INSTALL.md).
+
+## 2. Dwie kalibracje (dla każdego dongla)
+
+**Plik → Ustawienia skanu**, dolna część okna. Kropka przy kalibracji: zielona — dobra, żółta —
+lepiej powtórzyć (powód w podpowiedzi), szara — brak.
+
+**A. Kalibracja poziomu szumu → Kalibruj...** (około 3 minut)
+
+1. Odkręć antenę; najlepiej załóż obciążenie 50 Ω.
+2. Jeśli możesz, wyłącz własne nadajniki.
+3. OK. Skan 0,5–1766 MHz przy bieżącym wzmocnieniu.
+
+Kalibracja działa tylko dla swojego wzmocnienia i częstotliwości próbkowania. „Własne
+wzmocnienie dla każdego pasma” używa tylko skalibrowanych stopni, więc skalibruj też wyższe,
+z których ma korzystać. Powtórz po zmianie dongla lub DLL.
+
+**B. Stopnie wzmocnienia → Kalibruj...** (około 2 minut)
+
+1. Antena **podłączona**: stopnie są mierzone na sygnałach z eteru (FM, DAB, TV, GSM).
+2. Własne nadajniki trzymaj z dala od anteny.
+3. OK.
+
+Kalibracje należą do numeru seryjnego i modelu. Wiele dongli ma numer `00000001`: dwóm
+jednakowym nadaj różne (`rtl_eeprom -s`).
+
+## 3. Skan
+
+1. **Antena:** tam, gdzie staną anteny odbiorników.
+2. **Zakres:** pola **Początek** / **Koniec** lub lista presetów (**+** zapisuje własny, **−** usuwa).
+   Tylko pasma Twoich systemów: **Zakresy...** → kraj i systemy → **Skanuj te zakresy**.
+   Powrót: **Zakresy → Skanuj ponownie jeden zakres**.
+3. **Wzmocnienie:** domyślnie 33,8 dB (**Ustawienia urządzenia**). **Dobierz wzmocnienie**
+   w ustawieniach skanu wybiera stopień dla zakresu.
+4. **Start.** **Stop** kończy skan, zmierzona część zostaje. Po ostatnim kaflu program jeszcze
+   mierzy ponownie, sprawdza i czyści — poczekaj na koniec.
+
+Pozostałych przełączników **„Czyszczenie skanu”** lepiej nie zmieniać. **Przywróć sprawdzone
+wartości** przywraca parametry przebiegów i okna.
+
+## 4. Wykres
+
+- **Poziom to dBFS/Hz, nie dBm.** Porównuj sygnał z poziomem szumu tego samego skanu.
+- Znaczniki (część można wyłączyć w menu **Widok**):
+  - `odbicie?` — być może kopia silnego sygnału;
+  - `produkt dongla` — fałszywy szczyt z samego dongla;
+  - `-NN dB czułości` — czułość obniżona przez silny sygnał: słabe mogły zniknąć;
+  - `nie do zmierzenia` — przesterowanie nawet przy najmniejszym wzmocnieniu;
+  - `na siatce zakłóceń: zostawiony` — silny sygnał na częstotliwości zakłócenia dongla, nieukryty.
+- **Pasek stanu** na dole: wynik i ostrzeżenia (pełny tekst w podpowiedzi).
+- **Widok → Pasek przepisów** — przepisy kraju. To wskazówka, nie dokument prawny (w Polsce
+  sprawdź w UKE).
+- Ciemne okno: **Widok → Motyw**.
+
+## 5. Skany, sesje, eksport
+
+Skany z listy po prawej można przemianować i usunąć (⋮ lub dwuklik).
+**Plik → Zapisz sesję...** zapisuje wszystkie skany widoczne na wykresie, z miejscem i notatkami,
+w jednym pliku `.wwbsession` do przeniesienia na inny komputer; **Otwórz sesję...** dodaje je do
+historii.
+
+**Plik → Eksport:**
+
+| Typ w oknie | Do czego | Przerwy |
+|---|---|---|
+| Shure WWB 7 (`.sdb3`) | WWB 7 | „brak danych”, rozdzielczość 0,1 dB |
+| Shure WWB CSV (`.csv`) | WWB | −140, WWB 7.9 kreskuje jako nieskanowane |
+| Shure WWB native (`.sdb2`) | WWB | „brak danych” |
+| Shure WWB XML (`.sdb`) | WWB 7 | „brak danych” |
+| Sennheiser WSM CSV (`.csv`) | WSM | zapisane jako „zajęte”, **patrz niżej** |
+| Numpy Files (`.npz`) | pełny skan dla tego programu | zachowane |
+
+- **WSM nie ma oznaczenia „nieskanowane”** i może umieścić mikrofon w części, której nie
+  skanowano (program o tym ostrzega). Dla WSM skanuj cały potrzebny zakres.
+- WWB przyjmuje 30–2000 MHz; reszta nie trafia do pliku.
+- Krok Calculate w WWB z nowym CSV (−140) nie był sprawdzony.
+- **Plik → Import:** `.csv` (WWB i WSM), `.sdb`, `.sdb2`, `.sdb3`, `.npz`.
+
+## 6. Dane
+
+`%USERPROFILE%\wwb_scanner_data` (wersja przenośna: folder `data` obok exe): historia,
+kalibracje (`calibration\`), dziennik `logs\wwb_scanner.log`, ustawienia okna. Aktualizacja ich
+nie rusza.
+
+## 7. Gdy coś nie działa
+
+- **Nie znaleziono dongla lub jest zajęty:** podłącz ponownie, zamknij SDR#, SDR++ itp., naciśnij Start.
+- **Błąd USB przy silnym nadajniku:** odczekaj kilka sekund i spróbuj ponownie.
+- **Komunikat, że WYNIK JEST NIEWAŻNY:** wejście przesterowane wszędzie — podłącz dongle ponownie
+  bez huba i sprawdź, co jest podłączone do wejścia antenowego.
+- **Pomoc:** [Issues na GitHubie](https://github.com/IharBild/rtlsdr-wwb-scanner/issues), dołącz
+  `logs\wwb_scanner.log` i zrzut ekranu.

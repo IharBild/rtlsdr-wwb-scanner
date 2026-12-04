@@ -1,0 +1,131 @@
+# How and what we measure
+
+Program version: **23.1.1**. Numbers refer to the default settings (table at the end) and the
+RTL-SDR Blog V4. See also [Quick start](quick-start.md).
+
+## In short
+
+This is not a calibrated spectrum analyser. It answers the coordination question: **what is
+occupied, what is free and how far a signal stands above the floor**. It does not show dBm.
+
+The dongle has an 8-bit ADC, images, own tones and overloads near transmitters. What the program
+is not sure about it **marks**; what it hides or replaces is listed below.
+
+## 1. How a scan runs
+
+- **Tiles.** The dongle sees 2.4 MHz at a time (2400 kHz sample rate).
+- The middle ±0.94 MHz is used, without ±30 kHz at the centre (DC).
+- **Tile step** 0.775 MHz, so each frequency is seen by 2–3 tiles on average.
+  470–700 MHz is about 300 tiles.
+- **Tile spectrum:** 2048 × 20 = 40,960 samples, about 17 ms of air; Welch method, 96-point Hann
+  window, points every **25 kHz**.
+- **One pass is a snapshot.** A transmitter switched on later, or silent while its tile was read,
+  is not in the scan.
+
+## 2. Level unit: dBFS/Hz
+
+- Spectral density relative to the ADC full scale at the gain of the scan.
+- It depends on gain: more gain, higher numbers.
+- A narrow carrier reads about 46 dB below its power in dBFS: 10·log10(25,000 Hz) ≈ 44 dB plus
+  ≈ 1.8 dB noise bandwidth of the Hann window.
+- **Compare only with the floor of the same scan.**
+- Exported files hold the same numbers; WWB labels them dBm, but they are not dBm.
+- An imported scan of another instrument keeps that instrument's levels.
+
+## 3. Overload
+
+Switch **Overload: re-measure with less gain** (on).
+
+- A tile with 0.1 % or more of its samples at the ADC limit is read again with less gain, down to
+  0 dB, and scaled back by the real gain difference.
+- Tiles within 4 MHz of a strong carrier are read again too: the dongle loses sensitivity there
+  without showing clipping.
+- A band that lost sensitivity is marked `-NN dB sens.`: a weak signal there may be missing.
+- `not measurable` — overload even at 0 dB. The data stay in the file.
+- If 80 % or more of the tiles clip at the lowest gain, the result is declared not valid.
+
+## 4. Real gain steps
+
+The tuner's nominal steps differ from the real ones and vary with frequency (on one V4,
+49.6 → 33.8 dB gave about 8 dB at 200 MHz and about 18 dB at 900 MHz). The **Gain steps**
+calibration measures them on signals on air in 30–1200 MHz. Without it the nominal steps are
+used and re-measured parts may be off by several dB.
+
+## 5. Own gain per band
+
+Switch **Own gain per band** (on). A short probe before the scan raises the gain in quiet bands
+when the input-referred floor gets at least 1 dB lower. It never goes below the gain of the scan.
+Only steps with a floor calibration are used. Levels are brought to the gain of the scan, so
+carriers do not jump at band edges. The gains used are named in the status line.
+
+## 6. The dongle's own tones and lines
+
+Switch **Hide dongle's own spurs** (on). Replaced by the surrounding level, on the graph and in
+the files:
+
+- a narrow (up to 75 kHz) tone on multiples of 14.4 MHz and at 480 MHz, not more than 20 dB over
+  the floor (or slightly above that tone's level in the calibration);
+- weak lines every 4.16 MHz from a laptop or USB set-up (up to 7 dB);
+- below 31 MHz, the lines recorded without antenna (up to their level there + 6 dB).
+
+A stronger or wider signal stays and is marked. **A weak real transmitter exactly on such a
+frequency is hidden too** — switch it off if you need to see everything. With the flat-top window
+the tones are wider and are not hidden.
+
+## 7. Tile ripple and a level floor
+
+- **Remove tile ripple** (on): a repeating unevenness of about ±0.2 dB is measured from the scan
+  itself and removed.
+- **Level the floor** (on): uses the calibration made without antenna, for the same gain, dongle
+  and sample rate. Since 23.1 the floor below 31 MHz is levelled too (needs a new calibration).
+  Without a calibration the floor is not levelled.
+- Repeat the calibration (yellow dot) if it is older than 30 days, holds outside transmitters or
+  is broken. A calibration with an overloaded input is not saved.
+
+## 8. Images of strong signals
+
+Copies ±2.4 MHz and ±28.8 MHz from a strong carrier are marked `image?` and stay in the scan.
+**Hide images of strong signals** (off) replaces them by the floor — together with any real weak
+signal there.
+
+## 9. Products of two strong carriers
+
+**Check peaks with less gain** (on). Two strong signals near the antenna make false peaks in the
+tuner (2f1 − f2, 2f2 − f1), even without clipping. After the scan, suspicious narrow peaks are
+read again with 10 dB less gain: a real signal keeps its level, a product falls further. These
+are marked `dongle product` and are **not removed**. The check is limited in time (up to 15 % of
+the scan time, within 10–60 s); unchecked does not mean real.
+
+## 10. Choosing the gain
+
+More gain means more sensitivity and earlier overload. Default 33.8 dB. **Suggest gain** uses a
+profile: with Overload on it takes the most sensitive step, with it off the most sensitive step
+where at most 5 % of the tiles clip. The built-in profile was measured at one site (Warsaw).
+
+## 11. Gaps
+
+Several ranges, a stopped scan or lost tiles leave gaps. They are never filled with invented
+values: in `.sdb`, `.sdb2`, `.sdb3` they are "no data", in the Shure CSV −140. In the WSM CSV
+they are written as "occupied", but WSM has no "not scanned" mark, so frequencies placed in a gap
+cannot be reliably ruled out. In files for WWB and WSM a 25 kHz cell shows its highest point.
+
+## 12. What the program does not do
+
+- No dBm.
+- No accumulation of several passes (max-hold) in the window.
+- No live monitoring during a show (waterfall, alarms).
+- Only the RTL-SDR Blog V4 is checked on hardware.
+- Country rules are a planning guide, not a legal document.
+
+## Default settings
+
+| Setting | Value |
+|---|---|
+| Sample Rate | 2400 kHz |
+| Gain | 33.8 dB |
+| Samples per sweep × sweeps per scan | 2048 × 20 |
+| Sweep overlap ratio | 0.65 |
+| Window, size | hann, 96 |
+| Spurs, ripple, level floor | on |
+| Overload, peak check, gain per band | on |
+| Hide images | off |
