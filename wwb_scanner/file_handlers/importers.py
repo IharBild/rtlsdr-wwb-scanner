@@ -470,6 +470,7 @@ class BaseWWBImporter(BaseImporter):
 
 class WWBImporter(BaseWWBImporter):
     _extension = 'sdb2'
+    grid_in_data_set = False
     def parse_file_data(self):
         spectrum = self.spectrum
         root = self.file_data.getroot()
@@ -481,10 +482,10 @@ class WWBImporter(BaseWWBImporter):
             spectrum.name = name
         freq_set = root.find('*/freq_set')
         data_set = root.find('*/data_set')
-        if freq_set is None or data_set is None:
+        if data_set is None or (freq_set is None and not self.grid_in_data_set):
             raise ValueError('%s: the file is damaged or not a supported scan file (no frequency '
                              'or data set)' % os.path.basename(self.filename))
-        if len(freq_set) > MAX_IMPORT_POINTS:
+        if freq_set is not None and len(freq_set) > MAX_IMPORT_POINTS:
             raise too_many_points(self.filename, len(freq_set))
         ts = data_set.get('date_time')
         if ts is not None:
@@ -510,7 +511,10 @@ class WWBImporter(BaseWWBImporter):
         if div is None:
             raise ValueError('%s: frequency unit %r is not supported'
                              % (os.path.basename(self.filename), unit[:20]))
-        freqs = np.fromiter((float(t.text) for t in freq_set), dtype=np.float64) / div
+        if freq_set is not None:
+            freqs = np.fromiter((float(t.text) for t in freq_set), dtype=np.float64) / div
+        else:
+            freqs = self.grid_from_data_set(data_set, div)
         dB = np.fromiter((float(t.text) for t in data_set), dtype=np.float64)
         n = min(freqs.size, dB.size)
         freqs, dB = freqs[:n], dB[:n]
@@ -527,6 +531,26 @@ class WWBImporter(BaseWWBImporter):
         if not keep.any():
             raise ValueError('%s: no measured point in the file' % os.path.basename(self.filename))
         spectrum.add_sample_set(frequency=freqs[keep], dbFS=dB[keep])
+
+
+class WWBLegacyImporter(WWBImporter):
+    """V23.1.1: .sdb, the XML scan file of WWB 7 without <freq_set>: the grid
+    is start_freq / stop_freq / step_freq of the <data_set>, the file holds
+    only the <v> levels (a gap is no_data_value, -140)."""
+    _extension = 'sdb'
+    grid_in_data_set = True
+    def grid_from_data_set(self, data_set, div):
+        name = os.path.basename(self.filename)
+        try:
+            lo, hi, step = (float(data_set.get(k)) for k in ('start_freq', 'stop_freq', 'step_freq'))
+        except (TypeError, ValueError):
+            raise ValueError('%s: the data set has no start_freq / stop_freq / step_freq' % name)
+        if not (np.isfinite(lo) and np.isfinite(hi) and np.isfinite(step)) or step <= 0 or hi < lo:
+            raise ValueError('%s: frequency range %r - %r is not valid' % (name, lo, hi))
+        count = int(round((hi - lo) / step)) + 1
+        if count > MAX_IMPORT_POINTS:
+            raise too_many_points(self.filename, count)
+        return (lo + step * np.arange(count)) / div
 
 
 class WWB3Importer(BaseImporter):
@@ -666,6 +690,12 @@ class WWB3Importer(BaseImporter):
         with np.errstate(over='ignore', invalid='ignore'):
             dB = peak / scale
         dB[~((dB >= MIN_LEVEL_DB) & (dB <= MAX_LEVEL_DB))] = np.nan
+        # V23.1.1: WWB re-saves a gap as the raw value -140 although the header
+        # says NoDataValue -1400 (checked on WWB's own re-save, 04.12.2026).
+        # -140 dB (or less) is the "no data" level of every WWB format.
+        from wwb_scanner.file_handlers.exporters import NO_DATA_DB
+        with np.errstate(invalid='ignore'):
+            dB[dB <= NO_DATA_DB + 0.05] = np.nan
         has = np.isfinite(dB)
         f_khz = np.concatenate(freqs)
         if f_khz.size != dB.size:

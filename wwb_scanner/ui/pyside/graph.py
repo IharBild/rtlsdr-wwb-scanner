@@ -707,7 +707,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             traceback.print_exc()
             sys.stdout.flush()
 
-EXPORT_EXTENSIONS = ('.csv', '.sdb2', '.sdb3', '.npz')
+EXPORT_EXTENSIONS = ('.csv', '.sdb', '.sdb2', '.sdb3', '.npz')
 LEVEL_UNIT = 'dBFS/Hz'
 EXPORT_LEVEL_NOTE = ('Levels in the file are %s at the gain of the scan (relative, not dBm; '
                      'WWB shows them as dBm)' % LEVEL_UNIT)
@@ -720,7 +720,7 @@ def add_export_extension(filename, name_filter):
     if os.path.splitext(filename)[1].lower() in EXPORT_EXTENSIONS:
         return filename
     nf = (name_filter or '').lower()
-    for ext in ('.sdb2', '.sdb3', '.npz', '.csv'):
+    for ext in ('.sdb2', '.sdb3', '.sdb', '.npz', '.csv'):   # .sdb after .sdb2/.sdb3: '*.sdb' is inside '*.sdb2'
         if '*' + ext in nf:
             return filename + ext
     return filename + '.csv'

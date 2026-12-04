@@ -2,6 +2,23 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.1.1 (04.12.2026)
+
+Checked by the owner in Shure WWB 7.9 (CSV with -120, -140, -1400 for a gap) and Sennheiser
+WSM 4.9 (import of CSV and .sdb2 with gaps). **Not checked:** the exported -140.0 CSV in the
+WWB "Calculate" step, the new .sdb files in WWB, macOS and Linux with a dongle.
+
+- Fix: after "Bands: N ranges" a click in Start/End (focus lost without a change) cleared the
+  ranges and the scan went over the whole span.
+- Shure CSV: a gap is written as -140.0 (was: rows left out, which WWB draws as a straight
+  line). Reading a CSV, -140 rows are a gap again; so are -140 points in .sdb3.
+- New: .sdb (WWB 7 XML without `<freq_set>`), import and export, in the file dialogs.
+- .sdb2 and .sdb are written as WWB re-saves them: 4 spaces, LF, no line end at the end, '/' in
+  the path. The sdb3 header already was identical to WWB's; the gap value differs (-1400 here,
+  -140 in WWB), left as it was until it is checked in WWB.
+- WSM export: the "points were not measured" line is shown once (was twice) and says that WSM
+  treats unscanned frequencies as free.
+
 ## V23.1 (03.12.2026)
 
 Checked on Windows 11 with a Blog V4 and an antenna (03.12.2026): full run of the QA kit

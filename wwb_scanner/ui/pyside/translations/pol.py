@@ -250,6 +250,7 @@ MESSAGES = {
     'WWB accepts only %d-%d MHz: export clipped to %.3f-%.3f MHz': 'WWB przyjmuje tylko %1-%2 MHz: eksport przycięty do %3-%4 MHz',
     '%s export: only %d-%d MHz is written: clipped to %.3f-%.3f MHz': 'Eksport %1: zapisywany jest tylko zakres %2-%3 MHz: przycięto do %4-%5 MHz',
     'WSM export: %d points were not measured, they are written as OCCUPIED (level %d): %s MHz': 'Eksport WSM: niezmierzonych punktów: %1, zapisano je jako ZAJĘTE (poziom %2): %3 MHz',
+    'WSM treats frequencies that were not scanned as free and may place a microphone there: scan the whole range you need': 'WSM traktuje nieskanowane częstotliwości jako wolne i może tam ustawić mikrofon: zeskanuj cały potrzebny zakres',
     'WSM export: the scan has no measured points': 'Eksport WSM: skan nie ma zmierzonych punktów',
     'Gain steps not calibrated (auto gain uses the nominal steps).': 'Stopnie wzmocnienia nie są skalibrowane (automatyczne wzmocnienie używa stopni nominalnych).',
     'Gain steps calibrated %s: %d frequency group(s), %d of %d steps measured': 'Stopnie wzmocnienia skalibrowano %1: grup częstotliwości %2, zmierzono stopni %3 z %4',

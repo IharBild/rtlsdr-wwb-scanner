@@ -6,7 +6,7 @@ WwbFileDialog {
     id: root
     title: qsTr("Please choose a file")
     nameFilters: [
-        'Scan Files (*.csv *.sdb2 *.sdb3)',
+        'Scan Files (*.csv *.sdb *.sdb2 *.sdb3)',
         'Sennheiser WSM scan (*.csv)',
         'Numpy Files (*.npz)',
     ]

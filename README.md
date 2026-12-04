@@ -10,7 +10,7 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.1** (03.12.2026) in the branch `v4-fixes`; the commands in
+Current version: **V23.1.1** (04.12.2026) in the branch `v4-fixes`; the commands in
 "Installation" below install it. It contains everything of V23.0 and V22.15 and was checked on
 Windows 11 with a Blog V4 and an antenna (03.12.2026: full run of the QA kit, 302 PASS, 0 FAIL;
 dongle unplugged in the middle of a scan; 30-minute load, 63 scans, no errors; control scans
@@ -206,6 +206,14 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V23.1.1** - **Scans with gaps in every format, .sdb** (04.12.2026). Fix: "Scan these N ranges"
+  no longer scans the whole span after a click in the Start/End field. A gap of a scan is
+  written to the Shure CSV as -140.0 (the "no data" value of .sdb2; checked in WWB 7.9: hatched
+  as not scanned) and read back as a gap; .sdb3 files that WWB re-saved (gap = -140) are read
+  with the gap. New: .sdb (the XML file of WWB 7 without a frequency list), import and export.
+  .sdb2 / .sdb are written the way WWB re-saves them (4 spaces, LF). The WSM export now says
+  that WSM treats unscanned frequencies as free (checked in WSM 4.9 by the owner). Details:
+  [CHANGELOG.md](CHANGELOG.md).
 - **V23.1** - **Calibration levels the floor below 31 MHz, the window says what it does after
   the last tile, faster finish of overloaded scans** (03.12.2026). Install steps for the driver
   on Windows 10/11, macOS and Linux: [docs/INSTALL.md](docs/INSTALL.md). Checked on Windows 11

@@ -382,6 +382,10 @@ class CSVExporter(BaseExporter):
         if os.path.splitext(value)[1] == '.CSV':
             value = '.'.join([os.path.splitext(value)[0], 'csv'])
         super(CSVExporter, self).set_filename(value)
+    def __call__(self):
+        # V23.1.1: write_file builds the data itself; building it here as well
+        # gave the WSM warning twice in the status line
+        self.write_file()
     def write_file(self):
         s = self.build_data()
         # newline='' stops Python from translating '\r\n' again on Windows
@@ -486,6 +490,10 @@ def wsm_csv(spectrum, dt=None, receiver=None, scale=WSM_LEVEL_SCALE, squelch=WSM
             'WSM export: %d points were not measured, they are written as OCCUPIED (level %d): %s MHz',
             int(missing.sum()), WSM_LEVEL_MAX_DB,
             ', '.join('%.3f-%.3f' % s for s in spans[:4]) + (' ...' if len(spans) > 4 else ''))
+        # V23.1.1: WSM has no "not scanned" mark; checked by the owner on 04.12.2026
+        logging.getLogger('wwb_scanner.status').warning(
+            'WSM treats frequencies that were not scanned as free and may place a microphone '
+            'there: scan the whole range you need')
     dt = scan_local_dt(spectrum, dt)
     name = receiver or ('RTL-SDR %s' % (spectrum.name or 'scan')).strip()
     name = name.replace(';', ',').replace('\r', ' ').replace('\n', ' ')[:60]
@@ -530,7 +538,7 @@ class BaseWWBExporter(BaseExporter):
                 ver='0.0.0.1',
                 id='{%s}' % (uuid.uuid4()),
                 model=SCANNER_MODEL,
-                name=os.path.abspath(self.filename),
+                name=os.path.abspath(self.filename).replace('\\', '/'),   # WWB writes '/'
                 device_id='00000000-0000-0000-0000-000000000000',
                 device_type_id='00000000-0000-0000-0000-000000000000',
                 band='',
@@ -583,18 +591,21 @@ class BaseWWBExporter(BaseExporter):
         tree.write(fd, encoding='UTF-8', xml_declaration=True)
         doc = minidom.parseString(fd.getvalue())
         fd.close()
-        s = doc.toprettyxml(encoding='UTF-8')
+        # V23.1.1: the layout WWB 7.9 writes when it re-saves the file (checked
+        # against WWB's own re-save, 04.12.2026): 4 spaces, LF on every system,
+        # no line end after the last tag.
+        s = doc.toprettyxml(indent='    ', newl='\n', encoding='UTF-8')
         if isinstance(s, bytes):
             s = s.decode('UTF-8')
-        # V20.8: the header says UTF-8, so write UTF-8. The file was written in
-        # the code page of Windows: a folder with Cyrillic or Polish letters
-        # (the path is in the name attribute) gave a file that is not XML, or
-        # no file at all. Line ends stay as before (text mode).
-        write_atomic(self.filename, _text_bytes(s))
+        # V20.8: the header says UTF-8 (a folder with Cyrillic or Polish letters
+        # is in the name attribute), so the bytes are UTF-8, not the code page.
+        write_atomic(self.filename, s.rstrip('\n').encode('utf-8'))
 
 
 class WWBLegacyExporter(BaseWWBExporter):
-    _extension = 'sbd'
+    # V23.1.1: was 'sbd' (a misspelling nobody could use); WWB 7 writes .sdb:
+    # no <freq_set>, one <data_set> with start/stop/step and the <v> levels
+    _extension = 'sdb'
     def build_data(self):
         tree = super(WWBLegacyExporter, self).build_data()
         root = tree.getroot()
@@ -606,6 +617,7 @@ class WWBLegacyExporter(BaseWWBExporter):
         for val in dB:
             v = ET.SubElement(data_set, 'v')
             v.text = str(val)
+        self.finish(root)
         return tree
 
 class WWBExporter(BaseWWBExporter):

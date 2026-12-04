@@ -250,6 +250,7 @@ MESSAGES = {
     'WWB accepts only %d-%d MHz: export clipped to %.3f-%.3f MHz': 'WWB приймає лише %1-%2 МГц: експорт обрізано до %3-%4 МГц',
     '%s export: only %d-%d MHz is written: clipped to %.3f-%.3f MHz': 'Експорт %1: записується лише %2-%3 МГц: обрізано до %4-%5 МГц',
     'WSM export: %d points were not measured, they are written as OCCUPIED (level %d): %s MHz': 'Експорт WSM: точок без вимірювання: %1, їх записано як ЗАЙНЯТО (рівень %2): %3 МГц',
+    'WSM treats frequencies that were not scanned as free and may place a microphone there: scan the whole range you need': 'WSM вважає нескановані частоти вільними і може поставити там мікрофон: скануйте весь потрібний діапазон',
     'WSM export: the scan has no measured points': 'Експорт WSM: у скані немає виміряних точок',
     'Gain steps not calibrated (auto gain uses the nominal steps).': 'Ступені підсилення не відкалібровано (автопідсилення використовує номінальні ступені).',
     'Gain steps calibrated %s: %d frequency group(s), %d of %d steps measured': 'Ступені підсилення відкалібровано %1: груп частот %2, виміряно ступенів %3 з %4',
