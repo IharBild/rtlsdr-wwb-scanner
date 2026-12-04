@@ -2,7 +2,36 @@
 
 RF scanner for wireless microphones and in-ear monitors. It scans the spectrum with an
 inexpensive [RTL-SDR][osmosdr-wiki] dongle and exports the scan for
-**Shure Wireless Workbench (WWB)** frequency coordination.
+**Shure Wireless Workbench (WWB)** and **Sennheiser Wireless Systems Manager (WSM)**
+frequency coordination. Free, GPL-2.0.
+
+## Quick start (Windows, nothing to install)
+
+1. **Download** `WWB-Scanner-<version>-win64-portable.zip` from the
+   [latest release](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest) and unpack it
+   anywhere you can write to (a USB stick works). Start `wwb_scanner.exe`. Windows may say
+   "protected your PC" because the exe is not signed: **More info > Run anyway**.
+2. **Driver, once per PC:** plug in the dongle, start [Zadig](https://zadig.akeo.ie/),
+   *Options > List All Devices*, choose "Bulk-In, Interface (Interface 0)" (or
+   "RTL2838UHIDIR"), driver **WinUSB**, *Replace Driver*. Skip it if SDR# or SDR++ already works.
+3. **Antenna: no DC on the coax** (details [below](#before-you-connect-an-antenna-no-dc-on-the-coax)).
+4. **Bands...** > choose the country and tick the systems you bring, then scan.
+   For a clean floor calibrate once per gain setting (**Scan settings > Calibrate dongle**, antenna removed).
+5. **File > Export:** `.sdb3` (WWB 7) or *Shure WWB CSV* for WWB;
+   *Sennheiser WSM CSV* for WSM. WSM has no mark for "not scanned": a scan with gaps asks
+   for confirmation first, so scan the whole range you need.
+
+**What is checked:** only the RTL-SDR Blog V4 on Windows, on a real dongle (see
+[Tested with](#tested-with)). Blog V3 and V4L, macOS, Linux and the Airspy Mini work in the
+simulator or on a USB model only; what is not checked is listed in the
+[release notes](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest) and below.
+Levels are **dBFS/Hz at the gain of the scan** (relative, not dBm), even where WWB labels them dBm.
+
+Questions, errors, requests for a receiver or a country: use
+[Issues](https://github.com/IharBild/rtlsdr-wwb-scanner/issues) (forms ask for the version, the
+dongle and the console text). Installation with Python, updating and macOS/Linux: see
+[Installation](#installation-windows) and [docs/INSTALL.md](docs/INSTALL.md). The long list of
+changes by version is in "What is new compared to upstream" below and in [CHANGELOG.md](CHANGELOG.md).
 
 This is a fork of [nocarryr/rtlsdr-wwb-scanner](https://github.com/nocarryr/rtlsdr-wwb-scanner)
 by Matthew Reid. It is maintained for the **RTL-SDR Blog V4** on **Windows**, for a rental
@@ -547,7 +576,7 @@ antenna input is not made for it and can be damaged.
    `... install_dll.py rollback` restores the previous one).
 5. **Start:** `C:\wwb-scanner\Scripts\wwb_scanner-ui`. You can make a desktop shortcut to it.
 
-A one-click Windows installer is planned.
+No Python needed? Use the portable version from "Quick start" at the top.
 
 ### Updating
 
