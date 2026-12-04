@@ -310,6 +310,30 @@ ApplicationWindow {
 
     ExportDialog {
         id: exportDialog
+        onGapsFound: function(target, gaps) {
+            wsmGapConfirm.target = target;
+            wsmGapConfirm.gaps = gaps;
+            wsmGapConfirm.open();
+        }
+    }
+
+    // V23.2: a scan with gaps goes to WSM only after this question
+    Dialog {
+        id: wsmGapConfirm
+        objectName: 'wsmGapConfirm'
+        property string target: ''
+        property string gaps: ''
+        title: qsTr("Export for WSM")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: 540
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            width: wsmGapConfirm.availableWidth
+            wrapMode: Text.Wrap
+            text: qsTr("This scan has no data in: %1 MHz.\n\nWSM has no mark for \"not scanned\". These ranges are written as OCCUPIED, and WSM treats everything outside the file as free, so it may place a microphone there. Scan the whole range you need before you coordinate in WSM.\n\nOK writes the file, Cancel does not.").replace('%1', wsmGapConfirm.gaps)
+        }
+        onAccepted: exportDialog.writeFile(wsmGapConfirm.target)
     }
 
     DeviceConfigPopup {

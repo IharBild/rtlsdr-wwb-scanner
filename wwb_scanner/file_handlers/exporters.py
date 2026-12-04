@@ -480,6 +480,26 @@ def unmeasured_spans(grid, levels_missing, step=WSM_STEP_KHZ):
     return [(a / 1000., b / 1000.) for a, b in out]
 
 
+def wsm_unmeasured_spans(spectrum):
+    """[(lo MHz, hi MHz)] that a WSM export writes as OCCUPIED because the scan
+    has no data there (V23.2: the export dialog shows them before the file is
+    written). Nothing is written or changed; the clip warning of the grid is
+    not repeated here, the export gives it."""
+    if spectrum is None or spectrum.sample_data['frequency'].size == 0:
+        return []
+    was = logger.disabled
+    logger.disabled = True
+    try:
+        missing = []
+        try:
+            grid, _lv, _floor = wsm_levels(spectrum, missing=missing)
+        except ValueError:                      # no measured point or outside the range
+            return []
+    finally:
+        logger.disabled = was
+    return unmeasured_spans(grid, missing[0]) if missing[0].any() else []
+
+
 def wsm_csv(spectrum, dt=None, receiver=None, scale=WSM_LEVEL_SCALE, squelch=WSM_SQUELCH_DB):
     missing = []
     grid, lv, floor = wsm_levels(spectrum, scale=scale, missing=missing)

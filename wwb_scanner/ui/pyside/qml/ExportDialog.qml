@@ -62,12 +62,29 @@ WwbFileDialog {
             // (a separate set_export_format call was not seen there).
             var wsm = f.indexOf('WSM') >= 0;
             console.log('export: layout ' + (wsm ? 'Sennheiser WSM' : 'by extension'));
-            root.graphData.save_to_file(Qt.resolvedUrl(target + (wsm ? '#wsm' : '')));
+            // V23.2: WSM has no "not scanned" mark. A scan with gaps is written
+            // with the gaps as OCCUPIED; the window shows which ranges and asks
+            // first (main.qml), the status line alone is seen for seconds only.
+            var gaps = wsm ? String(root.graphData.wsmGapSummary()) : '';
+            if (gaps !== '') {
+                console.log('export: WSM asks about gaps ' + gaps);
+                root.gapsFound(target + '#wsm', gaps);
+                return true;
+            }
+            writeFile(target + (wsm ? '#wsm' : ''));
             return true;
         } catch (e) {
             console.log('export FAILED in QML: ' + e);
         }
         return false;
+    }
+
+    // V23.2: asked in main.qml (a dialog cannot sit inside this file dialog)
+    signal gapsFound(string target, string gaps)
+
+    // The file is written here, after the question when there was one.
+    function writeFile(target) {
+        root.graphData.save_to_file(Qt.resolvedUrl(target));
     }
 
     onAccepted: {

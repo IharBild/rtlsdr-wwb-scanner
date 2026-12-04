@@ -661,6 +661,15 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         'khz' (Shure WWB)."""
         self._csv_format = str(fmt or '') or None
 
+    @Slot(result=str)
+    def wsmGapSummary(self):
+        """V23.2: the ranges (MHz) that a WSM export writes as OCCUPIED because
+        the scan has no data there, '' when there are none. The export dialog
+        asks before the file is written; the first four ranges are shown."""
+        from wwb_scanner.file_handlers.exporters import wsm_unmeasured_spans
+        spans = wsm_unmeasured_spans(self.spectrum)
+        return ', '.join('%.3f-%.3f' % s for s in spans[:4]) + (' ...' if len(spans) > 4 else '')
+
     @Slot(QtCore.QUrl)
     def save_to_file(self, uri):
         filename = uri.toLocalFile()

@@ -283,6 +283,49 @@ def main():
             ok9.append('%s %s' % (ext, ('%d bytes' % os.path.getsize(p)) if os.path.exists(p) else 'NOT SAVED %r %s' % (v, err)))
     check('U9', bool(ok9) and all('bytes' in s for s in ok9), 'File > Export via dialog code: %s' % ok9)
 
+    # U57 (V23.2): a scan with gaps goes to WSM only after the question; Cancel
+    # writes nothing, OK writes the file with the gaps as OCCUPIED
+    try:
+        from wwb_scanner.scan_objects.spectrum import Spectrum
+        asked = find(win, lambda o: o.objectName() == 'wsmGapConfirm')
+        if not asked or not dlg:
+            check('U57', False, 'no wsmGapConfirm dialog or no export dialog')
+        else:
+            q, d = asked[0], dlg[0]
+            fq = np.r_[np.arange(626000, 627001, 25), np.arange(627200, 628001, 25)] / 1000.
+            sp = Spectrum()
+            sp.name = 'gaps'
+            sp.add_sample_set(frequency=fq, dbFS=np.full(fq.size, -100.))
+            gd = ui_graph.SpectrumGraphData()
+            gd.spectrum = sp
+            d.setProperty('graphData', gd)
+            ctx = QtQml.QQmlEngine.contextForObject(d)
+            base = os.path.join(TMP, 'ui_wsm_gaps')
+            out = base + '.csv'
+            if os.path.exists(out):
+                os.remove(out)
+            wsm_filt = [f for f in d.property('nameFilters') if 'WSM' in f][0]
+            js = 'doExport(%s, %s)' % (json.dumps(QtCore.QUrl.fromLocalFile(base).toString()), json.dumps(wsm_filt))
+            QtQml.QQmlExpression(ctx, d, js).evaluate()
+            pump(app, 0.3)
+            asked_ranges = q.property('gaps')
+            not_yet = not os.path.exists(out)
+            QtQml.QQmlExpression(QtQml.QQmlEngine.contextForObject(q), q, 'reject()').evaluate()
+            pump(app, 0.3)
+            after_cancel = not os.path.exists(out)
+            QtQml.QQmlExpression(ctx, d, js).evaluate()
+            pump(app, 0.3)
+            QtQml.QQmlExpression(QtQml.QQmlEngine.contextForObject(q), q, 'accept()').evaluate()
+            pump(app, 0.5)
+            text = open(out, newline='').read() if os.path.exists(out) else ''
+            check('U57', asked_ranges == '627.025-627.175' and not_yet and after_cancel
+                  and text.startswith('Receiver;') and '627100;100;48;' in text,
+                  'WSM export with a gap: asked about %r, nothing written before OK %s, after Cancel %s, '
+                  'after OK %d bytes, gap row occupied %s' % (asked_ranges, not_yet, after_cancel, len(text),
+                                                              '627100;100;48;' in text))
+    except Exception as exc:
+        check('U57', False, 'error: %r' % (exc,))
+
     # U4: import a 70 000-point CSV into the window
     att = '/mnt/user-data/attachments/050ccbf1-1a7a-5f20-9122-2d859dde1399/387d523b-NEW6-2_SDR_RTL_470-800_test.csv'
     if os.path.exists(att):
