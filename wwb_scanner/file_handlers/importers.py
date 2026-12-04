@@ -376,6 +376,13 @@ class CSVImporter(BaseImporter):
                              % (name,))
         freqs = a[::2]
         dB = a[1::2]
+        # V23.1.1: -140 is the no-data value our Shure CSV (and WWB) writes in a gap
+        from wwb_scanner.file_handlers.exporters import NO_DATA_DB
+        measured = dB > NO_DATA_DB
+        if not measured.all():
+            freqs, dB = freqs[measured], dB[measured]
+            if freqs.size < 2:
+                raise ValueError('%s: no scan data found (only no-data values)' % (name,))
         spectrum.add_sample_set(frequency=freqs / mhz_divisor(freqs), dbFS=dB)
 
     # V19: Sennheiser WSM scan (receiver scans, or ours). WSM levels are dB

@@ -95,8 +95,9 @@ def test_S5_hole_in_csv(monkeypatch, tmpdir):
     # V18: no invented values deep inside the hole (it used to be a straight line);
     # V22.14 (audit qp-01): none at its edges either (one point on each side
     # was written as measured)
-    assert not hole.any()
-    assert set(np.diff(k)) <= {25, int(round((f[gaps[0] + 1] - f[gaps[0]]) * 1000))}
+    # V23.1.1: the hole is written as the no-data value -140 (WWB shows it as not scanned)
+    assert hole.any() and np.all(v[hole] == -140.)
+    assert np.all(np.diff(k) == 25)
     assert scanner.sample_collection.missing_tiles      # the gap is reported
 
 

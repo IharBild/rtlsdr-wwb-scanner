@@ -87,8 +87,9 @@ def test_io(tmpdir, random_samples):
         imp_spectrum = Spectrum.import_from_file(str(fn))
 
         # V22.9 (audit P3-18): sdb2 points at or below no_data_value (-140)
-        # are gaps when read back; the random data here goes below it
-        keep = dB > -140. if ext == 'sdb2' else np.ones(dB.size, bool)
+        # are gaps when read back; the random data here goes below it.
+        # V23.1.1: the same for csv (-140 is the gap value of the Shure CSV)
+        keep = dB > -140.
         assert np.allclose(spectrum.sample_data['frequency'][keep], imp_spectrum.sample_data['frequency'])
         imp_dB = np.around(imp_spectrum.sample_data['dbFS'], decimals=1)
         assert np.allclose(dB[keep], imp_dB)

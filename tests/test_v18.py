@@ -157,7 +157,10 @@ def test_M4_export_keeps_the_gap_empty(monkeypatch, tmpdir):
     sp.export_to_file(filename=p, frequency_format='khz')
     rows = [l.split(',') for l in io.open(p).read().split('\n')]
     fk = np.array([int(r[0]) for r in rows])
-    assert not ((fk > 500100) & (fk < 529900)).any(), 'CSV invents values in the gap'
+    # V23.1.1: the gap is written as the no-data value -140 (WWB shows it as not scanned)
+    v = np.array([float(r[1]) for r in rows])
+    gap_rows = (fk > 500100) & (fk < 529900)
+    assert gap_rows.any() and np.all(v[gap_rows] == E.NO_DATA_DB), 'CSV invents values in the gap'
     assert fk.min() <= 480100 and fk.max() >= 544900
     for ext in ('sdb2', 'sdb3'):
         q = str(tmpdir.join('m.' + ext))

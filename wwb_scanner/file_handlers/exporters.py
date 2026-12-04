@@ -404,7 +404,10 @@ class CSVExporter(BaseExporter):
         only inside 30-2000 MHz (WWB refuses anything else)."""
         if self.spectrum.sample_data['frequency'].size == 0:
             return ''
-        grid, values = wwb_grid(self.spectrum, step=self.khz_step, gaps='drop')
+        # V23.1.1: a gap is written as NO_DATA_DB (-140), the value WWB 7.9 reads as
+        # 'not scanned' (hatched), like no_data_value of .sdb2. Checked in WWB with
+        # -120 (a measured level), -1400 (artefacts) and rows left out (a straight line).
+        grid, values = wwb_grid(self.spectrum, step=self.khz_step)
         lines = ['%d%s%.1f' % (f, self.delimiter_char, v) for f, v in zip(grid, values)]
         return self.khz_newline_chars.join(lines)
     def build_data(self):
