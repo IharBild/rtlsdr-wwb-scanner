@@ -61,7 +61,16 @@ def test_stopped_scan_is_cropped_cleaned_and_saved(monkeypatch, tmpdir, caplog):
     # entry in the history and an empty status line
     caplog.set_level(logging.INFO)
     sc, th = _start(monkeypatch, tmpdir, 470, 560, {'read_delay': 0.03}, clean={'clean_ripple': True})
-    time.sleep(1.0)
+    # V23.1.1: wait for points instead of a fixed second (a slow CI runner of macOS Intel
+    # had not read enough points in 1 s); the checks below are unchanged
+    deadline = time.time() + 30
+    while time.time() < deadline and th.is_alive():
+        try:
+            if sim.spectrum_arrays(sc)[0].size > 80:
+                break
+        except Exception:
+            pass
+        time.sleep(0.05)
     sc.stop_scan()
     th.join(30)
     assert not th.is_alive() and sc.stop_requested is True
