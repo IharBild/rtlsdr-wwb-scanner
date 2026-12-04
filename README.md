@@ -27,6 +27,28 @@ simulator or on a USB model only; what is not checked is listed in the
 [release notes](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest) and below.
 Levels are **dBFS/Hz at the gain of the scan** (relative, not dBm), even where WWB labels them dBm.
 
+### What it looks like
+
+The scanner window: a 470-800 MHz scan with the TV channels, the country rules (here Poland)
+and the marked own spurs of the dongle. Levels are dBFS/Hz.
+
+![wwb_scanner window with a 470-800 MHz scan](docs/images/scanner-window.png)
+
+The same scan exported as `.sdb3`, `.sdb`, `.sdb2` and CSV and opened in Shure WWB 7.9
+(*Scan data*, 470-800 MHz, WWB labels the levels dBm):
+
+![The exported scans in Wireless Workbench](docs/images/wwb-scan-data.png)
+
+The scan exported as *Sennheiser WSM CSV* opened in WSM (*RF Spectrum Analyzer*), and used in
+the coordination of a Professional Setup:
+
+![Sennheiser WSM, RF Spectrum Analyzer](docs/images/wsm-rf-spectrum-analyzer.png)
+![Sennheiser WSM, coordination with the scan](docs/images/wsm-coordination.png)
+
+The driver step: Zadig with the Blog V4 on the WinUSB driver.
+
+![Zadig, Blog V4, WinUSB](docs/images/zadig-winusb.png)
+
 Questions, errors, requests for a receiver or a country: use
 [Issues](https://github.com/IharBild/rtlsdr-wwb-scanner/issues) (forms ask for the version, the
 dongle and the console text). Installation with Python, updating and macOS/Linux: see
