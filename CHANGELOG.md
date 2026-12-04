@@ -16,6 +16,8 @@ WWB "Calculate" step, the new .sdb files in WWB, macOS and Linux with a dongle.
 - .sdb2 and .sdb are written as WWB re-saves them: 4 spaces, LF, no line end at the end, '/' in
   the path. The sdb3 header already was identical to WWB's; the gap value differs (-1400 here,
   -140 in WWB), left as it was until it is checked in WWB.
+- sdb3 is written with 0.1 dB (Scale Factor 10, was whole dB: the noise floor became a flat line in
+  WWB). Checked by the owner in WWB 7.9: the file opens, noise is shown, gaps are hatched.
 - WSM export: the "points were not measured" line is shown once (was twice) and says that WSM
   treats unscanned frequencies as free.
 

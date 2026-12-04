@@ -327,14 +327,14 @@ def test_sdb3_gap_is_written_as_no_data_value(tmpdir):
     exporters.WWB3Exporter(spectrum=sp_, filename=fn)()
     data = open(fn, 'rb').read()
     header, vals, crc, body = _sdb3_values(data)
-    assert header['NoDataValue'] == -1400 and header['Scale Factor'] == 1
+    assert header['NoDataValue'] == -1400 and header['Scale Factor'] == 10   # V23.1.1: was 1
     grid = np.arange(header['BinarySchema'][3]['Curve']['FreqRanges'][0]['StartFreq'],
                      header['BinarySchema'][3]['Curve']['FreqRanges'][0]['EndFreq'] + 1, 25)
     assert grid.size == vals.size
     gap = (grid > 480000) & (grid < 490000)     # V22.14 (qp-01): the edges too
     assert gap.sum() > 300
     assert (vals[gap] == -1400).all()                       # V22.7: -140 (a level)
-    assert (vals[~gap] == -100).all()
+    assert (vals[~gap] == -1000).all()                      # V23.1.1: -100 dB x Scale Factor 10
     assert crc == exporters.crc16_arc(body)
     back = importers.BaseImporter.import_file(fn)
     yb = np.asarray(back.sample_data['dbFS'], float)

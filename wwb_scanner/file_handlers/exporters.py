@@ -774,13 +774,13 @@ def sdb3_bytes(freqs_khz, dB, title, color='#38ad6b', dt=None, scale_factor=1,
 
 
 class WWB3Exporter(BaseExporter):
-    """Shure WWB 7 native scan file (.sdb3), whole dB like WWB itself.
-    scale_factor=10 keeps 0.1 dB, but whether WWB reads it is not yet
-    checked (experiment, 04.11.2026)."""
+    """Shure WWB 7 native scan file (.sdb3). V23.1.1: scale_factor 10 = 0.1 dB
+    (default); WWB 7.9 opens it, shows the noise and hatches the gaps (owner,
+    04.12.2026). Whole dB (scale_factor=1) made the noise floor a flat line."""
     _extension = 'sdb3'
     def __init__(self, **kwargs):
         super(WWB3Exporter, self).__init__(**kwargs)
-        self.scale_factor = kwargs.get('scale_factor', 1)
+        self.scale_factor = kwargs.get('scale_factor', 10)   # V23.1.1: 0.1 dB, checked in WWB 7.9 (04.12.2026)
         self.dt = scan_local_dt(self.spectrum, kwargs.get('dt'))
     def build_data(self):
         grid, values, step = wwb_points(self.spectrum)
