@@ -1,0 +1,22 @@
+name: Receiver, band or country request
+description: Ask for a wireless system, frequency band or country rules to be added
+labels: [enhancement]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: Wireless system or country
+      placeholder: Shure ULX-D G51 / Sennheiser EW-DX / Poland
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Official source
+      description: Link to the regulator or manufacturer document with the frequencies. Forum posts and memory are not enough.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
