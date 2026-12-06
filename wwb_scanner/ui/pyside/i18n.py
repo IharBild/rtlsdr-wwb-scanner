@@ -142,6 +142,8 @@ def translate_message(text, code=None):
                           translation)
     if ' \u00b7 ' in text:                 # the parts of a calibration line
         return ' \u00b7 '.join(_units(translate_message(part, code), code) for part in text.split(' \u00b7 '))
+    if '; ' in text:                       # a message with a note after it (V23.2)
+        return '; '.join(translate_message(part, code) for part in text.split('; '))
     if '\n' in text:                       # several lines (the watchdog, the long hints)
         return '\n'.join(translate_message(line, code) for line in text.split('\n'))
     return text

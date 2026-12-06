@@ -2232,6 +2232,11 @@ class SampleCollection(JSONMixin):
         try:
             from wwb_scanner.scanner import cleanup
             prof, _ = cleanup.find_profile(sc.gain, sc.sample_rate)
+            window = getattr(sc, 'window_size', None)
+            if not prof and window:
+                # V23.2: calibrations are per Window Size; the frequencies of the own lines
+                # are the same at every window, so any calibration of this gain will do
+                prof, _ = cleanup.find_profile(sc.gain, sc.sample_rate, window=window)
             if not prof:
                 return []
             return [float(e[0]) for e in prof.get('hf_lines') or []

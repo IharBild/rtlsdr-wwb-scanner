@@ -862,25 +862,79 @@ def calibration_dir():
     return paths.calibration_dir()
 
 
-def profile_path(gain, sample_rate):
-    return os.path.join(calibration_dir(), 'dongle_gain%04.1f_fs%.0fk.npz' % (float(gain), float(sample_rate) / 1e3))
+def default_window(sample_rate):
+    """The standard Window Size of a sample rate (96 at 2.4 MS/s): points of about 25 kHz."""
+    from wwb_scanner.scanner.config import window_size_for
+    return window_size_for(float(sample_rate))
 
 
-def find_profile(gain, sample_rate, period_bins=None):
-    """(profile, '') or (None, reason) for the scan settings."""
+def _window_key(window, sample_rate):
+    """None for the standard window (its calibration file keeps the name it had before
+    V23.2), else the window as a whole number."""
+    if not window:
+        return None
+    window = int(window)
+    return None if window == default_window(sample_rate) else window
+
+
+def profile_path(gain, sample_rate, window=None):
+    """V23.2: a floor calibration belongs to one Window Size (point width, tile step, ripple
+    cells): the standard window keeps the old name, another one gets ``_w<window>``."""
+    key = _window_key(window, sample_rate)
+    return os.path.join(calibration_dir(), 'dongle_gain%04.1f_fs%.0fk%s.npz' % (
+        float(gain), float(sample_rate) / 1e3, '' if key is None else '_w%d' % key))
+
+
+def calibrated_windows(gain, sample_rate):
+    """Window Sizes that have a floor calibration for this gain and sample rate (sorted)."""
+    import glob
+    import re
+    base = profile_path(gain, sample_rate)[:-4]
+    found = set()
+    for path in glob.glob(glob.escape(base) + '*.npz'):
+        name = path[len(base):]
+        m = re.fullmatch(r'_w(\d+)\.npz', name)
+        if m:
+            found.add(int(m.group(1)))
+        elif name == '.npz':
+            try:
+                w = int(load_profile(path).get('meta', {}).get('window_size') or 0)
+            except Exception:
+                w = 0
+            found.add(w or default_window(sample_rate))
+    return sorted(found)
+
+
+def find_profile(gain, sample_rate, period_bins=None, window=None):
+    """(profile, '') or (None, reason) for the scan settings. ``window``: the Window Size of
+    the scan (V23.2: one calibration file per window); None: the standard window."""
     try:
-        path = profile_path(gain, sample_rate)
+        path = profile_path(gain, sample_rate, window)
     except (TypeError, ValueError):
         return None, 'gain unknown'
+    key = _window_key(window, sample_rate)
     if not os.path.exists(path):
-        return None, ('no calibration for gain %s (Scan settings > Calibrate dongle)'
-                      % receiver_profile().gain_text(gain))
+        gain_text = receiver_profile().gain_text(gain)
+        if key is None:
+            text = 'no calibration for gain %s (Scan settings > Calibrate dongle)' % gain_text
+        else:
+            text = 'no calibration for gain %s at Window Size %d (Scan settings > Calibrate dongle)' % (
+                gain_text, key)
+        have = [w for w in calibrated_windows(gain, sample_rate) if w != (key or default_window(sample_rate))]
+        if have:
+            text += '; ' + 'calibrated at Window Size %s' % ', '.join(str(w) for w in have)
+        return None, text
     try:
         prof = load_profile(path)
     except Exception as exc:
         logger.warning('calibration file %s can not be read: %s', path, exc)
         return None, 'calibration file damaged, calibrate again'
     why = profile_matches(prof, gain, sample_rate, period_bins)
+    made = int(prof.get('meta', {}).get('window_size') or 0)
+    want = int(window) if window else default_window(sample_rate)
+    if not why and window and made and made != want:
+        # before V23.2 a calibration of any window was written under the standard name
+        why = 'calibration was made at Window Size %d, the scan uses %d' % (made, want)
     if not why and int(prof.get('version', 1)) < 2:
         # V20.9: made before the leak check - the same check now, in memory
         # (the file stays as it is; floor_ref_db too, levels do not move)
@@ -895,10 +949,14 @@ def find_profile(gain, sample_rate, period_bins=None):
     return (None, why) if why else (prof, '')
 
 
-def status_text(gain, sample_rate):
+def status_text(gain, sample_rate, window=None):
     if gain is None:
         return ''
-    prof, why = find_profile(gain, sample_rate)
+    prof, why = find_profile(gain, sample_rate, window=window)
+    key = _window_key(window, sample_rate)
+    if prof is None and key is not None:
+        return 'Not calibrated for gain %s at Window Size %d: the floor is not levelled. Spurs and ripple ' \
+               'are removed without calibration.' % (receiver_profile().gain_text(gain), key)
     if prof is None:
         return 'Not calibrated for gain %s: the floor is not levelled. Spurs and ripple ' \
                'are removed without calibration.' % receiver_profile().gain_text(gain)
@@ -907,6 +965,8 @@ def status_text(gain, sample_rate):
         m.get('created', '?'), receiver_profile(m.get('device_key', 'rtlsdr')).gain_text(m.get('gain', gain)),
         prof.get('floor_ref_db', 0.),
         len(prof.get('spurs', [])))
+    if key is not None:
+        text += ' Made at Window Size %d.' % key
     if 'hf_lines' in prof:
         text += ' %d own lines below %.0f MHz.' % (len(prof['hf_lines']), HF_BELOW_MHZ)
         if 'hf_freq' not in prof:
@@ -971,7 +1031,7 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
     why = check_calibration_scan(f, y, prof, clipped_share, receiver=receiver)
     if why:
         return False, 'Calibration NOT saved (the previous one is kept): %s. Unscrew the antenna and calibrate again.' % why
-    path = profile_path(meta['gain'], meta['sample_rate'])
+    path = profile_path(meta['gain'], meta['sample_rate'], meta.get('window_size'))
     if os.path.exists(path):
         try:
             shutil.copyfile(path, path[:-4] + '.prev.npz')

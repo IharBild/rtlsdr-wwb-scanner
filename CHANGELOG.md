@@ -37,6 +37,15 @@ Versions up to V22.14 are described in [README.md](README.md).
   the floor calibration is still one file per gain (a calibration at one Window Size is
   not used at another: "calibration was made with another tile step"). A calibration made before this fix
   at a Window Size other than 96 keeps its floor; its stored ripple is not used (it counted its cells in 25 kHz).
+- Fix: the floor calibration is kept **per Window Size**. The file of the standard window (96 at
+  2.4 MS/s) keeps its name (`dongle_gain33.8_fs2400k.npz`), any other window gets its own
+  (`..._w480.npz`), with its own backup; a calibration of one window is never applied at another
+  (before: "calibration was made with another tile step", the floor not levelled). The scan
+  settings and the status line name the window and the windows that are calibrated. A calibration
+  made before this change at a Window Size other than 96 sits under the standard name: it is used
+  only at the window its file says, otherwise "calibration was made at Window Size N". The
+  status texts have translations (RU, PL, UK, BE). **Not checked** on the dongle: a calibration
+  at a Window Size other than 96 (a scan without antenna, 0.5-1766 MHz, 3 to 20 minutes).
 - New: the manuals (quick start, "how and what we measure") in English, Russian, Polish, Ukrainian
   and Belarusian are in the program: **Help** menu (F1), in the language of the window. The files
   are in `wwb_scanner/manual/<language>/` and in the package data.

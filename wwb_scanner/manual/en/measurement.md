@@ -86,7 +86,9 @@ power of the tone does not change), so the limits grow with it: lines every 4.16
   itself and removed.
 - **Level the floor** (on): uses the calibration made without antenna, for the same gain, dongle
   and sample rate. Since 23.1 the floor below 31 MHz is levelled too (needs a new calibration).
-  Without a calibration the floor is not levelled.
+  Without a calibration the floor is not levelled. **A calibration belongs to one Window Size**
+  (and gain, dongle, sample rate): after changing the Window Size the floor is not levelled until
+  you calibrate again at the new one; calibrations of other windows are kept side by side.
 - Repeat the calibration (yellow dot) if it is older than 30 days, holds outside transmitters or
   is broken. A calibration with an overloaded input is not saved.
 

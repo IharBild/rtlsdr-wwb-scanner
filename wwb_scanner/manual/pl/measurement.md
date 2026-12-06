@@ -86,7 +86,9 @@ nie jest ukrywane i pasek stanu o tym mówi. Falowanie kafli jest usuwane przy k
   skanu i usuwana.
 - **„Wyrównaj poziom szumu”** (wł.): z kalibracji bez anteny, dla tego samego wzmocnienia, dongla
   i próbkowania. Od 23.1 także poniżej 31 MHz (potrzebna nowa kalibracja). Bez kalibracji poziom
-  nie jest wyrównywany.
+  nie jest wyrównywany. **Kalibracja dotyczy jednego Window Size** (oraz wzmocnienia, dongla i
+  próbkowania): po zmianie Window Size poziom nie jest wyrównywany, dopóki nie skalibrujesz
+  ponownie przy nowym; kalibracje innych okien są przechowywane obok.
 - Powtórz kalibrację (żółta kropka), gdy ma ponad 30 dni, zawiera obce nadajniki lub jest
   uszkodzona. Kalibracja przy przesterowanym wejściu nie jest zapisywana.
 

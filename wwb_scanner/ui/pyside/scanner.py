@@ -212,10 +212,10 @@ def _age_days(text):
     return (datetime.datetime.now() - t).days
 
 
-def _floor_info(cleanup, gain, sample_rate):
+def _floor_info(cleanup, gain, sample_rate, window=None):
     if gain is None:
         return {'floorState': 'none', 'floorText': 'gain unknown', 'floorTip': ''}
-    prof, why = cleanup.find_profile(gain, sample_rate)
+    prof, why = cleanup.find_profile(gain, sample_rate, window=window)
     if prof is None and 'broken' in why:
         return {'floorState': 'warn', 'floorText': 'broken - calibrate again without antenna', 'floorTip': why}
     if prof is None:
@@ -236,7 +236,7 @@ def _floor_info(cleanup, gain, sample_rate):
     if age is not None and age > CAL_OLD_DAYS:
         parts.append('%d days old' % age)
         state = 'warn'
-    tip = cleanup.status_text(gain, sample_rate)
+    tip = cleanup.status_text(gain, sample_rate, window)
     if ext:
         tip += ' Outside signals mean the antenna was not fully off: calibrate again without antenna.'
     return {'floorState': state, 'floorText': ' \u00b7 '.join(parts), 'floorTip': tip}
@@ -511,12 +511,24 @@ class ScannerInterface(GenericQObject):
         segs = bands.scan_segments(rs)[0] if rs else []
         return segs if len(segs) > 1 else []
 
+    def _effective_window(self):
+        """V23.2: the Window Size the scan will use (the floor calibration is per window)."""
+        from wwb_scanner.scanner import config as scan_config
+        try:
+            w = self.scanConfig.windowSize
+            if not w:
+                return None
+            return scan_config.effective_window(w, (self.sampleRate or 0) * 1e3)
+        except Exception:
+            logger.debug('window of the scan not known', exc_info=True)
+            return None
+
     @Slot(result=str)
     def calibrationStatus(self):
         """One line about the dongle calibration for the current gain."""
         from wwb_scanner.scanner import cleanup, gain_cal
         try:
-            text = cleanup.status_text(self.gain, (self.sampleRate or 0) * 1e3)
+            text = cleanup.status_text(self.gain, (self.sampleRate or 0) * 1e3, self._effective_window())
         except Exception as exc:
             text = 'calibration: %s' % exc
         try:
@@ -551,7 +563,7 @@ class ScannerInterface(GenericQObject):
         except Exception as exc:
             out['dongleText'] = 'dongle: %s' % exc
         try:
-            out.update(_floor_info(cleanup, self.gain, sr))
+            out.update(_floor_info(cleanup, self.gain, sr, self._effective_window()))
         except Exception as exc:
             out.update(floorState='warn', floorText='can not be read: %s' % exc, floorTip='')
         try:

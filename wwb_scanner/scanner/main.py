@@ -451,10 +451,10 @@ class ScannerBase(JSONMixin):
         profile, why = None, ''
         spur_profile = None
         if want_f:
-            profile, why = cleanup.find_profile(self.gain, self.sample_rate, period)
+            profile, why = cleanup.find_profile(self.gain, self.sample_rate, period, self.window_size)
         elif want_s:
             # V20.9: how strong the own spurs are without antenna (hiding limit)
-            spur_profile = cleanup.find_profile(self.gain, self.sample_rate, period)[0]
+            spur_profile = cleanup.find_profile(self.gain, self.sample_rate, period, self.window_size)[0]
         default = None
         if abs(self.sample_rate - cleanup.DEFAULT_RIPPLE_FS) < 1 and \
                 abs(self.step_size * 1e6 - cleanup.DEFAULT_RIPPLE_STEP_HZ) < 1:
@@ -916,7 +916,7 @@ class Scanner(ScannerBase):
         from wwb_scanner.scanner import gain_plan, gain_cal, cleanup
         sr = self.sample_rate
         def floor_calibrated(g):
-            return cleanup.find_profile(g, sr)[0] is not None
+            return cleanup.find_profile(g, sr, window=self.window_size)[0] is not None
         # only gains that can be levelled, when the floor is levelled
         has_floor = floor_calibrated if self.config.processing.get('clean_floor') else None
 
