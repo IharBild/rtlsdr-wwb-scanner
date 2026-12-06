@@ -47,26 +47,40 @@ CI only (simulator, library build); no scan with a dongle was made there.**
 
 The portable Windows build needs only step 2 (Zadig); it brings its own Python and DLL.
 
-## macOS (not checked with a dongle)
+## macOS, Apple silicon and Intel (not checked with a dongle)
 
-No driver installation is needed: macOS gives the program USB access through libusb.
+**Ready app (V23.2):** download `WWB-Scanner-<version>-mac-arm64.dmg` (M1 and newer) or
+`...-mac-intel.dmg` from the release page (or from the artifacts of a run of the workflow
+"Portable builds"), open it, drag *WWB Scanner* onto *Applications*. The app is signed only ad
+hoc and not notarized, so macOS asks once: see `READ ME FIRST.txt` in the disk image
+(`xattr -dr com.apple.quarantine "/Applications/WWB Scanner.app"`, or System Settings >
+Privacy & Security > Open Anyway). Scans and settings are in `~/wwb_scanner_data`, not in the
+app. The app was built and self-tested by CI, **not run on a Mac with a dongle**.
+
+**Or one command** in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
 
 ```bash
-brew install cmake pkgconf libusb python@3.13
-python3.13 -m venv ~/wwb-scanner && source ~/wwb-scanner/bin/activate
-python -m pip install --upgrade pip
-python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
-# the library: from the same source archive (unpacked), in its folder
-cmake -S drivers/rtlsdr-scanner-v8 -B build-driver
-cmake --build build-driver
-cmake --install build-driver --prefix "$VIRTUAL_ENV"
-wwb_scanner-ui --selftest
+curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/install-macos.sh | bash
 ```
 
-- The library is linked to the Homebrew `libusb`; without it the program does not start.
-- There is no `.app` and no signed build: start it from the terminal.
-- Not verified on a Mac with a dongle: sleep during a scan is not prevented (code exists for
-  Windows only), the Retina window, two dongles at once. See `docs/macos-todo.md`.
+It takes about 5-10 minutes (the Qt libraries are about 200 MB) and ends with the self-test.
+Then start **WWB Scanner** from the `Applications` folder in your home folder (Spotlight finds it).
+
+- If Apple's Command Line Tools are missing, a window from Apple opens: press Install, wait,
+  then run the same command again. This is the only manual step.
+- Everything is in `~/WWB-Scanner` (Python, library, program) and `~/Applications/WWB Scanner.app`.
+  Scans and settings stay in `~/wwb_scanner_data`.
+- **Update:** run the same command again. **Fixed version:** `WWB_REF=v23.1.1` before `bash`
+  (`... | WWB_REF=v23.1.1 bash`). **Remove:** `... | bash -s -- --uninstall` (data are kept).
+- No dongle driver is needed on a Mac. The dongle library is built on your Mac from the
+  same patched sources as the Windows DLL, with libusb 1.0.30 inside it.
+- The icon is made on your Mac, so Gatekeeper does not ask anything. There is no downloaded,
+  signed `.app` yet. The program keeps the Mac from idle sleep while it runs (`caffeinate`);
+  closing the lid still sleeps it.
+- Not verified on a Mac with a dongle: the Retina window, two dongles, sleep during a scan.
+  See `docs/macos-todo.md`.
+- By hand instead (as before, with Homebrew): `brew install cmake pkgconf libusb python@3.13`,
+  then the pip and CMake steps of the Linux section below with `~/wwb-scanner` as the environment.
 
 ## Linux (not checked with a dongle)
 

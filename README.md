@@ -82,7 +82,10 @@ is the original upstream code and is not used here.
 
 The same manuals are inside the program (**Help** menu, key F1), in the language chosen in **View → Language**.
 
-Installing the driver and the program: [docs/INSTALL.md](docs/INSTALL.md).
+Installing the driver and the program: [docs/INSTALL.md](docs/INSTALL.md). **macOS (Apple silicon
+and Intel): a `.dmg` with the app (attached to releases from the next release on) or one command in Terminal:**
+`curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/install-macos.sh | bash`
+(not checked with a dongle).
 
 ## Receivers (V23)
 

@@ -1,0 +1,180 @@
+#!/bin/bash
+# WWB Scanner: one-command installer for macOS (Apple silicon and Intel).
+#
+#   curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/install-macos.sh | bash
+#
+# Run it again to update. Remove everything with the same pipe and  bash -s -- --uninstall
+# at the end (or  bash install-macos.sh --uninstall  from a saved copy).
+#
+# What it does, all inside ~/WWB-Scanner and ~/Applications (no sudo, no Homebrew):
+#   1. checks the Mac, and the Command Line Tools (the C compiler and git);
+#   2. gets uv (one program, from its GitHub release, checksum checked) and with it Python 3.13
+#      for this Mac's architecture;
+#   3. builds libusb 1.0.30 (the version of the Windows DLL) as a static library;
+#   4. builds the scanner's librtlsdr (drivers/rtlsdr-scanner-v8) with that libusb inside, so
+#      the finished library needs nothing outside macOS itself;
+#   5. installs the program, runs its self-test and makes "WWB Scanner" in ~/Applications.
+# Scans and settings stay in ~/wwb_scanner_data; neither update nor uninstall touches them.
+#
+# Not checked on a Mac with a dongle (docs/macos-todo.md). Settings, for tests and special cases:
+#   WWB_REF=<tag or branch>   what to install (default: the branch below; a tag like v23.2 fixes the version)
+#   WWB_HOME=<folder>         install folder (default ~/WWB-Scanner)
+set -euo pipefail
+
+REPO=IharBild/rtlsdr-wwb-scanner
+REF=${WWB_REF:-v4-fixes}
+HOME_DIR=${WWB_HOME:-$HOME/WWB-Scanner}
+APP_DIR=${WWB_APP_DIR:-$HOME/Applications}
+APP="$APP_DIR/WWB Scanner.app"
+PYTHON_VERSION=3.13
+LIBUSB_VERSION=1.0.30
+LIBUSB_SHA256=fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf
+LIBUSB_URL=https://github.com/libusb/libusb/releases/download/v$LIBUSB_VERSION/libusb-$LIBUSB_VERSION.tar.bz2
+export MACOSX_DEPLOYMENT_TARGET=11.0
+
+say()  { printf '\n==> %s\n' "$*"; }
+fail() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
+
+if [ "${1:-}" = "--uninstall" ]; then
+    rm -rf "$APP" "$HOME_DIR"
+    echo "Removed $APP and $HOME_DIR. Scans and settings in ~/wwb_scanner_data were left as they are."
+    exit 0
+fi
+[ $# -eq 0 ] || fail "unknown option: $1 (the only option is --uninstall)"
+
+# ---------------------------------------------------------------- 1. the Mac
+[ "$(uname -s)" = "Darwin" ] || fail "this installer is for macOS (Linux: docs/INSTALL.md)"
+ARCH=$(uname -m)
+case "$ARCH" in
+    arm64|x86_64) ;;
+    *) fail "unknown processor type: $ARCH" ;;
+esac
+OS_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
+[ "$OS_MAJOR" -ge 11 ] || fail "macOS 11 or newer is needed (this Mac has $(sw_vers -productVersion))"
+if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proxy_translated 2>/dev/null || echo 0)" = "1" ]; then
+    echo "Note: this Terminal runs under Rosetta, so the Intel version is installed."
+    echo "      It works; for the native version start Terminal without 'Open using Rosetta'."
+fi
+echo "macOS $(sw_vers -productVersion), $ARCH, install folder $HOME_DIR"
+
+CLT=$(xcode-select -p 2>/dev/null || true)
+if [ -z "$CLT" ] || [ ! -x "$CLT/usr/bin/clang" ] || [ ! -x "$CLT/usr/bin/git" ]; then
+    xcode-select --install >/dev/null 2>&1 || true
+    fail "Apple's Command Line Tools (the C compiler) are not installed. A window from Apple has
+opened: press Install, wait until it finishes (a few minutes), then run this command again."
+fi
+
+# ---------------------------------------------------------------- 2. uv and Python
+mkdir -p "$HOME_DIR"/{work,tools}
+UV="$HOME_DIR/tools/uv"
+if [ ! -x "$UV" ]; then
+    say "Downloading uv (it installs Python for this Mac)"
+    case "$ARCH" in arm64) UV_TARGET=aarch64-apple-darwin ;; *) UV_TARGET=x86_64-apple-darwin ;; esac
+    UV_BASE=https://github.com/astral-sh/uv/releases/latest/download/uv-$UV_TARGET.tar.gz
+    curl -fsSL -o "$HOME_DIR/work/uv.tar.gz" "$UV_BASE"
+    want=$(curl -fsSL "$UV_BASE.sha256" | cut -d' ' -f1)       # published next to the archive
+    got=$(shasum -a 256 "$HOME_DIR/work/uv.tar.gz" | cut -d' ' -f1)
+    [ -n "$want" ] && [ "$got" = "$want" ] || fail "uv download has the wrong checksum ($got), stopped"
+    tar -xzf "$HOME_DIR/work/uv.tar.gz" -C "$HOME_DIR/work"
+    cp "$HOME_DIR/work/uv-$UV_TARGET/uv" "$UV"
+    chmod +x "$UV"
+fi
+export UV_PYTHON_INSTALL_DIR="$HOME_DIR/python"      # Python lives inside the install folder
+export UV_CACHE_DIR="$HOME_DIR/work/uv-cache"
+
+say "Python $PYTHON_VERSION"
+"$UV" venv --clear --python "$PYTHON_VERSION" "$HOME_DIR/venv" >/dev/null
+VENV_PY="$HOME_DIR/venv/bin/python"
+"$VENV_PY" -c 'import platform; print("Python", platform.python_version(), platform.machine())'
+
+# ---------------------------------------------------------------- source of the program
+say "Downloading the scanner ($REF)"
+SRC="$HOME_DIR/work/src"
+rm -rf "$SRC"; mkdir -p "$SRC"
+curl -fsSL "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$SRC" --strip-components=1
+[ -f "$SRC/setup.cfg" ] || fail "the download of $REF does not look like the scanner"
+
+# ---------------------------------------------------------------- 3. libusb, static
+LIBUSB_ROOT="$HOME_DIR/work/libusb-root"
+if [ ! -f "$LIBUSB_ROOT/lib/libusb-1.0.a" ]; then
+    say "Building libusb $LIBUSB_VERSION"
+    tarball="$HOME_DIR/work/libusb.tar.bz2"
+    curl -fsSL -o "$tarball" "$LIBUSB_URL"
+    got=$(shasum -a 256 "$tarball" | cut -d' ' -f1)
+    [ "$got" = "$LIBUSB_SHA256" ] || fail "libusb download has the wrong checksum ($got), stopped"
+    rm -rf "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
+    tar -xjf "$tarball" -C "$HOME_DIR/work"
+    (
+        cd "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
+        ./configure --disable-shared --enable-static --with-pic --prefix="$LIBUSB_ROOT" >/dev/null
+        make -j"$(sysctl -n hw.ncpu)" >/dev/null
+        make install >/dev/null
+    )
+fi
+
+# ---------------------------------------------------------------- 4. librtlsdr
+say "Building the dongle library (about a minute)"
+"$UV" venv --clear --python "$PYTHON_VERSION" "$HOME_DIR/work/build-venv" >/dev/null
+"$UV" pip install --quiet --python "$HOME_DIR/work/build-venv/bin/python" cmake
+CMAKE="$HOME_DIR/work/build-venv/bin/cmake"
+BUILD="$HOME_DIR/work/build-driver"
+rm -rf "$BUILD"
+"$CMAKE" -S "$SRC/drivers/rtlsdr-scanner-v8" -B "$BUILD" \
+    -DLIBUSB_ROOT="$LIBUSB_ROOT" -DLIBUSB_ROOT_VERSION="$LIBUSB_VERSION" >/dev/null
+"$CMAKE" --build "$BUILD" >/dev/null
+"$CMAKE" --install "$BUILD" --prefix "$HOME_DIR/venv" >/dev/null
+LIB="$HOME_DIR/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
+[ -f "$LIB" ] || fail "the dongle library was not built"
+# the finished library may depend only on macOS itself (libusb is inside it)
+if otool -L "$LIB" | tail -n +2 | awk '{print $1}' \
+        | grep -v -E '^(/usr/lib/|/System/Library/)|librtlsdr\.dylib$' | grep -q .; then
+    otool -L "$LIB" >&2
+    fail "the dongle library needs a file outside macOS (listed above)"
+fi
+
+# ---------------------------------------------------------------- 5. the program
+say "Installing the program (downloads the Qt libraries, about 200 MB)"
+"$UV" pip install --quiet --python "$VENV_PY" "$SRC"
+
+say "Self-test (no dongle needed)"
+if ! QT_QPA_PLATFORM=offscreen "$HOME_DIR/venv/bin/wwb_scanner-ui" --selftest; then
+    fail "the self-test found problems (text above). Send it to the maintainer: github.com/$REPO/issues"
+fi
+
+say "Making the program icon in $APP_DIR"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+# caffeinate -i: the Mac does not go to idle sleep while the program runs (a scan takes minutes)
+cat > "$APP/Contents/MacOS/wwb-scanner" <<EOF
+#!/bin/bash
+exec /usr/bin/caffeinate -i "$HOME_DIR/venv/bin/wwb_scanner-ui" "\$@"
+EOF
+chmod +x "$APP/Contents/MacOS/wwb-scanner"
+cp "$SRC/tools/macos/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || true
+cat > "$APP/Contents/Info.plist" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>WWB Scanner</string>
+  <key>CFBundleDisplayName</key><string>WWB Scanner</string>
+  <key>CFBundleIdentifier</key><string>io.github.iharbild.wwb-scanner</string>
+  <key>CFBundleExecutable</key><string>wwb-scanner</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+EOF
+touch "$APP"
+
+rm -rf "$SRC" "$HOME_DIR/work/build-driver" "$HOME_DIR/work/build-venv" "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
+
+cat <<EOF
+
+Done. Start "WWB Scanner" from $APP_DIR (or: open "$APP").
+The app is made on this Mac, so macOS does not ask for permission to open it.
+No driver is needed for the dongle on a Mac. Before you plug it into an antenna cable:
+no DC voltage on the coax (see the manual, Help menu).
+Update: run the same command again.  Remove: bash install-macos.sh --uninstall (saved copy of this script)
+EOF

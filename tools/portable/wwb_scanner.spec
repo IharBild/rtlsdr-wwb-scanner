@@ -3,6 +3,7 @@
 # tools/portable/build.py, which also adds the dongle library, the rtl tools,
 # the README and makes the zip.
 import os
+import sys
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
 HERE = os.path.abspath(SPECPATH)
@@ -11,12 +12,18 @@ datas = collect_data_files('wwb_scanner')            # QML, band lists, gain pro
 datas += copy_metadata('rtlsdr-wwb-scanner')         # --version, selftest
 hidden = collect_submodules('wwb_scanner')           # file handlers etc. are imported lazily
 # QtCharts: ui/pyside/graph.py loads the chart types before QML uses them
+# V23.2 (macOS app): the dongle library goes in through PyInstaller, so that it is signed with
+# the rest of the bundle; it lands in <bundle>/Contents/Frameworks/lib/rtlsdr-scanner, where
+# wwb_scanner/dllpath.py looks (sys._MEIPASS). build_macos.py sets WWB_DRIVER_LIB.
+driver = []
+if sys.platform == 'darwin' and os.environ.get('WWB_DRIVER_LIB'):
+    driver = [(os.environ['WWB_DRIVER_LIB'], 'lib/rtlsdr-scanner')]
 hidden += ['rtlsdr', 'PySide6.QtCharts', 'PySide6.QtQuickControls2', 'PySide6.QtQuickDialogs2']
 
 a = Analysis(
     [os.path.join(HERE, 'launcher.py')],
     pathex=[],
-    binaries=[],
+    binaries=driver,
     datas=datas,
     hiddenimports=hidden,
     hookspath=[],
@@ -87,6 +94,24 @@ exe = EXE(
     disable_windowed_traceback=False,
     upx=False,
     # V22.14: the program icon, the same file the window uses
-    icon=os.path.join(HERE, '..', '..', 'wwb_scanner', 'ui', 'pyside', 'icons', 'bars.ico'),
+    icon=(None if sys.platform == 'darwin' else
+          os.path.join(HERE, '..', '..', 'wwb_scanner', 'ui', 'pyside', 'icons', 'bars.ico')),
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='WWB-Scanner')
+
+if sys.platform == 'darwin':
+    # V23.2: WWB Scanner.app (tools/portable/build_macos.py makes the .dmg). Ad-hoc signed by
+    # PyInstaller and again by build_macos.py; not notarized (needs an Apple Developer account).
+    app = BUNDLE(
+        coll,
+        name='WWB Scanner.app',
+        icon=os.path.join(HERE, '..', 'macos', 'AppIcon.icns'),
+        bundle_identifier='io.github.iharbild.wwb-scanner',
+        info_plist={
+            'CFBundleName': 'WWB Scanner',
+            'CFBundleDisplayName': 'WWB Scanner',
+            'CFBundleShortVersionString': os.environ.get('WWB_VERSION', '0'),
+            'LSMinimumSystemVersion': '11.0',
+            'NSHighResolutionCapable': True,
+        },
+    )

@@ -4,6 +4,18 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- New: **macOS app** `WWB Scanner.app` in a `.dmg`, one for Apple silicon and one for Intel
+  (`tools/portable/build_macos.py`, CI job "macOS app" in `portable.yml`; an artifact of every run,
+  attached to a published release). No Python needed. Signed ad hoc, **not notarized**: macOS asks
+  once (`READ ME FIRST.txt` in the image). The app keeps its data in `~/wwb_scanner_data`, not
+  inside itself; the dongle library inside it is found through `sys._MEIPASS`. **Not run on a Mac
+  with a dongle**, and not built on a Mac before the first CI run.
+- New: **macOS install in one command** (`install-macos.sh`, Apple silicon and Intel, no Homebrew,
+  no administrator password): uv and Python 3.13, libusb 1.0.30 built statically into the scanner's
+  `librtlsdr.dylib`, the program, a self-test and "WWB Scanner" in `~/Applications`. The CMake
+  build takes `-DLIBUSB_ROOT=<dir>` for a static libusb (the system libusb through pkg-config
+  stays the default). CI job "Installer" runs the script on both kinds of Mac. **Not checked on a
+  Mac with a dongle**, and not run on a Mac before the first CI run.
 - New: the manuals (quick start, "how and what we measure") in English, Russian, Polish, Ukrainian
   and Belarusian are in the program: **Help** menu (F1), in the language of the window. The files
   are in `wwb_scanner/manual/<language>/` and in the package data.

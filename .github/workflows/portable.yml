@@ -1,10 +1,13 @@
-name: Portable Windows build (wwb_scanner.exe)
+name: Portable builds (Windows exe, macOS app)
 
 # V22.5 (plan of 18.11.2026, stage 4): the program as a folder with
 # wwb_scanner.exe that runs without an installed Python (USB stick).
 # Built with PyInstaller on Windows (tools/portable), checked with
 # wwb_scanner.exe --selftest (the window and every QML file load, the dongle
 # library loads, the data folder is made next to the exe). No dongle here.
+#
+# V23.2: the macOS job makes WWB Scanner.app in a .dmg for Apple silicon and for Intel (one file
+# each), on their own runners. The app is signed ad hoc, not notarized (README_MACOS.txt).
 #
 # Push to v4-fixes: the zip is an artifact of the run (Actions > this run >
 # Artifacts). A published release: the zip is attached to the release.
@@ -15,6 +18,9 @@ on:
     paths:
       - 'wwb_scanner/**'
       - 'tools/portable/**'
+      - 'tools/macos/**'
+      - 'install-macos.sh'
+      - 'drivers/rtlsdr-scanner-v8/CMakeLists.txt'
       - 'drivers/rtlsdr-scanner-v8/x64/**'
       - 'setup.cfg'
       - 'setup.py'
@@ -104,3 +110,97 @@ jobs:
             *) printf '%s\n\nSHA-256:\n```\n%s\n```\n' "$body" "$line" > "$RUNNER_TEMP/notes.md"
                gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md" ;;
           esac
+
+  # V23.2: the macOS app. The dongle library and the program come from install-macos.sh (the
+  # sources of this very commit), so the app is built from what a user installs.
+  macos:
+    name: macOS app, ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: write          # attach the .dmg to a published release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Apple silicon (arm64)
+            os: macos-latest
+          - name: Intel (x86_64)
+            os: macos-15-intel
+    env:
+      WWB_REF: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Folders for the build
+        run: |
+          echo "WWB_HOME=$RUNNER_TEMP/WWB-Scanner" >> "$GITHUB_ENV"
+          echo "WWB_APP_DIR=$RUNNER_TEMP/Applications" >> "$GITHUB_ENV"
+
+      - name: Python, program and dongle library (install-macos.sh)
+        run: bash install-macos.sh
+
+      - name: PyInstaller, and the Qt version of the Windows build
+        run: |
+          "$WWB_HOME/tools/uv" pip install --python "$WWB_HOME/venv/bin/python" \
+              pyinstaller "PySide6-Essentials==6.12.1" "PySide6-Addons==6.12.1"
+
+      - name: Build the app and the .dmg (selftest of the app inside)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          "$WWB_HOME/venv/bin/python" tools/portable/build_macos.py --out dist \
+              --driver-lib "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
+
+      - name: The .dmg as a user gets it (mount, copy, start from the copy)
+        shell: bash
+        run: |
+          set -e
+          cd dist
+          dmg=$(ls WWB-Scanner-*-mac-*.dmg)
+          shasum -a 256 -c "$dmg.sha256"
+          mnt="$RUNNER_TEMP/mnt"; mkdir -p "$mnt"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          ls -la "$mnt"
+          test -f "$mnt/READ ME FIRST.txt" && test -L "$mnt/Applications"
+          mkdir -p "$RUNNER_TEMP/user"
+          ditto "$mnt/WWB Scanner.app" "$RUNNER_TEMP/user/WWB Scanner.app"
+          hdiutil detach "$mnt"
+          app="$RUNNER_TEMP/user/WWB Scanner.app"
+          echo "runner: $(uname -m); app: $(lipo -archs "$app/Contents/MacOS/wwb_scanner")"
+          test "$(lipo -archs "$app/Contents/MacOS/wwb_scanner")" = "$(uname -m)"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -lint "$app/Contents/Info.plist"
+          test -s "$app/Contents/Resources/LICENSE"
+          # a Mac of its own: no data folder next to the app, the data go to the home folder
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          QT_QPA_PLATFORM=offscreen "$app/Contents/MacOS/wwb_scanner" --selftest
+          cat "$HOME/wwb_scanner_data/logs/selftest.txt"
+          grep -q "portable build: yes" "$HOME/wwb_scanner_data/logs/selftest.txt"
+          grep -q "OK   data folder: .*wwb_scanner_data" "$HOME/wwb_scanner_data/logs/selftest.txt"
+          grep -q "OK   dongle library" "$HOME/wwb_scanner_data/logs/selftest.txt"
+          test ! -e "$app/Contents/MacOS/data"
+          du -sh "$app" || true
+          # information only: what Gatekeeper says about a downloaded copy of this app
+          xattr -w com.apple.quarantine "0081;00000000;Safari;" "$app"
+          spctl --assess --type execute -v "$app" || echo "(expected: not notarized)"
+
+      - name: Keep the .dmg (artifact of this run)
+        uses: actions/upload-artifact@v7
+        with:
+          name: WWB-Scanner-mac-${{ matrix.os }}
+          path: |
+            dist/WWB-Scanner-*-mac-*.dmg
+            dist/WWB-Scanner-*-mac-*.dmg.sha256
+            dist/selftest_build.txt
+          retention-days: 30
+
+      - name: Attach the .dmg to the release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release upload "${{ github.event.release.tag_name }}" \
+              dist/WWB-Scanner-*-mac-*.dmg dist/WWB-Scanner-*-mac-*.dmg.sha256 --clobber

@@ -1,0 +1,146 @@
+"""V23.2: build "WWB Scanner.app" and a .dmg for macOS (Apple silicon or Intel).
+
+    python tools/portable/build_macos.py --driver-lib PATH/librtlsdr.dylib [--out DIST]
+
+Run it on the kind of Mac the app is for: numpy and the dongle library are built for one
+architecture, so there is one .dmg for arm64 and one for Intel (made on their own CI runners).
+Needs: the scanner installed in this Python (pip install .), pyinstaller, the dongle library
+made by drivers/rtlsdr-scanner-v8/CMakeLists.txt (install-macos.sh makes it in
+<WWB-Scanner folder>/venv/lib/rtlsdr-scanner/).
+
+Makes DIST/WWB Scanner.app, DIST/WWB-Scanner-<version>-mac-<arm64|intel>.dmg and its .sha256,
+signs the app ad hoc (a signature without an Apple Developer ID: the app is NOT notarized, so
+macOS asks the user once; see README_MACOS.txt), and runs the app's own --selftest.
+Exit code 0 when the build passed.
+"""
+import argparse
+import hashlib
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+APP_NAME = 'WWB Scanner.app'
+LIBUSB_LICENSE = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source',
+                              'COPYING.libusb.LGPL-2.1')
+
+
+def run(cmd, **kw):
+    print('>', ' '.join(cmd), flush=True)
+    return subprocess.run(cmd, **kw)
+
+
+def output(cmd):
+    return subprocess.check_output(cmd, text=True).strip()
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def arch_label(machine=None):
+    """The name of the architecture in the file name."""
+    return {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'intel'}.get(machine or platform.machine(), machine)
+
+
+def dmg_name(version, machine=None):
+    return 'WWB-Scanner-%s-mac-%s.dmg' % (version, arch_label(machine))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default=os.path.join(ROOT, 'dist'))
+    ap.add_argument('--driver-lib', required=True, help='librtlsdr.dylib built for this Mac')
+    args = ap.parse_args(argv)
+    if sys.platform != 'darwin':
+        print('This builds the macOS app and runs only on a Mac.', file=sys.stderr)
+        return 2
+
+    from importlib import metadata
+    ver = metadata.version('rtlsdr-wwb-scanner')
+    machine = platform.machine()
+    out = os.path.abspath(args.out)
+    app = os.path.join(out, APP_NAME)
+    lib = os.path.abspath(args.driver_lib)
+    if not os.path.isfile(lib):
+        print('no dongle library at %s' % lib, file=sys.stderr)
+        return 2
+    if machine not in output(['lipo', '-archs', lib]).split():
+        print('the dongle library is not built for %s: %s' % (machine, output(['lipo', '-archs', lib])),
+              file=sys.stderr)
+        return 2
+    if os.path.isdir(app):
+        shutil.rmtree(app)
+
+    env = dict(os.environ, WWB_DRIVER_LIB=lib, WWB_VERSION=ver)
+    r = run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--distpath', out,
+             '--workpath', os.path.join(out, 'build'), os.path.join(HERE, 'wwb_scanner.spec')], env=env)
+    if r.returncode:
+        return r.returncode
+    if not os.path.isdir(app):
+        print('PyInstaller did not make %s' % app, file=sys.stderr)
+        return 1
+
+    # licenses go with the program (GPL v2; libusb is LGPL-2.1 and is inside the dongle library)
+    res = os.path.join(app, 'Contents', 'Resources')
+    os.makedirs(res, exist_ok=True)
+    shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(res, 'LICENSE'))
+    shutil.copy2(LIBUSB_LICENSE, os.path.join(res, os.path.basename(LIBUSB_LICENSE)))
+    exe = os.path.join(app, 'Contents', 'MacOS', 'wwb_scanner')
+    archs = output(['lipo', '-archs', exe]).split()
+    print('architectures of the program: %s' % ' '.join(archs))
+    if machine not in archs:
+        print('the program is not built for %s' % machine, file=sys.stderr)
+        return 1
+
+    # one signature over the whole bundle after the last file was added; "-" = ad hoc
+    run(['codesign', '--force', '--deep', '--sign', '-', app], check=True)
+    run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', app], check=True)
+
+    # the app's own self-test, as a user starts it, with a temporary data folder
+    tmp = tempfile.mkdtemp(prefix='wwb_selftest_')
+    report = os.path.join(out, 'selftest_build.txt')
+    env = dict(os.environ, WWB_SCANNER_DATA=tmp)
+    env.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    r = run([exe, '--selftest', report], env=env, timeout=300)
+    text = open(report, encoding='utf-8').read() if os.path.exists(report) else '(no report)'
+    print(text)
+    shutil.rmtree(tmp, ignore_errors=True)
+    selftest_ok = r.returncode == 0
+    size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(app) for f in fs
+               if not os.path.islink(os.path.join(d, f)))
+    print('app: %s, %.0f MB, selftest %s' % (app, size / 1e6, 'passed' if selftest_ok else 'FAILED'))
+    if not selftest_ok:
+        return 1
+
+    # the disk image: the app, a shortcut to Applications, the reading before the first start
+    stage = tempfile.mkdtemp(prefix='wwb_dmg_')
+    try:
+        run(['ditto', app, os.path.join(stage, APP_NAME)], check=True)     # keeps symlinks and signature
+        os.symlink('/Applications', os.path.join(stage, 'Applications'))
+        shutil.copy2(os.path.join(HERE, 'README_MACOS.txt'), os.path.join(stage, 'READ ME FIRST.txt'))
+        shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(stage, 'LICENSE'))
+        dmg = os.path.join(out, dmg_name(ver, machine))
+        if os.path.exists(dmg):
+            os.remove(dmg)
+        run(['hdiutil', 'create', '-volname', 'WWB Scanner', '-srcfolder', stage, '-ov',
+             '-format', 'UDZO', '-fs', 'HFS+', dmg], check=True)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    digest = sha256_of(dmg)
+    with open(dmg + '.sha256', 'w', encoding='ascii', newline='\n') as fh:
+        fh.write('%s  %s\n' % (digest, os.path.basename(dmg)))
+    print('dmg: %s, %.0f MB\nsha256: %s' % (dmg, os.path.getsize(dmg) / 1e6, digest))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

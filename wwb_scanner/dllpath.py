@@ -52,9 +52,15 @@ def _offer_unix_library():
     name = UNIX_LIBRARY_NAMES.get(sys.platform)
     if name is None or 'rtlsdr.librtlsdr' in sys.modules:
         return None
-    folder = os.path.join(sys.prefix, UNIX_LIBRARY_DIR)
-    path = os.path.join(folder, name)
-    if not os.path.isfile(path):
+    # V23.2: in the frozen macOS app the files are in sys._MEIPASS (Contents/Frameworks)
+    for base in (sys.prefix, getattr(sys, '_MEIPASS', None)):
+        if not base:
+            continue
+        folder = os.path.join(base, UNIX_LIBRARY_DIR)
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            break
+    else:
         return None
 
     def load_librtlsdr():

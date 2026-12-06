@@ -20,6 +20,9 @@ always wins.
 
 A windowed exe has no console: what the program prints goes to
 ``data\\logs\\console.txt``.
+
+V23.2: the macOS app (``WWB Scanner.app``, tools/portable/build_macos.py) is this same frozen
+program, but its data stay in the usual data folder of the home folder (paths.py, see ``setup``).
 """
 import io
 import os
@@ -66,6 +69,10 @@ def setup():
         return None
     if os.environ.get(paths.ENV_VAR):
         _state['why'] = 'the data folder is set by %s' % paths.ENV_VAR
+    elif sys.platform == 'darwin':
+        # V23.2: the macOS app. A signed .app is replaced as a whole on every update and is
+        # often run from the disk image or from Downloads: nothing of the user's goes into it.
+        _state['why'] = 'macOS app: the data are in the home folder, not in the app'
     else:
         folder = os.path.join(app_dir(), DATA_NAME)
         if _writable(folder):

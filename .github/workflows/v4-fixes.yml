@@ -161,3 +161,61 @@ jobs:
         run: |
           lib=$(ls "$(python -c 'import sys; print(sys.prefix)')"/lib/rtlsdr-scanner/librtlsdr.*)
           WWB_DRIVER_LIB="$lib" python -m pytest -q tests/test_v23_driver_library.py -p no:cacheprovider -rs
+
+  # V23.2: install-macos.sh on clean Macs, Apple silicon and Intel. The script downloads the
+  # sources of this very commit (WWB_REF), so it is the install a user gets.
+  installer:
+    name: Installer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ macos-latest, macos-15-intel ]
+    env:
+      WWB_REF: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Folders for the test install
+        run: |
+          echo "WWB_HOME=$RUNNER_TEMP/WWB-Scanner" >> "$GITHUB_ENV"
+          echo "WWB_APP_DIR=$RUNNER_TEMP/Applications" >> "$GITHUB_ENV"
+
+      - name: Install (first run)
+        run: bash install-macos.sh
+
+      - name: Install again (an update must work on the same folder)
+        run: bash install-macos.sh
+
+      - name: What was installed
+        shell: bash
+        run: |
+          lib="$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
+          echo "runner: $(uname -m)"; lipo -archs "$lib"; otool -L "$lib"
+          test "$(lipo -archs "$lib")" = "$(uname -m)"
+          plutil -lint "$WWB_APP_DIR/WWB Scanner.app/Contents/Info.plist"
+          test -x "$WWB_APP_DIR/WWB Scanner.app/Contents/MacOS/wwb-scanner"
+          test -s "$WWB_APP_DIR/WWB Scanner.app/Contents/Resources/AppIcon.icns"
+          "$WWB_HOME/venv/bin/python" - <<'PY'
+          import wwb_scanner
+          from rtlsdr.librtlsdr import librtlsdr
+          from wwb_scanner import scan_dll
+          print(librtlsdr._name)
+          print(scan_dll.build_info())
+          assert 'rtlsdr-scanner' in librtlsdr._name
+          assert scan_dll.is_scanner_build() and 'static' in scan_dll.build_info()
+          PY
+
+      - name: The app starts the program
+        shell: bash
+        run: |
+          QT_QPA_PLATFORM=offscreen "$WWB_APP_DIR/WWB Scanner.app/Contents/MacOS/wwb-scanner" --version
+
+      - name: Uninstall
+        shell: bash
+        run: |
+          mkdir -p "$HOME/wwb_scanner_data" && touch "$HOME/wwb_scanner_data/keep.txt"
+          bash install-macos.sh --uninstall
+          test ! -e "$WWB_HOME" && test ! -e "$WWB_APP_DIR/WWB Scanner.app"
+          test -f "$HOME/wwb_scanner_data/keep.txt"

@@ -13,11 +13,16 @@ CI на Mac запускает тесты с имитатором донгла, 
       (`wwb_scanner/scanner/main.py`, `SetThreadExecutionState`). Это код, а не только проверка.
 
 ## Установка и распространение
-- [ ] Инструкция установки на чистом Mac: Homebrew (`cmake`, `pkgconf`, `libusb`), сборка
-      библиотеки, установка программы.
-- [ ] Библиотека берёт libusb из Homebrew и без него не загрузится. Для готовой сборки нужно
-      вложить libusb (лицензия LGPL-2.1) или собрать статически.
-- [ ] Готовое приложение `.app` не делается: `tools/portable` только для Windows.
+- [x] Установка одной командой, без Homebrew: `install-macos.sh` (V23.2): uv, Python 3.13,
+      libusb 1.0.30 статически внутри библиотеки, значок в `~/Applications`. Проверяется в CI
+      (задание «Installer») на `macos-latest` и `macos-15-intel`; на живом Mac с донглом не
+      проверено. Каждый раз собирается на Mac пользователя (нужны Command Line Tools).
+- [ ] Готовая библиотека без компилятора: CI собирает `librtlsdr.dylib` для arm64 и x86_64,
+      установщик скачивает её по контрольной сумме; тогда Command Line Tools не нужны.
+      Нужен выпуск с файлами (решение владельца).
+- [x] Готовое приложение: `WWB Scanner.app` в `.dmg` для arm64 и Intel (V23.2,
+      `tools/portable/build_macos.py`, задание «macOS app» в `portable.yml`). Подпись ad hoc;
+      на живом Mac с чистой системой, из Downloads, не запускалось.
 - [ ] Подпись Developer ID (нужна платная учётная запись Apple Developer).
 - [ ] Нотаризация и проверка Gatekeeper на другом Mac.
 
