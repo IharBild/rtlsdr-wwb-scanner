@@ -22,6 +22,11 @@ OPEN_TIMEOUT_S = 20.
 _ABANDONED = []
 
 
+def _log_abandoned():
+    """V23.2 (audit 04.12.2026): a line of its own, so that the translated message stays as it is."""
+    logger.error('%d dongle(s) stay open until the program ends (not closed, see above)', len(_ABANDONED))
+
+
 def _usb_stuck(dev):
     """Does a USB call on ``dev`` hang? V22.14 (USB-01): only a call on this
     dongle counts - one hanging call anywhere in the process made every
@@ -85,27 +90,37 @@ class SdrWrapper(object):
         sdr = self.sdr
         if sdr is None:
             return
-        keys = ['sample_rate', 'gain', 'freq_correction']
-        scanner_vals = {key: getattr(scanner, key, None) for key in keys}
-        for key, scanner_val in scanner_vals.items():
-            if key == 'gain':
-                sdr_val = None
-            elif key == 'freq_correction' and scanner_val in [0, None]:
-                continue
-            else:
-                sdr_val = getattr(sdr, key)
-            if sdr_val == scanner_val:
-                continue
-            setattr(sdr, key, scanner_val)
-            if key == 'gain' and scanner_val == 0:
-                sdr_val = 0.
-            else:
-                sdr_val = getattr(sdr, key)
-            if sdr_val != scanner_val:
-                setattr(scanner, key, sdr_val)
+        for key in ('sample_rate', 'gain', 'freq_correction'):
+            self._apply_value(sdr, scanner, key)
         # V22.10: the IF filter follows the sample rate, at most 2.4 MHz
         from wwb_scanner.receivers.rtlsdr import set_if_bandwidth
         set_if_bandwidth(sdr)
+    @staticmethod
+    def _apply_value(sdr, scanner, key):
+        """V23.2 (audit 04.12.2026, 4.2): one setting of the scanner goes to the dongle; what the
+        dongle reports back (it rounds) goes back to the scanner.
+
+        * ``gain`` is always written (the dongle's own value is not compared);
+        * ``freq_correction`` 0 / None means "leave the dongle as it is";
+        * ``gain`` 0 is read back as the real tuner gain, not as 0 (0 asks for the automatic
+          gain), so 0 counts as accepted and the scanner keeps its 0."""
+        scanner_val = getattr(scanner, key, None)
+        if key == 'gain':
+            sdr_val = None
+        elif key == 'freq_correction' and scanner_val in [0, None]:
+            return
+        else:
+            sdr_val = getattr(sdr, key)
+        if sdr_val == scanner_val:
+            return
+        setattr(sdr, key, scanner_val)
+        if key == 'gain' and scanner_val == 0:
+            sdr_val = 0.
+        else:
+            sdr_val = getattr(sdr, key)
+        if sdr_val != scanner_val:
+            setattr(scanner, key, sdr_val)
+
     def _lock(self, what):
         if self.device_lock.acquire(timeout=LOCK_WAIT_S):
             return True
@@ -183,6 +198,7 @@ class SdrWrapper(object):
             _ABANDONED.append(sdr)
             logger.error('The dongle is not closed: a USB call on it still hangs (closing it now '
                          'could crash the program). Unplug it and plug it back in.')
+            _log_abandoned()
             return
         # V22.9 (external audit P3-01): a call that runs now (a read in the
         # scan thread) ends first; no new one starts while it is closed
@@ -193,6 +209,7 @@ class SdrWrapper(object):
                 logger.error('The dongle is not closed: a USB call on it did not end in %.0f s '
                              '(closing it now could crash the program). Unplug it and plug it '
                              'back in.', gate.CLOSE_WAIT_S)
+                _log_abandoned()
                 return
             try:
                 sdr.close()

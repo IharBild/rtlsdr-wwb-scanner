@@ -64,6 +64,9 @@ def _offer_unix_library():
             logger.warning('%s can not be loaded (%s): looking for a system librtlsdr', path, exc)
             return None
 
+    if 'pyrtlsdrlib' in sys.modules:
+        # V23.2 (audit 04.12.2026): said in the log, what happens stays as before (ours replaces it)
+        logger.warning('pyrtlsdrlib was already imported: it is replaced by the loader of %s', path)
     loader = types.ModuleType('pyrtlsdrlib')
     loader.load_librtlsdr = load_librtlsdr
     sys.modules['pyrtlsdrlib'] = loader
@@ -80,11 +83,14 @@ def prepare():
         return None
     d = find_dll_dir()
     if d is None:
+        logger.info('no folder with rtlsdr.dll found next to the program (looked in %s): '
+                    'the system search path is used', ', '.join(candidate_dirs()))
         return None
     if any(p == d for p, _ in _added):
         return d
     try:
         _added.append((d, os.add_dll_directory(d)))
-    except OSError:
+    except OSError as exc:
+        logger.warning('the DLL folder %s could not be added with add_dll_directory (%s)', d, exc)
         return None
     return d
