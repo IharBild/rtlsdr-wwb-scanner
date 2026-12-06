@@ -40,6 +40,8 @@ ApplicationWindow {
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
         property int passes: 1                  // max hold: scans in a row
+        property bool showHiddenSpurMarks: false
+        property bool highlightSelected: true
     }
     // V23.1: language of the window (View > Language)
     Language { id: language; objectName: 'language' }
@@ -75,15 +77,7 @@ ApplicationWindow {
             }
             Action {
                 text: qsTr("&Export")
-                onTriggered: {
-                    // V20.4: the graph of a running scan holds only its first part
-                    if (window.exportOfRunningScan()) {
-                        exportUnfinishedDialog.open();
-                        return;
-                    }
-                    exportDialog.graphData = chartWrapper.activeSpectrum;
-                    exportDialog.open();
-                }
+                onTriggered: window.askExport()
             }
             MenuSeparator { }
             Action {
@@ -161,6 +155,18 @@ ApplicationWindow {
                 checked: uiSettings.showProductMarks
                 onTriggered: uiSettings.showProductMarks = checked
             }
+            Action {
+                text: qsTr("Marks of &hidden spurs")
+                checkable: true
+                checked: uiSettings.showHiddenSpurMarks
+                onTriggered: uiSettings.showHiddenSpurMarks = checked
+            }
+            Action {
+                text: qsTr("Hi&ghlight the selected scan")
+                checkable: true
+                checked: uiSettings.highlightSelected
+                onTriggered: uiSettings.highlightSelected = checked
+            }
             // V23.1: the language applies at once; the names are English on purpose
             Menu {
                 objectName: 'languageMenu'
@@ -202,6 +208,10 @@ ApplicationWindow {
             passes: scanner.passes
             passNow: scanner.passNow
             onPassesChosen: function(count) { uiSettings.passes = count }
+            onOpenDevice: device_config.open()
+            onOpenSettings: scanControlsDialog.open()
+            onExportScan: window.askExport()
+            canExport: !!chartWrapper.activeSpectrum
             onScannerState: function(state) {
                 if (state) {
                     // V20.8: a dongle plugged in after the program started
@@ -298,12 +308,12 @@ ApplicationWindow {
                      : statusHub.level == 'warning' ? '#f0b44c' : palette.windowText
                 verticalAlignment: Text.AlignVCenter
                 ToolTip.visible: statusMouse.containsMouse && text.length > 0
-                ToolTip.text: text + (statusHub.logFile ? '\n' + qsTr("Log: %1").arg(statusHub.logFile) : '')
+                ToolTip.text: text + '\n' + qsTr("Click for the whole report")
                 MouseArea {
                     id: statusMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    onClicked: statusHub.clear()
+                    onClicked: if (statusHub.text.length > 0) window.showReport()
                 }
             }
 
@@ -320,6 +330,8 @@ ApplicationWindow {
             accent: window.accent
             tvPlan: themeSelect.tvPlan
             showSpurs: themeSelect.showSpurs
+            showHiddenSpurs: uiSettings.showHiddenSpurMarks
+            highlightSelected: uiSettings.highlightSelected
             showRegulation: bandSettings.showRegulation
             showLossBands: uiSettings.showLossBands
             showImageMarks: uiSettings.showImageMarks
@@ -439,6 +451,54 @@ ApplicationWindow {
                 errorText.text = text;
                 if (!errorDialog.opened)
                     errorDialog.open();
+            }
+        }
+    }
+
+    function askExport() {
+        // V20.4: the graph of a running scan holds only its first part
+        if (window.exportOfRunningScan()) {
+            exportUnfinishedDialog.open();
+            return;
+        }
+        exportDialog.graphData = chartWrapper.activeSpectrum;
+        exportDialog.open();
+    }
+
+    // the status line holds two lines of it; here is all of it, and it stays
+    function showReport() {
+        reportText.text = statusHub.text + (statusHub.logFile ? '\n\n' + qsTr("Log: %1").arg(statusHub.logFile) : '');
+        reportDialog.open();
+    }
+
+    Dialog {
+        id: reportDialog
+        objectName: 'reportDialog'
+        title: qsTr("Scan report")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(640, window.width - 40)
+        height: Math.min(360, window.height - 80)
+        ScrollView {
+            anchors.fill: parent
+            contentWidth: availableWidth
+            TextArea {
+                id: reportText
+                objectName: 'reportText'
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+            }
+        }
+        footer: DialogButtonBox {
+            Button {
+                text: qsTr("Clear the status line")
+                DialogButtonBox.buttonRole: DialogButtonBox.ResetRole
+                onClicked: { statusHub.clear(); reportDialog.close(); }
+            }
+            Button {
+                text: qsTr("Close")
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             }
         }
     }

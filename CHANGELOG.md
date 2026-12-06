@@ -17,6 +17,13 @@ Versions up to V22.14 are described in [README.md](README.md).
 - Fix: marks (lost sensitivity, not measurable ...) of every pass are kept on a multi-pass scan,
   not only those of the first; an error in a later pass no longer drops the earlier ones from the
   history.
+- Window, redesign step 1. One **Start / Stop** button. **Receiver, Scan settings, Export** on the
+  toolbar of a wide window (also still in File). A click on the status line opens the **whole
+  report** instead of erasing it. The selected scan is blue, the others grey (View > Highlight the
+  selected scan; a colour you pick for a scan stays). Spurs and lines already hidden from the data
+  are no longer marked (View > Marks of hidden spurs); lines kept in the data are marked as before.
+- Fixed: Scan settings showed a floor calibration made with another Overlap Ratio as good, although
+  the scan did not use it.
 - macOS: `install-macos.sh` takes a **ready-made dongle library** for Apple silicon and Intel
   (`drivers/rtlsdr-scanner-v8/macos-*`, built by CI, libusb 1.0.30 inside, checksum checked), so
   no compiler or Command Line Tools are needed; building from the sources stays as the fallback

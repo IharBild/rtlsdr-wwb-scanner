@@ -97,7 +97,7 @@ and window parameters.
   - `-NN dB sens.` — sensitivity lowered by a strong signal: weak ones may be missing;
   - `not measurable` — overload even at the lowest gain;
   - `on spur grid: kept` — a strong signal on a dongle spur frequency, not hidden.
-- **Status line** at the bottom: result and warnings (full text in the tooltip).
+- **Status line** at the bottom: result and warnings (click it for the whole report).
 - **View → Regulation strip** — the rules of the country. A guide, not a legal document (check
   with the national regulator).
 - Dark window: **View → Theme**.

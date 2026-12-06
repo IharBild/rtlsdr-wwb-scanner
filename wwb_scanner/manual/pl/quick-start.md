@@ -99,7 +99,7 @@ wartości** przywraca parametry przebiegów i okna.
   - `-NN dB czułości` — czułość obniżona przez silny sygnał: słabe mogły zniknąć;
   - `nie do zmierzenia` — przesterowanie nawet przy najmniejszym wzmocnieniu;
   - `na siatce zakłóceń: zostawiony` — silny sygnał na częstotliwości zakłócenia dongla, nieukryty.
-- **Pasek stanu** na dole: wynik i ostrzeżenia (pełny tekst w podpowiedzi).
+- **Pasek stanu** na dole: wynik i ostrzeżenia (kliknięcie otwiera cały raport).
 - **Widok → Pasek przepisów** — przepisy kraju. To wskazówka, nie dokument prawny (w Polsce
   sprawdź w UKE).
 - Ciemne okno: **Widok → Motyw**.

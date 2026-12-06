@@ -20,6 +20,12 @@ RowLayout {
     property int passes: 1          // max hold: scans in a row
     property int passNow: 0
     signal passesChosen(int count)
+    signal openDevice()
+    signal openSettings()
+    signal exportScan()
+    property bool canExport: false
+    // the three buttons need room; in a narrow window they stay in the File menu
+    readonly property bool roomForTools: width >= (scanRunning ? 1300 : 960)
     // V18: several ranges chosen in Bands (JSON), '' = one range
     property string scanRanges: config ? config.scanRanges : ''
     property int rangeCount: {
@@ -224,18 +230,50 @@ RowLayout {
     ToolSeparator { }
 
     ToolButton {
-        id: scanStartBtn
-        text: qsTr("Start")
-        icon.name: 'media-playback-start'
-        enabled: root.scanReady
-        onClicked: root.scannerState(true)
+        objectName: 'receiverButton'
+        text: qsTr("Receiver")
+        visible: root.roomForTools
+        enabled: !root.scanRunning
+        onClicked: root.openDevice()
     }
     ToolButton {
-        id: scanStopBtn
-        text: qsTr("Stop")
-        icon.name: 'media-playback-stop'
-        // enabled: !root.scanReady
-        onClicked: root.scannerState(false)
+        objectName: 'scanSettingsButton'
+        text: qsTr("Scan settings")
+        visible: root.roomForTools
+        enabled: !root.scanRunning
+        onClicked: root.openSettings()
+    }
+    ToolButton {
+        objectName: 'exportButton'
+        text: qsTr("Export")
+        visible: root.roomForTools
+        enabled: root.canExport
+        onClicked: root.exportScan()
+    }
+
+    // one button: Start, and Stop while a scan runs
+    Timer { id: justStarted; interval: 600 }        // a double click must not stop the scan
+    Button {
+        id: scanButton
+        objectName: 'scanButton'
+        text: root.scanRunning ? qsTr("Stop") : qsTr("Start")
+        icon.name: root.scanRunning ? 'media-playback-stop' : 'media-playback-start'
+        Layout.rightMargin: 6
+        // in a narrow window only as wide as its word, so it is not cut off
+        Layout.preferredWidth: root.width >= 800 ? Math.max(130, implicitWidth)
+                                                 : implicitContentWidth + 12
+        Layout.preferredHeight: 38
+        font.bold: true
+        palette.button: root.scanRunning ? "#b83b3b" : "#1f6feb"
+        palette.buttonText: "#ffffff"
+        onClicked: {
+            if (!root.scanRunning) {
+                justStarted.restart();
+                root.scannerState(true);
+            } else if (!justStarted.running) {
+                root.scannerState(false);
+            }
+        }
     }
     ToolButton {
         objectName: 'maxHoldButton'

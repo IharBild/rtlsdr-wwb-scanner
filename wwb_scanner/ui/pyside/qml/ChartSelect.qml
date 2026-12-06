@@ -54,7 +54,7 @@ Item {
         var data = {
             'graphIndex':index,      // V22.14 (qml-01): 'index' is the row number
             'name':spectrum.name,
-            'color':spectrum.color,
+            'color':spectrum.drawColor,
         };
         listModel.append(data);
         spectrum.onNameChanged.connect(function(){
@@ -62,10 +62,10 @@ Item {
             if (r >= 0)
                 listModel.get(r).name = spectrum.name;
         });
-        spectrum.onColorChanged.connect(function(){
+        spectrum.onDrawColorChanged.connect(function(){
             var r = root.rowOf(index);
             if (r >= 0)
-                listModel.get(r).color = spectrum.color;
+                listModel.get(r).color = spectrum.drawColor;
         });
     }
 
@@ -223,6 +223,7 @@ Item {
             function onAccepted() {
                 var dlg = colorDialog.item;
                 colorDialog.spectrum.color = dlg.color;
+                colorDialog.spectrum.pinnedColor = true;
                 dlg.close();
                 colorDialog.close();
             }

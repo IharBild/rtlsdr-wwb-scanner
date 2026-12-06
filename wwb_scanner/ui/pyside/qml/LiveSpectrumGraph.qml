@@ -27,6 +27,17 @@ Item {
     property bool seriesInitialized: false
     property bool selected: true
     property real seriesWidth: selected ? 2 : 1
+    // what is drawn: the scan's own colour (stored with it, never changed here) only
+    // when the highlight is off or the user has picked a colour for this scan
+    property bool pinnedColor: false
+    readonly property bool highlight: !!graphParent && graphParent.highlightSelected === true
+    readonly property color drawColor: !highlight || pinnedColor ? color
+        : selected ? (graphParent.darkUi ? "#4cc9f0" : "#0b7fae")
+                   : (graphParent.darkUi ? "#7d8794" : "#8a919b")
+    onDrawColorChanged: {
+        if (seriesInitialized && series)
+            series.color = drawColor;
+    }
 
     signal axisExtentsUpdate()
     signal seriesClicked(int index)
@@ -36,11 +47,10 @@ Item {
         if (series){
             series.name = root.name;
             series.width = root.seriesWidth;
-            if (root.seriesInitialized){
-                series.color = root.color;
-            } else {
+            if (!root.seriesInitialized){
                 root.color = series.color;
             }
+            series.color = root.drawColor;
             root.seriesInitialized = true;
         }
     }
@@ -105,8 +115,8 @@ Item {
 
         onColorChanged: {
             if (root.series){
-                if (root.series.color != graphData.color){
-                    root.series.color = graphData.color;
+                if (root.series.color != root.drawColor){
+                    root.series.color = root.drawColor;
                 }
             }
         }

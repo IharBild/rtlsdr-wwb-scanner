@@ -1685,6 +1685,9 @@ def v209_checks(app, win, si):
         sg._update_marks()
         pump(app, 0.3)
         is_active = bool(_qml_eval(gr, 'activeSpectrum ? activeSpectrum.spursCleaned : false'))
+        # hidden lines are marked only when asked (View > Marks of hidden spurs)
+        gr.setProperty('showHiddenSpurs', True)
+        pump(app, 0.3)
         n_scan = int(rep.property('count'))
         model = _qml_eval(gr, 'JSON.stringify(spurMarkModel())')
         def texts(start):

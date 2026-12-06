@@ -18,6 +18,10 @@ Item {
     property color accent: "#3aa0ff"
     property string tvPlan: 'EU'
     property bool showSpurs: true
+    // lines already taken out of the data: nothing to warn about, off at first
+    property bool showHiddenSpurs: false
+    // the selected scan in one strong colour, the others grey (View menu)
+    property bool highlightSelected: true
     readonly property string levelUnit: 'dBFS/Hz'      // V21.0
     property alias levelAxis: axisY
     // own spurs of the RTL-SDR Blog V4 (multiples of its 28.8 MHz crystal),
@@ -34,6 +38,9 @@ Item {
         if (sp && sp.spursCleaned){
             var marks = sp.spurMarks || [];
             for (i = 0; i < marks.length; i++){
+                // a kept line is still in the data: always marked
+                if (!marks[i].kept && !root.showHiddenSpurs)
+                    continue;
                 out.push({'f': marks[i].f, 'db': marks[i].db, 'kept': marks[i].kept});
             }
             return out;
@@ -597,10 +604,10 @@ Item {
                         visible: span > 0 && modelData.mhz >= axisX.min && modelData.mhz <= axisX.max
                         x: span > 0 ? (modelData.mhz - axisX.min) / span * ownMarks.width : 0
                         height: ownMarks.height
-                        Rectangle { width: 2; x: -1; height: parent.height; color: '#29b6f6'; opacity: 0.8 }
+                        Rectangle { width: 2; x: -1; height: parent.height; color: '#43b05c'; opacity: 0.8 }
                         Text {
                             text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
-                            color: '#29b6f6'
+                            color: '#43b05c'
                             font.pointSize: 8
                             rotation: -90
                             transformOrigin: Item.TopLeft
