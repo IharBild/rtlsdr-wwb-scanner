@@ -1,0 +1,2 @@
+1ba1c27a65b70d899467715216d876c03275d43acafebc222ec23ed73b592464  macos-arm64/librtlsdr.dylib
+41a96218a064aa8c93ecdd60fd565834aa714a17c9d8a5c4b8eb9772d933f86b  macos-x86_64/librtlsdr.dylib

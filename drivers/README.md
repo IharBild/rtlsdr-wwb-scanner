@@ -14,7 +14,13 @@
   cmake --install build-driver --prefix <Python environment of the scanner>
   ```
 
-  Without it a system librtlsdr is used. The build was checked in a Linux sandbox without a
+  Without it a system librtlsdr is used.
+  macOS (V23.2): `install-macos.sh` takes the ready-made `rtlsdr-scanner-v8/macos-arm64/` or
+  `macos-x86_64/librtlsdr.dylib` (libusb 1.0.30 linked in, checksums in `macos-SHA256SUMS.txt`),
+  built by the CI job "Installer" (run 47691726796, commit 6e5a495) from the same sources and
+  this CMake file; build info inside: `strings librtlsdr.dylib | grep "patches of"`. After a change in
+  `source/patches` or in `CMakeLists.txt` the job stops until the two files are replaced by the
+  ones of its artifact. Without them the script builds from source (needs Command Line Tools). The build was checked in a Linux sandbox without a
   dongle; no scan with a dongle was made on Linux or macOS (`docs/macos-todo.md`).
 
 `rtlsdr-scanner-v4/` - rtlsdr.dll for RTL-SDR Blog V4, scanner build (x64 and x86),

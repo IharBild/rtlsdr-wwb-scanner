@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- macOS: `install-macos.sh` takes a **ready-made dongle library** for Apple silicon and Intel
+  (`drivers/rtlsdr-scanner-v8/macos-*`, built by CI, libusb 1.0.30 inside, checksum checked), so
+  no compiler or Command Line Tools are needed; building from the sources stays as the fallback
+  (`WWB_BUILD_DRIVER=1`).
 - New: **macOS app** `WWB Scanner.app` in a `.dmg`, one for Apple silicon and one for Intel
   (`tools/portable/build_macos.py`, CI job "macOS app" in `portable.yml`; an artifact of every run,
   attached to a published release). No Python needed. Signed ad hoc, **not notarized**: macOS asks
