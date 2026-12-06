@@ -56,6 +56,11 @@ Dialog {
             calibrateBtn.enabled = !root.scanner.running;
             calibrateGainsBtn.enabled = !root.scanner.running;
             suggestGainBtn.enabled = !root.scanner.running;
+            checkScaleBtn.enabled = !root.scanner.running && !root.scanner.scaleChecking;
+        }
+        // V23.2: the FM check of the frequency scale uses the dongle too
+        function onScaleCheckChanged() {
+            checkScaleBtn.enabled = !root.scanner.running && !root.scanner.scaleChecking;
         }
     }
 
@@ -420,6 +425,32 @@ Dialog {
                         opacity: 0.85
                         text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
                               root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
+                    }
+                }
+
+                RowLayout {
+                    // V23.2: a separate check; it changes no setting and no scan
+                    spacing: 8
+                    Button {
+                        id: checkScaleBtn
+                        objectName: 'checkScaleButton'
+                        text: qsTr("Check the frequency scale")
+                        onClicked: root.scanner.checkFrequencyScale()
+                    }
+                    InfoTip {
+                        text: qsTr("Scans the FM band 87.5-108 MHz (about a minute, antenna connected, nothing is saved) and looks at where the centres of the strong stations lie against the 100 kHz channel grid of Europe. A wrong crystal setting of the dongle would put the whole scale off. It finds only a gross error (more than about 15 kHz), not a ppm drift, and says 'not checked' when there are fewer than 6 stations. It changes no settings and no scans.")
+                    }
+                    Label {
+                        id: checkScaleLbl
+                        objectName: 'checkScaleLabel'
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: 420
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                        font.pointSize: 9
+                        opacity: 0.85
+                        text: root.scanner ? root.scanner.scaleCheckText : ''
                     }
                 }
             }

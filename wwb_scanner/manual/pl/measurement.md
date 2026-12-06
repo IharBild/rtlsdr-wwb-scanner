@@ -101,6 +101,8 @@ które pokazuje jeden kafelek, a pozostałe kafelki na tej samej częstotliwośc
 odbicie samego dongla. Skan się nie zmienia. Nadajnik pakietowy włączony tylko podczas jednego
 kafelka też zostanie wymieniony.
 
+**„Sprawdź skalę częstotliwości”** (przycisk w ustawieniach skanu) skanuje pasmo FM 87,5–108 MHz (około minuty, antena podłączona, nic nie jest zapisywane) i sprawdza, czy środki silnych stacji leżą na europejskiej siatce kanałów 100 kHz. Wykrywa duży błąd całej skali (na przykład błędne ustawienie kwarcu dongla), nie dryf w ppm, i podaje „nie sprawdzono”, gdy stacji jest mniej niż 6. Nie zmienia ustawień ani skanów. Próg (15 kHz) wybrano na symulatorze, nie zmierzono go na donglu.
+
 ## 9. Produkty dwóch silnych nośnych
 
 **„Sprawdzaj szczyty z mniejszym wzmocnieniem”** (wł.). Dwa silne sygnały przy antenie tworzą w

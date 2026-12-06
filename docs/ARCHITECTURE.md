@@ -64,7 +64,7 @@ Scanning and DSP
 - `wwb_scanner/scanner/level_cal.py`: the place for a level calibration; not used.
 - `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.
-- `wwb_scanner/scanner/gain_cal.py`: calibration of the real gain steps.
+- `wwb_scanner/scanner/gain_cal.py`: calibration of the real gain steps; `wwb_scanner/scanner/fm_scale.py`: "Check the frequency scale" (FM against the 100 kHz grid, V23.2).
 - `wwb_scanner/scanner/gain_plan.py`: own gain per band (A+).
 - `wwb_scanner/scanner/gain_profile.py`: Suggest gain.
 - `wwb_scanner/scanner/sdrwrapper.py`: open and close the dongle.

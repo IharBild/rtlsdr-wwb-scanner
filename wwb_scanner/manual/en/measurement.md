@@ -100,6 +100,8 @@ signal there.
 shows and the other tiles covering the same frequency do not: a spur or image of the dongle itself.
 Nothing in the scan changes. A packet transmitter that was on during one tile only is named too.
 
+**Check the frequency scale** (a button in Scan settings) scans the FM band 87.5–108 MHz (about a minute, antenna connected, nothing is saved) and checks that the centres of the strong stations lie on the 100 kHz channel grid of Europe. It catches a gross error of the whole scale (for example a wrong crystal setting of the dongle), not a ppm drift, and says "not checked" when there are fewer than 6 stations. It changes no settings and no scans. Its limit (15 kHz) was chosen on the simulator, not measured on a dongle.
+
 ## 9. Products of two strong carriers
 
 **Check peaks with less gain** (on). Two strong signals near the antenna make false peaks in the

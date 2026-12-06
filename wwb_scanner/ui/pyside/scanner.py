@@ -1,5 +1,6 @@
 from wwb_scanner.ui.pyside.qt import QtCore, QtQml, Signal, Property, Slot
 import logging
+import threading
 import time
 import weakref
 logger = logging.getLogger(__name__)
@@ -273,6 +274,8 @@ class ScannerInterface(GenericQObject):
     _n_phase = Signal()
     _n_scannerInitialized = Signal()
     _n_calibrating = Signal()
+    _n_scaleCheck = Signal()            # V23.2
+    scaleCheckChanged = Signal()        # V23.2: for the buttons of the settings window
     scannerRunState = Signal(bool)
     calibrationChanged = Signal()
     def __init__(self, *args):
@@ -287,6 +290,10 @@ class ScannerInterface(GenericQObject):
         self._phase = ''
         self._calibrating = False
         self._gain_calibrating = False      # V20.5
+        self._scale_checking = False        # V23.2: the FM check of the frequency scale
+        self._scale_text = ''
+        self._scale_thread = None
+        self._scale_scanner = None
         super().__init__(*args)
         self.scanner = None
         self.scan_thread = None
@@ -303,6 +310,14 @@ class ScannerInterface(GenericQObject):
         not through the signals of the window. True when none is left."""
         scanner = self.scanner
         threads = [t for t in (self.scan_thread, self.scan_init_thread) if t is not None]
+        check = self._scale_thread
+        if check is not None and check.is_alive():          # V23.2: the FM check scan
+            if self._scale_scanner is not None:
+                self._scale_scanner.request_stop()
+            check.join(timeout)
+            if check.is_alive():
+                logger.error('the frequency scale check did not end within %.1f s of closing the window', timeout)
+                return False
         if scanner is None and not threads:
             return True
         if scanner is not None and scanner.request_stop():
@@ -426,7 +441,7 @@ class ScannerInterface(GenericQObject):
         shown and nothing is left behind - above all not the calibration flags:
         'Calibrate' pressed without a dongle used to turn the NEXT ordinary
         Start into a calibration scan."""
-        if self.running:
+        if self.running or self._scale_checking:     # V23.2: the dongle is in use
             return False
         self.calibrating = bool(calibrating)
         self._gain_calibrating = bool(gain_calibrating)
@@ -575,6 +590,45 @@ class ScannerInterface(GenericQObject):
     def calibrateGains(self):
         """V20.5: measure the real gain steps on signals of the air (antenna on)."""
         self._begin(gain_calibrating=True)
+
+    def _g_scaleChecking(self): return self._scale_checking
+    scaleChecking = Property(bool, _g_scaleChecking, notify=_n_scaleCheck)
+    def _g_scaleCheckText(self): return self._scale_text
+    scaleCheckText = Property(str, _g_scaleCheckText, notify=_n_scaleCheck)
+
+    @Slot()
+    def checkFrequencyScale(self):
+        """V23.2: scan the FM band (87.5-108 MHz, not saved) and say whether the
+        stations lie on the 100 kHz grid (wwb_scanner/scanner/fm_scale.py).
+        Changes no setting and no scan; not while a scan runs."""
+        from wwb_scanner.ui.pyside import i18n
+        if self.running or self._scale_checking:
+            return
+        why = self.start_problem()
+        if why:
+            logging.getLogger('wwb_scanner.ui').error(why)
+            self._set_scale_text(i18n.translate_message(why), False)
+            return
+        try:
+            base = self.user_scan_config()
+        except (TypeError, ValueError) as exc:
+            self._set_scale_text(i18n.translate_message('Frequency scale not checked: %s' % exc), False)
+            return
+        self._set_scale_text(i18n.translate_message('Checking the frequency scale (FM 87.5-108 MHz)...'), True)
+        def work():
+            from wwb_scanner.scanner import fm_scale
+            result = fm_scale.run_check(base, on_scanner=lambda sc: setattr(self, '_scale_scanner', sc))
+            self._scale_scanner = None
+            logging.getLogger('wwb_scanner.status').info('%s', result.text)
+            self._set_scale_text(i18n.translate_message(result.text), False)
+        self._scale_thread = threading.Thread(target=work, name='fm-scale-check', daemon=True)
+        self._scale_thread.start()
+
+    def _set_scale_text(self, text, checking):
+        self._scale_text = text
+        self._scale_checking = bool(checking)
+        self._n_scaleCheck.emit()
+        self.scaleCheckChanged.emit()
 
     @Slot()
     def calibrate(self):
