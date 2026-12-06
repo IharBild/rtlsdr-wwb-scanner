@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -31,7 +32,8 @@ def _code(path):
     return '\n'.join(l for l in _text(path).splitlines() if not l.lstrip().startswith('#'))
 
 
-@pytest.mark.skipif(not shutil.which('bash'), reason='no bash')
+@pytest.mark.skipif(sys.platform == 'win32' or not shutil.which('bash'),
+                    reason='no real bash (on Windows `bash` is the WSL stub)')
 def test_script_is_valid_bash():
     r = subprocess.run(['bash', '-n', SCRIPT], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        universal_newlines=True)

@@ -39,6 +39,7 @@ def _frozen_app(monkeypatch, tmpdir):
     monkeypatch.setattr(sys, 'executable', str(exe))
     monkeypatch.setattr(sys, 'platform', 'darwin')
     monkeypatch.setenv('HOME', str(tmpdir.join('home')))
+    monkeypatch.setenv('USERPROFILE', str(tmpdir.join('home')))     # Windows runs these tests too
     return str(tmpdir.join('WWB Scanner.app'))
 
 
