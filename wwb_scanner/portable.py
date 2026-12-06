@@ -46,6 +46,13 @@ def app_dir():
     return os.path.dirname(os.path.abspath(sys.executable))
 
 
+def in_mac_app():
+    """True in the frozen macOS app: the executable is <name>.app/Contents/MacOS/<name>."""
+    if sys.platform != 'darwin' or not frozen():
+        return False
+    return '.app/Contents/' in os.path.abspath(sys.executable).replace(os.sep, '/')
+
+
 def _writable(folder):
     try:
         os.makedirs(folder, exist_ok=True)
@@ -69,7 +76,7 @@ def setup():
         return None
     if os.environ.get(paths.ENV_VAR):
         _state['why'] = 'the data folder is set by %s' % paths.ENV_VAR
-    elif sys.platform == 'darwin':
+    elif in_mac_app():
         # V23.2: the macOS app. A signed .app is replaced as a whole on every update and is
         # often run from the disk image or from Downloads: nothing of the user's goes into it.
         _state['why'] = 'macOS app: the data are in the home folder, not in the app'

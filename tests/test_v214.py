@@ -127,7 +127,8 @@ M.apply_style()          # as main.run(): Fusion (Qt 6 on Windows: native style 
 app.setOrganizationName('rtlsdr-wwb-scanner-v214'); app.setApplicationName('wwb_scanner')
 warn = []
 def h(mode, ctx, msg):
-    if qt.msg_level_name(mode) in ('WARNING', 'CRITICAL', 'FATAL') and 'QFontDatabase' not in msg:
+    if qt.msg_level_name(mode) in ('WARNING', 'CRITICAL', 'FATAL') and 'QFontDatabase' not in msg \
+            and 'missing font family' not in msg:   # V23.2: offscreen theme on a Mac
         warn.append(msg)
 qt.QtCore.qInstallMessageHandler(h)
 e = qt.QtQml.QQmlApplicationEngine()

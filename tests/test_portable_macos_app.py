@@ -72,6 +72,16 @@ def test_the_windows_portable_build_is_unchanged(fresh, monkeypatch, tmpdir):
     assert portable.note() is None
 
 
+def test_a_frozen_program_outside_an_app_bundle_keeps_its_data_next_to_it(fresh, monkeypatch, tmpdir):
+    """The rule is about the .app layout, not about macOS alone (the tests of V22.5 run on a Mac)."""
+    exe = tmpdir.ensure('WWB-Scanner', 'wwb_scanner')
+    monkeypatch.setattr(sys, 'frozen', True, raising=False)
+    monkeypatch.setattr(sys, 'executable', str(exe))
+    monkeypatch.setattr(sys, 'platform', 'darwin')
+    assert not portable.in_mac_app()
+    assert portable.setup() == os.path.join(os.path.dirname(str(exe)), 'data')
+
+
 # ----------------------------------------------- the dongle library inside the app
 
 def test_the_library_inside_the_app_is_found_when_prefix_does_not_hold_it(monkeypatch, tmpdir):
