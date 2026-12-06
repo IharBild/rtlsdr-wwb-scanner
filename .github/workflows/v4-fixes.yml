@@ -195,6 +195,10 @@ jobs:
           cp "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib" "$RUNNER_TEMP/driver-out/macos-$(uname -m)/"
           (cd "$RUNNER_TEMP/driver-out" && shasum -a 256 "macos-$(uname -m)/librtlsdr.dylib" | tee "macos-$(uname -m).sha256")
           echo "built: $(strings -a "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib" | grep 'patches of scanner-v8')"
+          # also in the log, between markers, for people who can not download artifacts
+          echo "LIB-BEGIN $(uname -m)"
+          base64 < "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
+          echo "LIB-END $(uname -m)"
 
       - uses: actions/upload-artifact@v7
         with:
