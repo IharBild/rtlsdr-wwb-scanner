@@ -17,6 +17,30 @@ PKG = os.path.dirname(os.path.abspath(wwb_scanner.__file__))
 QML = os.path.join(PKG, 'ui', 'pyside', 'qml')
 
 
+def _imported_modules(source):
+    """Names of the modules a Python source imports (V23.2: the syntax tree, not the text)."""
+    import ast
+    names = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names.update(a.name.split('.')[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module.split('.')[0])
+    return names
+
+
+def _logger_calls(source, level, prefixes):
+    """The ``logger.<level>('<text>...')`` calls of a source whose text starts with one of ``prefixes``."""
+    import ast
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == level
+                and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)
+                and node.args[0].value.startswith(tuple(prefixes))):
+            found.append(node.lineno)
+    return found
+
+
 def _read(*parts):
     with io.open(os.path.join(*parts), encoding='utf-8') as fh:
         return fh.read()
@@ -102,15 +126,15 @@ def test_a_failed_retune_attempt_is_a_warning_not_an_error(monkeypatch, tmpdir, 
     hits = [r for r in caplog.records if 'failed (attempt' in r.getMessage()]
     assert hits and all(r.levelno == logging.WARNING for r in hits), [(r.levelname, r.getMessage()) for r in hits]
     assert sc.error is None
-    src = _read(PKG, 'scanner', 'sample_processing.py')
-    assert "logger.error('set_center_freq(%s) failed (attempt" not in src
-    assert "logger.error('PLL not locked" not in src
+    # V23.2 (plan 4.5): by the syntax tree, not by the text of the file
+    assert not _logger_calls(_read(PKG, 'scanner', 'sample_processing.py'), 'error',
+                             ('set_center_freq(%s) failed (attempt', 'PLL not locked'))
 
 
 # ----------------------------------------------------------------------- F
 
 def test_window_does_not_need_setuptools_and_the_package_has_a_version():
-    assert 'pkg_resources' not in _read(PKG, 'ui', 'pyside', '__init__.py').replace('no pkg_resources', '')
+    assert 'pkg_resources' not in _imported_modules(_read(PKG, 'ui', 'pyside', '__init__.py'))   # V23.2: by the syntax tree
     from wwb_scanner.ui import pyside
     assert pyside.get_resource_filename('qml').is_dir()
     assert (pyside.get_resource_filename('qml') / 'main.qml').is_file()
@@ -123,13 +147,16 @@ def test_window_does_not_need_setuptools_and_the_package_has_a_version():
 # ----------------------------------------------------------------------- E
 
 def test_band_tables():
+    # V23.2 (plan 4.5): the data the tables give, not the text of bands.py
     from wwb_scanner import bands
-    src = _read(PKG, 'bands.py')
-    assert '2032' not in src.replace('was "until 31.12.2032"', '')
-    assert 'until 31.12.2030' in src and 'Vfg. 37/2026' in src
-    assert "('Shure', 'SLX-D', 'S50', [(823, 832), (863, 865)], '')" in src
-    assert "('Shure', 'SLX-D', 'P53', [(710, 754)], '')" in src
-    assert bands is not None
+    assert '2032' not in repr(bands.COUNTRIES)          # V21.1: was "until 31.12.2032"
+    de = {(r[0], r[1]): r for r in bands.COUNTRIES['DE']['rules']}
+    assert 'until 31.12.2030' in de[(470., 608.)][3] and 'Vfg. 37/2026' in de[(470., 608.)][3]
+    assert 'until 31.12.2030' in de[(614., 698.)][3]
+    s50 = bands.SYSTEMS_BY_ID[bands._sys_id('Shure', 'SLX-D', 'S50')]
+    assert s50['ranges'] == [(823., 832.), (863., 865.)] and s50['note'] == ''
+    p53 = bands.SYSTEMS_BY_ID[bands._sys_id('Shure', 'SLX-D', 'P53')]
+    assert p53['ranges'] == [(710., 754.)] and p53['note'] == ''
 
 
 # -------------------------------------------------------------- window, QML

@@ -167,18 +167,27 @@ def test_decode_text():
 
 
 def test_file_handlers_never_open_text_without_an_encoding():
-    """The trap of the cp1251 Windows (knowledge base, trap 1)."""
+    """The trap of the cp1251 Windows (knowledge base, trap 1).
+    V23.2 (plan 4.5): the calls are found in the syntax tree, not by a regular expression on lines."""
+    import ast
     bad = []
     for mod in (exporters, importers):
-        with io.open(mod.__file__.replace('.pyc', '.py'), encoding='utf-8') as fh:
-            for n, line in enumerate(fh, 1):
-                m = re.search(r"\bopen\(([^)]*)\)", line)
-                if not m or line.lstrip().startswith('#'):
-                    continue
-                args = m.group(1)
-                if "'rb'" in args or "'wb'" in args or 'encoding=' in args:
-                    continue
-                bad.append('%s:%d %s' % (os.path.basename(mod.__file__), n, line.strip()))
+        path = mod.__file__.replace('.pyc', '.py')
+        with io.open(path, encoding='utf-8') as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'open'):
+                continue
+            keywords = {k.arg for k in node.keywords}
+            mode = None
+            if len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
+                mode = node.args[1].value
+            for k in node.keywords:
+                if k.arg == 'mode' and isinstance(k.value, ast.Constant):
+                    mode = k.value.value
+            if (isinstance(mode, str) and 'b' in mode) or 'encoding' in keywords:
+                continue
+            bad.append('%s:%d' % (os.path.basename(path), node.lineno))
     assert not bad, bad
 
 

@@ -12,6 +12,7 @@ import logging
 import threading
 import time
 
+import ast
 import pytest
 
 import sim
@@ -622,27 +623,44 @@ def _package_files(sub=''):
                 yield os.path.join(d, f)
 
 
+def _calls(path, is_wanted):
+    """Line numbers of the calls of a source file for which ``is_wanted(call)`` is true
+    (V23.2, plan 4.5: found in the syntax tree, not by a regular expression on lines)."""
+    import ast
+    with open(path, encoding='utf-8') as fh:
+        tree = ast.parse(fh.read())
+    return [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call) and is_wanted(n)]
+
+
+def _is_print(call):
+    return isinstance(call.func, ast.Name) and call.func.id == 'print'
+
+
+def _is_text_open_of_a_known_file(call):
+    """open(<the usual names of a file>) in text mode without an encoding."""
+    f = call.func
+    if not (isinstance(f, ast.Name) and f.id == 'open') or not call.args:
+        return False
+    a = call.args[0]
+    names = ('filename', 'path', 'tmp', 'probe', 'fn')
+    known = ((isinstance(a, ast.Name) and a.id in names)
+             or (isinstance(a, ast.Attribute) and isinstance(a.value, ast.Name)
+                 and (a.value.id, a.attr) in (('self', 'filename'), ('os', 'devnull'))))
+    if not known:
+        return False
+    if {k.arg for k in call.keywords} & {'encoding', 'mode'}:
+        return False
+    mode = call.args[1].value if len(call.args) > 1 and isinstance(call.args[1], ast.Constant) else ''
+    return not (isinstance(mode, str) and 'b' in mode)
+
+
 def test_no_print_in_the_window_code():
-    import re
-    bad = []
-    for p in _package_files('ui/pyside'):
-        for n, line in enumerate(open(p, encoding='utf-8'), 1):
-            if re.match(r'\s*print\(', line):
-                bad.append('%s:%d' % (p, n))
+    bad = ['%s:%d' % (p, n) for p in _package_files('ui/pyside') for n in _calls(p, _is_print)]
     assert not bad
 
 
 def test_text_files_are_opened_as_utf8():
-    import re
-    bad = []
-    for p in _package_files():
-        for n, line in enumerate(open(p, encoding='utf-8'), 1):
-            m = re.search(r"\bopen\(([^)]*)\)", line)
-            if not m or 'encoding' in line or "'rb'" in line or "'wb'" in line or 'mode' in m.group(1):
-                continue
-            if re.search(r"open\(\s*(self\.filename|filename|path|tmp|probe|fn|os\.devnull)", line) and \
-                    'b' not in re.sub(r"[^']*'([^']*)'.*", r'\1', m.group(1)):
-                bad.append('%s:%d: %s' % (p, n, line.strip()))
+    bad = ['%s:%d' % (p, n) for p in _package_files() for n in _calls(p, _is_text_open_of_a_known_file)]
     assert not bad, bad
 
 
