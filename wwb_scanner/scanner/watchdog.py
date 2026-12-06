@@ -76,11 +76,17 @@ class Watchdog(object):
                 continue
             reported = last
             self.dumps += 1
+            # V23.2 (audit 04.12.2026, 4.13): the stacks are taken apart, so that the warning is
+            # logged even when they cannot be (it was one try for both)
+            try:
+                stacks = thread_stacks()
+            except Exception as exc:
+                stacks = '(the stacks of the threads could not be taken: %s: %s)' % (type(exc).__name__, exc)
             try:
                 # the first line reaches the status line, the stacks only the log
                 logger.warning('The %s has not moved for %.0f s (the dongle does not answer?). '
                                'The state of the program is in the log file (logs/wwb_scanner.log): '
-                               'send it with your report.\n%s', self.what, idle, thread_stacks())
+                               'send it with your report.\n%s', self.what, idle, stacks)
             except Exception:
                 pass
     def __enter__(self):

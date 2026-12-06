@@ -18,8 +18,11 @@ One condition for the whole process: calls on two dongles only wait for
 each other while one of them is being closed (a few ms).
 """
 import contextlib
+import logging
 import threading
 import time
+
+logger = logging.getLogger(__name__)
 
 CLOSE_WAIT_S = 5.     # closing waits this long for calls that run (a read takes ~0.05 s)
 CALL_WAIT_S = 10.     # a call waits this long while its dongle is being closed
@@ -83,7 +86,13 @@ def quiet(dev, wait_s=None):
             if left <= 0:
                 break
             _cond.wait(left)
-        ok = not _active.get(key, 0)
+        left_inside = _active.get(key, 0)
+        ok = not left_inside
+    if not ok:
+        # V23.2 (audit 04.12.2026, 4.11): said in the log; the dongle stays open (closing it under a
+        # live call stops the whole program)
+        logger.warning('closing the dongle: %d call(s) still inside after %.1f s, it stays open',
+                       left_inside, wait_s)
     try:
         yield ok
     finally:

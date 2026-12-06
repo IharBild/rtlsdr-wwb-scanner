@@ -901,10 +901,14 @@ class Scanner(ScannerBase):
                     gain=float(self.gain))
     def _band_gain_wanted(self):
         from wwb_scanner.scanner.sample_processing import can_remeasure
+        # V23.2 (audit 04.12.2026, 4.8): only a missing or odd setting means "no"; it is said in
+        # the log. Any other error is a bug and must not switch the gain per band off silently.
         try:
             return (bool(self.sampling_config.get('band_gain')) and
                     not self.config.get('gain_calibration') and can_remeasure(self))
-        except Exception:
+        except (AttributeError, KeyError, TypeError) as exc:
+            logger.warning('gain per band: the setting could not be read (%s: %s), it stays off',
+                           type(exc).__name__, exc)
             return False
     def make_gain_plan(self):
         """Probe the bands of this scan with the open dongle (gain_plan.py)."""
