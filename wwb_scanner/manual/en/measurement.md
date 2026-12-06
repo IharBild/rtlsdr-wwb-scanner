@@ -88,6 +88,10 @@ Copies ±2.4 MHz and ±28.8 MHz from a strong carrier are marked `image?` and st
 **Hide images of strong signals** (off) replaces them by the floor — together with any real weak
 signal there.
 
+**Mark peaks seen by one tile only** (off) names, in the log and the status line, peaks that one tile
+shows and the other tiles covering the same frequency do not: a spur or image of the dongle itself.
+Nothing in the scan changes. A packet transmitter that was on during one tile only is named too.
+
 ## 9. Products of two strong carriers
 
 **Check peaks with less gain** (on). Two strong signals near the antenna make false peaks in the

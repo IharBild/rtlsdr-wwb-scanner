@@ -88,6 +88,11 @@ Kopie ±2,4 MHz i ±28,8 MHz od silnej nośnej mają znacznik `odbicie?` i zosta
 **„Ukrywaj odbicia silnych sygnałów”** (wył.) zastępuje je poziomem szumu — razem z ewentualnym
 prawdziwym słabym sygnałem.
 
+**„Oznaczaj piki widziane tylko przez jeden kafelek”** (wył.) wymienia w logu i w wierszu stanu piki,
+które pokazuje jeden kafelek, a pozostałe kafelki na tej samej częstotliwości nie: przydźwięk lub
+odbicie samego dongla. Skan się nie zmienia. Nadajnik pakietowy włączony tylko podczas jednego
+kafelka też zostanie wymieniony.
+
 ## 9. Produkty dwóch silnych nośnych
 
 **„Sprawdzaj szczyty z mniejszym wzmocnieniem”** (wł.). Dwa silne sygnały przy antenie tworzą w

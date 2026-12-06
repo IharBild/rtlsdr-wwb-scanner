@@ -16,6 +16,7 @@ Dialog {
     property alias cleanRipple: cleanRippleSwitch.checked
     property alias cleanSpurs: cleanSpursSwitch.checked
     property alias cleanImages: cleanImagesSwitch.checked
+    property alias markOverlaps: markOverlapsSwitch.checked
     property alias cleanFloor: cleanFloorSwitch.checked
     property alias autoGain: autoGainSwitch.checked
     property alias verifyPeaks: verifyPeaksSwitch.checked
@@ -281,6 +282,14 @@ Dialog {
                         text: qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files.")
                     }
                     Switch {
+                        id: markOverlapsSwitch
+                        objectName: 'markOverlapsSwitch'
+                        text: qsTr("Mark peaks seen by one tile only")
+                    }
+                    InfoTip {
+                        text: qsTr("The scan is read in overlapping tiles, so every frequency is seen by 2-3 tiles. A real signal is in all of them; a spur or image made by the dongle itself often stands in one tile only. On: such a peak is named in the log and the status line (the scan and the files are not changed). Off (default). A packet transmitter that was on during one tile only is named too.")
+                    }
+                    Switch {
                         id: verifyPeaksSwitch
                         objectName: 'verifyPeaksSwitch'
                         text: qsTr("Check peaks with less gain")
@@ -510,6 +519,7 @@ Dialog {
         config.cleanRipple = root.cleanRipple;
         config.cleanSpurs = root.cleanSpurs;
         config.cleanImages = root.cleanImages;
+        config.markOverlaps = root.markOverlaps;
         config.cleanFloor = root.cleanFloor;
         config.autoGain = root.autoGain;
         config.verifyPeaks = root.verifyPeaks;
@@ -528,6 +538,7 @@ Dialog {
         root.cleanRipple = config.cleanRipple;
         root.cleanSpurs = config.cleanSpurs;
         root.cleanImages = config.cleanImages;
+        root.markOverlaps = config.markOverlaps;
         root.cleanFloor = config.cleanFloor;
         root.autoGain = config.autoGain;
         root.verifyPeaks = config.verifyPeaks;

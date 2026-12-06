@@ -47,6 +47,7 @@ class ScanConfigData(GenericQObject):
     _n_cleanRipple = Signal()
     _n_cleanSpurs = Signal()
     _n_cleanImages = Signal()
+    _n_markOverlaps = Signal()
     _n_cleanFloor = Signal()
     _n_autoGain = Signal()
     _n_verifyPeaks = Signal()
@@ -70,6 +71,7 @@ class ScanConfigData(GenericQObject):
         self._cleanRipple = config.TESTED['clean_ripple']
         self._cleanSpurs = config.TESTED['clean_spurs']
         self._cleanImages = config.TESTED['clean_images']   # V20.9: marked, not hidden
+        self._markOverlaps = False          # V23.2: peaks that one tile only shows are marked (off)
         self._cleanFloor = config.TESTED['clean_floor']
         self._autoGain = config.TESTED['auto_gain']
         self._verifyPeaks = config.TESTED['verify_peaks']   # V21.2: second-gain check
@@ -131,6 +133,10 @@ class ScanConfigData(GenericQObject):
     def _g_cleanImages(self): return self._cleanImages
     def _s_cleanImages(self, value): self._generic_setter('_cleanImages', value)
     cleanImages = Property(bool, _g_cleanImages, _s_cleanImages, notify=_n_cleanImages)
+
+    def _g_markOverlaps(self): return self._markOverlaps
+    def _s_markOverlaps(self, value): self._generic_setter('_markOverlaps', value)
+    markOverlaps = Property(bool, _g_markOverlaps, _s_markOverlaps, notify=_n_markOverlaps)
 
     def _g_cleanFloor(self): return self._cleanFloor
     def _s_cleanFloor(self, value): self._generic_setter('_cleanFloor', value)
@@ -469,6 +475,7 @@ class ScannerInterface(GenericQObject):
         conf.processing.clean_ripple = bool(getattr(sc, 'cleanRipple', False))
         conf.processing.clean_spurs = bool(getattr(sc, 'cleanSpurs', False))
         conf.processing.clean_images = bool(getattr(sc, 'cleanImages', False))
+        conf.processing.mark_overlaps = bool(getattr(sc, 'markOverlaps', False))    # V23.2
         conf.processing.clean_floor = bool(getattr(sc, 'cleanFloor', False))
         segs = self.scan_segments()
         if len(segs) > 1:
