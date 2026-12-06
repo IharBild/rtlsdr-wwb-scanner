@@ -182,11 +182,45 @@ jobs:
           echo "WWB_HOME=$RUNNER_TEMP/WWB-Scanner" >> "$GITHUB_ENV"
           echo "WWB_APP_DIR=$RUNNER_TEMP/Applications" >> "$GITHUB_ENV"
 
-      - name: Install (first run)
-        run: bash install-macos.sh
+      - name: Install, library built from source (first run; also makes the ready-made library)
+        shell: bash
+        env:
+          WWB_BUILD_DRIVER: '1'
+        run: bash install-macos.sh 2>&1 | tee "$RUNNER_TEMP/install1.log"
 
-      - name: Install again (an update must work on the same folder)
-        run: bash install-macos.sh
+      - name: The library built here, for the repository (artifact)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/driver-out/macos-$(uname -m)"
+          cp "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib" "$RUNNER_TEMP/driver-out/macos-$(uname -m)/"
+          (cd "$RUNNER_TEMP/driver-out" && shasum -a 256 "macos-$(uname -m)/librtlsdr.dylib" | tee "macos-$(uname -m).sha256")
+          echo "built: $(strings -a "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib" | grep 'patches of scanner-v8')"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: librtlsdr-macos-${{ matrix.os }}
+          path: ${{ runner.temp }}/driver-out
+          retention-days: 30
+
+      - name: The ready-made library in the repository is from the current sources
+        shell: bash
+        run: |
+          ready="drivers/rtlsdr-scanner-v8/macos-$(uname -m)/librtlsdr.dylib"
+          if [ ! -f "$ready" ]; then echo "no ready-made library in the repository yet"; exit 0; fi
+          info() { strings -a "$1" | grep 'patches of scanner-v8' | sed 's/, CMake.*//'; }
+          echo "ready-made: $(info "$ready")"
+          echo "built here: $(info "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib")"
+          test "$(info "$ready")" = "$(info "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib")"
+
+      - name: Install again with the ready-made library (an update on the same folder; no compiler step)
+        shell: bash
+        run: |
+          bash install-macos.sh 2>&1 | tee "$RUNNER_TEMP/install2.log"
+          if [ -f "drivers/rtlsdr-scanner-v8/macos-$(uname -m)/librtlsdr.dylib" ]; then
+            grep -q "ready-made library for" "$RUNNER_TEMP/install2.log"
+            if grep -q "Building libusb" "$RUNNER_TEMP/install2.log"; then echo "the compiler step ran"; exit 1; fi
+            test "$(shasum -a 256 < "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib")" = "$(shasum -a 256 < "drivers/rtlsdr-scanner-v8/macos-$(uname -m)/librtlsdr.dylib")"
+          fi
 
       - name: What was installed
         shell: bash

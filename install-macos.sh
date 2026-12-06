@@ -7,17 +7,20 @@
 # at the end (or  bash install-macos.sh --uninstall  from a saved copy).
 #
 # What it does, all inside ~/WWB-Scanner and ~/Applications (no sudo, no Homebrew):
-#   1. checks the Mac, and the Command Line Tools (the C compiler and git);
+#   1. checks the Mac;
 #   2. gets uv (one program, from its GitHub release, checksum checked) and with it Python 3.13
 #      for this Mac's architecture;
-#   3. builds libusb 1.0.30 (the version of the Windows DLL) as a static library;
-#   4. builds the scanner's librtlsdr (drivers/rtlsdr-scanner-v8) with that libusb inside, so
-#      the finished library needs nothing outside macOS itself;
-#   5. installs the program, runs its self-test and makes "WWB Scanner" in ~/Applications.
+#   3. puts in the scanner's librtlsdr (drivers/rtlsdr-scanner-v8): the ready-made one for this
+#      architecture, built by CI with libusb 1.0.30 (the version of the Windows DLL) inside and
+#      checked against its checksum, so that no compiler is needed. If it is missing, or with
+#      WWB_BUILD_DRIVER=1, the library is built from the sources on this Mac (then Apple's
+#      Command Line Tools are needed: compiler and git);
+#   4. installs the program, runs its self-test and makes "WWB Scanner" in ~/Applications.
 # Scans and settings stay in ~/wwb_scanner_data; neither update nor uninstall touches them.
 #
 # Not checked on a Mac with a dongle (docs/macos-todo.md). Settings, for tests and special cases:
 #   WWB_REF=<tag or branch>   what to install (default: the branch below; a tag like v23.2 fixes the version)
+#   WWB_BUILD_DRIVER=1        build the dongle library here instead of taking the ready-made one
 #   WWB_HOME=<folder>         install folder (default ~/WWB-Scanner)
 set -euo pipefail
 
@@ -57,16 +60,6 @@ if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proxy_translated 2>/dev/null 
 fi
 echo "macOS $(sw_vers -productVersion), $ARCH, install folder $HOME_DIR"
 
-# the compiler and git, from the Command Line Tools or from Xcode (xcrun finds either)
-if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find clang >/dev/null 2>&1 \
-        || ! xcrun --find git >/dev/null 2>&1; then
-    echo "xcode-select -p: $(xcode-select -p 2>&1 || true)" >&2
-    echo "clang: $(xcrun --find clang 2>&1 || true); git: $(xcrun --find git 2>&1 || true)" >&2
-    xcode-select --install >/dev/null 2>&1 || true
-    fail "Apple's Command Line Tools (the C compiler) are not installed. A window from Apple has
-opened: press Install, wait until it finishes (a few minutes), then run this command again."
-fi
-
 # ---------------------------------------------------------------- 2. uv and Python
 mkdir -p "$HOME_DIR"/{work,tools}
 UV="$HOME_DIR/tools/uv"
@@ -97,37 +90,73 @@ rm -rf "$SRC"; mkdir -p "$SRC"
 curl -fsSL "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$SRC" --strip-components=1
 [ -f "$SRC/setup.cfg" ] || fail "the download of $REF does not look like the scanner"
 
-# ---------------------------------------------------------------- 3. libusb, static
-LIBUSB_ROOT="$HOME_DIR/work/libusb-root"
-if [ ! -f "$LIBUSB_ROOT/lib/libusb-1.0.a" ]; then
-    say "Building libusb $LIBUSB_VERSION"
-    tarball="$HOME_DIR/work/libusb.tar.bz2"
-    curl -fsSL -o "$tarball" "$LIBUSB_URL"
-    got=$(shasum -a 256 "$tarball" | cut -d' ' -f1)
-    [ "$got" = "$LIBUSB_SHA256" ] || fail "libusb download has the wrong checksum ($got), stopped"
-    rm -rf "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
-    tar -xjf "$tarball" -C "$HOME_DIR/work"
-    (
-        cd "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
-        ./configure --disable-shared --enable-static --with-pic --prefix="$LIBUSB_ROOT" >/dev/null
-        make -j"$(sysctl -n hw.ncpu)" >/dev/null
-        make install >/dev/null
-    )
-fi
+# the compiler and git, from the Command Line Tools or from Xcode (xcrun finds either); only the
+# build from source needs them
+need_compiler() {
+    if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find clang >/dev/null 2>&1 \
+            || ! xcrun --find git >/dev/null 2>&1; then
+        echo "xcode-select -p: $(xcode-select -p 2>&1 || true)" >&2
+        echo "clang: $(xcrun --find clang 2>&1 || true); git: $(xcrun --find git 2>&1 || true)" >&2
+        xcode-select --install >/dev/null 2>&1 || true
+        fail "Apple's Command Line Tools (the C compiler) are not installed. A window from Apple has
+opened: press Install, wait until it finishes (a few minutes), then run this command again."
+    fi
+}
 
-# ---------------------------------------------------------------- 4. librtlsdr
-say "Building the dongle library (about a minute)"
-"$UV" venv --clear --python "$PYTHON_VERSION" "$HOME_DIR/work/build-venv" >/dev/null
-"$UV" pip install --quiet --python "$HOME_DIR/work/build-venv/bin/python" cmake
-CMAKE="$HOME_DIR/work/build-venv/bin/cmake"
-BUILD="$HOME_DIR/work/build-driver"
-rm -rf "$BUILD"
-"$CMAKE" -S "$SRC/drivers/rtlsdr-scanner-v8" -B "$BUILD" \
-    -DLIBUSB_ROOT="$LIBUSB_ROOT" -DLIBUSB_ROOT_VERSION="$LIBUSB_VERSION" >/dev/null
-"$CMAKE" --build "$BUILD" >/dev/null
-"$CMAKE" --install "$BUILD" --prefix "$HOME_DIR/venv" >/dev/null
+# ---------------------------------------------------------------- 3. the dongle library
+# Ready-made (built by CI, in the repository with its checksums: drivers/rtlsdr-scanner-v8/macos-*):
+# nothing to compile, no Command Line Tools needed. WWB_BUILD_DRIVER=1 builds it from source
+# instead (the same sources and libusb 1.0.30 as the Windows DLL); so does a missing ready-made file.
+DRIVER_DIR="$SRC/drivers/rtlsdr-scanner-v8"
+PREBUILT="$DRIVER_DIR/macos-$ARCH/librtlsdr.dylib"
 LIB="$HOME_DIR/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
-[ -f "$LIB" ] || fail "the dongle library was not built"
+LIBUSB_ROOT="$HOME_DIR/work/libusb-root"
+
+build_driver() {
+    need_compiler
+    if [ ! -f "$LIBUSB_ROOT/lib/libusb-1.0.a" ]; then
+        say "Building libusb $LIBUSB_VERSION"
+        tarball="$HOME_DIR/work/libusb.tar.bz2"
+        curl -fsSL -o "$tarball" "$LIBUSB_URL"
+        got=$(shasum -a 256 "$tarball" | cut -d' ' -f1)
+        [ "$got" = "$LIBUSB_SHA256" ] || fail "libusb download has the wrong checksum ($got), stopped"
+        rm -rf "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
+        tar -xjf "$tarball" -C "$HOME_DIR/work"
+        (
+            cd "$HOME_DIR/work/libusb-$LIBUSB_VERSION"
+            ./configure --disable-shared --enable-static --with-pic --prefix="$LIBUSB_ROOT" >/dev/null
+            make -j"$(sysctl -n hw.ncpu)" >/dev/null
+            make install >/dev/null
+        )
+    fi
+
+    say "Building the dongle library (about a minute)"
+    "$UV" venv --clear --python "$PYTHON_VERSION" "$HOME_DIR/work/build-venv" >/dev/null
+    "$UV" pip install --quiet --python "$HOME_DIR/work/build-venv/bin/python" cmake
+    CMAKE="$HOME_DIR/work/build-venv/bin/cmake"
+    BUILD="$HOME_DIR/work/build-driver"
+    rm -rf "$BUILD"
+    "$CMAKE" -S "$SRC/drivers/rtlsdr-scanner-v8" -B "$BUILD" \
+        -DLIBUSB_ROOT="$LIBUSB_ROOT" -DLIBUSB_ROOT_VERSION="$LIBUSB_VERSION" >/dev/null
+    "$CMAKE" --build "$BUILD" >/dev/null
+    "$CMAKE" --install "$BUILD" --prefix "$HOME_DIR/venv" >/dev/null
+}
+
+say "The dongle library"
+if [ -z "${WWB_BUILD_DRIVER:-}" ] && [ -f "$PREBUILT" ]; then
+    echo "ready-made library for $ARCH (checked against drivers/rtlsdr-scanner-v8/macos-SHA256SUMS.txt)"
+    want=$(grep " macos-$ARCH/librtlsdr.dylib\$" "$DRIVER_DIR/macos-SHA256SUMS.txt" || true)
+    [ -n "$want" ] || fail "macos-SHA256SUMS.txt has no line for macos-$ARCH/librtlsdr.dylib"
+    (cd "$DRIVER_DIR" && echo "$want" | shasum -a 256 -c - >/dev/null) \
+        || fail "the ready-made library does not match its checksum, stopped"
+    mkdir -p "$(dirname "$LIB")"
+    cp "$PREBUILT" "$LIB"
+else
+    echo "building from source (about a minute)"
+    build_driver
+fi
+[ -f "$LIB" ] || fail "the dongle library is missing"
+lipo -archs "$LIB" | grep -qw "$ARCH" || fail "the dongle library is not built for $ARCH ($(lipo -archs "$LIB"))"
 # the finished library may depend only on macOS itself (libusb is inside it)
 if otool -L "$LIB" | tail -n +2 | awk '{print $1}' \
         | grep -v -E '^(/usr/lib/|/System/Library/)|librtlsdr\.dylib$' | grep -q .; then
@@ -135,7 +164,7 @@ if otool -L "$LIB" | tail -n +2 | awk '{print $1}' \
     fail "the dongle library needs a file outside macOS (listed above)"
 fi
 
-# ---------------------------------------------------------------- 5. the program
+# ---------------------------------------------------------------- 4. the program
 say "Installing the program (downloads the Qt libraries, about 200 MB)"
 "$UV" pip install --quiet --python "$VENV_PY" "$SRC"
 

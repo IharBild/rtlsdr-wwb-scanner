@@ -66,14 +66,16 @@ curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixe
 It takes about 5-10 minutes (the Qt libraries are about 200 MB) and ends with the self-test.
 Then start **WWB Scanner** from the `Applications` folder in your home folder (Spotlight finds it).
 
-- If Apple's Command Line Tools are missing, a window from Apple opens: press Install, wait,
-  then run the same command again. This is the only manual step.
+- The dongle library comes ready-made (built by CI, checked against its checksum), so no
+  compiler is needed. Only if that file is missing, or with `WWB_BUILD_DRIVER=1`, the library is
+  built on your Mac: then Apple's Command Line Tools are needed (a window from Apple opens:
+  press Install, wait, run the same command again).
 - Everything is in `~/WWB-Scanner` (Python, library, program) and `~/Applications/WWB Scanner.app`.
   Scans and settings stay in `~/wwb_scanner_data`.
 - **Update:** run the same command again. **Fixed version:** `WWB_REF=v23.1.1` before `bash`
   (`... | WWB_REF=v23.1.1 bash`). **Remove:** `... | bash -s -- --uninstall` (data are kept).
-- No dongle driver is needed on a Mac. The dongle library is built on your Mac from the
-  same patched sources as the Windows DLL, with libusb 1.0.30 inside it.
+- No dongle driver is needed on a Mac. The dongle library is made from the same patched
+  sources as the Windows DLL, with libusb 1.0.30 inside it (`drivers/rtlsdr-scanner-v8/macos-*`).
 - The icon is made on your Mac, so Gatekeeper does not ask anything. There is no downloaded,
   signed `.app` yet. The program keeps the Mac from idle sleep while it runs (`caffeinate`);
   closing the lid still sleeps it.

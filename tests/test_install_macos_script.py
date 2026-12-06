@@ -59,6 +59,18 @@ def test_script_handles_both_architectures_and_checks_what_it_downloads():
     assert 'shasum -a 256' in code
 
 
+def test_script_takes_the_ready_made_library_and_needs_no_compiler_for_it():
+    code = _code(SCRIPT)
+    assert 'macos-$ARCH/librtlsdr.dylib' in code
+    assert 'macos-SHA256SUMS.txt' in code and 'shasum -a 256 -c' in code
+    assert 'WWB_BUILD_DRIVER' in code
+    # the compiler check sits inside the build from source, not on the way to it
+    before_build = code[:code.index('build_driver() {')]
+    assert 'need_compiler()' in before_build
+    assert code.count('need_compiler\n') == 1
+    assert code.index('need_compiler\n') > code.index('build_driver() {')
+
+
 def test_script_links_libusb_statically_and_proves_it():
     code = _code(SCRIPT)
     assert '--disable-shared' in code and '--enable-static' in code
@@ -87,3 +99,24 @@ def test_app_icon_is_an_icns_file():
         head = f.read(8)
     assert head[:4] == b'icns'
     assert int.from_bytes(head[4:8], 'big') == os.path.getsize(ICON)
+
+
+# ---------------------------------------- the ready-made libraries in the repository
+
+DRIVER = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8')
+MACH_O = {'arm64': 0x0100000c, 'x86_64': 0x01000007}          # cputype of a 64-bit Mach-O
+
+
+@pytest.mark.parametrize('arch', sorted(MACH_O))
+def test_the_ready_made_library_matches_its_checksum_and_is_for_its_architecture(arch):
+    import hashlib
+    import struct
+    path = os.path.join(DRIVER, 'macos-%s' % arch, 'librtlsdr.dylib')
+    sums = _text(os.path.join(DRIVER, 'macos-SHA256SUMS.txt'))
+    with open(path, 'rb') as f:
+        data = f.read()
+    magic, cputype = struct.unpack('<II', data[:8])
+    assert magic == 0xfeedfacf and cputype == MACH_O[arch]
+    assert '%s  macos-%s/librtlsdr.dylib' % (hashlib.sha256(data).hexdigest(), arch) in sums.splitlines()
+    assert b'libusb 1.0.30 (static)' in data and b'patches of scanner-v8' in data
+    assert b'/opt/homebrew' not in data and b'/usr/local/Cellar' not in data   # nothing of the builder's Mac
