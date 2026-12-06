@@ -318,6 +318,8 @@ MESSAGES = {
     'Calibration without antenna, gain %s': 'Kalibracja bez anteny, wzmocnienie %1',
     'Gain step calibration (survey, gain %s dB)': 'Kalibracja stopni wzmocnienia (przegląd, wzmocnienie %1 dB)',
     'gain unknown': 'wzmocnienie nieznane',
+    'made with another tile step - calibrate again': 'zrobiona przy innym kroku kafli - skalibruj ponownie',
+    'The calibration was made with another Overlap Ratio: the floor is not levelled. Calibrate again with the settings you scan with.': 'Kalibracja zrobiona przy innym Overlap Ratio: podłoga szumu nie jest wyrównana. Skalibruj ponownie z ustawieniami, których używasz do skanów.',
     'broken - calibrate again without antenna': 'uszkodzona - skalibruj ponownie bez anteny',
     'none for %s - the floor is not levelled': 'brak dla %1 - poziom szumu nie jest wyrównany',
     'No calibration for this gain (%s). Spurs and ripple are still removed; the floor is levelled only with a calibration made at the same gain.': 'Brak kalibracji dla tego wzmocnienia (%1). Zakłócenia i falowanie są nadal usuwane; poziom szumu jest wyrównywany tylko kalibracją wykonaną przy tym samym wzmocnieniu.',

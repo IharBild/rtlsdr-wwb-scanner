@@ -52,6 +52,42 @@ def is_equal_spacing(nfft, fs, step_size):
     logger.debug(f'freq spacing diff={diff}')
     return diff.size == 1
 
+def tile_step(rs, overlap, nfft, keep):
+    """(step of the tile centres in MHz, equal spacing) for these settings. One place
+    for the scan and for the window, which must know the step of the next scan to say
+    whether a floor calibration fits it."""
+    resolution = get_freq_resolution(nfft, rs)
+    step_size = rs / 2. * overlap
+    # Each tile keeps +-KEEP_RATIO*rs around its centre but not +-GAP at
+    # the centre (DC spike). The neighbour tile must cover that gap, so
+    # the step may not exceed KEEP*rs - GAP (0.9 MHz at 2.4 MS/s);
+    # Overlap Ratio 0.8 gave holes next to the tile centres.
+    keep_ratio, center_gap = keep
+    max_step = ((keep_ratio * rs - center_gap) // resolution) * resolution
+    if step_size > max_step:
+        logger.warning('Overlap Ratio %s gives holes in the scan; step limited to %.3f MHz',
+                       overlap, max_step / 1e6)
+        step_size = max_step
+    if step_size < resolution:
+        # Overlap Ratio 0 gave step 0: the tile list never ended (hang)
+        logger.warning('Overlap Ratio %s is too small; step set to %.4f MHz',
+                       overlap, resolution / 1e6)
+        step_size = resolution
+    equal = is_equal_spacing(nfft, rs, step_size)
+    if not equal:
+        step_size -= step_size % resolution
+        step_size = round(step_size)
+        if step_size <= 0:
+            step_size += resolution
+        equal = is_equal_spacing(nfft, rs, step_size)
+    return hz_to_mhz(step_size), equal
+
+
+def tile_period(rs, overlap, nfft, keep):
+    """The tile step in points of the scan (what a floor calibration is made for)."""
+    step_mhz = tile_step(rs, overlap, nfft, keep)[0]
+    return int(round(step_mhz * 1e6 / get_freq_resolution(nfft, rs)))
+
 class StopScanner(Exception):
     pass
 
@@ -656,33 +692,7 @@ class Scanner(ScannerBase):
 
         self.sample_rate = rs
         nfft = self.window_size
-        resolution = get_freq_resolution(nfft, rs)
-
-        step_size = self._step_size = rs / 2. * overlap
-        # Each tile keeps +-KEEP_RATIO*rs around its centre but not +-GAP at
-        # the centre (DC spike). The neighbour tile must cover that gap, so
-        # the step may not exceed KEEP*rs - GAP (0.9 MHz at 2.4 MS/s);
-        # Overlap Ratio 0.8 gave holes next to the tile centres.
-        keep_ratio, center_gap = keep
-        max_step = ((keep_ratio * rs - center_gap) // resolution) * resolution
-        if step_size > max_step:
-            logger.warning('Overlap Ratio %s gives holes in the scan; step limited to %.3f MHz',
-                           overlap, max_step / 1e6)
-            step_size = self._step_size = max_step
-        if step_size < resolution:
-            # Overlap Ratio 0 gave step 0: the tile list never ended (hang)
-            logger.warning('Overlap Ratio %s is too small; step set to %.4f MHz',
-                           overlap, resolution / 1e6)
-            step_size = self._step_size = resolution
-        self._equal_spacing = is_equal_spacing(nfft, rs, step_size)
-        if not self.equal_spacing:
-            step_size -= step_size % resolution
-            step_size = round(step_size)
-            if step_size <= 0:
-                step_size += resolution
-            self._equal_spacing = is_equal_spacing(nfft, rs, step_size)
-
-        step_size = hz_to_mhz(step_size)
+        step_size, self._equal_spacing = tile_step(rs, overlap, nfft, keep)
         self._step_size = step_size
         # the key of the settings as they are now (the dongle's real rate is in them)
         self._step_key = (c.sample_rate, overlap, self.window_size, keep)

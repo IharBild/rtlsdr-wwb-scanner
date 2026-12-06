@@ -212,10 +212,14 @@ def _age_days(text):
     return (datetime.datetime.now() - t).days
 
 
-def _floor_info(cleanup, gain, sample_rate, window=None):
+def _floor_info(cleanup, gain, sample_rate, window=None, period=None):
     if gain is None:
         return {'floorState': 'none', 'floorText': 'gain unknown', 'floorTip': ''}
-    prof, why = cleanup.find_profile(gain, sample_rate, window=window)
+    prof, why = cleanup.find_profile(gain, sample_rate, period, window)
+    if prof is None and 'tile step' in why:
+        return {'floorState': 'warn', 'floorText': 'made with another tile step - calibrate again',
+                'floorTip': 'The calibration was made with another Overlap Ratio: the floor is not levelled. '
+                            'Calibrate again with the settings you scan with.'}
     if prof is None and 'broken' in why:
         return {'floorState': 'warn', 'floorText': 'broken - calibrate again without antenna', 'floorTip': why}
     if prof is None:
@@ -533,6 +537,19 @@ class ScannerInterface(GenericQObject):
         segs = bands.scan_segments(rs)[0] if rs else []
         return segs if len(segs) > 1 else []
 
+    def _tile_period(self):
+        """Tile step, in points, of the next scan; None when it can not be told."""
+        from wwb_scanner.scanner.main import tile_period
+        from wwb_scanner.scanner.sample_processing import tile_keep
+        try:
+            if _profile_key(self.deviceInfo) is not None:
+                return None             # another receiver has its own tiles
+            return tile_period(int(round(float(self.sampleRate) * 1e3)), self.scanConfig.sweepOverlapRatio,
+                               self._effective_window(), tile_keep(None))
+        except Exception:
+            logger.debug('tile step of the scan not known', exc_info=True)
+            return None
+
     def _effective_window(self):
         """V23.2: the Window Size the scan will use (the floor calibration is per window)."""
         from wwb_scanner.scanner import config as scan_config
@@ -585,7 +602,7 @@ class ScannerInterface(GenericQObject):
         except Exception as exc:
             out['dongleText'] = 'dongle: %s' % exc
         try:
-            out.update(_floor_info(cleanup, self.gain, sr, self._effective_window()))
+            out.update(_floor_info(cleanup, self.gain, sr, self._effective_window(), self._tile_period()))
         except Exception as exc:
             out.update(floorState='warn', floorText='can not be read: %s' % exc, floorTip='')
         try:

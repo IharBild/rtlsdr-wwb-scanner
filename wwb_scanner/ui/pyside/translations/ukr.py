@@ -318,6 +318,8 @@ MESSAGES = {
     'Calibration without antenna, gain %s': 'Калібрування без антени, підсилення %1',
     'Gain step calibration (survey, gain %s dB)': 'Калібрування ступенів підсилення (огляд, підсилення %1 дБ)',
     'gain unknown': 'підсилення невідоме',
+    'made with another tile step - calibrate again': 'зроблене з іншим кроком плиток - відкалібруйте знову',
+    'The calibration was made with another Overlap Ratio: the floor is not levelled. Calibrate again with the settings you scan with.': 'Калібрування зроблене з іншим Overlap Ratio: шумова підлога не вирівняна. Відкалібруйте знову з тими налаштуваннями, з якими скануєте.',
     'broken - calibrate again without antenna': 'пошкоджено - відкалібруйте заново без антени',
     'none for %s - the floor is not levelled': 'немає для %1 - рівень шуму не вирівняно',
     'No calibration for this gain (%s). Spurs and ripple are still removed; the floor is levelled only with a calibration made at the same gain.': 'Для цього підсилення немає калібрування (%1). Спури і брижі все одно прибираються; рівень шуму вирівнюється лише калібруванням, зробленим за того самого підсилення.',
