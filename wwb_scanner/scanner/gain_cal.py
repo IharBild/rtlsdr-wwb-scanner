@@ -11,7 +11,7 @@ gain is then off against its neighbours by the difference (DAB 211 MHz was
 The calibration measures the steps with the antenna ON, on signals of the
 air (FM, DAB, TV, mobile):
 
-1. survey: one tile every SURVEY_STEP_MHZ over 30-1766 MHz at the current
+1. survey: one tile every SURVEY_STEP_MHZ over 30-1200 MHz (GAIN_CAL_RANGE_MHZ) at the current
    gain (a normal scan of many narrow ranges, about 15 s);
 2. in each frequency group the ANCHORS_PER_GROUP tiles with the most strong
    bins are read at every gain of the tuner, one right after the other

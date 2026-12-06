@@ -9,7 +9,7 @@ gate (gate.py), so the dongle is never closed under a running call.
 """
 from wwb_scanner import scan_dll
 from wwb_scanner.receivers import Receiver
-from wwb_scanner.receivers.gate import call
+from wwb_scanner.receivers.gate import call, quiet
 
 # V22.10 (decision of 23.11.2026): the IF filter of the R82xx tuner is at most
 # this wide. The driver sets it to the sample rate; above 2.43 MHz the tuner
@@ -92,6 +92,14 @@ class RtlSdrReceiver(Receiver):
         with call(self.dev) as d:
             return scan_dll.i2c_stats(d)
     def close(self):
-        self.dev.close()
+        # audit 4.1: not under a running USB call (gate.py); a call that does
+        # not end leaves the dongle open, as SdrWrapper._drop_sdr does
+        with quiet(self.dev) as ok:
+            if not ok:
+                import logging
+                logging.getLogger(__name__).error(
+                    'The dongle is not closed: a USB call on it did not end. Unplug it and plug it back in.')
+                return
+            self.dev.close()
     def __repr__(self):
         return '<RtlSdrReceiver %r>' % (self.dev,)

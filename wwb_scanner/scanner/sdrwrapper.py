@@ -1,7 +1,6 @@
 from wwb_scanner import events, models
 import logging
 import threading
-import traceback
 
 from wwb_scanner import scan_dll
 from wwb_scanner.receivers import gate
@@ -238,7 +237,7 @@ class SdrWrapper(object):
             try:
                 scan_dll.configure(sdr)
             except Exception:
-                traceback.print_exc()
+                logger.exception('scan_dll.configure failed')
             # V22.15: calibrations belong to a serial number and a model
             self.model = scan_dll.identify(sdr)
             if serial is not None:
@@ -274,6 +273,7 @@ class SdrWrapper(object):
             self.device_lock.release()
     def __enter__(self):
         self.open_sdr()
+        return self
     def __exit__(self, *args):
         self.close_sdr()
 
