@@ -220,7 +220,7 @@ def test_pyside6_for_python_311_and_newer():
     req = cfg.split('install_requires =', 1)[1].split('\n\n', 1)[0]
     for name in ('PySide6-Essentials', 'PySide6-Addons'):
         assert re.search(r'^\s*%s>=6\.8;\s*python_version\s*>=\s*"3\.12"' % name, req, re.M), req
-        assert re.search(r'^\s*%s>=6\.8,<6\.12;\s*python_version\s*<\s*"3\.12"' % name, req, re.M), req
+        assert re.search(r'^\s*%s>=6\.8,<6\.11;\s*python_version\s*<\s*"3\.12"' % name, req, re.M), req
     assert not re.search(r'^\s*PySide6\s*[>=;]', req, re.M), 'the meta package pulls WebEngine'
     assert 'ui/pyside/qml/compat/WwbCompat/*' in cfg
     assert 'compat' in _read(ROOT, 'MANIFEST.in')

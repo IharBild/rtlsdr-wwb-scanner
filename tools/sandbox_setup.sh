@@ -8,7 +8,7 @@
 # Result:
 #   /tmp/venv313qt  Python 3.13, PySide6 6.12, numpy 2, scipy, pyrtlsdr 0.5
 #                   (the stack of the maintainer's PC since 18.11.2026)
-#   /tmp/venv311    Python 3.11 (oldest supported), PySide6 6.11.3
+#   /tmp/venv311    Python 3.11 (oldest supported), PySide6 6.10.1
 #   /tmp/drvsrc/drv, /tmp/drvsrc/libusb-src
 #                   rtl-sdr-blog + patches 0001-0009, libusb v1.0.29
 #   /tmp/mocklib/librtlsdr.so
@@ -27,7 +27,7 @@ echo "=== $(date) sandbox_setup $*"
 for spec in 313qt:3.13 311:3.11; do
 	name=${spec%%:*}; py=${spec##*:}
 	# PySide6 6.12.0 aborts on Python 3.11 (message handler, see setup.cfg)
-	qtv='==6.12.0'; [ "$py" = 3.11 ] && qtv='==6.11.3'
+	qtv='==6.12.0'; [ "$py" = 3.11 ] && qtv='==6.10.1'
 	PKGS="numpy scipy pyrtlsdr>=0.4 PySide6-Essentials$qtv PySide6-Addons$qtv pytest pyflakes vermin coverage"
 	v=/tmp/venv$name
 	if [ ! -x "$v/bin/python" ]; then

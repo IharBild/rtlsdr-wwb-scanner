@@ -104,7 +104,7 @@ def test_dependencies_one_stack():
     """V22.0: Python 3.11+, one set of dependencies (no markers)."""
     cfg = _read('setup.cfg')
     req = cfg.split('install_requires', 1)[1].split('\n[', 1)[0]
-    # the only marker: PySide6 below 6.12 on Python 3.11 (see setup.cfg)
+    # the only marker: PySide6 below 6.11 on Python 3.11 (see setup.cfg)
     for line in req.splitlines():
         if 'python_version' in line:
             assert line.strip().startswith('PySide6-'), line

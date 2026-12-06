@@ -340,7 +340,7 @@ def test_removed_modules_and_names():
 
 def test_qt_message_handler_survives_many_messages():
     """PySide6 6.12.0 on Python 3.11 aborts after a few hundred messages
-    through a Python handler (setup.cfg keeps it below 6.12 there)."""
+    through a Python handler (setup.cfg keeps it below 6.11 there)."""
     pytest.importorskip('PySide6')
     rc, out = _run("""
         from wwb_scanner.ui.pyside.qt import QtCore
