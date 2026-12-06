@@ -14,6 +14,13 @@ import os
 import sys
 
 
+def is_offscreen_font_warning(problem):
+    """Without a screen (offscreen platform) Qt has no fonts and warns about them. V23.2: on a Mac
+    it also warns that the family "Monospace" of the offscreen theme is missing (first CI run on
+    a Mac); the window itself names Menlo there (main.qml)."""
+    return 'QFontDatabase' in problem or 'missing font family' in problem
+
+
 def _lines_and_ok(engine, qml_problems):
     from wwb_scanner import dllpath, paths, portable
     from wwb_scanner.ui import launch
@@ -41,7 +48,7 @@ def _lines_and_ok(engine, qml_problems):
     # window. Without a screen (QT_QPA_PLATFORM=offscreen: the build machine)
     # Qt has no fonts and says so; on a desktop it uses the Windows fonts.
     offscreen = qt.QtGui.QGuiApplication.platformName() == 'offscreen'
-    ignored = [p for p in qml_problems if offscreen and 'QFontDatabase' in p]
+    ignored = [p for p in qml_problems if offscreen and is_offscreen_font_warning(p)]
     qml_problems = [p for p in qml_problems if p not in ignored]
     if ignored:
         line('INFO', 'without a screen', '%d font warning(s) of Qt not counted' % len(ignored))

@@ -135,3 +135,13 @@ def test_the_window_picks_the_mac_monospace_font_for_qt6_and_qt5_names():
     qml = _text('wwb_scanner', 'ui', 'pyside', 'qml', 'main.qml')
     line = [l for l in qml.splitlines() if 'property string monoFont' in l][0]
     assert "'macos'" in line and "'osx'" in line and "'Menlo'" in line
+
+
+def test_the_selftest_does_not_count_qts_font_warnings_of_the_offscreen_platform():
+    pytest.importorskip('wwb_scanner.ui.pyside.qt')
+    from wwb_scanner.ui import selftest
+    assert selftest.is_offscreen_font_warning(
+        'WARNING: Populating font family aliases took 104 ms. Replace uses of missing font '
+        'family "Monospace" with one that exists to avoid this cost.')
+    assert selftest.is_offscreen_font_warning('QFontDatabase: Cannot find font directory')
+    assert not selftest.is_offscreen_font_warning('main.qml:5:1: Type Foo unavailable')
