@@ -1,5 +1,7 @@
 """Redesign, stage 1: selected scan stands out, hidden spurs are not marked, one
 Start/Stop button, the report stays after a click, tools on the toolbar."""
+import pytest
+
 from test_v2215_window import _child, _WINDOW
 
 _CODE = _WINDOW + r'''
@@ -37,9 +39,6 @@ for name in ('receiverButton', 'scanSettingsButton', 'exportButton'):
 win.setWidth(700)
 pump(0.5)
 assert not named('exportButton')[0].property('visible') and button.property('visible')
-# not cut off by the edge of a narrow window
-right = button.mapToItem(win.contentItem(), QtCore.QPointF(button.property('width'), 0)).x()
-assert right <= 700, right
 
 line = named('statusLine')[0]
 before = line.property('text')
@@ -55,3 +54,33 @@ print('child ok', flush=True)
 
 def test_stage1_window(tmpdir):
     _child(_CODE, tmpdir)
+
+
+# Start is not cut off wherever the window has room for it. The width of the
+# row differs between systems (fonts), so it is measured, and a larger font
+# stands for the wider one of Windows.
+_FIT = _WINDOW.replace('ui_main.register_qml_types()', """font = app.font()
+font.setPointSizeF(font.pointSizeF() * SCALE)
+app.setFont(font)
+ui_main.register_qml_types()""") + r'''
+def right_of(item):
+    return item.mapToItem(win.contentItem(), QtCore.QPointF(item.property('width'), 0)).x()
+
+button, bands = named('scanButton')[0], named('bandsButton')[0]
+cut = []
+for width in range(1500, 690, -20):
+    win.setWidth(width)
+    pump(0.15)
+    if right_of(bands) + 90 <= width and right_of(button) > width:
+        cut.append((width, right_of(button)))
+assert not cut, cut
+win.setWidth(1500)
+pump(0.3)
+assert named('exportButton')[0].property('visible') and button.property('width') >= 130
+print('child ok', flush=True)
+'''
+
+
+@pytest.mark.parametrize('scale', [1.0, 1.35])
+def test_start_button_is_not_cut_off(tmpdir, scale):
+    _child('SCALE = %r\n' % scale + _FIT, tmpdir)

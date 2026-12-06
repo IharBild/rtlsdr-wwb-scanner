@@ -24,8 +24,15 @@ RowLayout {
     signal openSettings()
     signal exportScan()
     property bool canExport: false
+    // measured, not fixed numbers: fonts differ between systems. The end of what
+    // stands left of the spacer, plus the buttons right of it.
+    readonly property real leftEnd: bandsBtn.x + bandsBtn.width
+    readonly property real wideStart: Math.max(130, scanButton.implicitWidth)
+    readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 45
+                                      + (scanRunning ? 340 : 0)     // time left, progress
     // the three buttons need room; in a narrow window they stay in the File menu
-    readonly property bool roomForTools: width >= (scanRunning ? 1300 : 960)
+    readonly property bool roomForTools: width >= startNeed + receiverBtn.implicitWidth
+                                         + settingsBtn.implicitWidth + exportBtn.implicitWidth + 15
     // V18: several ranges chosen in Bands (JSON), '' = one range
     property string scanRanges: config ? config.scanRanges : ''
     property int rangeCount: {
@@ -170,6 +177,7 @@ RowLayout {
     // V18: bands of the systems + country rules
     ToolButton {
         id: bandsBtn
+        objectName: 'bandsButton'
         text: root.rangeCount > 1 ? qsTr("Bands: %1 ranges").arg(root.rangeCount) : qsTr("Bands...")
         enabled: !root.scanRunning
         highlighted: root.rangeCount > 1
@@ -230,6 +238,7 @@ RowLayout {
     ToolSeparator { }
 
     ToolButton {
+        id: receiverBtn
         objectName: 'receiverButton'
         text: qsTr("Receiver")
         visible: root.roomForTools
@@ -237,6 +246,7 @@ RowLayout {
         onClicked: root.openDevice()
     }
     ToolButton {
+        id: settingsBtn
         objectName: 'scanSettingsButton'
         text: qsTr("Scan settings")
         visible: root.roomForTools
@@ -244,6 +254,7 @@ RowLayout {
         onClicked: root.openSettings()
     }
     ToolButton {
+        id: exportBtn
         objectName: 'exportButton'
         text: qsTr("Export")
         visible: root.roomForTools
@@ -260,8 +271,8 @@ RowLayout {
         icon.name: root.scanRunning ? 'media-playback-stop' : 'media-playback-start'
         Layout.rightMargin: 6
         // in a narrow window only as wide as its word, so it is not cut off
-        Layout.preferredWidth: root.width >= 800 ? Math.max(130, implicitWidth)
-                                                 : implicitContentWidth + 12
+        Layout.preferredWidth: root.width >= root.startNeed ? root.wideStart
+                                                            : implicitContentWidth + 12
         Layout.preferredHeight: 38
         font.bold: true
         palette.button: root.scanRunning ? "#b83b3b" : "#1f6feb"
@@ -276,6 +287,7 @@ RowLayout {
         }
     }
     ToolButton {
+        id: maxHoldBtn
         objectName: 'maxHoldButton'
         // last in the row: in a narrow window Start and Stop stay in sight
         Layout.rightMargin: 6
