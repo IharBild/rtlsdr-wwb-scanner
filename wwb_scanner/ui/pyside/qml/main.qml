@@ -9,8 +9,9 @@ import StatusTools 1.0
 
 ApplicationWindow {
     id: window
-    // macOS has no family "monospace": Qt warns about it while the window loads
-    readonly property string monoFont: Qt.platform.os === 'osx' ? 'Menlo' : 'monospace'
+    // macOS has no family "monospace": Qt warns about it while the window loads.
+    // V23.2: Qt 6 says "macos" here (Qt 5 said "osx"); the first CI run on a Mac showed the warning
+    readonly property string monoFont: (Qt.platform.os === 'macos' || Qt.platform.os === 'osx') ? 'Menlo' : 'monospace'
     visible: true
     // V23.1: the version after the name ("wwb_scanner V23.1"); an uninstalled
     // copy has no version and shows the name alone

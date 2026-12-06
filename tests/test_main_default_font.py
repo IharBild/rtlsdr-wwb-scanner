@@ -42,5 +42,6 @@ def test_main_qml_names_no_font_that_macos_lacks():
     with open(os.path.join(ROOT, 'wwb_scanner', 'ui', 'pyside', 'qml', 'main.qml'),
               encoding='utf-8') as f:
         text = f.read()
-    assert "Qt.platform.os === 'osx' ? 'Menlo' : 'monospace'" in text
+    # V23.2: Qt 6 says "macos", Qt 5 said "osx" (source-reading string changed, same rule)
+    assert "(Qt.platform.os === 'macos' || Qt.platform.os === 'osx') ? 'Menlo' : 'monospace'" in text
     assert "font.family: 'monospace'" not in text

@@ -126,3 +126,12 @@ def test_ci_builds_the_app_on_both_kinds_of_mac_and_keeps_the_dmg():
     assert 'macos-latest' in wf and 'macos-15-intel' in wf
     assert 'build_macos.py' in wf
     assert '.dmg' in wf and 'upload-artifact' in wf
+
+
+@needs_repo
+def test_the_window_picks_the_mac_monospace_font_for_qt6_and_qt5_names():
+    """Qt 6 reports Qt.platform.os as "macos" ("osx" in Qt 5); the first CI run on a Mac
+    showed Qt's warning about the missing family "Monospace" in the self-test."""
+    qml = _text('wwb_scanner', 'ui', 'pyside', 'qml', 'main.qml')
+    line = [l for l in qml.splitlines() if 'property string monoFont' in l][0]
+    assert "'macos'" in line and "'osx'" in line and "'Menlo'" in line
