@@ -29,13 +29,26 @@ WWB_STEP_KHZ = 25
 SCANNER_MODEL = 'RTL-SDR (rtlsdr-wwb-scanner)'
 
 
+# V23.2 (audit 06.12.2026, A-1): fixed English names. strftime('%a %b') gave 'Вс дек' / 'So Dez'
+# under a ru_RU / de_DE LC_TIME (the program itself never calls setlocale; a library or the
+# system can). How WWB reads such a date is not checked.
+_WWB_DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+_WWB_MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
 def wwb_date(dt):
     """'Wed Nov 4 2026' - the way WWB 7.9 writes the date (no leading zero)."""
-    return '%s %d %s' % (dt.strftime('%a %b'), dt.day, dt.strftime('%Y'))
+    return '%s %s %d %d' % (_WWB_DAYS[dt.weekday()], _WWB_MONTHS[dt.month - 1], dt.day, dt.year)
 
 
 def _epoch_ms(local_dt):
-    return int(round(time.mktime(local_dt.timetuple()) * 1000 + local_dt.microsecond / 1000.))
+    # V23.2 (audit 06.12.2026, A-2): on Windows mktime raises OSError / OverflowError for
+    # dates before 1970 and far in the future; the contract is a result or ValueError
+    try:
+        seconds = time.mktime(local_dt.timetuple())
+    except (OverflowError, OSError) as exc:
+        raise ValueError('the time of the scan (%s) cannot be written to the file: %s' % (local_dt, exc))
+    return int(round(seconds * 1000 + local_dt.microsecond / 1000.))
 
 
 def scan_local_dt(spectrum, dt=None):

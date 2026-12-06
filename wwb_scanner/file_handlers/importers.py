@@ -108,7 +108,13 @@ def local_timestamp(dt):
     """Naive local time (as WWB, WSM and our exports write it) -> epoch
     seconds for Spectrum.timestamp_utc."""
     import time as _time
-    return _time.mktime(dt.timetuple()) + dt.microsecond / 1e6
+    # V23.2 (audit 06.12.2026, A-3): on Windows mktime raises OSError / OverflowError for dates
+    # before 1970 and far in the future (1969-12-31, 0001-01-02, 9999-12-30); a result or ValueError
+    try:
+        seconds = _time.mktime(dt.timetuple())
+    except (OverflowError, OSError) as exc:
+        raise ValueError('the date %s cannot be read as a time: %s' % (dt, exc))
+    return seconds + dt.microsecond / 1e6
 
 
 def parse_wsm_time(text):
