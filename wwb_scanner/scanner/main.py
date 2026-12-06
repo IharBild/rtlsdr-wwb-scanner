@@ -500,6 +500,7 @@ class ScannerBase(JSONMixin):
                     (' and %d more' % (len(kept) - 4) if len(kept) > 4 else ''))
             parts += hf_note_parts(info)
             parts += comb_note_parts(info)
+            parts += skipped_note_parts(info)
         if info.get('ripple'):
             parts.append('tile ripple')
         if info.get('flatten'):
@@ -1157,6 +1158,7 @@ class Scanner(ScannerBase):
             parts.append('%d own spurs hidden' % len(info.get('spurs_removed') or []))
             parts += hf_note_parts(info)
             parts += comb_note_parts(info)
+            parts += skipped_note_parts(info)
         if info.get('ripple'):
             parts.append('tile ripple')
         if info.get('flatten'):
@@ -1236,6 +1238,15 @@ def hf_note_parts(info):
         out.append('own lines below 31 MHz NOT hidden at %s dB (calibrate the dongle at this gain)' %
                    ', '.join('%.1f' % g for g in gains))
     return out
+
+
+def skipped_note_parts(info):
+    """V23.2: said in the status line when the own spurs and the comb could not be looked for."""
+    step = info.get('spurs_skipped') if isinstance(info, dict) else None
+    if not step:
+        return []
+    return ['own spurs and comb not hidden: points of %g kHz are too wide (35 kHz and finer are handled)'
+            % round(float(step) * 1000., 3)]
 
 
 def comb_note_parts(info):

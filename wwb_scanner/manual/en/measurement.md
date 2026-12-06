@@ -72,6 +72,14 @@ A stronger or wider signal stays and is marked. **A weak real transmitter exactl
 frequency is hidden too** — switch it off if you need to see everything. With the flat-top window
 the tones are wider and are not hidden.
 
+**Other Window Sizes.** The same holds at any Window Size with points of up to 35 kHz (Window Size
+down to about 69 at 2.4 MS/s; 25 kHz at 96, 5 kHz at 480, 1.25 kHz at 1920). A narrow tone is
+looked for as 3 points wide and the distances around it are kept in kHz. The limits above are for a
+25 kHz point; in finer points the same tone stands higher over the floor (the floor is per Hz, the
+power of the tone does not change), so the limits grow with it: lines every 4.16 MHz 7 dB at
+25 kHz, 10 dB at 10 kHz, 16 dB at 2.5 kHz; own tones 20 dB, 24 dB, 30 dB. With points wider than
+35 kHz nothing is hidden and the status line says so. Tile ripple is removed at every Window Size.
+
 ## 7. Tile ripple and a level floor
 
 - **Remove tile ripple** (on): a repeating unevenness of about ±0.2 dB is measured from the scan

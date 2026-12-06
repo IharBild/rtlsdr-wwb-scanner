@@ -16,6 +16,23 @@ Versions up to V22.14 are described in [README.md](README.md).
   build takes `-DLIBUSB_ROOT=<dir>` for a static libusb (the system libusb through pkg-config
   stays the default). CI job "Installer" runs the script on both kinds of Mac. **Not checked on a
   Mac with a dongle**, and not run on a Mac before the first CI run.
+- Fix: the clean scan works at any Window Size, not only at 96 (25 kHz points). Before, the own
+  spurs and the 4.16 MHz comb were hidden only at 25 and 18.75 kHz points (Window Size 96, 128) and
+  not at 15 kHz and finer; the tile ripple was removed only where 25 kHz x its period happened to be
+  a multiple of the tile step (96, 192, 384 ... but not 128, 160, 240, 1280), and the status line
+  said "tile ripple" even when it was not removed. Hardware check of 06.12.2026 (V23.1.1, RTL-SDR Blog
+  V4, Window Size 96 to 1920): the spurs and the comb stood up to +16 dB in the files for WWB/WSM.
+  Now the point width is read from the scan; the tone is looked for as 3 points wide, the distances
+  around it are kept in kHz, the limits ("not more than 20 dB / 7 dB over the floor") keep the power of
+  the tone (10 dB and 24 dB at 10 kHz points, 16 dB and 30 dB at 2.5 kHz), the ripple wave is measured
+  and removed at the real tile step (up to 250 cells). Points wider than 35 kHz: nothing is hidden and
+  the status line says so. At 25 kHz everything is as before. Checked on the recorded scans of the owner
+  (12 Window Sizes, 470-700 MHz with antenna; 150-300 MHz without): the comb 55 lines at +2...+11 dB
+  before, +0...+1 dB after; the ripple 0.43 dB p-p before, 0.01-0.07 after (Window Size 1536 0.34: part
+  of it is not tied to the tiles). **Not checked:** on the dongle with this code (the PC runs V23.1.1),
+  the floor calibration is still one file per gain (a calibration at one Window Size is
+  not used at another: "calibration was made with another tile step"). A calibration made before this fix
+  at a Window Size other than 96 keeps its floor; its stored ripple is not used (it counted its cells in 25 kHz).
 - New: the manuals (quick start, "how and what we measure") in English, Russian, Polish, Ukrainian
   and Belarusian are in the program: **Help** menu (F1), in the language of the window. The files
   are in `wwb_scanner/manual/<language>/` and in the package data.

@@ -22,6 +22,13 @@ Three corrections, all done after the scan in a fraction of a second
 
 The calibration is valid only for the same gain and sample rate.
 All functions are plain numpy; dB here is 10*log10(power).
+
+V23.2 (hardware check of 06.12.2026): the width of a point of the scan is the
+width of the FFT bin (25 kHz at Window Size 96, 5 kHz at 480, 1.25 kHz at 1920).
+Spurs, comb, leak check and ripple read that width from the scan, they no longer
+assume 25 kHz: a narrow tone stays 3 points wide at every Window Size (Hann), the
+distances around it are kept in kHz, and the limits "this many dB over the floor"
+are kept as the power of the tone (scaled_db). At 25 kHz everything is as before.
 """
 from __future__ import division
 
@@ -38,7 +45,12 @@ from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
 logger = logging.getLogger('wwb_scanner.cleanup')
 
 PROFILE_VERSION = 2        # V20.9: floor without the signals that leak in without antenna
-BIN_MHZ = 0.025
+BIN_MHZ = 0.025            # the point width the thresholds below were measured at (Window Size 96)
+# V23.2: coarser points than this (Window Size below about 69 at 2.4 MS/s): a narrow tone
+# and its surroundings are within 2-3 points, the shape test can not tell them apart.
+STEP_MAX_MHZ = 1.4 * BIN_MHZ
+RIPPLE_CELLS_MAX = 250     # V23.2: cells of the ripple wave over one tile step (3 kHz each at most; at 62 the narrow
+                           # features of the wave were missed at 5 kHz points and finer: 0.3 dB were left)
 FLOOR_BINS = 81            # running median for the floor shape: 2 MHz
 SPUR_DB = 0.5              # a calibration point this much over the floor is a spur
 SPUR_WIDEN = 2             # spur area +-2 points (window leakage)
@@ -138,22 +150,69 @@ def running_median(y, n, ends='edge'):
         return np.median(v, axis=1)
 
 
-def _phase(f_mhz, start_mhz, period_bins, bin_mhz=BIN_MHZ):
-    return np.rint((np.asarray(f_mhz) - start_mhz) / bin_mhz).astype(np.int64) % period_bins
+def step_supported(step_mhz):
+    """V23.2: the shape tests of the own spurs, the comb and the leak check are made for
+    points of up to STEP_MAX_MHZ (25 kHz and finer; the finer, the more points a
+    distance of 100 kHz has - see _tone)."""
+    return bool(step_mhz and 0 < step_mhz <= STEP_MAX_MHZ + 1e-9)
 
 
-def measure_ripple(f_mhz, y_db, start_mhz, period_bins, smooth_bins=61):
+def _step_of(f_mhz):
+    f = np.asarray(f_mhz, dtype=np.float64)
+    return float(np.median(np.diff(f))) if f.size > 1 else BIN_MHZ
+
+
+def scaled_db(db, step_mhz):
+    """V23.2: ``db`` over the floor at a point of BIN_MHZ is a tone of a certain power; the
+    same tone is higher over the floor in a narrower point (the floor is per Hz, the
+    tone's power does not change): (10^(x/10) - 1) x point width = constant. This is the
+    height of that tone at the point width ``step_mhz`` (db itself at 25 kHz)."""
+    if not step_mhz or step_mhz <= 0 or abs(step_mhz / BIN_MHZ - 1.0) < 1e-6:
+        return float(db)
+    return float(10.0 * np.log10(1.0 + (10.0 ** (db / 10.0) - 1.0) * BIN_MHZ / step_mhz))
+
+
+def _baseline(y, n_at_bin, step_mhz):
+    """Running median over ``n_at_bin`` points of a 25 kHz scan; for finer points the same
+    width in MHz, made on medians of blocks (a median over 400 points of 180000 would
+    need gigabytes)."""
+    y = np.asarray(y, dtype=np.float64)
+    if step_mhz >= 0.6 * BIN_MHZ - 1e-9 or y.size < 8 * int(round(BIN_MHZ / step_mhz)):
+        return running_median(y, n_at_bin)
+    k = int(round(BIN_MHZ / step_mhz))
+    m = y.size // k
+    blocks = np.median(y[:m * k].reshape(m, k), axis=1)
+    med = running_median(blocks, n_at_bin)
+    return np.interp(np.arange(y.size), (np.arange(m) + 0.5) * k - 0.5, med)
+
+
+def _phase(f_mhz, start_mhz, period_bins, bin_mhz=BIN_MHZ, cells=None):
+    """Cell (0 ... cells-1) of one tile step that each point belongs to. ``period_bins``
+    is the tile step in points of ``bin_mhz``; before V23.2 the point was always taken
+    as 25 kHz, so the period was wrong at every other Window Size (not removed at 18.75,
+    15, 10 kHz, ... and only by chance at 12.5, 6.25 and 5 kHz)."""
+    idx = np.rint((np.asarray(f_mhz) - start_mhz) / bin_mhz).astype(np.int64) % period_bins
+    if cells is None or int(cells) >= int(period_bins):
+        return idx
+    return idx * int(cells) // int(period_bins)
+
+
+def measure_ripple(f_mhz, y_db, start_mhz, period_bins, smooth_bins=61, bin_mhz=None):
     """Average wave of the floor over one tile step, from the scan itself.
-    Returns (ripple_db[period_bins], number_of_periods)."""
+    ``period_bins``: the tile step in points of the scan (``bin_mhz``: their width, by
+    default read from the scan; V23.2). The wave has min(period_bins, RIPPLE_CELLS_MAX)
+    cells. Returns (ripple_db[cells], number_of_periods)."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
     if f.size < 3 * period_bins:
         return None, 0
-    r = y - running_median(y, smooth_bins)
-    ph = _phase(f, start_mhz, period_bins)
+    bin_mhz = _step_of(f) if bin_mhz is None else float(bin_mhz)
+    cells = int(min(period_bins, RIPPLE_CELLS_MAX))
+    r = y - _baseline(y, smooth_bins, bin_mhz)
+    ph = _phase(f, start_mhz, period_bins, bin_mhz, cells)
     ok = np.abs(r) < RIPPLE_CLIP_DB
-    out = np.zeros(period_bins)
-    for p in range(period_bins):
+    out = np.zeros(cells)
+    for p in range(cells):
         v = r[ok & (ph == p)]
         if v.size < 5:
             return None, 0
@@ -165,9 +224,13 @@ def measure_ripple(f_mhz, y_db, start_mhz, period_bins, smooth_bins=61):
     return out, int(f.size // period_bins)
 
 
-def remove_ripple(f_mhz, y_db, start_mhz, ripple_db):
+def remove_ripple(f_mhz, y_db, start_mhz, ripple_db, bin_mhz=None, period_bins=None):
+    """Take the wave of measure_ripple() out. ``period_bins``: the tile step in points
+    (default: as many as the wave has cells, as before V23.2)."""
     ripple_db = np.asarray(ripple_db, dtype=np.float64)
-    ph = _phase(f_mhz, start_mhz, ripple_db.size)
+    bin_mhz = _step_of(f_mhz) if bin_mhz is None else float(bin_mhz)
+    period_bins = ripple_db.size if period_bins is None else int(period_bins)
+    ph = _phase(f_mhz, start_mhz, period_bins, bin_mhz, ripple_db.size)
     return np.asarray(y_db, dtype=np.float64) - ripple_db[ph]
 
 
@@ -179,15 +242,19 @@ def ignore_leaks(f_mhz, floor_db):
     floor = np.asarray(floor_db, dtype=np.float64)
     n = f.size
     e = LEAK_EDGE_STEPS
-    if n < LEAK_GRID_BINS * (4 * e + 2):
+    if n < 2:
         return floor.copy(), []
     step = float(np.median(np.diff(f)))
-    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
+    if not step_supported(step):
         return floor.copy(), []
-    at = np.arange(0, n, LEAK_GRID_BINS)
+    # V23.2: the floor is looked at every 0.5 MHz whatever the width of the points
+    grid = LEAK_GRID_BINS if step >= 0.6 * BIN_MHZ - 1e-9 else int(round(LEAK_GRID_BINS * BIN_MHZ / step))
+    if n < grid * (4 * e + 2):
+        return floor.copy(), []
+    at = np.arange(0, n, grid)
     g = floor[at]
     d = g[e:] - g[:-e]                       # d[k]: change from point k to k + e
-    max_steps = int(round(LEAK_MAX_MHZ / (step * LEAK_GRID_BINS)))
+    max_steps = int(round(LEAK_MAX_MHZ / (step * grid)))
     margin = int(round(LEAK_MARGIN_MHZ / step))
     mask = np.zeros(n, dtype=bool)
     leaks = []
@@ -251,7 +318,7 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None, artifacts=True
         f, y = f[main], y[main]
         ripple = measure_ripple(f, y, start_mhz, period_bins)[0]
         if ripple is not None and f_all[0] <= HF_COVER_MHZ:
-            yc_all = remove_ripple(f_all, y_all, start_mhz, ripple)
+            yc_all = remove_ripple(f_all, y_all, start_mhz, ripple, period_bins=period_bins)
             hf = find_hf_lines(f_all, yc_all)
             low = ~main
             if low.sum() >= HF_FLOOR_BINS:
@@ -261,9 +328,9 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None, artifacts=True
         ripple, n = measure_ripple(f, y, start_mhz, period_bins)
         if ripple is None:
             raise ValueError('calibration scan is too short')
-        yc = remove_ripple(f, y, start_mhz, ripple)
+        yc = remove_ripple(f, y, start_mhz, ripple, period_bins=period_bins)
     else:
-        ripple, yc = np.zeros(int(period_bins)), y
+        ripple, yc = np.zeros(int(min(period_bins, RIPPLE_CELLS_MAX))), y
     floor = running_median(yc, FLOOR_BINS, ends='odd')
     # the floor shape itself must be smooth: median again over 6 MHz of the
     # 2 MHz median would flatten the 300 MHz hump edge too much, so only a
@@ -308,6 +375,7 @@ def build_profile(f_mhz, y_db, start_mhz, period_bins, meta=None, artifacts=True
         version=PROFILE_VERSION,
         freq=f, floor_db=floor, spur_pw=spur_pw, ripple_db=ripple,
         start_mhz=float(start_mhz), period_bins=int(period_bins),
+        ripple_bin_mhz=round(_step_of(f), 7),       # V23.2: the width of a cell of the wave
         floor_ref_db=float(np.median(floor)),
         spurs=spurs,
         external=external,
@@ -331,7 +399,7 @@ def find_hf_lines(f_mhz, y_db):
     if f.size < 25:
         return []
     step = float(np.median(np.diff(f)))
-    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
+    if not step_supported(step):
         return []
     p = from_db(y)
     out = []
@@ -364,7 +432,7 @@ def hide_hf_lines(f_mhz, y_db, lines):
     if f.size < 25:
         return y, hidden, kept
     step = float(np.median(np.diff(f)))
-    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
+    if not step_supported(step):
         return y, hidden, kept
     p = from_db(y)
     done = set()
@@ -502,14 +570,15 @@ def hide_spurs(f_mhz, y_db, limit_db=None, known=None):
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64).copy()
     removed, kept = [], []
-    if limit_db is None:
-        limit_db = SPUR_HIDE_MAX_DB
     known = known or {}
     if f.size < 25:
         return y, removed, kept
     step = float(np.median(np.diff(f)))
-    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
-        return y, removed, kept     # other point spacing: shape test not valid
+    if not step_supported(step):
+        return y, removed, kept     # points wider than 35 kHz: shape test not valid
+    if limit_db is None:
+        # V23.2: the same power of a tone in the width of this point (20 dB at 25 kHz)
+        limit_db = scaled_db(SPUR_HIDE_MAX_DB, step)
     p = from_db(y)
     for s in spur_freqs(f[0], f[-1]):
         i = int(np.argmin(np.abs(f - s)))
@@ -549,7 +618,13 @@ COMB_MIN_LINES_KNOWN = 2      # short scans: lines exactly at n x COMB_F0_MHZ (n
 def _tone(p, f, i, step):
     """Shape test of hide_spurs at point ``i`` (powers ``p``): returns
     (centre dB over the straight line under it, the line) or None when the
-    points around are not those of one narrow tone."""
+    points around are not those of one narrow tone.
+    V23.2: with points narrower than 15 kHz the same test in kHz: the tone itself stays
+    3 points wide (centre +-1, then +-2 as the foot of the Hann window), what the test
+    asks for 75-100 kHz away and the floor 125-250 kHz away is looked at there (more
+    points, averaged), so a signal of 200 kHz is no narrow tone at any Window Size."""
+    if step < 0.6 * BIN_MHZ - 1e-9:
+        return _tone_fine(p, f, i, step)
     if i < 10 or i > f.size - 11:
         return None
     if abs((f[i + 10] - f[i - 10]) - 20 * step) > 0.5 * step:
@@ -567,12 +642,45 @@ def _tone(p, f, i, step):
     return float(centre_db), line
 
 
+def _tone_fine(p, f, i, step):
+    """_tone for points narrower than 15 kHz. Returns the 9 values of the line from
+    -4 to +4 points like _tone (the 5 in the middle replace the tone)."""
+    s = BIN_MHZ / step                       # points in 25 kHz
+    a, b = int(round(5 * s)), int(round(10 * s))
+    if i < b or i > f.size - 1 - b:
+        return None
+    if abs((f[i + b] - f[i - b]) - 2 * b * step) > 0.5 * step:
+        return None                 # gap in the scan here
+    left = float(np.median(p[i - b:i - a + 1]))
+    right = float(np.median(p[i + a:i + b + 1]))
+    x = np.arange(-b, b + 1)
+    line = left + (right - left) * (x + 7.5 * s) / (15.0 * s)
+    seg = p[i - b:i + b + 1]
+    c = b
+    centre_db = to_db(seg[c - 1:c + 2].max()) - to_db(line[c - 1:c + 2].mean())
+    n3, n4 = int(round(3 * s)), int(round(4 * s))
+    shoulder_db = max(
+        to_db(seg[c - n4:c - n3 + 1].mean() / line[c - n4:c - n3 + 1].mean()),
+        to_db(seg[c + n3:c + n4 + 1].mean() / line[c + n3:c + n4 + 1].mean()))
+    mid_db = to_db(np.r_[seg[c - 2], seg[c + 2]] / np.r_[line[c - 2], line[c + 2]]).max()
+    if shoulder_db > SPUR_SHOULDER_DB or mid_db > max(SPUR_SHOULDER_DB, centre_db - 3.0):
+        return None
+    return float(centre_db), line[c - 4:c + 5]
+
+
 def _comb_candidates(f, y):
-    """Local maxima COMB_MIN_DB or more over the running median: indices."""
-    med = running_median(y, 21)
+    """Local maxima COMB_MIN_DB or more over the running median: indices.
+    V23.2: the running median covers 0.5 MHz at every point width; in finer points the
+    noise of a point is larger, so a candidate must also stand 4 sigma of that noise up."""
+    step = _step_of(f)
+    med = _baseline(y, 21, step)
     up = y - med
+    thr = COMB_MIN_DB
+    if step < 0.6 * BIN_MHZ - 1e-9:
+        sigma = 1.4826 * float(np.median(np.abs(up - np.median(up))))
+        thr = max(COMB_MIN_DB, 4.0 * sigma)
     i = np.arange(1, y.size - 1)
-    peak = (y[i] >= y[i - 1]) & (y[i] >= y[i + 1]) & (up[i] >= COMB_MIN_DB)
+    peak = (y[i] >= y[i - 1]) & (y[i] >= y[i + 1]) & (up[i] >= thr)
     return i[peak]
 
 
@@ -589,7 +697,7 @@ def find_comb(f_mhz, y_db, f0=None):
     if f.size < 200:
         return None, []
     step = float(np.median(np.diff(f)))
-    if not (0.6 * BIN_MHZ <= step <= 1.4 * BIN_MHZ):
+    if not step_supported(step):
         return None, []
     cand = _comb_candidates(f, y)
     if cand.size < COMB_MIN_LINES_KNOWN:
@@ -635,8 +743,8 @@ def hide_comb(f_mhz, y_db, limit_db=None):
     g, idx = find_comb(f, y)
     if g is None:
         return y, None
-    limit = COMB_HIDE_MAX_DB if limit_db is None else float(limit_db)
     step = float(np.median(np.diff(f)))
+    limit = scaled_db(COMB_HIDE_MAX_DB, step) if limit_db is None else float(limit_db)
     p = from_db(y)
     hidden, kept = [], []
     for i in idx:
@@ -654,6 +762,17 @@ def hide_comb(f_mhz, y_db, limit_db=None):
     return to_db(p), {'f0_mhz': round(g, 5), 'hidden': hidden, 'kept': kept}
 
 
+def _ripple_width_fits(profile, step_mhz):
+    """V23.2: the wave of a calibration can be used when its cells mean the same piece of
+    the tile step as in this scan: it was measured at the same width of the points. A
+    calibration made before V23.2 counted its cells in 25 kHz whatever the Window Size."""
+    rb = profile.get('ripple_bin_mhz', BIN_MHZ)
+    try:
+        return abs(float(rb) - step_mhz) <= 0.02 * step_mhz
+    except (TypeError, ValueError):
+        return False
+
+
 def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
           spurs=True, flatten=True, default_ripple=None, spur_limit_db=None,
           spur_profile=None):
@@ -666,27 +785,32 @@ def clean(f_mhz, y_db, start_mhz, period_bins, profile=None, ripple=True,
     info = {'ripple': None, 'spurs': False, 'flatten': False}
     if f.size == 0:
         return y, info
+    step = _step_of(f)
     if ripple:
-        r, n = measure_ripple(f, y, start_mhz, period_bins)
+        r, n = measure_ripple(f, y, start_mhz, period_bins, bin_mhz=step)
         src = 'scan'
         if r is None or n < RIPPLE_MIN_PERIODS:
             r, src = None, None
-            if profile is not None and int(profile.get('period_bins', 0)) == int(period_bins):
+            if profile is not None and int(profile.get('period_bins', 0)) == int(period_bins) \
+                    and _ripple_width_fits(profile, step):
                 r, src = np.asarray(profile['ripple_db']), 'calibration'
             elif default_ripple is not None and len(default_ripple) == period_bins:
                 r, src = np.asarray(default_ripple, dtype=float), 'default'
         if r is not None:
-            y = remove_ripple(f, y, start_mhz, r)
+            y = remove_ripple(f, y, start_mhz, r, bin_mhz=step, period_bins=period_bins)
             info['ripple'] = src
             info['ripple_pp_db'] = round(float(np.ptp(r)), 2)
     if spurs:
-        if spur_limit_db is None:
-            spur_limit_db = SPUR_HIDE_MAX_DB
+        if not step_supported(step):
+            # V23.2: nothing is hidden at points this wide, and the status line says so
+            info['spurs_skipped'] = round(float(step), 6)
         y, gone, kept = hide_spurs(f, y, spur_limit_db,
                                    known_spur_levels(spur_profile if spur_profile is not None else profile))
         info['spurs'] = True
         info['spurs_removed'] = gone
         info['spurs_kept'] = kept
+        if spur_limit_db is None:
+            spur_limit_db = scaled_db(SPUR_HIDE_MAX_DB, step)    # V23.2: as hide_spurs sets it
         info['spur_limit_db'] = None if np.isinf(spur_limit_db) else float(spur_limit_db)
         if f[0] < HF_BELOW_MHZ - 0.5 * BIN_MHZ:
             # V22.14: own lines below 31 MHz, known from the calibration only

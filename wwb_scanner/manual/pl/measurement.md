@@ -72,6 +72,14 @@ Silniejszy lub szerszy sygnał zostaje i jest oznaczony. **Słaby prawdziwy nada
 takiej częstotliwości też zostanie ukryty** — wyłącz przełącznik, jeśli chcesz widzieć wszystko.
 Z oknem flat-top tony są szersze i nie są ukrywane.
 
+**Inne rozmiary okna.** To samo obowiązuje przy każdym Window Size z punktami do 35 kHz (Window Size
+od około 69 przy 2,4 MS/s; punkt 25 kHz przy 96, 5 kHz przy 480, 1,25 kHz przy 1920). Wąski ton jest
+szukany jako 3 punkty szerokości, a odległości wokół niego liczone są w kHz. Powyższe limity dotyczą
+punktu 25 kHz; w węższych punktach ten sam ton stoi wyżej nad szumem (szum liczy się na herc, moc
+tonu się nie zmienia), więc limity rosną razem z nim: prążki co 4,16 MHz 7 dB przy 25 kHz, 10 dB
+przy 10 kHz, 16 dB przy 2,5 kHz; własne tony 20, 24 i 30 dB. Przy punktach szerszych niż 35 kHz nic
+nie jest ukrywane i pasek stanu o tym mówi. Falowanie kafli jest usuwane przy każdym rozmiarze okna.
+
 ## 7. Falowanie kafli i równy poziom szumu
 
 - **„Usuń falowanie kafli”** (wł.): powtarzalna nierówność około ±0,2 dB jest mierzona z samego
