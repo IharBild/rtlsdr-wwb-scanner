@@ -129,9 +129,14 @@ class Spectrum(JSONMixin):
             return
         if value is None:
             return
-        self._timestamp_utc = value
+        # V23.2 (audit 06.12.2026): the date is made first, so that an impossible time (1e18, inf,
+        # nan) is a ValueError and the scan keeps its old time
         # V21.3: utcfromtimestamp() is deprecated since Python 3.12; same naive UTC value
-        dt = datetime.datetime.fromtimestamp(value, datetime.timezone.utc).replace(tzinfo=None)
+        try:
+            dt = datetime.datetime.fromtimestamp(value, datetime.timezone.utc).replace(tzinfo=None)
+        except (OSError, OverflowError) as exc:
+            raise ValueError('the time of the scan (%r) is not a date: %s' % (value, exc))
+        self._timestamp_utc = value
         if dt != self.datetime_utc:
             self.datetime_utc = dt
     @property
