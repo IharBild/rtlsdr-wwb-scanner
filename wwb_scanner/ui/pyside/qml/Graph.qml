@@ -50,6 +50,9 @@ Item {
     property bool showImageMarks: true    // V20.3: View > Removed image marks
     property bool showProductMarks: true  // V21.2: View > Dongle product marks
     property alias theme: chart.theme
+    property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
+    property bool showThreshold: false    // while Bands > Free ranges is open
+    property real thresholdLevel: 0
     property var spectrumGraphs: []
     property var activeSpectrum
     property alias activeSeries: chart.activeSeries
@@ -575,6 +578,46 @@ Item {
                             y: parent.height - 4
                         }
                     }
+                }
+            }
+
+            // own frequencies and the threshold of the free ranges: only drawn
+            Item {
+                id: ownMarks
+                x: chart.plotArea.x
+                y: chart.plotArea.y
+                width: chart.plotArea.width
+                height: chart.plotArea.height
+                clip: true
+                Repeater {
+                    model: root.ownFrequencies
+                    Item {
+                        objectName: 'ownMark'
+                        property real span: axisX.max - axisX.min
+                        visible: span > 0 && modelData.mhz >= axisX.min && modelData.mhz <= axisX.max
+                        x: span > 0 ? (modelData.mhz - axisX.min) / span * ownMarks.width : 0
+                        height: ownMarks.height
+                        Rectangle { width: 2; x: -1; height: parent.height; color: '#29b6f6'; opacity: 0.8 }
+                        Text {
+                            text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
+                            color: '#29b6f6'
+                            font.pointSize: 8
+                            rotation: -90
+                            transformOrigin: Item.TopLeft
+                            x: 3
+                            y: 24 + implicitWidth       // under the TV channel numbers
+                        }
+                    }
+                }
+                Rectangle {
+                    objectName: 'thresholdLine'
+                    property real span: axisY.max - axisY.min
+                    visible: root.showThreshold && span > 0
+                             && root.thresholdLevel >= axisY.min && root.thresholdLevel <= axisY.max
+                    y: span > 0 ? (axisY.max - root.thresholdLevel) / span * ownMarks.height : 0
+                    width: ownMarks.width
+                    height: 1
+                    color: '#f5d742'
                 }
             }
 

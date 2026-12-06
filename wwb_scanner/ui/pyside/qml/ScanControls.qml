@@ -17,6 +17,9 @@ RowLayout {
 
     signal scannerState(bool state)
     signal openBands()
+    property int passes: 1          // max hold: scans in a row
+    property int passNow: 0
+    signal passesChosen(int count)
     // V18: several ranges chosen in Bands (JSON), '' = one range
     property string scanRanges: config ? config.scanRanges : ''
     property int rangeCount: {
@@ -170,7 +173,6 @@ RowLayout {
                       : 'Choose your systems (Shure, Sennheiser) and the country: scan only their bands'
         onClicked: root.openBands()
     }
-
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -232,8 +234,32 @@ RowLayout {
         id: scanStopBtn
         text: qsTr("Stop")
         icon.name: 'media-playback-stop'
-        Layout.rightMargin: 6
         // enabled: !root.scanReady
         onClicked: root.scannerState(false)
+    }
+    ToolButton {
+        objectName: 'maxHoldButton'
+        // last in the row: in a narrow window Start and Stop stay in sight
+        Layout.rightMargin: 6
+        text: root.passNow > 0 ? qsTr("Pass %1 of %2").arg(root.passNow).arg(root.passes)
+              : root.passes > 1 ? qsTr("Max hold x%1").arg(root.passes) : qsTr("Max hold")
+        enabled: !root.scanRunning
+        highlighted: root.passes > 1
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Scan the same range several times and keep the highest level of every point: for transmitters that are not on all the time. Takes as many times longer.")
+        onClicked: passMenu.open()
+        Menu {
+            id: passMenu
+            y: parent.height
+            Repeater {
+                model: [1, 2, 3, 5, 10]
+                MenuItem {
+                    text: modelData === 1 ? qsTr("Off (one pass)") : qsTr("Passes: %1").arg(modelData)
+                    checkable: true
+                    checked: root.passes === modelData
+                    onTriggered: root.passesChosen(modelData)
+                }
+            }
+        }
     }
 }

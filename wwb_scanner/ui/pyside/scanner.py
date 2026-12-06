@@ -263,6 +263,9 @@ def _steps_info(gain_cal, sample_rate):
     return {'stepsState': state, 'stepsText': ' \u00b7 '.join(parts), 'stepsTip': tip}
 
 
+MAX_PASSES = 20
+
+
 class ScannerInterface(GenericQObject):
     _n_running = Signal()
     _n_scanConfig = Signal()
@@ -275,6 +278,8 @@ class ScannerInterface(GenericQObject):
     _n_scannerInitialized = Signal()
     _n_calibrating = Signal()
     _n_scaleCheck = Signal()            # V23.2
+    _n_passes = Signal()
+    _n_passNow = Signal()
     scaleCheckChanged = Signal()        # V23.2: for the buttons of the settings window
     scannerRunState = Signal(bool)
     calibrationChanged = Signal()
@@ -294,6 +299,9 @@ class ScannerInterface(GenericQObject):
         self._scale_text = ''
         self._scale_thread = None
         self._scale_scanner = None
+        self._passes = 1                    # max hold: scans in a row
+        self._passNow = 0                  # 0: not in a scan of several passes
+        self._stop_passes = False
         super().__init__(*args)
         self.scanner = None
         self.scan_thread = None
@@ -308,6 +316,7 @@ class ScannerInterface(GenericQObject):
         with 0xC0000409) and the dongle is closed by the scan as always.
         The main event loop has ended by now: the threads are ended here,
         not through the signals of the window. True when none is left."""
+        self._stop_passes = True
         scanner = self.scanner
         threads = [t for t in (self.scan_thread, self.scan_init_thread) if t is not None]
         check = self._scale_thread
@@ -411,6 +420,19 @@ class ScannerInterface(GenericQObject):
     def _g_calibrating(self): return self._calibrating
     def _s_calibrating(self, value): self._generic_setter('_calibrating', value)
     calibrating = Property(bool, _g_calibrating, _s_calibrating, notify=_n_calibrating)
+
+    def _g_passes(self): return self._passes
+    def _s_passes(self, value):
+        self._generic_setter('_passes', min(MAX_PASSES, max(1, int(value))))
+    passes = Property(int, _g_passes, _s_passes, notify=_n_passes)
+    def _g_passNow(self): return self._passNow
+    def _s_passNow(self, value): self._generic_setter('_passNow', value)
+    passNow = Property(int, _g_passNow, _s_passNow, notify=_n_passNow)
+
+    def passes_of_next_scan(self):
+        """Max hold is for ordinary scans: calibrations are one pass."""
+        from wwb_scanner import service
+        return self.passes if self.kind() == service.SCAN else 1
 
     def kind(self):
         """V22.1: kind of the next scan (wwb_scanner/service.py)."""
@@ -690,7 +712,13 @@ class ScannerInterface(GenericQObject):
         kind = self.kind()
         conf = self.build_scan_config()
         name = service.prepare(kind, self.user_scan_config())[1]
-        self.scanner = Scanner(config=conf)
+        passes = self.passes_of_next_scan()
+        self._stop_passes = False
+        first_conf = conf.copy()
+        if passes == 1:
+            self.scanner = Scanner(config=conf)
+        else:               # the history gets the passes together, not each one
+            self.scanner = Scanner(config=conf, history=None)
         self.spectrum = self.scanner.spectrum
         self.spectrum.name = name
         self.progress = 0.
@@ -701,11 +729,31 @@ class ScannerInterface(GenericQObject):
         # V22.1: the scan is run and finished by the core (service.run: a
         # floor calibration is saved there); this thread only carries it
         self.last_result = None
+        done = [0]
+        def attach(sc):
+            thread = self.scan_thread
+            sc.on_progress = lambda v: thread._on_scanner_progress((done[0] + v) / passes)
+            sc.on_phase = thread._on_scanner_phase
+        def new_scanner():          # pass 2, 3 ... (in the scan thread)
+            sc = Scanner(config=first_conf.copy(), history=None)
+            sc.spectrum.name = name
+            done[0] += 1
+            attach(sc)
+            self.scanner = sc
+            if self._stop_passes:   # Stop came while it was made
+                sc.request_stop()
+            self.scan_thread.passStarted.emit(done[0] + 1)
+            return sc
         def work():
-            self.last_result = service.run(scanner, kind, serial)
+            if passes == 1:
+                self.last_result = service.run(scanner, kind, serial)
+            else:
+                self.last_result = service.run_passes(
+                    scanner, passes, 'max_hold', new_scanner, lambda: self._stop_passes)
         self.scan_thread = ScanThread(target=work)
-        self.scanner.on_progress = self.scan_thread._on_scanner_progress
-        self.scanner.on_phase = self.scan_thread._on_scanner_phase
+        attach(self.scanner)
+        self.scan_thread.passStarted.connect(self.on_pass_started)
+        self.passNow = 1 if passes > 1 else 0
         self.scan_thread.scannerPhase.connect(self.on_scanner_phase)
         self.scan_thread.complete.connect(self.on_scanner_finished)
         self.scan_thread.scannerProgress.connect(self.on_scanner_progress)
@@ -719,9 +767,15 @@ class ScannerInterface(GenericQObject):
         # V21.1 (audit B4): only asks. Waiting here for the scan thread froze
         # the window for as long as a USB read hung (11 s measured, up to 40 s);
         # the end of the scan arrives through on_scanner_finished as always.
+        self._stop_passes = True
         if self.scanner is not None:
             if self.scanner.request_stop():
                 logging.getLogger('wwb_scanner.status').info('Stopping the scan...')
+
+    @Slot(int)
+    def on_pass_started(self, number):
+        self.phase = ''
+        self.passNow = number
 
     @Slot()
     def on_scanner_progress(self, value):
@@ -751,6 +805,7 @@ class ScannerInterface(GenericQObject):
             self._gain_calibrating = False
             self.scan_thread = None
             self.scanner = None
+            self.passNow = 0
             self.running = False
             # V20.8: last, and never in the way of leaving the "scanning" state
             try:
@@ -785,6 +840,7 @@ class ScannerInterface(GenericQObject):
 class ScanThread(QObjectThread):
     scannerProgress = Signal(float)
     scannerPhase = Signal(str)
+    passStarted = Signal(int)
     def _on_scanner_progress(self, value):
         self.scannerProgress.emit(value)
     def _on_scanner_phase(self, text):

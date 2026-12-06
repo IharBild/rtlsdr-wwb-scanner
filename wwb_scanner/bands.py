@@ -4,7 +4,8 @@
 Two tables and a few helpers, no Qt (the window, a future web page and the
 tests use the same code):
 
-* SYSTEMS   - frequency bands of Shure and Sennheiser systems (EU variants).
+* SYSTEMS   - frequency bands of Shure and Sennheiser systems (EU variants and
+              the Shure variants sold in the USA).
 * COUNTRIES - what the regulator of each country allows for PMSE audio
               (radio microphones, in-ear monitors) in each part of the
               spectrum the RTL-SDR can see.
@@ -24,7 +25,10 @@ Sources (checked 2026-11):
   item 11; no registration: resolution No 7 of 14.06.2013, item 11.
   Item 18 of resolution No 9 (66-74, 174-230, 470-790, 821-832, 863-870 MHz) was
   only for Minsk during the 2019 European Games and is NOT used here.
-* Manufacturer band charts (Shure, Sennheiser) for the systems.
+* USA (checked 2026-12): 47 CFR 15.236 (unlicensed) and 74.802 / 74.803 / 74.861
+  (licensed, Part 74), eCFR; FCC fact sheet "Operation of wireless microphones".
+* Manufacturer band charts (Shure, Sennheiser) for the systems; US variants from
+  the Shure user guides, spec sheets and frequency supplements (2026-12).
 
 The tables are a guide for planning, not a legal document: rules change
 and many countries ask for a licence or registration. Always check the
@@ -151,6 +155,39 @@ _S = [
     ('Sennheiser', 'ew 300 G4', 'Cw', [(718, 790)], ''),
     ('Sennheiser', 'ew 300 G4', 'Dw', [(790, 865)], ''),
     ('Sennheiser', 'ew 300 G4', '1G8', [(1785, 1800)], 'above 1766 MHz: the RTL-SDR can not see it'),
+    # USA (checked 2026-12): FCC rules. Sennheiser sells the same range codes as
+    # in Europe (A1, A, G, Gw1, Aw+); Shure uses other codes:
+    ('Shure', 'PSM 300', 'G20', [(488, 512)], ''),
+    ('Shure', 'PSM 300', 'H20', [(518, 542)], ''),
+    ('Shure', 'PSM 300', 'J13', [(566, 590)], ''),
+    ('Shure', 'PSM 900', 'G6', [(470, 506)], ''),
+    ('Shure', 'PSM 900', 'G7', [(506, 542)], ''),
+    ('Shure', 'PSM 900', 'K1', [(596, 632)], ''),
+    ('Shure', 'PSM 900', 'L6', [(656, 692)], ''),
+    ('Shure', 'PSM 1000', 'G10', [(470, 542)], ''),
+    ('Shure', 'PSM 1000', 'H8Z', [(518, 582)], ''),
+    ('Shure', 'PSM 1000', 'J8A', [(554, 608), (614, 616)], ''),
+    ('Shure', 'PSM 1000', 'L8A', [(653, 663)], ''),
+    ('Shure', 'QLX-D', 'G50', [(470, 534)], ''),
+    ('Shure', 'QLX-D', 'H50', [(534, 598)], ''),
+    ('Shure', 'QLX-D', 'J50A', [(572, 608), (614, 616)], ''),
+    ('Shure', 'QLX-D', 'V50', [(174, 216)], ''),
+    ('Shure', 'QLX-D', 'X52', [(902, 928)], ''),
+    ('Shure', 'ULX-D', 'G50', [(470, 534)], ''),
+    ('Shure', 'ULX-D', 'H50', [(534, 598)], ''),
+    ('Shure', 'ULX-D', 'J50A', [(572, 608), (614, 616)], ''),
+    ('Shure', 'ULX-D', 'V50', [(174, 216)], ''),
+    ('Shure', 'ULX-D', 'X52', [(902, 928)], ''),
+    ('Shure', 'SLX-D', 'G58', [(470, 514)], ''),
+    ('Shure', 'SLX-D', 'J52', [(558, 616)], ''),
+    ('Shure', 'Axient Digital', 'G57', [(470, 608), (614, 616)], ''),
+    ('Shure', 'Axient Digital', 'K54', [(606, 608), (614, 616), (653, 663)], ''),
+    ('Shure', 'Axient Digital', 'X55', [(941, 960)], ''),
+    ('Shure', 'BLX', 'H9', [(512, 542)], ''),
+    ('Shure', 'BLX', 'H10', [(542, 572)], ''),
+    ('Shure', 'BLX', 'H11', [(572, 596)], ''),
+    ('Shure', 'BLX', 'J10', [(584, 608)], ''),
+    ('Shure', 'BLX', 'J11', [(596, 616)], ''),
 ]
 
 
@@ -505,6 +542,32 @@ _C = [
         mobile=False, srd=False,
         note='equipment must match these terms and the technical regulations; no interference, '
              'no protection. Resolution 7 was amended on 11.02.2025: that text is not checked'),
+    # USA: not CEPT, so none of the European mobile / SRD rows. TV channels are
+    # open only where no TV station uses them, hence 'allowed' with the condition.
+    _country('US', 'United States', _OTHER, [
+        _r((54, 72), 'allowed', 'on a locally unused TV channel, up to 50 mW EIRP (Part 15)'),
+        _r((76, 88), 'allowed', 'on a locally unused TV channel, up to 50 mW EIRP (Part 15)'),
+        _r((174, 216), 'allowed', 'on a locally unused TV channel, up to 50 mW EIRP (Part 15)'),
+        _r((470, 608), 'allowed', 'on a locally unused TV channel, 4 km outside its protected '
+                                  'contour; up to 50 mW EIRP unlicensed (Part 15)'),
+        _r((608, 614), 'no', 'TV channel 37 (radio astronomy, medical telemetry)'),
+        _r((614, 616), 'allowed', '600 MHz guard band, up to 20 mW EIRP'),
+        _r((616, 653), 'no', '600 MHz mobile service band'),
+        _r((653, 657), 'licence', '600 MHz duplex gap, Part 74 licence only, up to 20 mW EIRP'),
+        _r((657, 663), 'allowed', '600 MHz duplex gap, up to 20 mW EIRP'),
+        _r((663, 698), 'no', '600 MHz mobile service band'),
+        _r((698, 806), 'no', '700 MHz band: prohibited for wireless microphones'),
+        _r((902, 928), 'allowed', 'unlicensed ISM band (Part 15), shared with many other devices'),
+        _r((941.5, 944), 'licence', 'Part 74 licence only, secondary (also to Federal users)'),
+        _r((944, 952), 'licence', 'Part 74 licence only, secondary'),
+        _r((952.85, 956.25), 'licence', 'Part 74 licence only, secondary'),
+        _r((956.45, 959.85), 'licence', 'Part 74 licence only, secondary'),
+        _r((1435, 1525), 'licence', 'Part 74, only for specific large events, coordinated with '
+                                    'AFTRCC beforehand'),
+    ], source='47 CFR 15.236 and 74.802 (eCFR); FCC fact sheet; checked 2026-12',
+        regulator='FCC', url='https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15',
+        mobile=False, srd=False,
+        note='licensed (Part 74) users have higher power limits and other conditions'),
 ]
 
 COUNTRIES = dict((c['code'], c) for c in _C)

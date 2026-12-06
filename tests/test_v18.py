@@ -15,7 +15,7 @@ CLEAN = {'clean_ripple': True, 'clean_spurs': True, 'clean_floor': False}
 EU27 = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT',
         'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']
 SCHENGEN_EEA = ['NO', 'IS', 'CH', 'LI']
-ASKED = ['GB', 'UA', 'BY', 'RS']
+ASKED = ['GB', 'UA', 'BY', 'RS', 'US']
 
 
 # ------------------------------------------------------------------ data

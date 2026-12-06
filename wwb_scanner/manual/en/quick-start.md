@@ -101,6 +101,14 @@ and window parameters.
 - **View → Regulation strip** — the rules of the country. A guide, not a legal document (check
   with the national regulator).
 - Dark window: **View → Theme**.
+- **Max hold** (right of Stop): scans the range 2–10 times and keeps the highest level of every
+  point, for transmitters that are not on all the time. It takes as many times longer.
+- **Bands → My frequencies...**: your transmitters, one per line (`518.200 Vocal 1`), drawn on the
+  graph.
+- **Bands → Free ranges...**: a threshold line (suggested 10 dB above the noise floor, change it by
+  eye) and the ranges below it, with your frequencies checked. What was not scanned or lost 10 dB
+  of sensitivity or more is not listed as free. A transmitter that was off during the scan is not
+  seen, and this is not an intermodulation calculation.
 
 ## 5. Scans, sessions, export
 

@@ -103,6 +103,14 @@ wartości** przywraca parametry przebiegów i okna.
 - **Widok → Pasek przepisów** — przepisy kraju. To wskazówka, nie dokument prawny (w Polsce
   sprawdź w UKE).
 - Ciemne okno: **Widok → Motyw**.
+- **Max hold** (na prawo od Stop): zakres jest skanowany 2–10 razy, w każdym punkcie zostaje
+  najwyższy poziom — dla nadajników, które nie pracują cały czas. Trwa tyle razy dłużej.
+- **Zakresy → Moje częstotliwości...**: Twoje nadajniki, po jednym w wierszu (`518.200 Vocal 1`),
+  widoczne na wykresie.
+- **Zakresy → Wolne zakresy...**: linia progu (proponowana 10 dB nad podłogą szumu, popraw na oko),
+  zakresy poniżej niej i sprawdzenie Twoich częstotliwości. To, czego nie zeskanowano lub gdzie
+  czułość spadła o 10 dB lub więcej, nie jest podawane jako wolne. Nadajnika wyłączonego podczas
+  skanu nie widać; to nie jest obliczenie intermodulacji.
 
 ## 5. Skany, sesje, eksport
 

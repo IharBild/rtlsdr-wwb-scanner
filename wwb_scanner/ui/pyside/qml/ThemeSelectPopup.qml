@@ -15,6 +15,9 @@ Dialog {
     property alias tvPlan: settings.tvPlan
     property alias showSpurs: settings.showSpurs
 
+    // the country of Bands can change it too
+    onTvPlanChanged: tvCombo.currentIndex = Math.max(0, tvCombo.values.indexOf(root.tvPlan))
+
     WwbSettings {
         id: settings
         category: 'User Interface'

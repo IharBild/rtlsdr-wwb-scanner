@@ -39,7 +39,7 @@ Core and service
 - `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
   librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle and model (`wwb_scanner/models.py`: V3 / V4 / V4L).
-- `wwb_scanner/bands.py`: country and system bands.
+- `wwb_scanner/bands.py`: country and system bands; `wwb_scanner/coordination.py`: free ranges and own frequencies (unmeasured is never "free").
 - `wwb_scanner/log_config.py`: logging.
 
 Receivers and driver
@@ -96,7 +96,7 @@ Window (PySide6; QML in `wwb_scanner/ui/pyside/qml`)
 - `wwb_scanner/ui/pyside/qt.py`: Qt binding.
 - `wwb_scanner/ui/pyside/scanner.py`: scan controls and scan thread.
 - `wwb_scanner/ui/pyside/graph.py`: graph model, decimation, export calls.
-- `wwb_scanner/ui/pyside/bands_qt.py`: bands for QML.
+- `wwb_scanner/ui/pyside/bands_qt.py`: bands for QML; `wwb_scanner/ui/pyside/aids.py`: `coordination.py` for QML.
 - `wwb_scanner/ui/pyside/device_config.py`: dongle list.
 - `wwb_scanner/ui/pyside/status.py`: status line and error dialog.
 - `wwb_scanner/ui/pyside/utils.py`: Qt helpers.

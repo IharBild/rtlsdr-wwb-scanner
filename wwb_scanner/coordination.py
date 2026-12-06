@@ -1,0 +1,212 @@
+"""Answers from a scan without WWB: own frequencies and the ranges below a
+threshold. No Qt (the window and the tests use the same code).
+
+What was not measured is never called free: points without data, the gaps
+between scanned ranges, bands where the dongle lost sensitivity or clipped.
+And "below the threshold" says only what was on the air during the scan.
+Levels are those of the scan (dBFS/Hz, relative), so the threshold is too."""
+import math
+import re
+
+import numpy as np
+
+NO_DATA_DB = -139.95        # files write -140 for "not measured"
+FLOOR_PERCENTILE = 10.      # the quiet part of the scan
+MARGIN_DB = 10.             # suggested threshold above it
+OWN_HALF_WIDTH_MHZ = 0.1    # an own channel: +-100 kHz around its frequency
+MAX_OWN = 200
+LISTED_SPANS = 8
+DEAF_DB = 10.               # this much lost sensitivity: not counted (the scan warns from here)
+
+_LINE = re.compile(r'^\s*(\d+(?:[.,]\d+)?)(?:\s*[;:\t]\s*|\s+|$)(.*?)\s*$')
+
+
+def parse_frequencies(text):
+    """([(MHz, name)], [lines that are not understood]). One per line:
+    ``518.200 Vocal 1``; a comma as decimal point and kHz (823100) are read
+    too; lines starting with # are comments."""
+    items, bad = [], []
+    for line in str(text or '').splitlines():
+        s = line.strip()
+        if not s or s.startswith('#'):
+            continue
+        m = _LINE.match(s)
+        f = float(m.group(1).replace(',', '.')) if m else float('nan')
+        if f >= 24000.:
+            f /= 1000.
+        if not (math.isfinite(f) and 0.5 <= f <= 6000.) or len(items) >= MAX_OWN:
+            bad.append(s)
+            continue
+        items.append((round(f, 4), m.group(2)))
+    return items, bad
+
+
+def _arrays(freqs, levels):
+    f = np.asarray(freqs, dtype=np.float64)
+    y = np.asarray(levels, dtype=np.float64)
+    order = np.argsort(f, kind='stable')
+    f, y = f[order], y[order]
+    with np.errstate(invalid='ignore'):
+        have = np.isfinite(y) & (y > NO_DATA_DB)
+    return f, y, have
+
+
+def _step(f):
+    d = np.diff(f)
+    d = d[d > 0]
+    return float(np.median(d)) if d.size else 0.025
+
+
+def _inside(f, spans):
+    m = np.zeros(f.size, dtype=bool)
+    for lo, hi in spans:
+        m |= (f >= lo) & (f <= hi)
+    return m
+
+
+def suggest_threshold(freqs, levels):
+    """MARGIN_DB above the quiet part of the scan, None without data. It
+    assumes that a tenth of the scan at least is quiet: look at the line."""
+    f, y, have = _arrays(freqs, levels)
+    if not have.any():
+        return None
+    return float(round(2. * (np.percentile(y[have], FLOOR_PERCENTILE) + MARGIN_DB)) / 2.)
+
+
+def _runs(f, mask, step, keys=None):
+    """[(first index, last index)] of neighbouring points of ``mask`` (a hole
+    in the grid or another key ends a run)."""
+    ix = np.flatnonzero(mask)
+    if not ix.size:
+        return []
+    cut = (np.diff(ix) > 1) | (np.diff(f[ix]) > 1.5 * step)
+    if keys is not None:
+        cut |= keys[ix][1:] != keys[ix][:-1]
+    starts = np.r_[0, np.flatnonzero(cut) + 1]
+    ends = np.r_[np.flatnonzero(cut), ix.size - 1]
+    return [(int(ix[a]), int(ix[b])) for a, b in zip(starts, ends)]
+
+
+def _spans(f, mask, step):
+    return [(f[a] - step / 2., f[b] + step / 2.) for a, b in _runs(f, mask, step)]
+
+
+def free_ranges(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=()):
+    """dict(free=[dict(lo, hi, status)], not_measured=[(lo, hi)],
+    unreliable=[(lo, hi)], not_allowed=[(lo, hi)]), MHz.
+    ``regions``: bands.regions() of the country; parts with status 'no' are
+    left out of ``free``."""
+    f, y, have = _arrays(freqs, levels)
+    out = dict(free=[], not_measured=[], unreliable=[], not_allowed=[])
+    if not f.size:
+        return out
+    step = _step(f)
+    deaf = _inside(f, unreliable) & have
+    status = np.full(f.size, '', dtype=object)
+    for r in regions:
+        status[(f >= r['lo']) & (f < r['hi'])] = r['status']
+    forbidden = status == 'no'
+    with np.errstate(invalid='ignore'):
+        quiet = have & (y < threshold) & ~deaf
+    for a, b in _runs(f, quiet & ~forbidden, step, keys=status):
+        lo, hi = f[a] - step / 2., f[b] + step / 2.
+        for r in regions:               # not across the border of a rule
+            if r['lo'] <= f[a] < r['hi']:
+                lo = max(lo, r['lo'])
+            if r['lo'] <= f[b] < r['hi']:
+                hi = min(hi, r['hi'])
+        if hi - lo >= min_width_mhz - 1e-6:
+            out['free'].append(dict(lo=float(lo), hi=float(hi), status=status[a]))
+    holes = _spans(f, ~have, step)
+    jumps = np.flatnonzero(np.diff(f) > 1.5 * step)
+    holes += [(f[i] + step / 2., f[i + 1] - step / 2.) for i in jumps]
+    out['not_measured'] = sorted((float(a), float(b)) for a, b in holes)
+    out['unreliable'] = [(float(a), float(b)) for a, b in _spans(f, deaf, step)]
+    out['not_allowed'] = [(float(a), float(b)) for a, b in _spans(f, quiet & forbidden, step)]
+    return out
+
+
+def check_frequencies(freqs, levels, threshold, frequencies, unreliable=(),
+                      half_width=OWN_HALF_WIDTH_MHZ):
+    """For every own frequency: dict(mhz, name, state, over). state 'above':
+    a measured point near it reaches the threshold; 'below': all of its channel
+    was measured and stays under it; 'unknown': anything else."""
+    f, y, have = _arrays(freqs, levels)
+    step = _step(f)
+    deaf = _inside(f, unreliable)
+    need = int(math.floor(2. * half_width / step + 1e-6))
+    out = []
+    for mhz, name in frequencies:
+        near = (f >= mhz - half_width - 1e-6) & (f <= mhz + half_width + 1e-6)
+        seen = near & have
+        top = float(y[seen].max()) if seen.any() else None
+        if top is not None and top >= threshold:
+            state = 'above'
+        elif seen.sum() >= need and not (near & (deaf | ~have)).any():
+            state = 'below'
+        else:
+            state = 'unknown'
+        out.append(dict(mhz=mhz, name=name, state=state,
+                        over=None if top is None else top - threshold))
+    return out
+
+
+def _list(spans):
+    text = ', '.join('%.3f-%.3f' % s for s in spans[:LISTED_SPANS])
+    if len(spans) > LISTED_SPANS:
+        text = '%s (+%d more)' % (text, len(spans) - LISTED_SPANS)
+    return text
+
+
+def sensitivity_marks(spectrum):
+    """(unreliable [(lo, hi)], weak [(lo, hi, dB)]) from the marks of a scan."""
+    unreliable, weak = [], []
+    for m in getattr(spectrum, 'loss_bands', None) or []:
+        if m.get('db', DEAF_DB) >= DEAF_DB:
+            unreliable.append((m['lo'], m['hi']))
+        else:
+            weak.append((m['lo'], m['hi'], m['db']))
+    unreliable += [(m['lo'], m['hi']) for m in getattr(spectrum, 'unmeasurable_bands', None) or []]
+    return unreliable, weak
+
+
+def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
+           frequencies=(), labels=None, weak=()):
+    """The text for the window (one fact a line, so that it can be translated
+    line by line and copied). ``labels``: {status: name of the status}."""
+    f, y, have = _arrays(freqs, levels)
+    if not have.any():
+        return 'This scan has no measured points.'
+    lines = []
+    if frequencies:
+        lines.append('Your frequencies:')
+        for c in check_frequencies(f, y, threshold, frequencies, unreliable):
+            who = ('%.3f %s' % (c['mhz'], c['name'])).rstrip()
+            if c['state'] == 'above':
+                lines.append('%s: %.1f dB above the threshold' % (who, c['over']))
+            elif c['state'] == 'below':
+                lines.append('%s: below the threshold' % who)
+            else:
+                lines.append('%s: not measured' % who)
+    got = free_ranges(f, y, threshold, min_width_mhz, unreliable, regions)
+    if got['free']:
+        lines.append('Below the threshold, %d range(s), MHz:' % len(got['free']))
+        for r in got['free']:
+            label = (labels or {}).get(r['status'], '')
+            line = '%.3f-%.3f (%d kHz)' % (r['lo'], r['hi'], round((r['hi'] - r['lo']) * 1000))
+            if label:
+                line += '  ' + label
+            lost = max([db for lo, hi, db in weak if lo < r['hi'] and hi > r['lo']] or [0.])
+            if lost:
+                line = '%s  sensitivity down %d dB in a part' % (line, round(lost))
+            lines.append(line)
+    else:
+        lines.append('No range of this width is below the threshold.')
+    if got['not_measured']:
+        lines.append('Not measured: %s' % _list(got['not_measured']))
+    if got['unreliable']:
+        lines.append('Sensitivity lost or clipped, not counted: %s' % _list(got['unreliable']))
+    if got['not_allowed']:
+        lines.append('Not allowed in this country, left out: %s' % _list(got['not_allowed']))
+    lines.append('A transmitter that was switched off during the scan is not in it.')
+    return '\n'.join(lines)

@@ -253,6 +253,85 @@ def run(scanner, kind=SCAN, serial=None, bus=None):
     return result
 
 
+def merge_marks(spectrum, others):
+    """The marks of every pass on the scan that shows them together: a band
+    that lost sensitivity in one pass only is still not to be trusted."""
+    from wwb_scanner.utils.dbstore import MARK_KEYS
+    for key in MARK_KEYS:
+        seen = []
+        for other in others:
+            for mark in getattr(other, key, None) or []:
+                if mark not in seen:
+                    seen.append(mark)
+        if seen:
+            setattr(spectrum, key, seen)
+
+
+def run_passes(first, passes, view, new_scanner, should_stop, history='default', bus=None):
+    """V22.2 (moved out of ScanService for the window): the scan of ``first``
+    and ``passes`` - 1 more scanners from ``new_scanner()``, in the calling
+    thread. The points of ``first.spectrum`` are the view ``view`` of the passes
+    done so far (so a live graph shows it grow). Never raises."""
+    from wwb_scanner.scan_objects.passes import ScanPasses
+    bus = bus or events.bus
+    t0 = time.time()
+    kept, spectra = ScanPasses(), []
+    scanner = first
+    for i in range(passes):
+        if i:
+            if should_stop():
+                break
+            try:
+                scanner = new_scanner()
+            except Exception as exc:
+                logger.exception('pass %d', i + 1)
+                scanner.error = exc
+                break
+        bus.emit('pass_started', index=i, passes=passes)
+        started = time.time()
+        _run_one(scanner)
+        sd = scanner.spectrum.sample_data
+        if sd.size:
+            spectra.append(scanner.spectrum)
+            kept.add(sd['frequency'], sd['dbFS'], time=started)
+            if i:
+                try:
+                    merge_marks(first.spectrum, spectra)
+                    first.spectrum.set_passes(kept, view)
+                except Exception:           # joined once more below
+                    logger.exception('showing %d passes', len(kept))
+        bus.emit('pass_finished', index=i, passes=passes, points=int(sd.size))
+        if scanner.error is not None or scanner.stop_requested or \
+                getattr(scanner.sample_collection, 'aborted', False):
+            break
+    result = _collect(scanner, SCAN, time.time() - t0)
+    try:
+        sp = first.spectrum
+        if len(kept):
+            info = getattr(scanner.spectrum, 'cleanup_info', None)
+            merge_marks(sp, spectra)
+            sp.set_passes(kept, view)
+            if info:
+                sp.cleanup_info = info
+            if hasattr(sp, 'raw_dbFS'):
+                del sp.raw_dbFS             # belongs to one pass, not to the view
+            # an error in a later pass does not throw away the earlier ones
+            if history is not None and (result.error is None or len(kept) > 1):
+                try:
+                    sp.save_to_dbstore(None if history == 'default' else history)
+                except Exception as exc:
+                    logger.exception('saving the scan of %d passes', len(kept))
+                    status.warning('The scan is not saved to the history (%s). It stays in the '
+                                   'window: export it', exc)
+        result.spectrum, result.points, result.saved_eid = sp, int(sp.sample_data.size), sp.eid
+    except Exception as exc:                # V22.14 (audit ORCH-04)
+        logger.exception('putting the passes together')
+        result.error = result.error or str(exc)
+    result.passes, result.view = len(kept), view
+    bus.emit('scan_finished', result=result)
+    return result
+
+
 class ScanService(object):
     """One scan at a time in a thread of its own.
 
@@ -314,48 +393,11 @@ class ScanService(object):
         self.result = run(scanner, kind, serial, self.bus)
     def _run_passes(self, first, passes, view):
         """V22.2: the same scan ``passes`` times, one ScanPasses."""
-        from wwb_scanner.scan_objects.passes import ScanPasses
-        t0 = time.time()
-        kept = ScanPasses()
-        scanner = first
-        for i in range(passes):
-            if i:
-                if self._stop_all:
-                    break
-                scanner = self._new_scanner(history=None)
-                self.scanner = scanner
-            self.bus.emit('pass_started', index=i, passes=passes)
-            started = time.time()
-            _run_one(scanner)
-            sd = scanner.spectrum.sample_data
-            if sd.size:
-                kept.add(sd['frequency'], sd['dbFS'], time=started)
-            self.bus.emit('pass_finished', index=i, passes=passes, points=int(sd.size))
-            if scanner.error is not None or scanner.stop_requested or \
-                    getattr(scanner.sample_collection, 'aborted', False):
-                break
-        result = _collect(scanner, SCAN, time.time() - t0)
-        try:
-            sp = first.spectrum
-            if len(kept):
-                info = getattr(scanner.spectrum, 'cleanup_info', None)
-                sp.set_passes(kept, view)
-                if info:
-                    sp.cleanup_info = info
-                if hasattr(sp, 'raw_dbFS'):
-                    del sp.raw_dbFS             # belongs to one pass, not to the view
-                if self.history is not None and result.error is None:
-                    try:
-                        sp.save_to_dbstore(None if self.history == 'default' else self.history)
-                    except Exception:
-                        logger.exception('saving the scan of %d passes', len(kept))
-            result.spectrum, result.points, result.saved_eid = sp, int(sp.sample_data.size), sp.eid
-        except Exception as exc:                # V22.14 (audit ORCH-04)
-            logger.exception('putting the passes together')
-            result.error = result.error or str(exc)
-        result.passes, result.view = len(kept), view
-        self.result = result
-        self.bus.emit('scan_finished', result=result)
+        def new_scanner():
+            self.scanner = self._new_scanner(history=None)
+            return self.scanner
+        self.result = run_passes(first, passes, view, new_scanner, lambda: self._stop_all,
+                                 history=self.history, bus=self.bus)
     def stop_after_pass(self):
         """Finish the pass that is running, then stop (multi-pass scans)."""
         self._stop_all = True

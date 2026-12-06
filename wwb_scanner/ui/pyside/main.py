@@ -46,6 +46,8 @@ def register_qml_types():
     scanner.register_qml_types()
     from wwb_scanner.ui.pyside import bands_qt
     bands_qt.register_qml_types()
+    from wwb_scanner.ui.pyside import aids
+    aids.register_qml_types()
     from wwb_scanner.ui.pyside import i18n
     i18n.register_qml_types()
 

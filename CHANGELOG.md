@@ -4,6 +4,19 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- New: **Bands -> Free ranges**: a threshold line on the graph and the ranges below it (suggested
+  10 dB above the quiet part of the scan), with your own frequencies checked. Never listed as free:
+  gaps and points without data, bands that lost 10 dB of sensitivity or more or clipped, and parts
+  the chosen country does not allow. Not an intermodulation calculation.
+- New: **Bands -> My frequencies**: own transmitters as lines on the graph.
+- New: **Max hold** in the window: 2-10 passes, the highest level of every point; every pass is kept
+  with the scan. Stop ends all passes and keeps what was measured.
+- New: **USA**: FCC rules for wireless microphones (47 CFR 15.236, Part 74) and the Shure bands
+  sold there; choosing US switches the TV channel numbers to the US plan. A guide, not a legal
+  document. Not checked with US hardware.
+- Fix: marks (lost sensitivity, not measurable ...) of every pass are kept on a multi-pass scan,
+  not only those of the first; an error in a later pass no longer drops the earlier ones from the
+  history.
 - macOS: `install-macos.sh` takes a **ready-made dongle library** for Apple silicon and Intel
   (`drivers/rtlsdr-scanner-v8/macos-*`, built by CI, libusb 1.0.30 inside, checksum checked), so
   no compiler or Command Line Tools are needed; building from the sources stays as the fallback

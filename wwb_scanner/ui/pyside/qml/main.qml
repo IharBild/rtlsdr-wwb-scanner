@@ -39,6 +39,7 @@ ApplicationWindow {
         property bool showLossBands: true
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
+        property int passes: 1                  // max hold: scans in a row
     }
     // V23.1: language of the window (View > Language)
     Language { id: language; objectName: 'language' }
@@ -119,6 +120,15 @@ ApplicationWindow {
                 enabled: scanConfig.scanRanges !== ''
                 onTriggered: scanConfig.scanRanges = ''
             }
+            MenuSeparator { }
+            Action {
+                text: qsTr("My &frequencies...")
+                onTriggered: ownDialog.open()
+            }
+            Action {
+                text: qsTr("Free &ranges...")
+                onTriggered: freeDialog.open()
+            }
         }
         Menu {
             title: qsTr("&View")
@@ -189,6 +199,9 @@ ApplicationWindow {
             progress: scanner.progress
             phase: scanner.phase
             onOpenBands: bandsDialog.open()
+            passes: scanner.passes
+            passNow: scanner.passNow
+            onPassesChosen: function(count) { uiSettings.passes = count }
             onScannerState: function(state) {
                 if (state) {
                     // V20.8: a dongle plugged in after the program started
@@ -312,7 +325,25 @@ ApplicationWindow {
             showImageMarks: uiSettings.showImageMarks
             showProductMarks: uiSettings.showProductMarks
             regRegions: bandsData.regions(bandSettings.country)
+            ownFrequencies: scanAids ? scanAids.ownFrequencies(bandSettings.own) : []
+            showThreshold: !!freeDialog && freeDialog.opened && freeDialog.hasThreshold
+            thresholdLevel: freeDialog ? freeDialog.threshold : 0
         }
+    }
+
+    ScanAids { id: scanAids }
+    OwnFrequenciesDialog {
+        id: ownDialog
+        aids: scanAids
+        settings: bandSettings
+    }
+    FreeRangesDialog {
+        id: freeDialog
+        aids: scanAids
+        settings: bandSettings
+        spectrumGraph: chartWrapper.activeSpectrum
+        scanRunning: scanControls.scanRunning
+        uiLanguage: language.code
     }
 
     ImportDialog {
@@ -384,6 +415,12 @@ ApplicationWindow {
         property string country: 'PL'
         property string selected: '[]'
         property bool showRegulation: true
+        property string own: ''         // own frequencies, one per line
+        // the TV channel numbers follow the country ("Off" stays off)
+        onCountryChanged: {
+            if (themeSelect.tvPlan !== 'off')
+                themeSelect.tvPlan = country === 'US' ? 'US' : 'EU';
+        }
     }
     BandsData {
         id: bandsData
@@ -645,6 +682,7 @@ ApplicationWindow {
         deviceInfo: device_config.device ? device_config.device: null
         gain: device_config.scanGain
         sampleRate: device_config.scanSampleRate
+        passes: uiSettings.passes
         onScannerRunState: {
             scanControls.scanRunning = scanner.running;
         }
