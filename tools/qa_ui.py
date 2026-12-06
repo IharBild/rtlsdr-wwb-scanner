@@ -92,6 +92,8 @@ def check(name, ok, detail):
 def handler(mode, context, message):
     if 'Implicitly defined onFoo' in message or 'QFontDatabase' in message:
         return      # QFontDatabase: no font folder for the offscreen platform on Windows (harmless)
+    if 'missing font family' in message:
+        return      # V23.2: the offscreen theme's "Monospace" on a Mac (CI), same kind
     level = qt.msg_level_name(mode)
     if level == 'FATAL':
         sys.stderr.write('QT FATAL: %s\n' % message)
