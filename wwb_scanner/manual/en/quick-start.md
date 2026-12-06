@@ -49,7 +49,7 @@ dongle's bias tee (4.5 V, never switched on by this program) is no substitute fo
 5. **Check and start:** `wwb_scanner-ui --selftest`, then `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
 
 The portable version (zip on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases))
-needs no Python, only step 1. Updating, macOS and Linux: [INSTALL.md](../../INSTALL.md).
+needs no Python, only step 1. Updating, macOS and Linux: [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
 
 ## 2. Two calibrations (for each dongle)
 

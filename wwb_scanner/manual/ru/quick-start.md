@@ -50,7 +50,7 @@ macOS и Linux с донглом тоже не проверялись.
 5. **Проверка и запуск:** `wwb_scanner-ui --selftest`, затем `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
 
 Портативной версии (zip на [странице релизов](https://github.com/IharBild/rtlsdr-wwb-scanner/releases))
-Python не нужен, только шаг 1. Обновление, macOS и Linux: [INSTALL.md](../../INSTALL.md).
+Python не нужен, только шаг 1. Обновление, macOS и Linux: [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
 
 ## 2. Две калибровки (для каждого донгла)
 

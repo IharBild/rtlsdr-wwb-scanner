@@ -10,9 +10,10 @@ Names of the languages are written in English and carry the three-letter
 code; Belarusian is BEL (not BE)."""
 import importlib
 import logging
+import os
 import re
 
-from wwb_scanner.ui.pyside.qt import QtCore, QtQml, QObject, Signal, Slot, Property
+from wwb_scanner.ui.pyside.qt import QtCore, QtGui, QtQml, QObject, Signal, Slot, Property
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,37 @@ LANGUAGES = [('eng', 'English'), ('rus', 'Russian'), ('pol', 'Polish'),
              ('ukr', 'Ukrainian'), ('bel', 'Belarusian')]
 DEFAULT = 'eng'
 SETTING = 'User Interface/language'
+
+
+# the manuals travel with the program: wwb_scanner/manual/<folder>/<name>.md
+# (06.12.2026); the folder is the two-letter code of the language
+MANUAL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'manual')
+MANUAL_FOLDERS = {'eng': 'en', 'rus': 'ru', 'pol': 'pl', 'ukr': 'uk', 'bel': 'be'}
+MANUAL_NAMES = ('quick-start', 'measurement')
+
+
+def manual_text(code, name):
+    """The text (Markdown) of one manual in the language ``code``; English when
+    that language has none; '' for a name that is not a manual (never a path)."""
+    if name not in MANUAL_NAMES:
+        return ''
+    for folder in (MANUAL_FOLDERS.get(code, 'en'), 'en'):
+        try:
+            with open(os.path.join(MANUAL_DIR, folder, name + '.md'), encoding='utf-8') as f:
+                return f.read()
+        except OSError:
+            logger.warning('manual %s/%s not found', folder, name)
+    return ''
+
+
+def manual_html(code, name, dark):
+    """The same manual as HTML for the window. Qt draws the links of Markdown
+    text dark blue whatever the window is (unreadable on the dark one), so the
+    text is turned into HTML here and the colour of the links is set."""
+    doc = QtGui.QTextDocument()
+    doc.setMarkdown(manual_text(code, name))
+    html = doc.toHtml()
+    return html.replace('color:#0000ff', 'color:' + ('#5db0ff' if dark else '#0b57d0'))
 
 
 def label(code):
@@ -183,6 +215,15 @@ class Language(QObject):
     @Property('QVariantList', constant=True)
     def languages(self):
         return [dict(code=c, name=label(c)) for c, _ in LANGUAGES]
+
+    @Slot(str, result=str)
+    def manual(self, name):
+        """For QML: a manual in the language of the window."""
+        return manual_text(_STATE['code'], name)
+
+    @Slot(str, bool, result=str)
+    def manualHtml(self, name, dark):
+        return manual_html(_STATE['code'], name, dark)
 
     @Slot(str, result=str)
     def message(self, text):

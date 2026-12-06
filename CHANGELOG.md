@@ -2,6 +2,15 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (after V23.1.1)
+
+- New: the manuals (quick start, "how and what we measure") in English, Russian, Polish, Ukrainian
+  and Belarusian are in the program: **Help** menu (F1), in the language of the window. The files
+  are in `wwb_scanner/manual/<language>/` and in the package data.
+- The tooltip of "Check peaks with less gain" said "up to 30 tiles"; the check is limited by time
+  (15 % of the scan, 10 to 60 s) since V22.8. Text and translations corrected.
+- README: the number of tests (was "about 750").
+
 ## V23.1.1 (04.12.2026)
 
 Checked by the owner in Shure WWB 7.9 (CSV with -120, -140, -1400 for a gap) and Sennheiser

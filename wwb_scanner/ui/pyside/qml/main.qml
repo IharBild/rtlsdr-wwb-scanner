@@ -165,6 +165,19 @@ ApplicationWindow {
                 }
             }
         }
+        // 06.12.2026: the manuals are in the program, in the language of the window
+        Menu {
+            title: qsTr("&Help")
+            Action {
+                text: qsTr("Quick start")
+                shortcut: "F1"
+                onTriggered: manualDialog.show('quick-start')
+            }
+            Action {
+                text: qsTr("How and what we measure")
+                onTriggered: manualDialog.show('measurement')
+            }
+        }
     }
 
     header: ToolBar {
@@ -346,6 +359,11 @@ ApplicationWindow {
         scanner: scanner
         config: scanConfig
         onGainSuggested: function(gain) { device_config.setGain(gain) }     // V20.6
+    }
+
+    ManualDialog {
+        id: manualDialog
+        lang: language
     }
 
     ThemeSelectPopup {

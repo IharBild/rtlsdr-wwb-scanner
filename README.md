@@ -74,11 +74,13 @@ is the original upstream code and is not used here.
 
 | Language | Quick start | How and what we measure |
 |---|---|---|
-| English | [Quick start](docs/manual/en/quick-start.md) | [Measurement](docs/manual/en/measurement.md) |
-| Русский | [Быстрый старт](docs/manual/ru/quick-start.md) | [Как и что измеряем](docs/manual/ru/measurement.md) |
-| Polski | [Szybki start](docs/manual/pl/quick-start.md) | [Jak i co mierzymy](docs/manual/pl/measurement.md) |
-| Українська | [Швидкий старт](docs/manual/uk/quick-start.md) | [Як і що вимірюємо](docs/manual/uk/measurement.md) |
-| Беларуская | [Хуткі старт](docs/manual/be/quick-start.md) | [Як і што вымяраем](docs/manual/be/measurement.md) |
+| English | [Quick start](wwb_scanner/manual/en/quick-start.md) | [Measurement](wwb_scanner/manual/en/measurement.md) |
+| Русский | [Быстрый старт](wwb_scanner/manual/ru/quick-start.md) | [Как и что измеряем](wwb_scanner/manual/ru/measurement.md) |
+| Polski | [Szybki start](wwb_scanner/manual/pl/quick-start.md) | [Jak i co mierzymy](wwb_scanner/manual/pl/measurement.md) |
+| Українська | [Швидкий старт](wwb_scanner/manual/uk/quick-start.md) | [Як і що вимірюємо](wwb_scanner/manual/uk/measurement.md) |
+| Беларуская | [Хуткі старт](wwb_scanner/manual/be/quick-start.md) | [Як і што вымяраем](wwb_scanner/manual/be/measurement.md) |
+
+The same manuals are inside the program (**Help** menu, key F1), in the language chosen in **View → Language**.
 
 Installing the driver and the program: [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -516,7 +518,7 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
 - **Safety and reliability.** Scan history stored without pickle, XML files with a DTD are
   refused, every uncaught error is shown in the window and written to the log, and the
   window never stays stuck in "scanning".
-- **Tests.** A dongle simulator and about 750 automatic tests (no dongle needed), a window
+- **Tests.** A dongle simulator and about 1,950 automatic tests (no dongle needed), a window
   check and a test kit for a PC with a real dongle (`qa-kit` in the releases).
 
 ## Tested with
@@ -656,7 +658,7 @@ Sources: CEPT ERC/REC 25-10 Annex 4 (EFIS, November 2026), BNetzA general alloca
 No dongle is needed:
 
 ```bash
-python -m pytest tests          # about 750 tests, dongle simulator
+python -m pytest tests          # about 1,950 tests, dongle simulator
 python tools/qa_ui.py           # opens the window offscreen, scans with the simulator
 python tools/qa_sandbox.py      # all test types, report in Markdown
 ```
@@ -675,7 +677,7 @@ not affiliated with them.
 ## По-русски
 
 Руководства на пяти языках — в разделе [Manuals / Руководства](#manuals--руководства);
-по-русски: [Быстрый старт](docs/manual/ru/quick-start.md), [Как и что измеряем](docs/manual/ru/measurement.md).
+по-русски: [Быстрый старт](wwb_scanner/manual/ru/quick-start.md), [Как и что измеряем](wwb_scanner/manual/ru/measurement.md).
 
 **V23.1** (03.12.2026, ветка `v4-fixes`) — текущая версия, её ставят команды из раздела
 «Installation»; установка драйвера для Windows 10/11, macOS и Linux — в [docs/INSTALL.md](docs/INSTALL.md).

@@ -286,7 +286,7 @@ Dialog {
                         text: qsTr("Check peaks with less gain")
                     }
                     InfoTip {
-                        text: qsTr("Two strong carriers (mics, IEMs next to the antenna) make false peaks in the dongle itself, at 2 f1 - f2 and 2 f2 - f1, even when nothing clips. After the scan, weaker narrow peaks there are read again with 10 dB less gain: a real signal keeps its level, a product of the dongle falls by about 20 dB. Products are marked \"dongle product\" and named in the status line; they stay in the scan and in the files. Up to 30 tiles, about 0.2 s each; nothing is read when there are fewer than two strong carriers.")
+                        text: qsTr("Two strong carriers (mics, IEMs next to the antenna) make false peaks in the dongle itself, at 2 f1 - f2 and 2 f2 - f1, even when nothing clips. After the scan, weaker narrow peaks there are read again with 10 dB less gain: a real signal keeps its level, a product of the dongle falls by about 20 dB. Products are marked \"dongle product\" and named in the status line; they stay in the scan and in the files. The check takes up to 15 % of the scan time (10 to 60 s); nothing is read when there are fewer than two strong carriers.")
                     }
                     Switch {
                         id: bandGainSwitch

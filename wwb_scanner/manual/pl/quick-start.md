@@ -50,7 +50,7 @@ nie włącza) nie zastępuje tych 10–15 V.
 5. **Sprawdzenie i start:** `wwb_scanner-ui --selftest`, potem `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
 
 Wersja przenośna (zip na [stronie wydań](https://github.com/IharBild/rtlsdr-wwb-scanner/releases))
-nie wymaga Pythona, tylko kroku 1. Aktualizacja, macOS i Linux: [INSTALL.md](../../INSTALL.md).
+nie wymaga Pythona, tylko kroku 1. Aktualizacja, macOS i Linux: [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
 
 ## 2. Dwie kalibracje (dla każdego dongla)
 
