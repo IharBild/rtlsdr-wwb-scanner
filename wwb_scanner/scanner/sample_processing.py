@@ -270,6 +270,10 @@ LOSS_WARN_DB = 10.
 MIN_NEIGHBOUR_TILES = 30
 PRODUCT_DB = 10.
 PRODUCT_WEIGHT = 1e-3
+# V23.2 (plan 4.3): a peak one tile shows and every other tile that covers the same frequency
+# shows this much lower is marked as a probable artefact of that tile (mixer image, LO spur)
+OVERLAP_DB = 10.
+OVERLAP_PEAK_BINS = 2          # the peak is the highest of +-2 bins of its own tile
 DESENSE_HZ = 10e6
 XTAL_HZ = 28.8e6
 IMAGE_HALF_HZ = 150e3
@@ -1020,6 +1024,10 @@ class SampleCollection(JSONMixin):
         self._phase('Processing the scan...')
         self.remove_images()
         try:
+            self.mark_overlaps()
+        except Exception:
+            logger.exception('overlap check failed, the scan is kept as measured')
+        try:
             self.verify_peaks()
         except Exception:
             logger.exception('second-gain check of the peaks failed, the scan is kept as measured')
@@ -1376,6 +1384,61 @@ class SampleCollection(JSONMixin):
         self.product_points = n
         if n:
             logger.info('%d point(s) seen by one tile only next to strong carriers: taken from the other tiles', n)
+
+    def find_overlap_inconsistencies(self):
+        """V23.2 (plan 4.3): [{'f': MHz, 'delta': dB, 'tile': MHz}, ...] - peaks that one tile
+        shows OVERLAP_DB or more above what EVERY other tile covering that frequency shows. Only
+        tiles at the normal gain are compared (a low-gain reading or a neighbour re-read has
+        another scale). Nothing is changed: a real signal is in every tile that covers it, but a
+        packet source that is on during one tile only is marked too (hence off by default).
+        Not caught: lines tied to an RF frequency (k x 28.8 MHz, 480 MHz) and overload
+        products, which stand in several tiles."""
+        where = {}
+        peaks = []
+        for k in sorted(self.sample_sets):
+            s = self.sample_sets[k]
+            if (s.powers is None or s.neighbour or s.powers_low is not None
+                    or getattr(s, 'gain_drop', 0.) > 0 or not np.size(s.powers)):
+                continue
+            fr = np.round(np.asarray(s.frequencies, dtype=np.float64) * 1e6).astype(np.int64)
+            db = to_db(np.asarray(s.powers, dtype=np.float64))
+            if fr.size != db.size:
+                continue
+            for i in range(fr.size):
+                where.setdefault(int(fr[i]), []).append((k, float(db[i])))
+                lo, hi = max(i - OVERLAP_PEAK_BINS, 0), min(i + OVERLAP_PEAK_BINS + 1, db.size)
+                if db[i] >= db[lo:hi].max():
+                    peaks.append((int(fr[i]), k, i))
+        found = []
+        for f, k, i in peaks:
+            lst = where[f]
+            if len(lst) < 2:
+                continue
+            mine = [v for kk, v in lst if kk == k][0]
+            others = [v for kk, v in lst if kk != k]
+            delta = mine - max(others)
+            if delta >= OVERLAP_DB:
+                found.append({'f': f / 1e6, 'delta': float(delta),
+                              'tile': self.sample_sets[k].center_frequency / 1e6})
+        found.sort(key=lambda m: m['f'])
+        return found
+
+    def mark_overlaps(self):
+        """V23.2: with ``processing.mark_overlaps`` on, remember (self.overlap_marks, also on the
+        spectrum) the peaks that only one tile shows. The scan data are not changed."""
+        self.overlap_marks = []
+        try:
+            on = bool(self.scanner.config.processing.get('mark_overlaps'))
+        except Exception:
+            on = False
+        if on and not self.aborted:
+            self.overlap_marks = self.find_overlap_inconsistencies()
+            if self.overlap_marks:
+                logger.info('%d peak(s) seen by one tile only (not by the tiles that cover the same '
+                            'frequency): marked, the scan is not changed', len(self.overlap_marks))
+        spectrum = getattr(self.scanner, 'spectrum', None)
+        if spectrum is not None:
+            spectrum.overlap_marks = list(self.overlap_marks)
 
     def _raise_deaf_tiles(self, zones, far_keys):
         """V20.1: normal tiles up to DESENSE_HZ from a strong carrier whose
@@ -2034,6 +2097,9 @@ class SampleCollection(JSONMixin):
             note = (note + '; ' if note else '') + \
                 '%d peak(s) next to strong carriers not checked (time limit%s)' % (
                     self.peak_check_skipped, ' %.0f s' % budget if budget else '')
+        if getattr(self, 'overlap_marks', None):
+            note = (note + '; ' if note else '') + \
+                '%d peak(s) seen by one tile only (marked, possible artefact of the dongle)' % len(self.overlap_marks)
         if getattr(self, 'neighbours_skipped', 0):
             note = (note + '; ' if note else '') + \
                 '%d tile(s) next to strong carriers not checked' % self.neighbours_skipped
