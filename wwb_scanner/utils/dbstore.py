@@ -307,7 +307,7 @@ class JsonDB(object):
 
 # V22.8 (external audit B1): marks a scan puts on its spectrum for the graph
 # (sample_processing.report_overload), kept in the history with the scan
-MARK_KEYS = ('image_marks', 'product_marks', 'loss_bands', 'unmeasurable_bands')
+MARK_KEYS = ('image_marks', 'product_marks', 'loss_bands', 'unmeasurable_bands', 'overlap_marks')
 
 
 def scan_marks(spectrum):
