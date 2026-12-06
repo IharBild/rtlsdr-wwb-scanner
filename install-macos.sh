@@ -57,8 +57,11 @@ if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proxy_translated 2>/dev/null 
 fi
 echo "macOS $(sw_vers -productVersion), $ARCH, install folder $HOME_DIR"
 
-CLT=$(xcode-select -p 2>/dev/null || true)
-if [ -z "$CLT" ] || [ ! -x "$CLT/usr/bin/clang" ] || [ ! -x "$CLT/usr/bin/git" ]; then
+# the compiler and git, from the Command Line Tools or from Xcode (xcrun finds either)
+if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find clang >/dev/null 2>&1 \
+        || ! xcrun --find git >/dev/null 2>&1; then
+    echo "xcode-select -p: $(xcode-select -p 2>&1 || true)" >&2
+    echo "clang: $(xcrun --find clang 2>&1 || true); git: $(xcrun --find git 2>&1 || true)" >&2
     xcode-select --install >/dev/null 2>&1 || true
     fail "Apple's Command Line Tools (the C compiler) are not installed. A window from Apple has
 opened: press Install, wait until it finishes (a few minutes), then run this command again."
