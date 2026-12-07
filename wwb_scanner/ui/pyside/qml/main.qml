@@ -405,11 +405,13 @@ ApplicationWindow {
 
     DeviceConfigPopup {
         id: device_config
+        peer: scanControlsDialog
     }
 
     ScanControlsDialog {
         id: scanControlsDialog
         objectName: 'scanControlsDialog'
+        peer: device_config
         scanner: scanner
         config: scanConfig
         onGainSuggested: function(gain) { device_config.setGain(gain) }     // V20.6

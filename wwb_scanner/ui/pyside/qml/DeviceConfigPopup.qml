@@ -9,6 +9,9 @@ Dialog {
     objectName: 'deviceConfigPopup'
     title: qsTr("Device Settings")
     anchors.centerIn: Overlay.overlay
+    width: peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth
+    // one window, one height: both tabs use the same rule
+    height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 16) : implicitHeight
     property var device
     property real deviceIndex
     property string deviceSerial
@@ -77,7 +80,45 @@ Dialog {
 
     // V21.1 (audit D2): Cancel puts back what was set when the dialog opened
     property var atOpen: ({})
-    onAboutToShow: {
+    // The other tab of this window. While one is switched to the other they
+    // are one session: OK and Cancel are for both.
+    property var peer: null
+    property bool shared: false     // the session has been on both tabs
+    property bool origin: true      // the tab the session started on
+    property bool switching: false  // being opened by the other tab
+    function toPeer(){
+        if (!root.peer)
+            return;
+        if (!root.shared) {
+            root.shared = root.peer.shared = true;
+            root.origin = true;
+            root.peer.origin = false;
+            root.peer.beginSession();
+        }
+        root.peer.switching = true;
+        root.close();
+        root.peer.open();
+    }
+    function aboutToShowTab(){
+        settingsHead.show();
+        if (root.switching) {
+            root.switching = false;
+            return;
+        }
+        root.shared = false;
+        root.origin = true;
+        if (root.peer)
+            root.peer.shared = false;
+        root.beginSession();
+    }
+    header: SettingsHeader {
+        id: settingsHead
+        title: root.title
+        page: 0
+        onOtherTab: root.toPeer()
+    }
+    onAboutToShow: root.aboutToShowTab()
+    function beginSession(){
         root.atOpen = {'gain': root.gain, 'sampleRate': root.sampleRate, 'device': root.device,
                        'airspyGain': root.airspyGain, 'airspySampleRate': root.airspySampleRate};
         sampleRateField.text = root.sampleRate.toString();
@@ -340,15 +381,29 @@ Dialog {
             }
             }
         }
+        // the window is as tall as the Scan settings tab
+        Item { Layout.fillHeight: true }
     }
 
     standardButtons: Dialog.Ok | Dialog.Cancel
 
     onAccepted:{
+        if (root.shared) {
+            root.peer.commitSettings();
+            root.peer.gainAtOpen = -1;
+            root.shared = root.peer.shared = false;
+        }
         root.close();
     }
     onRejected:{
+        // the tab opened later is undone first, so the older values win
+        if (root.shared && root.origin)
+            root.peer.undo();
         root.restoreAtOpen();       // V21.1
+        if (root.shared && !root.origin)
+            root.peer.undo();
+        if (root.shared)
+            root.shared = root.peer.shared = false;
         root.close();
     }
 

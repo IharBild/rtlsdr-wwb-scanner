@@ -98,7 +98,9 @@ Dialog {
     // is never taller than the window, the content scrolls, and it opens in
     // the middle of the window (it used to open in the top left corner).
     anchors.centerIn: Overlay.overlay
-    height: Math.min(implicitHeight, Overlay.overlay ? Overlay.overlay.height - 16 : implicitHeight)
+    // the same rule as the Receiver tab; the content scrolls
+    height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 16) : implicitHeight
+    width: peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth
 
     Flickable {
         id: scroller
@@ -580,10 +582,22 @@ Dialog {
     onAccepted: {
         commitSettings();
         root.gainAtOpen = -1;
+        if (root.shared)
+            root.shared = root.peer.shared = false;
         root.close();
     }
 
     onRejected: {
+        if (root.shared && root.origin)
+            root.peer.restoreAtOpen();
+        root.undo();
+        if (root.shared && !root.origin)
+            root.peer.restoreAtOpen();
+        if (root.shared)
+            root.shared = root.peer.shared = false;
+        root.close();
+    }
+    function undo(){
         if (root.gainAtOpen >= 0) {
             // V21.1: a suggested gain was applied at once and stayed after Cancel
             root.gainSuggested(root.gainAtOpen);
@@ -591,9 +605,46 @@ Dialog {
         }
         root.gainAtOpen = -1;
         reloadSettings();
-        root.close();
     }
-    onAboutToShow: {
+    // The other tab of this window. While one is switched to the other they
+    // are one session: OK and Cancel are for both.
+    property var peer: null
+    property bool shared: false     // the session has been on both tabs
+    property bool origin: true      // the tab the session started on
+    property bool switching: false  // being opened by the other tab
+    function toPeer(){
+        if (!root.peer)
+            return;
+        if (!root.shared) {
+            root.shared = root.peer.shared = true;
+            root.origin = true;
+            root.peer.origin = false;
+            root.peer.beginSession();
+        }
+        root.peer.switching = true;
+        root.close();
+        root.peer.open();
+    }
+    function aboutToShowTab(){
+        settingsHead.show();
+        if (root.switching) {
+            root.switching = false;
+            return;
+        }
+        root.shared = false;
+        root.origin = true;
+        if (root.peer)
+            root.peer.shared = false;
+        root.beginSession();
+    }
+    header: SettingsHeader {
+        id: settingsHead
+        title: root.title
+        page: 1
+        onOtherTab: root.toPeer()
+    }
+    onAboutToShow: root.aboutToShowTab()
+    function beginSession(){
         root.gainAtOpen = -1;
         reloadSettings();
     }
