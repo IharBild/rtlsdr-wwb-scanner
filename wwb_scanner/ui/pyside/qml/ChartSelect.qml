@@ -91,9 +91,20 @@ Item {
         dynamicRoles: true
     }
 
+    Label {
+        id: title
+        objectName: 'scanListTitle'
+        visible: listModel.count > 0
+        text: qsTr("Scans")
+        font.bold: true
+        leftPadding: 4
+    }
+
     ListView {
         id: listView
         anchors.fill: parent
+        anchors.topMargin: title.visible ? title.implicitHeight + 4 : 0
+        clip: true
         model: listModel
 
         spacing: 2

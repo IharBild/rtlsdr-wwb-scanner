@@ -23,22 +23,37 @@ RadioDelegate {
 
     onDoubleClicked: control.renameRequested(control.itemIndex)
 
-    contentItem: Label {
-        rightPadding: colorBtn.width + menuBtn.width + 2 * control.spacing
-        leftPadding: control.indicator.width + visibleCheckBox.width + control.spacing
-        text: control.age ? control.itemName + '\n' + control.age : control.itemName
-        font: control.font
-        color: control.itemColor
-        elide: Text.ElideRight
-        maximumLineCount: 2
-        wrapMode: control.age ? Text.NoWrap : Text.Wrap
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Qt.AlignRight
+    contentItem: Column {
+        leftPadding: visibleCheckBox.width + 10
+        spacing: 0
+        readonly property real textWidth: width - leftPadding - menuBtn.width - control.spacing
+        Label {
+            width: parent.textWidth
+            text: control.itemName
+            font.pointSize: control.font.pointSize
+            font.bold: control.checked
+            elide: Text.ElideRight
+            maximumLineCount: control.age ? 1 : 2
+            wrapMode: control.age ? Text.NoWrap : Text.Wrap
+        }
+        Label {
+            width: parent.textWidth
+            visible: control.age !== ''
+            text: control.age
+            font.pointSize: 8
+            opacity: 0.65
+            elide: Text.ElideRight
+        }
     }
 
     BoxCheck {
         id: visibleCheckBox
-        x: control.indicator.width + control.spacing
+        objectName: 'scanShowBox'
+        readonly property string tip: qsTr("Show on the graph")
+        ToolTip.visible: hovered
+        ToolTip.delay: 600
+        ToolTip.text: tip
+        x: control.leftPadding + control.indicator.width + 4
         y: control.topPadding + (control.availableHeight - height) / 2
         onToggled: {
             control.visibleCheckBoxPressed(control.itemIndex, visibleCheckBox.checked);
@@ -52,16 +67,20 @@ RadioDelegate {
         font.pointSize: 11
         width: 20
         height: 26
-        x: colorBtn.x - width - control.spacing
+        x: control.width - width - control.rightPadding
         y: control.topPadding + (control.availableHeight - height) / 2
         onClicked: itemMenu.popup(menuBtn, 0, menuBtn.height)
         ToolTip.visible: hovered
         ToolTip.delay: 600
-        ToolTip.text: qsTr("Rename or delete this scan")
+        ToolTip.text: qsTr("Colour, rename, delete")
     }
     Menu {
         id: itemMenu
         objectName: 'scanItemMenu'
+        MenuItem {
+            text: qsTr("Colour...")
+            onTriggered: control.colorButtonPressed(control.itemIndex)
+        }
         MenuItem {
             text: qsTr("Rename...")
             onTriggered: control.renameRequested(control.itemIndex)
@@ -72,55 +91,24 @@ RadioDelegate {
             onTriggered: control.deleteRequested(control.itemIndex)
         }
     }
-    RoundButton {
-        id: colorBtn
-        property color highlightColor: Qt.lighter(control.itemColor, 1.25)
-
-        x: control.width - width - control.rightPadding
-        y: control.topPadding + (control.availableHeight - height) / 2
-        radius: 2
-
-        onClicked: {
-            control.colorButtonPressed(control.itemIndex);
-        }
-
-        background: Rectangle {
-            implicitWidth: 20
-            implicitHeight: 20
-            radius: colorBtn.radius
-            color: colorBtn.hovered ? colorBtn.highlightColor : control.itemColor
-            border.color: Qt.darker(control.itemColor, 1.5)
-            border.width: 1
-        }
-    }
-
+    // the colour of this scan on the graph; the selected row is also framed
     indicator: Rectangle {
-        implicitWidth: 26
-        implicitHeight: 26
+        objectName: 'scanColorBar'
         x: control.leftPadding
-        y: control.topPadding + (control.availableHeight - height) / 2
-        radius: width / 2
-        color: control.down ? control.palette.light : control.palette.base
-        border.width: 1
-        border.color: control.visualFocus ? control.palette.highlight : control.palette.mid
-
-        Rectangle {
-            x: (parent.width - width) / 2
-            y: (parent.height - height) / 2
-            width: 20
-            height: 20
-            radius: width / 2
-            color: control.palette.text
-            visible: control.checked
-        }
+        y: control.topPadding
+        implicitWidth: 5
+        height: control.availableHeight
+        radius: 2
+        color: control.itemColor
     }
 
     background: Rectangle {
         implicitWidth: 100
-        implicitHeight: 40
-        opacity: control.down ? 1 : .3
-        color: control.hovered ? control.palette.midlight : control.palette.light
+        implicitHeight: 44
+        radius: 6
+        color: control.checked || control.down ? control.palette.button
+             : control.hovered ? control.palette.alternateBase : "transparent"
         border.width: 1
-        border.color: control.visualFocus ? control.palette.highlight : control.palette.mid
+        border.color: control.checked || control.visualFocus ? control.palette.highlight : control.palette.mid
     }
 }
