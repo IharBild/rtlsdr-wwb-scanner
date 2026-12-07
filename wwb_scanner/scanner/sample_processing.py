@@ -1886,6 +1886,10 @@ class SampleCollection(JSONMixin):
                 c_db = float(y[max(ci - 2, 0):ci + 3].max()) if abs(f[ci] - c) < 0.1 else None
                 for off in (fs, -fs, XTAL_HZ, -XTAL_HZ):
                     p = c + off / 1e6
+                    # below the range of the dongle (28.8 MHz line - 28.8 MHz
+                    # = 0) there is nothing to be an image of a signal
+                    if p + IMAGE_HALF_HZ / 1e6 < MIN_FREQ_MHZ:
+                        continue
                     win = np.abs(f - p) <= IMAGE_HALF_HZ / 1e6
                     ring = (np.abs(f - p) > IMAGE_HALF_HZ / 1e6) & (np.abs(f - p) <= 2.5 * IMAGE_HALF_HZ / 1e6)
                     if np.count_nonzero(win) < 3 or np.count_nonzero(ring) < 4:

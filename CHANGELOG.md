@@ -11,6 +11,8 @@ Versions up to V22.14 are described in [README.md](README.md).
   button and the colour square, and **Colour** in the row menu next to Rename and Delete.
 - Window: **Receiver** and **Scan settings** are two tabs of one window; OK keeps and Cancel drops
   the changes of both.
+- Fixed: a scan from 0.5 MHz could report an image "at 0.000 MHz" (the copy of a 28.8 MHz line,
+  below the range of the dongle); the card of the verdict lists only places inside the scan.
 - Fix: a scan of several ranges no longer drops what is below 24 MHz. With **Own gain per band** a
   scan of 0.5-1766 MHz started at 24 MHz.
 - New: **Bands -> Free ranges**: a threshold line on the graph and the ranges below it (suggested
