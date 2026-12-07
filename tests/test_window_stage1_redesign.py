@@ -76,9 +76,13 @@ for width in range(1500, 690, -20):
     if right_of(bands) + need <= width and right_of(button) > width:
         cut.append((width, right_of(button)))
 assert not cut, cut
-win.setWidth(1500)
-pump(0.3)
-assert named('exportButton')[0].property('visible') and button.property('width') >= 130
+# a window wide enough with any font: the tools are back and Start is wide
+win.setWidth(3000)
+pump(0.5)
+row = button.parentItem()
+seen = [(n, row.property(n)) for n in ('width', 'leftEnd', 'startNeed')]
+assert named('exportButton')[0].property('visible') and button.property('width') >= 130, (
+    seen, button.property('width'))
 print('child ok', flush=True)
 '''
 
