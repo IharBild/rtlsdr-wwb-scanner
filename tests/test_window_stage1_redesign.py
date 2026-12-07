@@ -71,7 +71,9 @@ cut = []
 for width in range(1500, 690, -20):
     win.setWidth(width)
     pump(0.15)
-    if right_of(bands) + 90 <= width and right_of(button) > width:
+    # room for the compact button: its word, plus separator and spacing
+    need = button.property('implicitContentWidth') + 12 + 32
+    if right_of(bands) + need <= width and right_of(button) > width:
         cut.append((width, right_of(button)))
 assert not cut, cut
 win.setWidth(1500)
@@ -81,6 +83,6 @@ print('child ok', flush=True)
 '''
 
 
-@pytest.mark.parametrize('scale', [1.0, 1.35])
+@pytest.mark.parametrize('scale', [1.0, 1.35, 2.2])
 def test_start_button_is_not_cut_off(tmpdir, scale):
     _child('SCALE = %r\n' % scale + _FIT, tmpdir)
