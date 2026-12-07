@@ -670,6 +670,18 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         spans = wsm_unmeasured_spans(self.spectrum)
         return ', '.join('%.3f-%.3f' % s for s in spans[:4]) + (' ...' if len(spans) > 4 else '')
 
+    @Slot(str, result=str)
+    def freeExportName(self, uri):
+        """``uri``, or with "-2", "-3"... before the extension when the file
+        is already there."""
+        url = QtCore.QUrl(uri)
+        stem, ext = os.path.splitext(url.toLocalFile())
+        path, n = stem + ext, 1
+        while os.path.exists(path):
+            n += 1
+            path = '%s-%d%s' % (stem, n, ext)
+        return uri if n == 1 else QtCore.QUrl.fromLocalFile(path).toString()
+
     @Slot(QtCore.QUrl)
     def save_to_file(self, uri):
         filename = uri.toLocalFile()

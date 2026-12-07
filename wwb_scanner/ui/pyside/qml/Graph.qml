@@ -764,6 +764,7 @@ Item {
 
             MouseArea {
                 id: mouseArea
+                objectName: 'chartMouse'
                 anchors.fill: parent
                 hoverEnabled: true
                 propagateComposedEvents: true
@@ -780,6 +781,17 @@ Item {
                     timedMouse.setPoint(pt);
                 }
 
+                onWheel: function(wheel) {
+                    var at = mapToItem(chart, wheel.x, wheel.y), plot = chart.plotArea;
+                    var notches = wheel.angleDelta.y / 120;
+                    if (!notches || at.x < plot.x || at.x > plot.x + plot.width
+                            || at.y < plot.y || at.y > plot.y + plot.height) {
+                        wheel.accepted = false;
+                        return;
+                    }
+                    var f = axisX.min + (at.x - plot.x) / plot.width * (axisX.max - axisX.min);
+                    viewController.zoomXAt(Math.pow(1 + viewController.defaultZoomIncr, -notches), f);
+                }
                 onClicked: function(mouse) { mouse.accepted = false }
                 onPressed: function(mouse) { mouse.accepted = false }
                 onReleased: function(mouse) { mouse.accepted = false }

@@ -112,6 +112,23 @@ Item {
         keepInData();
     }
 
+    // mouse wheel: the frequency under the cursor stays under it
+    function zoomXAt(factor, value){
+        var span = viewScale.valueSize.x,
+            center = viewScale.valueCenter.x,
+            dsize = dataExtents.valueSize.x;
+        if (!(span > 0) || !(dsize > 0)){
+            return;
+        }
+        if (factor > 1){
+            factor = Math.min(factor, dsize / span);
+        }
+        viewScale.zoomX(factor);
+        viewScale.translateToX(value - (value - center) * factor);
+        keepInData();
+        root.isScrolled = span * factor < dsize * (1 - 1e-9);
+    }
+
     // a span of a remark: three times its width, at least 4 MHz around it
     function showRange(lo, hi){
         var span = viewScale.valueSize.x,

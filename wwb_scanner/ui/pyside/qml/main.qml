@@ -377,6 +377,7 @@ ApplicationWindow {
 
     ExportDialog {
         id: exportDialog
+        objectName: 'exportDialog'
         onGapsFound: function(target, gaps) {
             wsmGapConfirm.target = target;
             wsmGapConfirm.gaps = gaps;
@@ -473,8 +474,12 @@ ApplicationWindow {
             exportUnfinishedDialog.open();
             return;
         }
-        exportDialog.graphData = chartWrapper.activeSpectrum;
-        exportDialog.open();
+        window.openExport();
+    }
+
+    function openExport() {
+        var graph = chartWrapper.activeSpectrum;
+        exportDialog.openFor(graph, graph && graph.spectrum ? scanAids.measuredAt(graph.spectrum) : 0);
     }
 
     // the status line holds two lines of it; here is all of it, and it stays
@@ -679,8 +684,7 @@ ApplicationWindow {
         }
         onAccepted: {
             console.log('export: unfinished scan exported on request');
-            exportDialog.graphData = chartWrapper.activeSpectrum;
-            exportDialog.open();
+            window.openExport();
         }
     }
 

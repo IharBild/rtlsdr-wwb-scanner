@@ -11,6 +11,10 @@ Versions up to V22.14 are described in [README.md](README.md).
   button and the colour square, and **Colour** in the row menu next to Rename and Delete.
 - Window: **Receiver** and **Scan settings** are two tabs of one window; OK keeps and Cancel drops
   the changes of both.
+- The time left is counted from the first tile, not from the press of Start (a 14 s scan read
+  "~1 min 13 s left"). The preset list shows a name only while the range is that preset. The mouse
+  wheel zooms the graph around the frequency under the cursor. The export dialog suggests a file
+  name; a name typed without extension no longer overwrites a file, it gets "-2", "-3".
 - Fixed: a scan from 0.5 MHz could report an image "at 0.000 MHz" (the copy of a 28.8 MHz line,
   below the range of the dongle); the card of the verdict lists only places inside the scan.
 - Fix: the **hump of the floor below 2.2 MHz** (6-10 dB, 50 ohm terminator) is gone (decision of

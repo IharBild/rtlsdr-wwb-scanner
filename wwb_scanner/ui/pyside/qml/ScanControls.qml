@@ -124,8 +124,33 @@ RowLayout {
     ListModel { id: presetModel }
     Component.onCompleted: loadCustom()
 
+    // the list names a preset only while the range is that preset
+    function syncPreset() {
+        if (!root.config || presetModel.count === 0)
+            return;
+        function matches(i) {
+            var it = presetModel.get(i);
+            return it.hi > it.lo && Math.abs(it.lo - root.config.startFreq) < 1e-9
+                   && Math.abs(it.hi - root.config.endFreq) < 1e-9;
+        }
+        var cur = presetCombo.currentIndex;
+        var found = 0;
+        if (root.rangeCount <= 1) {
+            if (cur > 0 && cur < presetModel.count && matches(cur))
+                return;
+            for (var i = 1; i < presetModel.count && !found; i++)
+                if (matches(i))
+                    found = i;
+        }
+        presetCombo.currentIndex = found;
+    }
+    onStartFreqChanged: Qt.callLater(syncPreset)
+    onEndFreqChanged: Qt.callLater(syncPreset)
+    onRangeCountChanged: Qt.callLater(syncPreset)
+
     ComboBox {
         id: presetCombo
+        objectName: 'presetCombo'
         Layout.preferredWidth: 170
         model: presetModel
         textRole: 'text'
@@ -196,25 +221,40 @@ RowLayout {
     // V16: time left, from the progress so far
     property real scanStartMs: 0
     property string timeLeft: ''
+    // the speed is counted from the first tile: the seconds the dongle takes
+    // to start made a 14 s scan read "~1 min 13 s left"
+    property real firstMs: 0
+    property real firstProgress: 0
     onScanRunningChanged: {
         scanStartMs = scanRunning ? Date.now() : 0;
         timeLeft = '';
+        firstMs = 0;
+    }
+    onProgressChanged: if (scanRunning) estimate(Date.now())
+    function estimate(nowMs) {
+        var p = root.progress;
+        if (!(p > 0 && p < 1))
+            return;
+        if (firstMs <= 0) {
+            firstMs = nowMs;
+            firstProgress = p;
+            return;
+        }
+        var el = (nowMs - firstMs) / 1000;
+        if (el < 2 || p <= firstProgress || p <= 0.02)
+            return;
+        var left = Math.max(0, Math.round(el * (1 - p) / (p - firstProgress)));
+        // V23.1: with units; before it was "0:01 left" for a minute while the
+        // program worked after the last tile
+        root.timeLeft = left >= 60
+            ? qsTr("~%1 min %2 s left").arg(Math.floor(left / 60)).arg(left % 60)
+            : qsTr("~%1 s left").arg(left);
     }
     Timer {
         interval: 1000
         repeat: true
         running: root.scanRunning
-        onTriggered: {
-            var p = root.progress, el = (Date.now() - root.scanStartMs) / 1000;
-            if (p > 0.02 && p < 1 && el > 3) {
-                var left = Math.max(0, Math.round(el * (1 - p) / p));
-                // V23.1: with units; before it was "0:01 left" for a minute while the
-                // program worked after the last tile
-                root.timeLeft = left >= 60
-                    ? qsTr("~%1 min %2 s left").arg(Math.floor(left / 60)).arg(left % 60)
-                    : qsTr("~%1 s left").arg(left);
-            }
-        }
+        onTriggered: root.estimate(Date.now())
     }
     Label {
         id: stateLabel

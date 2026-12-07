@@ -106,6 +106,10 @@ Item {
         graphData.save_to_file(fileName);
     }
 
+    function freeExportName(url){
+        return graphData.freeExportName(url);
+    }
+
     function get_nearest_by_x(value){
         return graphData.get_nearest_by_x(value);
     }

@@ -19,7 +19,9 @@ Item {
     implicitHeight: visible ? column.implicitHeight + 8 : 0
 
     function where(r) {
-        var list = r.spans.length ? r.spans.map(function(s) { return s[0].toFixed(1) + '-' + s[1].toFixed(1) })
+        var list = r.spans.length ? r.spans.map(function(s) {
+                       var a = s[0].toFixed(1), b = s[1].toFixed(1);
+                       return a === b ? a : a + '-' + b })
                                   : r.freqs.map(function(f) { return f.toFixed(3) });
         var text = list.slice(0, 3).join(', ');
         if (list.length > 3)

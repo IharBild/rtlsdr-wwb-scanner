@@ -43,6 +43,18 @@ WwbFileDialog {
         return s + ext;
     }
 
+    // a name for the dialog; no dots and no extension, both come with the format
+    function suggestName(when, lo, hi) {
+        var stamp = when > 0 ? Qt.formatDateTime(new Date(when * 1000), 'yyyy-MM-dd-HHmm') + '-' : '';
+        return 'scan-' + stamp + Math.floor(lo) + '-' + Math.ceil(hi) + 'MHz';
+    }
+    function openFor(graph, when) {
+        root.graphData = graph;
+        if (graph)
+            root.selectedFile = root.folder + '/' + suggestName(when, graph.minValue.x, graph.maxValue.x);
+        root.open();
+    }
+
     // Called on OK. Prints what it does to the console (lines "qml: export ...").
     // Uses only save_to_file(url) (the format travels in the address).
     function doExport(url, filt) {
@@ -53,8 +65,12 @@ WwbFileDialog {
             return false;
         }
         var target = withExtension(url, f);
-        if (target !== String(url))
+        if (target !== String(url)) {
+            // the dialog asked about the name without our extension: a file
+            // that has it is not overwritten
+            target = String(root.graphData.freeExportName(target));
             console.log('export: extension added -> ' + target);
+        }
         try {
             // V19.1: both CSV layouts end in .csv - the chosen filter decides.
             // The format travels in the address ("#wsm"): save_to_file(url)
