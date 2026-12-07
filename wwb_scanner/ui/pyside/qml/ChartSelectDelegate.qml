@@ -65,6 +65,7 @@ RadioDelegate {
         objectName: 'scanMenuButton'
         text: '\u22ee'
         font.pointSize: 11
+        padding: 0
         width: 20
         height: 26
         x: control.width - width - control.rightPadding

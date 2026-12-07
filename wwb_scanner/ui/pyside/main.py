@@ -22,10 +22,33 @@ def apply_style():
     is also read by Controls 1 (file dialogs), which has no Fusion and warns.
     A style given in QT_QUICK_CONTROLS_STYLE wins."""
     apply_default_font()
+    apply_fonts()
     if os.environ.get('QT_QUICK_CONTROLS_STYLE'):
         return
     if not qt.set_quick_style('Fusion'):
         os.environ['QT_QUICK_CONTROLS_STYLE'] = 'Fusion'
+
+FONT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
+
+
+def apply_fonts():
+    """Inter for the window and JetBrains Mono for numbers (Theme.qml), both
+    shipped with the program (SIL OFL 1.1, fonts/OFL-*.txt). A file that can
+    not be loaded leaves the font of the system."""
+    loaded = set()
+    for name in sorted(os.listdir(FONT_PATH) if os.path.isdir(FONT_PATH) else []):
+        if not name.endswith('.ttf'):
+            continue
+        ident = QtGui.QFontDatabase.addApplicationFont(os.path.join(FONT_PATH, name))
+        if ident < 0:
+            logging.getLogger(__name__).warning('font %s could not be loaded', name)
+        else:
+            loaded.update(QtGui.QFontDatabase.applicationFontFamilies(ident))
+    if 'Inter' in loaded:
+        font = QtGui.QGuiApplication.font()
+        font.setFamily('Inter')
+        QtGui.QGuiApplication.setFont(font)
+
 
 def apply_default_font():
     """V23: on macOS the default font of a Qt platform may be a name that does

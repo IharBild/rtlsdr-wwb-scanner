@@ -30,8 +30,13 @@ for name, setting in (('ruleToggle', 'bandSettings.showRegulation'), ('spurToggl
     before = js(setting)
     QtCore.QMetaObject.invokeMethod(named(name)[0], 'click'); pump(0.3)
     assert js(setting) is (not before), name
-# the receiver button names the gain
+# the receiver button names the gain where there is room; it never costs the tools
+win.setWidth(1600); pump(0.4)
 assert 'dB' in named('receiverButton')[0].property('text')
+controls = named('scanControls')[0]
+win.setWidth(int(controls.property('toolsNeed')) + 16); pump(0.4)
+assert named('exportButton')[0].property('visible') and 'dB' not in named('receiverButton')[0].property('text')
+win.setWidth(800); pump(0.3)
 # translated: the first line of the presets and the names of the rules
 js('language.select("rus")'); pump(0.6)
 assert named('presetCombo')[0].property('displayText') != 'Preset...'
@@ -66,3 +71,29 @@ print('child ok', flush=True)
 
 def test_design_groups_window(tmpdir):
     _child(_CODE, tmpdir)
+
+
+# a narrow window: Stop stays in sight while a scan runs, the settings fit
+_NARROW = _WINDOW + r'''
+win.setWidth(800); win.setHeight(600)
+for code in ('rus', 'pol'):
+    js('language.select("%s")' % code); pump(0.5)
+    controls = named('scanControls')[0]
+    controls.setProperty('scanRunning', True)
+    controls.setProperty('progress', 0.5)
+    controls.setProperty('timeLeft', '~1 min 20 s left')
+    pump(0.5)
+    button = named('scanButton')[0]
+    right = button.mapToItem(win.contentItem(), QtCore.QPointF(button.property('width'), 0)).x()
+    assert right <= win.width(), (code, right)
+    controls.setProperty('scanRunning', False)
+    dialog = named('scanControlsDialog')[0]
+    js('scanControlsDialog.open()'); pump(0.6)
+    assert dialog.property('width') <= win.width(), (code, dialog.property('width'))
+    js('scanControlsDialog.close()'); pump(0.3)
+print('child ok', flush=True)
+'''
+
+
+def test_design_groups_narrow_window(tmpdir):
+    _child(_NARROW, tmpdir)

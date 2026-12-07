@@ -472,7 +472,8 @@ Item {
                     max: 900
                     tickType: ValueAxis.TicksDynamic
                     tickAnchor: 0
-                    tickInterval: chart.niceStep(max - min, 10)
+                    // fewer labels in a narrow window: they were cut to "480..."
+                    tickInterval: chart.niceStep(max - min, Math.max(4, Math.min(10, Math.floor(chart.width / 90))))
                     labelFormat: tickInterval >= 1 ? "%.0f MHz" : (tickInterval >= 0.1 ? "%.1f MHz" : "%.2f MHz")
                 }
                 ValueAxis {
@@ -522,16 +523,31 @@ Item {
                 clip: true
                 Repeater {
                     objectName: 'pendingRepeater'
-                    model: root.pendingSpans
+                    // by number: the items stay while the spans move, so the
+                    // hatching is not drawn anew (and lost) at every step
+                    model: root.pendingSpans.length
                     Item {
+                        id: unread
+                        readonly property var at: root.pendingSpans[index] || [0, 0]
                         property real span: axisX.max - axisX.min
-                        property real x0: span > 0 ? Math.max(0, (modelData[0] - axisX.min) / span * pendingMarks.width) : 0
-                        property real x1: span > 0 ? Math.min(pendingMarks.width, (modelData[1] - axisX.min) / span * pendingMarks.width) : 0
+                        property real x0: span > 0 ? Math.max(0, (at[0] - axisX.min) / span * pendingMarks.width) : 0
+                        property real x1: span > 0 ? Math.min(pendingMarks.width, (at[1] - axisX.min) / span * pendingMarks.width) : 0
                         visible: x1 > x0
                         x: x0
                         width: Math.max(1, x1 - x0)
                         height: pendingMarks.height
-                        Hatch { anchors.fill: parent; tone: root.darkUi ? '#2b3441' : '#c8c8c8'; gap: 10 }
+                        Item {
+                            anchors.fill: parent
+                            clip: true
+                            // the whole plot, shown through this window of it
+                            Hatch {
+                                x: -unread.x
+                                width: pendingMarks.width
+                                height: pendingMarks.height
+                                tone: root.darkUi ? '#2b3441' : '#c8c8c8'
+                                gap: 10
+                            }
+                        }
                         Rectangle { width: 1; height: parent.height; color: root.accent }
                         Label {
                             anchors.centerIn: parent

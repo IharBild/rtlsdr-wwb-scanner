@@ -100,7 +100,8 @@ Dialog {
     anchors.centerIn: Overlay.overlay
     // the same rule as the Receiver tab; the content scrolls
     height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 16) : implicitHeight
-    width: peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth
+    width: Math.min(peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth,
+                    Overlay.overlay ? Overlay.overlay.width - 16 : 100000)
 
     Flickable {
         id: scroller
@@ -242,7 +243,8 @@ Dialog {
                 spacing: 6
 
                 GridLayout {
-                    columns: 4
+                    // two switches in a row; one in a narrow window
+                    columns: root.parent && root.parent.width < 850 ? 2 : 4
                     columnSpacing: 6
                     rowSpacing: 0
                     Switch {

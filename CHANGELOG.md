@@ -11,6 +11,10 @@ Versions up to V22.14 are described in [README.md](README.md).
   matched once).
 - Graph: switches **Country rules** and **Hidden spurs** above it, no rule shading over the plot,
   hatched forbidden and overload parts, hidden spurs as short ticks, drag to move a zoomed graph.
+- The fonts Inter and JetBrains Mono (SIL OFL 1.1) travel with the program.
+- Window: fixed in narrow windows Stop leaving the screen during a scan, the Polish scan settings
+  being wider than the window, cut axis labels and menu dots; the gain on **Receiver** shows only
+  where it does not push the toolbar buttons away (it did on Windows).
 - Colours of the mockups, monospace numbers, preset save/delete in a menu, translated rule names,
   marks in the Bands list, the gain on **Receiver**, the scan time and "outdated" (older than 24 h)
   in the verdict.

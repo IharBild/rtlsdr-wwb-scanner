@@ -1,4 +1,4 @@
-import QtQuick 2.0
+import QtQuick 2.12
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 import WwbCompat 1.0
@@ -39,10 +39,17 @@ RowLayout {
     readonly property real leftEnd: bandsBtn.x + bandsBtn.width
     readonly property real wideStart: Math.max(130, scanButton.implicitWidth)
     readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 45
-                                      + (scanRunning ? 340 : 0)     // time left, progress
+                                      + (scanRunning ? 180 : 0)     // time left
     // the three buttons need room; in a narrow window they stay in the File menu
-    readonly property bool roomForTools: width >= startNeed + receiverBtn.implicitWidth
-                                         + settingsBtn.implicitWidth + exportBtn.implicitWidth + 15
+    // counted with the plain word "Receiver": the gain on the button must never
+    // push the tools away (it did with the wider fonts of Windows)
+    readonly property real toolsNeed: startNeed + plainReceiver.advanceWidth + receiverBtn.leftPadding
+                                      + receiverBtn.rightPadding + 2 + settingsBtn.implicitWidth
+                                      + exportBtn.implicitWidth + 15
+    readonly property bool roomForTools: width >= toolsNeed
+    readonly property bool roomForGain: gainText !== '' && width >= toolsNeed + gainWidth.advanceWidth
+    TextMetrics { id: plainReceiver; font: receiverBtn.font; text: qsTr("Receiver") }
+    TextMetrics { id: gainWidth; font: receiverBtn.font; text: ' \u00b7 ' + root.gainText }
     // V18: several ranges chosen in Bands (JSON), '' = one range
     property string scanRanges: config ? config.scanRanges : ''
     property int rangeCount: {
@@ -177,6 +184,8 @@ RowLayout {
     ToolButton {
         objectName: 'presetMenuButton'
         text: '\u22ee'
+        padding: 2
+        Layout.preferredWidth: 30
         enabled: !root.scanRunning
         onClicked: presetMenu.open()
         FitMenu {
@@ -276,15 +285,16 @@ RowLayout {
         // the phase after the last tile; "Finishing" for the moment between
         text: root.phase ? root.phase : (root.progress >= 1 ? qsTr("Finishing...") : root.timeLeft)
         font.pointSize: 9
-        Layout.minimumWidth: 70
+        Layout.minimumWidth: 0
         Layout.maximumWidth: 380
+        Layout.fillWidth: true
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignRight
     }
 
     ProgressBar {
         id: progressBar
-        visible: root.scanRunning
+        visible: false          // the bar is over the graph (ScanProgress)
         // colours come from the window palette (accent); the hard-coded
         // green/grey did not fit the dark theme and failed in other styles
     }
@@ -294,7 +304,7 @@ RowLayout {
     ToolButton {
         id: receiverBtn
         objectName: 'receiverButton'
-        text: root.gainText ? qsTr("Receiver") + ' \u00b7 ' + root.gainText : qsTr("Receiver")
+        text: root.roomForGain ? qsTr("Receiver") + ' \u00b7 ' + root.gainText : qsTr("Receiver")
         visible: root.roomForTools
         enabled: !root.scanRunning
         onClicked: root.openDevice()

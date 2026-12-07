@@ -9,7 +9,8 @@ Dialog {
     objectName: 'deviceConfigPopup'
     title: qsTr("Device Settings")
     anchors.centerIn: Overlay.overlay
-    width: peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth
+    width: Math.min(peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth,
+                    Overlay.overlay ? Overlay.overlay.width - 16 : 100000)
     // one window, one height: both tabs use the same rule
     height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 16) : implicitHeight
     property var device

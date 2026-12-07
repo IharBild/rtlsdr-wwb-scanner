@@ -197,8 +197,8 @@ Dialog {
             spacing: 10
 
             Frame {
-                Layout.preferredWidth: root.narrow ? 170 : 200
-                Layout.maximumWidth: root.narrow ? 170 : 200
+                Layout.preferredWidth: root.narrow ? 190 : 200
+                Layout.maximumWidth: root.narrow ? 190 : 200
                 Layout.fillHeight: true
                 padding: 2
                 ListView {
@@ -306,8 +306,8 @@ Dialog {
             }
 
             ColumnLayout {
-                Layout.preferredWidth: root.narrow ? 216 : 270
-                Layout.maximumWidth: root.narrow ? 216 : 270
+                Layout.preferredWidth: root.narrow ? 200 : 270
+                Layout.maximumWidth: root.narrow ? 200 : 270
                 Layout.fillHeight: true
                 RowLayout {
                     Layout.fillWidth: true
