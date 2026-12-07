@@ -14,6 +14,15 @@ RowLayout {
     property alias progress: progressBar.value
     // V23.1: what the program does after the last tile (empty while it reads tiles)
     property string phase: ''
+    property string uiLanguage: 'eng'
+    property real gainDb: -1        // < 0: not in dB (Airspy)
+    readonly property string gainText: gainDb >= 0 ? gainDb.toFixed(1) + ' dB' : ''
+    readonly property alias stateText: stateLabel.text
+    onUiLanguageChanged: Qt.callLater(function() {
+        var i = presetCombo.currentIndex;
+        rebuildPresetModel();
+        presetCombo.currentIndex = i;
+    })
 
     signal scannerState(bool state)
     signal openBands()
@@ -113,7 +122,7 @@ RowLayout {
     }
     function rebuildPresetModel() {
         presetModel.clear();
-        presetModel.append({'text': 'Preset...', 'lo': 0, 'hi': 0, 'custom': false});
+        presetModel.append({'text': qsTr("Preset..."), 'lo': 0, 'hi': 0, 'custom': false});
         for (var i = 0; i < builtinPresets.length; i++)
             presetModel.append({'text': builtinPresets[i][2], 'lo': builtinPresets[i][0],
                                 'hi': builtinPresets[i][1], 'custom': false});
@@ -166,11 +175,16 @@ RowLayout {
         }
     }
     ToolButton {
-        text: '+'
+        objectName: 'presetMenuButton'
+        text: '\u22ee'
         enabled: !root.scanRunning
-        ToolTip.visible: hovered
-        ToolTip.text: qsTr("Save the current range as a preset")
-        onClicked: {
+        onClicked: presetMenu.open()
+        FitMenu {
+            id: presetMenu
+            y: parent.height
+            MenuItem {
+                text: qsTr("Save the current range as a preset")
+        onTriggered: {
             var lo = root.startFreq, hi = root.endFreq;
             for (var i = 0; i < customPresets.length; i++)
                 if (customPresets[i][0] == lo && customPresets[i][1] == hi) return;
@@ -180,21 +194,20 @@ RowLayout {
             loadCustom();
             presetCombo.currentIndex = presetModel.count - 1;
         }
-    }
-    ToolButton {
-        text: '\u2212'
-        enabled: !root.scanRunning && presetCombo.currentIndex > 0
-                 && presetModel.count > presetCombo.currentIndex
-                 && presetModel.get(presetCombo.currentIndex).custom
-        ToolTip.visible: hovered
-        ToolTip.text: qsTr("Delete the selected own preset")
-        onClicked: {
+            }
+            MenuItem {
+                text: qsTr("Delete the selected own preset")
+                enabled: presetCombo.currentIndex > 0 && presetModel.count > presetCombo.currentIndex
+                         && presetModel.get(presetCombo.currentIndex).custom
+        onTriggered: {
             var it = presetModel.get(presetCombo.currentIndex), c = [];
             for (var i = 0; i < customPresets.length; i++)
                 if (!(customPresets[i][0] == it.lo && customPresets[i][1] == it.hi)) c.push(customPresets[i]);
             presetSettings.custom = JSON.stringify(c);
             loadCustom();
             presetCombo.currentIndex = 0;
+        }
+            }
         }
     }
 
@@ -281,7 +294,7 @@ RowLayout {
     ToolButton {
         id: receiverBtn
         objectName: 'receiverButton'
-        text: qsTr("Receiver")
+        text: root.gainText ? qsTr("Receiver") + ' \u00b7 ' + root.gainText : qsTr("Receiver")
         visible: root.roomForTools
         enabled: !root.scanRunning
         onClicked: root.openDevice()

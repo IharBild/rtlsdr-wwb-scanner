@@ -46,22 +46,24 @@ ApplicationWindow {
     // V23.1: language of the window (View > Language)
     Language { id: language; objectName: 'language' }
     property bool darkUi: uiSettings.darkWindow
-    property color accent: "#3aa0ff"
+    property color accent: tokens.accent
+    Theme { id: tokens; dark: window.darkUi }
+    RuleText { id: ruleText }
 
     color: palette.window
-    palette.window: darkUi ? "#16181b" : "#efefef"
+    palette.window: tokens.panel
     palette.windowText: darkUi ? "#cfd4da" : "#1e1e1e"
-    palette.base: darkUi ? "#0f1113" : "#ffffff"
+    palette.base: tokens.bg
     palette.alternateBase: darkUi ? "#1c1f23" : "#f5f5f5"
-    palette.text: darkUi ? "#e4e7eb" : "#000000"
-    palette.button: darkUi ? "#23272c" : "#e4e4e4"
+    palette.text: tokens.text
+    palette.button: tokens.raised
     palette.buttonText: darkUi ? "#cfd4da" : "#1e1e1e"
     palette.brightText: "#ffffff"
     palette.highlight: accent
-    palette.highlightedText: "#ffffff"
+    palette.highlightedText: darkUi ? "#0e1116" : "#ffffff"
     palette.light: darkUi ? "#2b3036" : "#ffffff"
     palette.midlight: darkUi ? "#262a2f" : "#e8e8e8"
-    palette.mid: darkUi ? "#3a4047" : "#b4b4b4"
+    palette.mid: darkUi ? "#2b3441" : "#b4b4b4"
     palette.dark: darkUi ? "#0c0d0f" : "#9a9a9a"
     palette.shadow: "#000000"
     palette.link: accent
@@ -200,7 +202,11 @@ ApplicationWindow {
     header: ToolBar {
         ScanControls {
             id: scanControls
+            objectName: 'scanControls'
             anchors.fill: parent
+            uiLanguage: language.code
+            gainDb: device_config.airspy ? -1 : Number(device_config.scanGain)
+
             config: scanConfig
             progress: scanner.progress
             phase: scanner.phase
@@ -235,6 +241,7 @@ ApplicationWindow {
             anchors.fill: parent
 
             Label {
+                visible: false          // shown beside the cursor
                 text: chartWrapper.mouseDataPoint.x > 0
                       ? chartWrapper.mouseDataPoint.x.toFixed(3) + ' MHz'
                       : '--- MHz'
@@ -247,6 +254,7 @@ ApplicationWindow {
             }
 
             Label {
+                visible: false          // shown beside the cursor
                 text: chartWrapper.mouseDataPoint.x > 0
                       ? chartWrapper.mouseDataPoint.y.toFixed(1) + ' dBFS/Hz'
                       : '--- dBFS/Hz'
@@ -281,9 +289,9 @@ ApplicationWindow {
                         if (f >= rr[i].lo && f < rr[i].hi) return rr[i];
                     return ({});
                 }
-                visible: bandSettings.showRegulation && r.label !== undefined
-                text: visible ? bandSettings.country + ': ' + r.label : ''
-                color: visible ? r.color : palette.windowText
+                visible: false
+                text: r.label !== undefined ? bandSettings.country + ': ' + r.label : ''
+                color: r.color ? r.color : palette.windowText
                 font.pointSize: 9
                 ToolTip.visible: regMouse.containsMouse && visible
                 ToolTip.text: visible ? r.lo.toFixed(1) + '-' + r.hi.toFixed(1) + ' MHz: ' + r.label
@@ -292,10 +300,23 @@ ApplicationWindow {
             }
             Item { Layout.preferredWidth: 12 }
 
+            // a long report of a scan is behind a button, not cut at two lines
+            ToolButton {
+                id: reportButton
+                objectName: 'reportButton'
+                readonly property bool wanted: statusHub.level == 'info' && statusHub.text.length > 100
+                visible: wanted
+                text: qsTr("Full scan report")
+                font.pointSize: 9
+                onClicked: window.showReport()
+            }
+            Item { Layout.fillWidth: true; visible: reportButton.wanted }
+
             // V16: last warning / error / info of the scanner (click clears)
             Label {
                 id: statusLine
                 objectName: 'statusLine'
+                visible: !reportButton.wanted
                 Layout.fillWidth: true
                 Layout.rightMargin: 8
                 text: statusHub.text
@@ -343,6 +364,12 @@ ApplicationWindow {
             onImportScan: importDialog.open()
             onQuickStart: manualDialog.show('quick-start')
             showRegulation: bandSettings.showRegulation
+            country: bandSettings.country
+            scanRunning: scanControls.scanRunning
+            scanProgress: scanner.progress
+            scanNote: scanControls.stateText
+            onRulesToggled: function(on) { bandSettings.showRegulation = on }
+            onSpursToggled: function(on) { uiSettings.showHiddenSpurMarks = on }
             showLossBands: uiSettings.showLossBands
             showImageMarks: uiSettings.showImageMarks
             showProductMarks: uiSettings.showProductMarks
@@ -441,6 +468,7 @@ ApplicationWindow {
         property string selected: '[]'
         property bool showRegulation: true
         property string own: ''         // own frequencies, one per line
+        property bool tvSynced: false   // a grid stored before the rule below follows the country once
         // the TV channel numbers follow the country ("Off" stays off)
         onCountryChanged: {
             if (themeSelect.tvPlan !== 'off')
@@ -455,6 +483,8 @@ ApplicationWindow {
         bands: bandsData
         config: scanConfig
         settings: bandSettings
+        // the button says "Scan": after its own handler has set the ranges
+        onAccepted: if (info.count > 0) Qt.callLater(scanControls.pressStart)
     }
 
     StatusHub {
@@ -752,7 +782,14 @@ ApplicationWindow {
                            + n.sweepOverlapRatio + ' (Device Settings and Scan settings)');
         return true;
     }
-    Component.onCompleted: { replaceOldFactorySettings(); disableBandGainOnce(); }
+    function syncTvPlanOnce() {
+        if (bandSettings.tvSynced)
+            return;
+        bandSettings.tvSynced = true;
+        if (themeSelect.tvPlan !== 'off')
+            themeSelect.tvPlan = bandSettings.country === 'US' ? 'US' : 'EU';
+    }
+    Component.onCompleted: { replaceOldFactorySettings(); syncTvPlanOnce(); disableBandGainOnce(); }
 
     ScannerInterface {
         id: scanner

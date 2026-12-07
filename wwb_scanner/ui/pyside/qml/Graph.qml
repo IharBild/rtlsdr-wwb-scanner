@@ -1,4 +1,4 @@
-import QtQuick 2.0
+import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
 import WwbCompat 1.0
@@ -75,6 +75,19 @@ Item {
     property real now: Date.now() / 1000
     property string uiLanguage: 'eng'
     property string receiverName: ''
+    property string country: ''
+    property bool scanRunning: false
+    property real scanProgress: 0
+    property string scanNote: ''
+    property var pendingSpans: []
+    signal rulesToggled(bool on)
+    signal spursToggled(bool on)
+    readonly property bool liveSelected: scanRunning && !!activeSpectrum && !!activeSpectrum.scanner
+    function refreshPending(){
+        root.pendingSpans = root.liveSelected ? aids.pending(root.activeSpectrum.spectrum) : [];
+    }
+    onScanProgressChanged: Qt.callLater(refreshPending)
+    onLiveSelectedChanged: { Qt.callLater(refreshPending); Qt.callLater(updateAxisExtents) }
     signal openDevice()
     signal lookForDevice()
     signal openBands()
@@ -104,6 +117,8 @@ Item {
         function onLossBandsChanged() { Qt.callLater(root.refreshSummary) }
     }
     ScanAids { id: aids }
+    RuleText { id: ruleNames }
+    Theme { id: colours; dark: root.darkUi }
     Timer {
         interval: 30000
         running: true
@@ -193,6 +208,14 @@ Item {
         }
         if (minValue == null || maxValue == null){
             return;
+        }
+        // a running scan: the whole asked range is in view, the unread part hatched
+        if (root.liveSelected) {
+            var asked = aids.asked(root.activeSpectrum.spectrum);
+            if (asked.length === 2) {
+                minValue.x = Math.min(minValue.x, asked[0]);
+                maxValue.x = Math.max(maxValue.x, asked[1]);
+            }
         }
         viewController.setDataExtents(minValue, maxValue);
     }
@@ -353,13 +376,29 @@ Item {
         anchors.top: parent.top
         height: parent.height * .1
         controller: viewController
+        showRules: root.showRegulation
+        showSpurs: root.showHiddenSpurs
+        onRulesToggled: function(on) { root.rulesToggled(on) }
+        onSpursToggled: function(on) { root.spursToggled(on) }
+    }
+
+    ScanProgress {
+        id: progressRow
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: hViewControls.bottom
+        height: implicitHeight
+        running: root.scanRunning
+        progress: root.scanProgress
+        note: root.scanNote
     }
 
     ScanVerdict {
         id: verdictBar
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: hViewControls.bottom
+        anchors.top: progressRow.bottom
+        durationS: root.activeSpectrum && root.activeSpectrum.durationS ? root.activeSpectrum.durationS : 0
         height: implicitHeight
         summary: root.scanSummary
         now: root.now
@@ -398,17 +437,17 @@ Item {
                     if (root.chartTheme != root.studioTheme)
                         return;
                     var d = root.darkUi;
-                    chart.backgroundColor = d ? "#16181b" : "#efefef";
+                    chart.backgroundColor = d ? "#161b22" : "#efefef";
                     chart.backgroundRoundness = 0;
                     chart.dropShadowEnabled = false;
-                    chart.plotAreaColor = d ? "#0d0f11" : "#ffffff";
+                    chart.plotAreaColor = d ? "#0e1116" : "#ffffff";
                     var axes = [axisX, axisY];
                     for (var i = 0; i < axes.length; i++) {
                         var a = axes[i];
-                        a.gridLineColor = d ? "#24282d" : "#e2e2e2";
+                        a.gridLineColor = d ? "#232b36" : "#e2e2e2";
                         a.minorGridLineColor = d ? "#1a1d21" : "#f0f0f0";
-                        a.color = d ? "#3a4047" : "#9a9a9a";
-                        a.labelsColor = d ? "#8a919b" : "#555555";
+                        a.color = d ? "#2b3441" : "#9a9a9a";
+                        a.labelsColor = d ? "#9aa7b4" : "#555555";
                         a.labelsFont = Qt.font({pointSize: 8});
                     }
                 }
@@ -473,8 +512,40 @@ Item {
                 height: 18
             }
 
-            // V18: regulation of the chosen country: faint colour over the
-            // plot and a labelled strip at its bottom
+            // not read yet by the running scan: never looks free
+            Item {
+                id: pendingMarks
+                x: chart.plotArea.x
+                y: chart.plotArea.y
+                width: chart.plotArea.width
+                height: chart.plotArea.height
+                clip: true
+                Repeater {
+                    objectName: 'pendingRepeater'
+                    model: root.pendingSpans
+                    Item {
+                        property real span: axisX.max - axisX.min
+                        property real x0: span > 0 ? Math.max(0, (modelData[0] - axisX.min) / span * pendingMarks.width) : 0
+                        property real x1: span > 0 ? Math.min(pendingMarks.width, (modelData[1] - axisX.min) / span * pendingMarks.width) : 0
+                        visible: x1 > x0
+                        x: x0
+                        width: Math.max(1, x1 - x0)
+                        height: pendingMarks.height
+                        Hatch { anchors.fill: parent; tone: root.darkUi ? '#2b3441' : '#c8c8c8'; gap: 10 }
+                        Rectangle { width: 1; height: parent.height; color: root.accent }
+                        Label {
+                            anchors.centerIn: parent
+                            visible: parent.width > implicitWidth + 8
+                            text: qsTr("not measured yet")
+                            opacity: 0.8
+                            font.pointSize: 9
+                        }
+                    }
+                }
+            }
+
+            // V18: regulation of the chosen country: a labelled strip at the
+            // bottom of the plot
             Item {
                 id: regStrip
                 x: chart.plotArea.x
@@ -494,11 +565,6 @@ Item {
                         width: Math.max(1, x1 - x0)
                         height: regStrip.height
                         Rectangle {
-                            anchors.fill: parent
-                            color: modelData.color
-                            opacity: modelData.status == 'no' ? 0.10 : 0.05
-                        }
-                        Rectangle {
                             id: regBar
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -509,10 +575,16 @@ Item {
                             border.color: root.darkUi ? '#0d0f11' : '#ffffff'
                             border.width: 1
                         }
+                        Hatch {
+                            anchors.fill: regBar
+                            visible: modelData.status == 'no'
+                            tone: '#40000000'
+                            gap: 5
+                        }
                         Text {
                             anchors.centerIn: regBar
                             visible: parent.width > implicitWidth + 8
-                            text: modelData.label
+                            text: ruleNames.of(modelData.status, modelData.label)
                             color: '#ffffff'
                             font.pointSize: 7
                         }
@@ -550,8 +622,9 @@ Item {
                         Rectangle {
                             anchors.fill: parent
                             color: '#e0a030'
-                            opacity: 0.13
+                            opacity: 0.07
                         }
+                        Hatch { anchors.fill: parent; tone: '#40e0a030'; gap: 12 }
                         Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -586,8 +659,9 @@ Item {
                         Rectangle {
                             anchors.fill: parent
                             color: '#d84040'
-                            opacity: 0.12
+                            opacity: 0.07
                         }
+                        Hatch { anchors.fill: parent; tone: '#60d84040'; gap: 8 }
                         Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
@@ -730,10 +804,12 @@ Item {
                         width: 1
                         height: spurMarks.height
                         Rectangle {
+                            objectName: 'spurLine'
                             width: 1
-                            height: parent.height
+                            y: parent.kept ? 0 : parent.height - 26
+                            height: parent.kept ? parent.height : 10
                             color: parent.kept ? '#ff9d2e' : '#c8913a'
-                            opacity: parent.kept ? 0.8 : 0.35
+                            opacity: parent.kept ? 0.8 : 0.9
                         }
                         Text {
                             visible: parent.span < 600
@@ -746,7 +822,7 @@ Item {
                             rotation: -90
                             transformOrigin: Item.TopLeft
                             x: 2
-                            y: parent.height - 4
+                            y: parent.height - (parent.kept ? 4 : 28)
                         }
                     }
                 }
@@ -761,6 +837,54 @@ Item {
                 enabled: false
             }
 
+            Rectangle {
+                objectName: 'cursorPlaque'
+                readonly property var rule: {
+                    var rr = root.regRegions, f = crosshair.dataValue.x;
+                    if (root.showRegulation && rr && f > 0)
+                        for (var i = 0; i < rr.length; i++)
+                            if (f >= rr[i].lo && f < rr[i].hi) return rr[i];
+                    return null;
+                }
+                z: 5
+                visible: mouseArea.containsMouse && crosshair.dataValue.x > 0 && crosshair.dataPos.x > 0
+                width: plaque.implicitWidth + 14
+                height: plaque.implicitHeight + 8
+                x: crosshair.x + crosshair.dataPos.x + 10 + width > crosshair.x + crosshair.width
+                   ? crosshair.x + crosshair.dataPos.x - width - 10 : crosshair.x + crosshair.dataPos.x + 10
+                y: Math.max(crosshair.y, Math.min(crosshair.y + crosshair.height - height,
+                                                  crosshair.y + crosshair.dataPos.y - height - 8))
+                radius: 8
+                color: colours.raised
+                border.color: colours.line
+                Column {
+                    id: plaque
+                    anchors.centerIn: parent
+                    Label { text: crosshair.dataValue.x.toFixed(3) + ' MHz'; font.family: colours.mono; font.pointSize: 9 }
+                    Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
+                    Label {
+                        readonly property var r: parent.parent.rule
+                        visible: !!r
+                        text: r ? root.country + ': ' + ruleNames.of(r.status, r.label) : ''
+                        color: r ? r.color : colours.text
+                        font.pointSize: 9
+                    }
+                }
+            }
+
+            // drag to move a zoomed graph; a click still selects a line
+            DragHandler {
+                target: null
+                property real last: 0
+                onActiveChanged: last = 0
+                onTranslationChanged: {
+                    if (!active || !(chart.plotArea.width > 0))
+                        return;
+                    var dx = translation.x - last;
+                    last = translation.x;
+                    viewController.panBy(-dx / chart.plotArea.width * (axisX.max - axisX.min));
+                }
+            }
 
             MouseArea {
                 id: mouseArea

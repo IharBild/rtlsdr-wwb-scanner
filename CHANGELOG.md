@@ -4,6 +4,16 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Window, the rest of the redesign. **Bands**: "Scan these ranges" now starts the scan. A long scan
+  report is behind **Full scan report** instead of being cut at two lines. Frequency, level and rule
+  are shown beside the cursor. While a scan runs: a progress row and the unread part of the range
+  hatched as "not measured yet". The TV channel grid follows the country (a grid stored earlier is
+  matched once).
+- Graph: switches **Country rules** and **Hidden spurs** above it, no rule shading over the plot,
+  hatched forbidden and overload parts, hidden spurs as short ticks, drag to move a zoomed graph.
+- Colours of the mockups, monospace numbers, preset save/delete in a menu, translated rule names,
+  marks in the Bands list, the gain on **Receiver**, the scan time and "outdated" (older than 24 h)
+  in the verdict.
 - Window, redesign step 3. **Bands**: the systems on the left (with the number of chosen bands),
   the bands of one system in the middle, the chosen bands and the scan plan on the right. The
   filter searches all systems.

@@ -21,6 +21,14 @@ Item {
     property alias spurMarks: graphData.spurMarks          // V20.9
     property alias spursCleaned: graphData.spursCleaned
     property alias scanner: graphData.scanner
+    property real startedMs: 0
+    property real durationS: 0
+    onScannerChanged: {
+        if (scanner)
+            startedMs = Date.now();
+        else if (startedMs > 0)
+            durationS = (Date.now() - startedMs) / 1000;
+    }
     property alias graphVisible: graphData.graphVisible
     property int index
     property alias color: graphData.color

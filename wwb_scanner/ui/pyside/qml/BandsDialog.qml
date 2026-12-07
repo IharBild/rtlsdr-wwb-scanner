@@ -150,6 +150,7 @@ Dialog {
     ListModel { id: shownModel }
     ListModel { id: chosenModel }
     Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
+    RuleText { id: ruleNames }
 
     contentItem: ColumnLayout {
         spacing: 6
@@ -280,6 +281,7 @@ Dialog {
                                 // the frequencies are the point of the row: the unit
                                 // goes first when the window is narrow
                                 text: (model.ranges || '') + (root.narrow ? '' : ' MHz')
+                                font.family: colours.mono
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
@@ -292,7 +294,8 @@ Dialog {
                                 Label {
                                     id: badge
                                     anchors.centerIn: parent
-                                    text: model.label || ''
+                                    text: model.status ? ruleNames.icon(model.status) + ' ' + ruleNames.of(model.status, model.label)
+                                                       : model.label || ''
                                     color: '#ffffff'
                                     font.pointSize: 8
                                 }

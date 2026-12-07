@@ -6,9 +6,30 @@ RowLayout {
     id: root
     property GraphViewController controller
     property alias scrolling: scrollBar.scrolling
+    property bool showRules: true
+    property bool showSpurs: false
+    signal rulesToggled(bool on)
+    signal spursToggled(bool on)
 
     function scrollToFraction(pos){ scrollBar.posToViewScale(pos) }
 
+    Button {
+        objectName: 'ruleToggle'
+        Layout.leftMargin: 6
+        text: (checked ? '\u2713 ' : '') + qsTr("Country rules")
+        checkable: true
+        checked: root.showRules
+        font.pointSize: 9
+        onClicked: root.rulesToggled(checked)
+    }
+    Button {
+        objectName: 'spurToggle'
+        text: (checked ? '\u2713 ' : '') + qsTr("Hidden spurs")
+        checkable: true
+        checked: root.showSpurs
+        font.pointSize: 9
+        onClicked: root.spursToggled(checked)
+    }
     RoundButton {
         Layout.leftMargin: 6
         text: "\u2190"
@@ -24,9 +45,6 @@ RowLayout {
     RoundButton {
         text: "\u2192"
         onClicked: { controller.scrollRight() }
-    }
-    Item {
-        Layout.preferredWidth: 20
     }
     RoundButton {
         text: '+'

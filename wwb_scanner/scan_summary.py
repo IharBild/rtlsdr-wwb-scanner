@@ -61,6 +61,15 @@ def not_measured(freqs, levels, requested=()):
     return merged
 
 
+def pending(spectrum):
+    """[(lo, hi)] MHz a running scan was asked to read and has not read yet."""
+    requested = requested_ranges(spectrum)
+    if not requested:
+        return []
+    data = spectrum.sample_data
+    return not_measured(data['frequency'], data['dbFS'], requested)
+
+
 def _marks(spectrum, name):
     return [m for m in getattr(spectrum, name, None) or [] if isinstance(m, dict)]
 

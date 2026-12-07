@@ -12,6 +12,7 @@ Item {
     property bool darkUi: true
     property bool highlight: true
     property int scanCount: 0
+    property real durationS: 0
 
     readonly property string kind: summary && summary.state !== 'empty' ? summary.state : ''
     readonly property int toCheck: {
@@ -31,7 +32,9 @@ Item {
         if (!summary || !(summary.when > 0))
             return '';
         var d = new Date(summary.when * 1000);
-        return ages.of(summary.when, now) + ' · ' + Qt.formatDateTime(d, 'dd.MM HH:mm');
+        return ages.of(summary.when, now) + ' · ' + Qt.formatDateTime(d, 'dd.MM HH:mm')
+               + (durationS >= 1 ? ' · ' + qsTr("took %1 s").arg(Math.round(durationS)) : '')
+               + (now - summary.when > 86400 ? ' · ' + qsTr("outdated") : '');
     }
 
     visible: kind !== ''

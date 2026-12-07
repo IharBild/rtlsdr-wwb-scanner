@@ -83,6 +83,26 @@ class ScanAids(QtCore.QObject):
         out['when'] = float(spectrum.timestamp_utc or 0) if out['ours'] else 0.
         return out
 
+    @Slot('QVariant', result='QVariantList')
+    def pending(self, spectrum):
+        """Parts a running scan has not read yet, [[lo, hi]]."""
+        spectrum = _scan(spectrum)
+        if spectrum is None:
+            return []
+        try:
+            with spectrum.data_update_lock:
+                return [[float(a), float(b)] for a, b in scan_summary.pending(spectrum)]
+        except Exception:
+            logger.exception('unread parts of the scan')
+            return []
+
+    @Slot('QVariant', result='QVariantList')
+    def asked(self, spectrum):
+        """[lo, hi] MHz of the whole scan that was asked for; [] when not known."""
+        spectrum = _scan(spectrum)
+        ranges = scan_summary.requested_ranges(spectrum) if spectrum is not None else []
+        return [float(min(r[0] for r in ranges)), float(max(r[1] for r in ranges))] if ranges else []
+
     @Slot('QVariant', result=float)
     def measuredAt(self, spectrum):
         """Time of a scan of this program; 0: not known (an imported file)."""

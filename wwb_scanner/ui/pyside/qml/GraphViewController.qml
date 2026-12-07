@@ -143,6 +143,14 @@ Item {
         root.isScrolled = true;
     }
 
+    // dragging the graph: by ``delta`` MHz, never past the data
+    function panBy(delta){
+        viewScale.translateToX(viewScale.valueCenter.x + delta);
+        keepInData();
+        if (viewScale.valueSize.x < dataExtents.valueSize.x * (1 - 1e-9))
+            root.isScrolled = true;
+    }
+
     function scrollLeft(){
         var curPos = root.viewCenter.x,
             newPos = curPos - root.scrollIncr.x;
