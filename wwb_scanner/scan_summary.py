@@ -1,0 +1,143 @@
+"""What a person should check in a scan, as data for the window (redesign
+stage 2). No Qt, nothing is changed in the scan.
+
+It is built from what is stored with the scan (points, requested ranges, marks,
+cleanup_info), so a scan from the history or a session gets the same answer.
+What was not measured is an error; a file without the settings of its scan was
+not checked and is never called clean."""
+import numpy as np
+
+from wwb_scanner import bands
+from wwb_scanner.coordination import DEAF_DB, _arrays, _spans, _step
+
+EDGE_MHZ = 0.05     # the first and last point may be this far inside the range (at least)
+
+
+def requested_ranges(spectrum):
+    """[(lo, hi)] MHz the scan was asked to measure; [] when not known."""
+    config = getattr(spectrum, 'scan_config', None)
+    if config is None:
+        return []
+    out = bands.parse_ranges(config.get('scan_ranges'))
+    return out or bands.parse_ranges([config.get('scan_range') or ()])
+
+
+def not_measured(freqs, levels, requested=()):
+    """[(lo, hi)] MHz without a measured point: inside the requested ranges, or,
+    when they are not known, between the first and the last point."""
+    f, y, have = _arrays(freqs, levels)
+    if not f.size:
+        return [tuple(r) for r in requested]
+    step = _step(f)
+    holes = _spans(f, ~have, step)
+    jumps = np.flatnonzero(np.diff(f) > 1.5 * step)
+    holes += [(f[i] + step / 2., f[i + 1] - step / 2.) for i in jumps]
+    if requested:
+        tol = max(2. * step, EDGE_MHZ)
+        found = []
+        for lo, hi in requested:
+            a, b = np.searchsorted(f, lo - tol), np.searchsorted(f, hi + tol, side='right')
+            if a == b:
+                found.append((lo, hi))
+                continue
+            if f[a] - lo > tol:
+                found.append((lo, f[a] - step / 2.))
+            if hi - f[b - 1] > tol:
+                found.append((f[b - 1] + step / 2., hi))
+            for x, z in holes:
+                x2, z2 = max(x, lo), min(z, hi)
+                # a sliver at the edge of a range is the grid, not a hole
+                at_edge = x2 <= lo or z2 >= hi
+                if z2 - x2 > (tol if at_edge else 0.):
+                    found.append((x2, z2))
+        holes = found
+    merged = []
+    for lo, hi in sorted((float(a), float(b)) for a, b in holes):
+        if merged and lo <= merged[-1][1] + 1e-6:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    return merged
+
+
+def _marks(spectrum, name):
+    return [m for m in getattr(spectrum, name, None) or [] if isinstance(m, dict)]
+
+
+def _remark(kind, level, spans=(), freqs=(), count=None, db=None, text=''):
+    spans = [(float(a), float(b)) for a, b in spans]
+    freqs = [float(f) for f in freqs]
+    if count is None:
+        count = len(freqs) or len(spans)
+    return dict(kind=kind, level=level, spans=spans, freqs=freqs, count=int(count), db=db, text=text)
+
+
+def _remarks_of_marks(spectrum):
+    out = []
+    bands_ = _marks(spectrum, 'unmeasurable_bands')
+    if bands_:
+        out.append(_remark('unmeasurable', 'warning', spans=[(m['lo'], m['hi']) for m in bands_]))
+    loss = _marks(spectrum, 'loss_bands')
+    deaf = [m for m in loss if m.get('db', DEAF_DB) >= DEAF_DB]
+    weak = [m for m in loss if m.get('db', DEAF_DB) < DEAF_DB]
+    if deaf:
+        out.append(_remark('deaf', 'warning', spans=[(m['lo'], m['hi']) for m in deaf],
+                           db=max(float(m.get('db', DEAF_DB)) for m in deaf)))
+    for kind, name, hidden in (('images', 'image_marks', False), ('images_hidden', 'image_marks', True),
+                               ('products', 'product_marks', None), ('one_tile', 'overlap_marks', None)):
+        found = [m['f'] for m in _marks(spectrum, name)
+                 if hidden is None or bool(m.get('hidden')) == hidden]
+        if found:
+            out.append(_remark(kind, 'warning', freqs=found))
+    if weak:
+        out.append(_remark('weak', 'info', spans=[(m['lo'], m['hi']) for m in weak],
+                           db=max(float(m['db']) for m in weak)))
+    return out
+
+
+def _remarks_of_cleaning(spectrum):
+    info = getattr(spectrum, 'cleanup_info', None)
+    if not isinstance(info, dict):
+        return []
+    out = []
+    if info.get('floor_skipped'):
+        out.append(_remark('floor', 'warning', text=str(info['floor_skipped'])))
+    gains = (info.get('hf') or {}).get('no_calibration')
+    if gains:
+        out.append(_remark('hf', 'warning', count=len(gains)))
+    for text in info.get('model_warnings') or []:
+        out.append(_remark('model', 'warning', text=str(text)))
+    kept = list(info.get('spurs_kept') or [])
+    hidden = len(info.get('spurs_removed') or [])
+    for key in ('comb', 'hf'):
+        extra = info.get(key) or {}
+        kept += list(extra.get('kept') or [])
+        hidden += len(extra.get('hidden') or [])
+    if kept:
+        out.append(_remark('kept', 'info', freqs=sorted(item[0] for item in kept)))
+    if hidden:
+        out.append(_remark('hidden', 'info', count=hidden))
+    return out
+
+
+def summarize(spectrum):
+    """dict(state, remarks, ours). state: 'empty' (no points), 'gaps' (parts not
+    measured), 'remarks', 'clean', 'imported' (nothing to say, but the file does
+    not tell how the scan went). ours: the settings of the scan are known."""
+    data = getattr(spectrum, 'sample_data', None)
+    if data is None or not getattr(data, 'size', 0):
+        return dict(state='empty', remarks=[], ours=False)
+    requested = requested_ranges(spectrum)
+    holes = not_measured(data['frequency'], data['dbFS'], requested)
+    remarks = [_remark('not_measured', 'error', spans=holes)] if holes else []
+    remarks += _remarks_of_marks(spectrum) + _remarks_of_cleaning(spectrum)
+    order = {'error': 0, 'warning': 1, 'info': 2}
+    remarks.sort(key=lambda r: order[r['level']])
+    levels = set(r['level'] for r in remarks)
+    if 'error' in levels:
+        state = 'gaps'
+    elif 'warning' in levels:
+        state = 'remarks'
+    else:
+        state = 'clean' if requested else 'imported'
+    return dict(state=state, remarks=remarks, ours=bool(requested))

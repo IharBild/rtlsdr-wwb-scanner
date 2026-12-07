@@ -23,6 +23,7 @@ RowLayout {
     signal openDevice()
     signal openSettings()
     signal exportScan()
+    function pressStart(){ if (!root.scanRunning) scanButton.clicked(); }
     property bool canExport: false
     // measured, not fixed numbers: fonts differ between systems. The end of what
     // stands left of the spacer, plus the buttons right of it.

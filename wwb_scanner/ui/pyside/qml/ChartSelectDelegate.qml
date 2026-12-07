@@ -6,6 +6,7 @@ import GraphUtils 1.0
 RadioDelegate {
     id: control
     property string itemName
+    property string age: ''
     property color itemColor: "#8080FF"
     property int itemIndex
     property alias graphVisible: visibleCheckBox.checked
@@ -25,12 +26,12 @@ RadioDelegate {
     contentItem: Label {
         rightPadding: colorBtn.width + menuBtn.width + 2 * control.spacing
         leftPadding: control.indicator.width + visibleCheckBox.width + control.spacing
-        text: control.itemName
+        text: control.age ? control.itemName + '\n' + control.age : control.itemName
         font: control.font
         color: control.itemColor
         elide: Text.ElideRight
         maximumLineCount: 2
-        wrapMode: Text.Wrap
+        wrapMode: control.age ? Text.NoWrap : Text.Wrap
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Qt.AlignRight
     }

@@ -9,6 +9,14 @@ Item {
     property var activeSpectrum
     property int activeIndex: -1
     property var spectrumGraphs: ({})
+    property real now: 0
+    property var aids: null
+    readonly property alias count: listModel.count
+    function measuredAt(index){
+        var graph = root.spectrumGraphs[index];
+        return root.aids && graph && graph.spectrum ? root.aids.measuredAt(graph.spectrum) : 0;
+    }
+    AgeText { id: ages }
 
     signal addItem(var spectrum)
     signal selected(var spectrum, bool state)
@@ -55,8 +63,17 @@ Item {
             'graphIndex':index,      // V22.14 (qml-01): 'index' is the row number
             'name':spectrum.name,
             'color':spectrum.drawColor,
+            'when':0,
         };
         listModel.append(data);
+        // the time is known once the points are there
+        var stamp = function(){
+            var r = root.rowOf(index);
+            if (r >= 0)
+                listModel.get(r).when = root.measuredAt(index);
+        };
+        spectrum.onMaxValueChanged.connect(stamp);
+        Qt.callLater(stamp);
         spectrum.onNameChanged.connect(function(){
             var r = root.rowOf(index);
             if (r >= 0)
@@ -100,6 +117,7 @@ Item {
             itemIndex: graphIndex
             itemName: name
             itemColor: color
+            age: ages.of(when, root.now)
             checked: root.activeIndex == graphIndex
             graphVisible: root.spectrumGraphs[itemIndex].graphVisible
             width: listView.contentWidth

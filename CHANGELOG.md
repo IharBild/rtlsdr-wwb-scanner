@@ -27,6 +27,11 @@ Versions up to V22.14 are described in [README.md](README.md).
 - Fixed: with the selected scan hidden every line was grey; menu items with long translations were
   cut off; spur marks appeared during a scan and vanished at its end; the window opened from the
   status line is now called **Last message**, whatever the message is about.
+- Window, redesign step 2. Above the graph a **verdict** of the selected scan (parts not
+  measured / things to check / nothing to check) with its age; beside the graph a **card** for each
+  thing to check, with **Show on graph** or **Scan settings**. A scan opened from a file is never
+  called clean: only gaps can be checked there. The scan list shows how old each scan is. An empty
+  window shows the **three steps** of the first scan. No data of a scan is changed.
 - Fixed: Scan settings showed a floor calibration made with another Overlap Ratio as good, although
   the scan did not use it.
 - macOS: `install-macos.sh` takes a **ready-made dongle library** for Apple silicon and Intel

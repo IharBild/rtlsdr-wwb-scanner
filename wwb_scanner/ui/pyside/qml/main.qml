@@ -332,6 +332,16 @@ ApplicationWindow {
             showSpurs: themeSelect.showSpurs
             showHiddenSpurs: uiSettings.showHiddenSpurMarks
             highlightSelected: uiSettings.highlightSelected
+            uiLanguage: language.code
+            receiverName: device_config.device ? device_config.device.text : ''
+            onOpenDevice: device_config.open()
+            onLookForDevice: device_config.refreshDevices()
+            onOpenBands: bandsDialog.open()
+            onOpenSettings: scanControlsDialog.open()
+            onStartScan: scanControls.pressStart()
+            onOpenSession: sessionOpenDialog.open()
+            onImportScan: importDialog.open()
+            onQuickStart: manualDialog.show('quick-start')
             showRegulation: bandSettings.showRegulation
             showLossBands: uiSettings.showLossBands
             showImageMarks: uiSettings.showImageMarks

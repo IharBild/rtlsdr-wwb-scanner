@@ -1,0 +1,96 @@
+import QtQuick 2.12
+import QtQuick.Controls 2.12
+import QtQuick.Layouts 1.11
+
+// one line above the graph: can the selected scan be used, how old is it, and
+// what the colours of the graph mean
+Item {
+    id: root
+    objectName: 'scanVerdict'
+    property var summary: null
+    property real now: 0
+    property bool darkUi: true
+    property bool highlight: true
+    property int scanCount: 0
+
+    readonly property string kind: summary && summary.state !== 'empty' ? summary.state : ''
+    readonly property int toCheck: {
+        var n = 0, list = summary ? summary.remarks : [];
+        for (var i = 0; i < list.length; i++)
+            if (list[i].level !== 'info')
+                n++;
+        return n;
+    }
+    readonly property string verdict: kind === 'gaps' ? qsTr("Parts of the range were not measured")
+        : kind === 'remarks' ? qsTr("Scan done. Things to check: %1").arg(toCheck)
+        : kind === 'clean' ? qsTr("Scan done, nothing to check")
+        : kind === 'imported' ? qsTr("From a file: only gaps can be checked") : ''
+    readonly property color tone: kind === 'gaps' ? "#ff6b6b" : kind === 'remarks' ? "#f0b44c"
+        : kind === 'clean' ? (darkUi ? "#5fd07a" : "#1d8a3a") : (darkUi ? "#8a919b" : "#5b6068")
+    readonly property string when: {
+        if (!summary || !(summary.when > 0))
+            return '';
+        var d = new Date(summary.when * 1000);
+        return ages.of(summary.when, now) + ' · ' + Qt.formatDateTime(d, 'dd.MM HH:mm');
+    }
+
+    visible: kind !== ''
+    implicitHeight: visible ? row.implicitHeight + 8 : 0
+
+    AgeText { id: ages }
+
+    RowLayout {
+        id: row
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        spacing: 10
+        Rectangle {
+            width: 18; height: 18; radius: 9
+            color: root.tone
+            Text {
+                anchors.centerIn: parent
+                text: root.kind === 'gaps' ? '\u2715' : root.kind === 'remarks' ? '!'
+                      : root.kind === 'clean' ? '\u2713' : 'i'
+                color: root.darkUi ? "#101214" : "#ffffff"
+                font.bold: true
+                font.pointSize: 9
+            }
+        }
+        Label {
+            objectName: 'verdictText'
+            text: root.verdict
+            font.bold: true
+            color: root.tone
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth + 1
+        }
+        Label {
+            objectName: 'verdictWhen'
+            text: root.when
+            opacity: 0.75
+            font.pointSize: 9
+        }
+        Item { Layout.fillWidth: true }
+        Row {
+            id: legend
+            // only where there is room for it beside the verdict
+            visible: root.highlight && root.width > legend.implicitWidth + 560
+            spacing: 14
+            Repeater {
+                model: root.scanCount > 1
+                       ? [{c: root.darkUi ? "#4cc9f0" : "#0b7fae", t: qsTr("selected scan")},
+                          {c: root.darkUi ? "#7d8794" : "#8a919b", t: qsTr("other scans")}]
+                       : []
+                Row {
+                    spacing: 5
+                    Rectangle { width: 14; height: 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
+                    Label { text: modelData.t; font.pointSize: 9; opacity: 0.8 }
+                }
+            }
+        }
+    }
+}

@@ -112,6 +112,20 @@ Item {
         keepInData();
     }
 
+    // a span of a remark: three times its width, at least 4 MHz around it
+    function showRange(lo, hi){
+        var span = viewScale.valueSize.x,
+            dsize = dataExtents.valueSize.x;
+        if (!(span > 0) || !(dsize > 0)){
+            return;
+        }
+        var want = Math.min(Math.max((hi - lo) * 3, 4), dsize);
+        viewScale.zoomX(want / span);
+        viewScale.translateToX((lo + hi) / 2);
+        keepInData();
+        root.isScrolled = true;
+    }
+
     function scrollLeft(){
         var curPos = root.viewCenter.x,
             newPos = curPos - root.scrollIncr.x;

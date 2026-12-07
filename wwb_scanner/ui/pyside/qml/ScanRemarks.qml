@@ -1,0 +1,150 @@
+import QtQuick 2.12
+import QtQuick.Controls 2.12
+import QtQuick.Layouts 1.11
+
+// what to check in the selected scan, one card a remark, with what to do
+Item {
+    id: root
+    objectName: 'scanRemarks'
+    property var summary: null
+    property bool darkUi: true
+    signal showSpan(real lo, real hi)
+    signal openSettings()
+
+    readonly property var remarks: summary ? summary.remarks : []
+    readonly property var cards: remarks.filter(function(r) { return r.level !== 'info' })
+    readonly property var notes: remarks.filter(function(r) { return r.level === 'info' })
+
+    visible: remarks.length > 0
+    implicitHeight: visible ? column.implicitHeight + 8 : 0
+
+    function where(r) {
+        var list = r.spans.length ? r.spans.map(function(s) { return s[0].toFixed(1) + '-' + s[1].toFixed(1) })
+                                  : r.freqs.map(function(f) { return f.toFixed(3) });
+        var text = list.slice(0, 3).join(', ');
+        if (list.length > 3)
+            text += ' ' + qsTr("(+%1 more)").arg(list.length - 3);
+        return text;
+    }
+    function title(r) {
+        switch (r.kind) {
+        case 'not_measured': return qsTr("Not measured");
+        case 'unmeasurable': return qsTr("Overload");
+        case 'deaf': return qsTr("Lost sensitivity");
+        case 'images': return qsTr("Possible images");
+        case 'images_hidden': return qsTr("Images replaced");
+        case 'products': return qsTr("Possible dongle products");
+        case 'one_tile': return qsTr("Seen by one tile only");
+        case 'floor': return qsTr("Floor not levelled");
+        case 'hf': return qsTr("Own lines below 31 MHz stay");
+        case 'model': return qsTr("This dongle");
+        }
+        return r.kind;
+    }
+    function body(r) {
+        switch (r.kind) {
+        case 'not_measured': return qsTr("%1 MHz. Treat these parts as occupied.").arg(where(r));
+        case 'unmeasurable': return qsTr("The dongle clipped at %1 MHz even with less gain. Move the antenna away from the transmitters.").arg(where(r));
+        case 'deaf': return qsTr("Up to %1 dB less at %2 MHz: weak signals there are not seen.").arg(Math.round(r.db)).arg(where(r));
+        case 'images': return qsTr("Copies of strong signals may show at %1 MHz.").arg(where(r));
+        case 'images_hidden': return qsTr("Replaced by the floor at %1 MHz: a weak signal there is not seen.").arg(where(r));
+        case 'products': return qsTr("%1 MHz may come from the dongle, not from the air.").arg(where(r));
+        case 'one_tile': return qsTr("%1 MHz: possibly made by the dongle.").arg(where(r));
+        case 'hf': return qsTr("No calibration from 0.5 MHz for this gain.");
+        case 'weak': return qsTr("Sensitivity down %1 dB at %2 MHz").arg(Math.round(r.db)).arg(where(r));
+        case 'kept': return qsTr("Kept on the dongle's own frequencies, may be transmitters: %1 MHz").arg(where(r));
+        case 'hidden': return qsTr("Own lines of the dongle hidden: %1").arg(r.count);
+        }
+        return r.text;
+    }
+
+    ScrollView {
+        id: scroll
+        anchors.fill: parent
+        contentWidth: availableWidth
+        clip: true
+        ColumnLayout {
+            id: column
+            width: scroll.availableWidth
+            spacing: 6
+            Label {
+                visible: root.cards.length > 0
+                text: qsTr("To check")
+                font.bold: true
+                Layout.leftMargin: 4
+            }
+            Repeater {
+                model: root.cards
+                Rectangle {
+                    id: card
+                    objectName: 'remarkCard_' + modelData.kind
+                    property var remark: modelData
+                    property int next: 0
+                    readonly property var places: remark.spans.length ? remark.spans
+                        : remark.freqs.map(function(f) { return [f, f] })
+                    Layout.fillWidth: true
+                    implicitHeight: inner.implicitHeight + 14
+                    radius: 6
+                    color: root.darkUi ? "#1d2126" : "#ffffff"
+                    border.color: root.darkUi ? "#2d333a" : "#d4d4d4"
+                    Rectangle {
+                        width: 3; radius: 1
+                        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
+                        color: card.remark.level === 'error' ? "#ff6b6b" : "#f0b44c"
+                    }
+                    ColumnLayout {
+                        id: inner
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7; leftMargin: 14 }
+                        spacing: 2
+                        Label {
+                            Layout.fillWidth: true
+                            text: root.title(card.remark)
+                            font.bold: true
+                            font.pointSize: 9
+                            wrapMode: Text.Wrap
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: root.body(card.remark)
+                            font.pointSize: 9
+                            opacity: 0.85
+                            wrapMode: Text.Wrap
+                        }
+                        ToolButton {
+                            objectName: 'remarkAction_' + card.remark.kind
+                            readonly property bool calibration: card.remark.kind === 'floor' || card.remark.kind === 'hf'
+                            visible: calibration || card.places.length > 0
+                            text: calibration ? qsTr("Scan settings")
+                                  : card.places.length > 1 && card.next > 0
+                                    ? qsTr("Show next (%1 of %2)").arg(card.next % card.places.length + 1).arg(card.places.length)
+                                    : qsTr("Show on graph")
+                            font.pointSize: 9
+                            onClicked: {
+                                if (calibration) {
+                                    root.openSettings();
+                                    return;
+                                }
+                                var s = card.places[card.next % card.places.length];
+                                card.next += 1;
+                                root.showSpan(s[0], s[1]);
+                            }
+                        }
+                    }
+                }
+            }
+            Repeater {
+                model: root.notes
+                Label {
+                    objectName: 'remarkNote_' + modelData.kind
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    text: root.body(modelData)
+                    font.pointSize: 8
+                    opacity: 0.7
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+    }
+}

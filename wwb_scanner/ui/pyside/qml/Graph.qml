@@ -48,8 +48,9 @@ Item {
             return out;
         }
         // a running scan that will hide its spurs: marks that vanish at its end only confuse
+        // (a graph holds its scanner only while the scan runs)
         var live = sp ? sp.scanner : null;
-        if (!root.showHiddenSpurs && live && live.running && live.scanConfig && live.scanConfig.cleanSpurs)
+        if (!root.showHiddenSpurs && live && live.scanConfig && live.scanConfig.cleanSpurs)
             return out;
         for (i = 0; i < root.spurFreqs.length; i++){
             out.push({'f': root.spurFreqs[i], 'db': 0, 'kept': false});
@@ -69,6 +70,48 @@ Item {
     property var spectrumGraphs: []
     property var activeSpectrum
     property alias activeSeries: chart.activeSeries
+    // redesign stage 2: verdict, remarks, first steps
+    property var scanSummary: null
+    property real now: Date.now() / 1000
+    property string uiLanguage: 'eng'
+    property string receiverName: ''
+    signal openDevice()
+    signal lookForDevice()
+    signal openBands()
+    signal openSettings()
+    signal startScan()
+    signal openSession()
+    signal importScan()
+    signal quickStart()
+    function refreshSummary(){
+        var g = root.activeSpectrum;
+        if (!g || !g.spectrum || (g.scanner && g.scanner.running)){
+            root.scanSummary = null;
+            return;
+        }
+        root.scanSummary = aids.summary(g.spectrum);
+    }
+    onActiveSpectrumChanged: Qt.callLater(refreshSummary)
+    onUiLanguageChanged: Qt.callLater(refreshSummary)
+    // the points and marks of a scan arrive after it is selected
+    Connections {
+        target: root.activeSpectrum ? root.activeSpectrum : null
+        ignoreUnknownSignals: true
+        function onMinValueChanged() { Qt.callLater(root.refreshSummary) }
+        function onMaxValueChanged() { Qt.callLater(root.refreshSummary) }
+        function onScannerChanged() { Qt.callLater(root.refreshSummary) }
+        function onSpursCleanedChanged() { Qt.callLater(root.refreshSummary) }
+        function onLossBandsChanged() { Qt.callLater(root.refreshSummary) }
+    }
+    ScanAids { id: aids }
+    Timer {
+        interval: 30000
+        running: true
+        repeat: true
+        onTriggered: root.now = Date.now() / 1000
+    }
+    onScanSummaryChanged: root.now = Date.now() / 1000
+
     signal newLiveScan(var scanner)
     signal loadFromFile(url fileName)
     signal updateAxisExtents()
@@ -277,6 +320,25 @@ Item {
         });
     }
 
+    StartGuide {
+        z: 10
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: hViewControls.bottom
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: side.width
+        visible: chartSelect.count === 0
+        darkUi: root.darkUi
+        receiver: root.receiverName
+        onOpenDevice: root.openDevice()
+        onLookAgain: root.lookForDevice()
+        onOpenBands: root.openBands()
+        onStartScan: root.startScan()
+        onOpenSession: root.openSession()
+        onImportScan: root.importScan()
+        onQuickStart: root.quickStart()
+    }
+
     GraphViewController {
         id: viewController
         objectName: 'graphViewController'
@@ -293,10 +355,23 @@ Item {
         controller: viewController
     }
 
-    RowLayout {
+    ScanVerdict {
+        id: verdictBar
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: hViewControls.bottom
+        height: implicitHeight
+        summary: root.scanSummary
+        now: root.now
+        darkUi: root.darkUi
+        highlight: root.highlightSelected
+        scanCount: chartSelect.count
+    }
+
+    RowLayout {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: verdictBar.bottom
         anchors.bottom: parent.bottom
         spacing: 1
         Item {
@@ -743,19 +818,37 @@ Item {
             }
         }
 
-        ChartSelect {
+        ColumnLayout {
+          id: side
+          Layout.minimumWidth: 240
+          Layout.preferredWidth: 250
+          Layout.maximumWidth: 250
+          Layout.fillHeight: true
+          Layout.rightMargin: 5
+          Layout.topMargin: 5
+          spacing: 6
+          ChartSelect {
             id: chartSelect
-            Layout.minimumWidth: 240
+            Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: 0
-            Layout.rightMargin: 5
-            Layout.topMargin: 5
+            Layout.minimumHeight: 90
             activeSpectrum: root.activeSpectrum
+            now: root.now
+            aids: aids
 
             onSelected: function(spectrum, state) {
                 setActiveSpectrum(spectrum);
             }
             onRemoveRequested: function(spectrum) { root.removeSpectrum(spectrum) }
+        }
+          ScanRemarks {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(implicitHeight, side.height * 0.62)
+            summary: root.scanSummary
+            darkUi: root.darkUi
+            onShowSpan: function(lo, hi) { viewController.showRange(lo, hi) }
+            onOpenSettings: root.openSettings()
+          }
         }
     }
 }

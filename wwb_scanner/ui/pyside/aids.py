@@ -1,8 +1,9 @@
 """Own frequencies, threshold and the ranges below it, for the window.
 The rules are in wwb_scanner/coordination.py."""
 import logging
+import re
 
-from wwb_scanner import bands, coordination
+from wwb_scanner import bands, coordination, scan_summary
 from wwb_scanner.ui.pyside.qt import QtCore, QtGui, Slot
 from wwb_scanner.ui.pyside import i18n
 
@@ -19,6 +20,14 @@ def _points(spectrum):
     with spectrum.data_update_lock:
         data = spectrum.sample_data.data
         return data['frequency'].copy(), data['dbFS'].copy()
+
+
+def _translated(text):
+    """A reason in the language of the window; one band of several: '470-480: reason'."""
+    m = re.fullmatch(r'([\d.]+-[\d.]+): (.*)', text)
+    if m:
+        return '%s: %s' % (m.group(1), i18n.translate_message(m.group(2)))
+    return i18n.translate_message(text)
 
 
 class ScanAids(QtCore.QObject):
@@ -55,6 +64,32 @@ class ScanAids(QtCore.QObject):
             logger.exception('free ranges')
             return 'Free ranges: %s' % exc
         return '\n'.join(i18n.translate_message(line) for line in text.split('\n'))
+
+    @Slot('QVariant', result='QVariant')
+    def summary(self, spectrum):
+        """What to check in this scan (scan_summary), None without a scan."""
+        spectrum = _scan(spectrum)
+        if spectrum is None:
+            return None
+        try:
+            with spectrum.data_update_lock:
+                out = scan_summary.summarize(spectrum)
+        except Exception:
+            logger.exception('scan summary')
+            return None         # no verdict is better than a wrong one
+        for r in out['remarks']:
+            r['spans'] = [list(s) for s in r['spans']]
+            r['text'] = '; '.join(_translated(part) for part in r['text'].split('; '))
+        out['when'] = float(spectrum.timestamp_utc or 0) if out['ours'] else 0.
+        return out
+
+    @Slot('QVariant', result=float)
+    def measuredAt(self, spectrum):
+        """Time of a scan of this program; 0: not known (an imported file)."""
+        spectrum = _scan(spectrum)
+        if spectrum is None or not scan_summary.requested_ranges(spectrum):
+            return 0.
+        return float(spectrum.timestamp_utc or 0)
 
     @Slot(str)
     def copy(self, text):
