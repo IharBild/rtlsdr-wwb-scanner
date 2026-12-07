@@ -276,6 +276,11 @@ OVERLAP_DB = 10.
 OVERLAP_PEAK_BINS = 2          # the peak is the highest of +-2 bins of its own tile
 DESENSE_HZ = 10e6
 XTAL_HZ = 28.8e6
+# V23.2 (owner's decision 07.12.2026): the leak of the upconverter's oscillator sits at 0 MHz.
+# A tile that holds it clips on its own (up to 72 % of the samples, 50 ohm terminator): it is not
+# measured again with less gain - the floor calibration does not know such a reading, so the
+# floor levelling made a 6-10 dB hump of it - and it is named apart from the real overloads.
+LO_LEAK_HZ = 0.
 IMAGE_HALF_HZ = 150e3
 IMAGE_OVER_DB = 6.
 
@@ -376,6 +381,7 @@ class SampleSet(JSONMixin):
     signal_mask = None          # V20: bins with a signal in the low-gain reading
     desense_db = 0.             # V20: normal reading this much below the usual floor
     carrier_db = None           # V20.1: level of carrier_hz (low gain, scaled back)
+    lo_leak_kept = False        # V23.2: clipped by the leak of the oscillator, not measured again
     zone_reread = False         # V20.1: clipped tile read again with the gain of its zone
     product_bins = None         # V20.1: bins found to be a product of this tile
     powers_orig = None          # V20.1: powers before the deafness was added back
@@ -555,6 +561,10 @@ class SampleSet(JSONMixin):
                            engine.clip_ratio(iq, other.clip_level))
         self.raw_normal = None
         if self.clip_ratio >= OVERLOAD_RATIO and self._auto_gain_enabled():
+            if self._holds_lo_leak():
+                self.lo_leak_kept = True          # V23.2: named apart in the report
+        if (self.clip_ratio >= OVERLOAD_RATIO and self._auto_gain_enabled()
+                and not self.lo_leak_kept):
             normal = iq
             iq = self.remeasure_lower_gain(rx, num_samples, iq)
             if iq is not normal:
@@ -571,6 +581,16 @@ class SampleSet(JSONMixin):
         """V23: the tile clipped and the receiver can not read it again with
         less gain: its levels are kept as measured and may be wrong."""
         return self.clip_ratio >= OVERLOAD_RATIO and not can_remeasure(self.scanner)
+    def _holds_lo_leak(self):
+        """V23.2: True when 0 MHz (the leak of the upconverter's oscillator) is in the kept
+        part of this tile."""
+        coll = getattr(self, 'collection', None)
+        try:
+            half = coll._keep_ratio() * coll._sample_rate()
+        except Exception:
+            half = 2.4e6 * DEFAULT_TILE_KEEP_RATIO        # no collection (a bare tile)
+        return abs(self.center_frequency - LO_LEAK_HZ) <= half
+
     def _auto_gain_enabled(self):
         if not can_remeasure(self.scanner):
             return False
@@ -2254,7 +2274,8 @@ class SampleCollection(JSONMixin):
         dongle in the kept part of the tile). A real strong signal in the same tile as an own
         line cannot be told from it by one reading: the text says so."""
         lines = self._own_lines_mhz()
-        if not lines:
+        leak = {k for k in self.sample_sets if self.sample_sets[k].lo_leak_kept}   # V23.2
+        if not lines and not leak:
             return list(bad), []
         try:
             fs = float(self.scanner.sample_rate)
@@ -2263,7 +2284,7 @@ class SampleCollection(JSONMixin):
         half = self._keep_ratio() * fs
         other, own = [], []
         for k, r in bad:
-            (own if any(abs(m * 1e6 - k) <= half for m in lines) else other).append((k, r))
+            (own if k in leak or any(abs(m * 1e6 - k) <= half for m in lines) else other).append((k, r))
         return other, own
 
     def _say_own_line_zones(self, own_bad):

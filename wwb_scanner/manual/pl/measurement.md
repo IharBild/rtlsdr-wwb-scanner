@@ -53,10 +53,17 @@ nominalne i części mierzone ponownie mogą różnić się o kilka dB.
 
 ## 5. Własne wzmocnienie dla każdego pasma
 
-Przełącznik **„Własne wzmocnienie dla każdego pasma”** (wł.). Krótka próba przed skanem podnosi
+Przełącznik **„Własne wzmocnienie dla każdego pasma”** (wył.). Krótka próba przed skanem podnosi
 wzmocnienie w cichych pasmach, jeśli szum odniesiony do wejścia spada co najmniej o 1 dB. Nigdy
-poniżej wzmocnienia skanu. Tylko stopnie z kalibracją poziomu szumu. Poziomy są sprowadzane do
-wzmocnienia skanu, więc nośne nie skaczą na granicach pasm. Użyte wzmocnienia są w pasku stanu.
+poniżej wzmocnienia skanu. Tylko stopnie z kalibracją poziomu szumu. Użyte wzmocnienia są w pasku stanu.
+
+Poziom szumu podniesionego pasma jest **zszywany** z poziomem szumu wzmocnienia skanu: pasmo jest
+przesuwane w górę o różnicę obu poziomów (z kalibracji obu wzmocnień). Poziom szumu pozostaje
+równy, a słabe sygnały pokazane przez większe wzmocnienie pozostają widoczne. Poziomy w tym paśmie
+są odczytywane o tyle wyżej (zwykle o 6 dB), na wykresie i w eksportowanych plikach: nośna wygląda
+tam na silniejszą, nigdy na słabszą. Karta **„Do sprawdzenia”** podaje pasma i przesunięcie;
+surowe wartości zachowują rzeczywiste poziomy. Bez kalibracji poziomu szumu dla wzmocnienia skanu
+pasmo nie jest przesuwane: jego poziom szumu jest niższy (karta **„Stopień poziomu szumu”**).
 
 ## 6. Własne tony i prążki dongla
 
@@ -67,6 +74,8 @@ wykresie i w plikach:
   szumem (lub nieco powyżej poziomu tego tonu w kalibracji);
 - słabe prążki co 4,16 MHz od laptopa lub USB (do 7 dB);
 - poniżej 31 MHz prążki zapisane bez anteny (do ich poziomu tam + 6 dB).
+
+Kafelek z wyciekiem oscylatora dongla na 0 MHz (skan od 0,5 MHz) przesterowuje się sam. Nie jest mierzony ponownie z mniejszym wzmocnieniem, a raport podaje go osobno, bez rady o antenie. Kalibracja poziomu jest robiona z tym samym ustawieniem „Przesterowanie: zmierz ponownie z mniejszym wzmocnieniem” co skany; po zmianie tego ustawienia zrób ją od nowa.
 
 Silniejszy lub szerszy sygnał zostaje i jest oznaczony. **Słaby prawdziwy nadajnik dokładnie na
 takiej częstotliwości też zostanie ukryty** — wyłącz przełącznik, jeśli chcesz widzieć wszystko.
@@ -145,5 +154,6 @@ częstotliwości w przerwie. W plikach dla WWB i WSM komórka 25 kHz pokazuje na
 | Nakładanie przebiegów | 0,65 |
 | Okno, rozmiar | hann, 96 |
 | Zakłócenia, falowanie, wyrównanie szumu | wł. |
-| Przesterowanie, kontrola szczytów, wzmocnienie pasm | wł. |
+| Przesterowanie, kontrola szczytów | wł. |
+| Wzmocnienie pasm | wył. |
 | Ukrywanie odbić | wył. |

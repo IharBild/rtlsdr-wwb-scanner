@@ -53,10 +53,17 @@ used and re-measured parts may be off by several dB.
 
 ## 5. Own gain per band
 
-Switch **Own gain per band** (on). A short probe before the scan raises the gain in quiet bands
+Switch **Own gain per band** (off). A short probe before the scan raises the gain in quiet bands
 when the input-referred floor gets at least 1 dB lower. It never goes below the gain of the scan.
-Only steps with a floor calibration are used. Levels are brought to the gain of the scan, so
-carriers do not jump at band edges. The gains used are named in the status line.
+Only steps with a floor calibration are used. The gains used are named in the status line.
+
+The floor of a raised band is **stitched** to the floor of the scan gain: the band is moved up by
+the difference of the two floors (from the floor calibrations of both gains). The floor stays
+even, and the weak signals the extra gain shows stay visible. Levels in that band read that much
+higher (typically 6 dB), on the graph and in exported files: a carrier there looks stronger, never
+weaker. The card **To check** names the bands and the shift; the raw values keep the true levels.
+Without a floor calibration of the scan gain a band is not moved: its floor is lower (card
+**Floor step**).
 
 ## 6. The dongle's own tones and lines
 
@@ -67,6 +74,8 @@ the files:
   the floor (or slightly above that tone's level in the calibration);
 - weak lines every 4.16 MHz from a laptop or USB set-up (up to 7 dB);
 - below 31 MHz, the lines recorded without antenna (up to their level there + 6 dB).
+
+The tile that holds the leak of the dongle's oscillator at 0 MHz (a scan from 0.5 MHz) clips on its own. It is not measured again with less gain and the report names it apart, without advice about the antenna. The floor calibration is taken with the same "Overload: re-measure with less gain" setting as the scans; take it again after you change that setting.
 
 A stronger or wider signal stays and is marked. **A weak real transmitter exactly on such a
 frequency is hidden too** — switch it off if you need to see everything. With the flat-top window
@@ -143,5 +152,6 @@ cannot be reliably ruled out. In files for WWB and WSM a 25 kHz cell shows its h
 | Sweep overlap ratio | 0.65 |
 | Window, size | hann, 96 |
 | Spurs, ripple, level floor | on |
-| Overload, peak check, gain per band | on |
+| Overload, peak check | on |
+| Gain per band | off |
 | Hide images | off |

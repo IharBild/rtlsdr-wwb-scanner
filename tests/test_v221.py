@@ -143,7 +143,7 @@ def test_prepare_kinds():
     assert list(c.scan_range) == [470., 536.] and name.startswith('470-536 MHz, ')
     assert c.processing.clean_spurs and c.get('eid') is None and base.eid == 5
     c, name = service.prepare(service.FLOOR_CALIBRATION, base)
-    assert list(c.scan_range) == list(cleanup.CALIBRATION_RANGE_MHZ) and not c.sampling.auto_gain
+    assert list(c.scan_range) == list(cleanup.CALIBRATION_RANGE_MHZ) and c.sampling.auto_gain
     assert not any(c.processing.get(k) for k in c.processing.keys())
     assert name == 'Calibration without antenna, gain 33.8 dB'
     c, name = service.prepare(service.GAIN_CALIBRATION, base)

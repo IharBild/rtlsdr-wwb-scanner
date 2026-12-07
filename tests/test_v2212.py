@@ -49,26 +49,28 @@ def test_readme_of_v8_says_checked_on_the_dongle():
     assert 'НЕ проверено' not in text
 
 
-# ---------------------------------------------------------------- own gain per band on
+# ---------------------------------------------------------------- own gain per band
+# V22.12 switched it on by default; V23.2 (decision of 07.12.2026) switched it off again.
 
-def test_band_gain_is_on_by_default():
+def test_band_gain_is_off_by_default():
     from wwb_scanner.scanner import config
-    assert config.TESTED['band_gain'] is True
-    assert config.ScanConfig().sampling.band_gain is True
+    assert config.TESTED['band_gain'] is False
+    assert config.ScanConfig().sampling.band_gain is False
 
 
-def test_window_switches_it_on_once():
+def test_window_switches_it_off_once():
     import wwb_scanner                     # the installed package (the qa-kit has no wwb_scanner/)
     p = os.path.join(os.path.dirname(wwb_scanner.__file__), 'ui', 'pyside', 'qml', 'main.qml')
     qml = open(p, encoding='utf-8').read()
-    assert 'property bool bandGainOn2212: false' in qml
-    assert 'function enableBandGainOnce()' in qml
-    assert 'enableBandGainOnce(); }' in qml
+    assert 'property bool bandGainOff232: false' in qml
+    assert 'function disableBandGainOnce()' in qml
+    assert 'disableBandGainOnce(); }' in qml
+    assert 'enableBandGainOnce' not in qml
 
 
-def test_a_default_scan_runs_with_own_gain_per_band(monkeypatch, tmpdir):
-    """Settings left at the defaults: the probe runs (one gain when no band
-    can take more - no floor calibrations in the simulator)."""
+def test_a_scan_with_own_gain_per_band_runs(monkeypatch, tmpdir):
+    """Switched on: the probe runs (one gain when no band can take more -
+    no floor calibrations in the simulator)."""
     import sim
     from wwb_scanner.scanner import main, sdrwrapper
     from wwb_scanner.scanner.config import ScanConfig
@@ -78,7 +80,7 @@ def test_a_default_scan_runs_with_own_gain_per_band(monkeypatch, tmpdir):
     monkeypatch.setitem(scan_dll._cache, 'lib', None)
     monkeypatch.setenv('WWB_SCANNER_DATA', str(tmpdir.join('data')))
     conf = ScanConfig({'scan_range': [470., 476.]})
-    assert conf.sampling.band_gain is True
+    conf.sampling.band_gain = True
     sc = main.Scanner(config=conf, history=None)
     sc.run_scan()
     assert sc.error is None and sc.spectrum.sample_data.size > 0

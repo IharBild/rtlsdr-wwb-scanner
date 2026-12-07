@@ -137,7 +137,8 @@ TESTED = dict(
     sweep_overlap_ratio=0.65,
     auto_gain=True,
     verify_peaks=True,
-    band_gain=True,         # V22.7: own gain per band (A+); V22.12: on (noise check, checked on the V4 23.11.2026)
+    band_gain=False,        # V22.7: own gain per band (A+); V22.12: on; V23.2: off again (decision of 07.12.2026:
+                            # the floor steps of the bands it raises read as a fault)
     clean_ripple=True,
     clean_spurs=True,
     clean_images=False,

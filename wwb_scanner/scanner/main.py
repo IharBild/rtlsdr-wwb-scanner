@@ -1043,7 +1043,8 @@ class Scanner(ScannerBase):
                 elif hasattr(self.sample_collection, 'timing'):
                     self.sample_collection.timing = timing
                 self.build_sample_sets()
-                self._live = (main, gain, g0, drop)
+                rise, not_stitched = self._floor_rise(gain, g0)
+                self._live = (main, gain, g0, drop, rise)
                 if not self._set_running(running):     # V22.8: one step with Stop
                     break
                 self.sample_collection.scan_all_freqs()
@@ -1064,12 +1065,22 @@ class Scanner(ScannerBase):
                 raw = getattr(band, 'raw_dbFS', None)
                 raw = y.copy() if raw is None or np.size(raw) != y.size else np.asarray(raw, dtype=np.float64)
                 sh = gain_plan.level_shift(f, gain, g0, drop)
+                # V23.2 (decision of the owner, 07.12.2026): the floor of a
+                # raised band is stitched to the floor of the scan gain - the
+                # shown and exported levels go down by the rise of the dongle's
+                # floor only, not by the whole gain step; the raw values keep
+                # the true levels
+                stitch = np.zeros(f.size) if rise is None else sh - rise
                 # the weights go along (AUD-21): the level shift leaves them
-                parts.append((f, y - sh, raw - sh,
+                parts.append((f, y - sh + stitch, raw - sh,
                               np.array(sd._get_counts(), dtype=np.float64)))
                 info = dict(getattr(band, 'cleanup_info', None) or {})
                 info.update(ranges=[list(r) for r in ranges], gain=gain,
-                            level_shift_db=[round(float(sh.min()), 2), round(float(sh.max()), 2)])
+                            level_shift_db=[round(float(sh.min()), 2), round(float(sh.max()), 2)],
+                            floor_stitch_db=(None if rise is None else
+                                             [round(float(stitch.min()), 2), round(float(stitch.max()), 2)]))
+                if not_stitched:
+                    info['floor_not_stitched'] = not_stitched
                 infos.append(info)
                 self._put_bands(main, parts)
         finally:
@@ -1096,7 +1107,7 @@ class Scanner(ScannerBase):
             self.save_to_dbstore()
         coll = self.sample_collection
         what = self.range_text()
-        note = ' (gain per band: %s%s)' % (plan.text(), self._clean_note(info))
+        note = ' (gain per band: %s%s%s)' % (plan.text(), stitch_note(infos), self._clean_note(info))
         if stopped_by_user:
             st.info('Scan %s stopped after %.0f s, measured part kept%s', what, time.time() - t_start, note)
         elif getattr(coll, 'aborted', False):
@@ -1109,6 +1120,20 @@ class Scanner(ScannerBase):
             (st.warning if warn else st.info)(
                 'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, note,
                 ('; ' + over) if over else '', limit)
+    def _floor_rise(self, gain, g0):
+        """V23.2: (dB the dongle's own floor rises from ``g0`` to ``gain``,
+        '') from the floor calibrations of both gains, or (None, why) when
+        one of them is missing."""
+        if abs(gain - g0) < 0.05:
+            return 0., ''
+        from wwb_scanner.scanner import cleanup
+        refs = []
+        for g in (gain, g0):
+            prof, why = cleanup.find_profile(g, self.sample_rate, window=self.window_size)
+            if prof is None or prof.get('floor_ref_db') is None:
+                return None, 'no floor calibration for gain %.1f dB (%s)' % (g, why or 'no floor level')
+            refs.append(float(prof['floor_ref_db']))
+        return refs[0] - refs[1], ''
     def _put_bands(self, main, parts, infos=None, plan=None):
         """The finished bands into the scan's spectrum (levels at the gain of
         the scan). With ``infos``: also the raw values and what the clean
@@ -1207,9 +1232,10 @@ class Scanner(ScannerBase):
         if live is not None:
             # V22.7: the band being scanned also shows in the scan's spectrum
             # (at the gain of the scan) while it is measured
-            main, g, g0, drop = live
+            main, g, g0, drop, rise = live
             try:
-                sh = drop(g, g0, sample_set.center_frequency)
+                # V23.2: as the finished band - floor stitched when it can be
+                sh = drop(g, g0, sample_set.center_frequency) if rise is None else rise
                 kw2 = dict(kw)
                 kw2['magnitude'] = np.asarray(kw['magnitude']) * (10. ** (-sh / 10.))
                 main.add_sample_set(**kw2)
@@ -1234,6 +1260,26 @@ class Scanner(ScannerBase):
         t0 = time.time()
         self.spectrum.rebuild(tiles)
         logger.info('spectrum rebuilt from %d tiles in %.2f s', len(tiles), time.time() - t0)
+
+def stitch_note(infos):
+    """V23.2: the raised bands whose floor was stitched to the scan gain
+    (their levels read that much higher), and those that could not be."""
+    done, missed = [], []
+    for i in infos or ():
+        lo, hi = i['ranges'][0][0], i['ranges'][-1][1]
+        st = i.get('floor_stitch_db')
+        if st is not None and max(abs(st[0]), abs(st[1])) >= 0.05:
+            val = '%+.1f' % st[0] if abs(st[1] - st[0]) < 0.1 else '%+.1f...%+.1f' % (st[0], st[1])
+            done.append('%g-%g %s dB' % (lo, hi, val))
+        elif i.get('floor_not_stitched'):
+            missed.append('%g-%g: %s' % (lo, hi, i['floor_not_stitched']))
+    out = ''
+    if done:
+        out += '; floor stitched to the scan gain (levels there read higher): ' + ', '.join(done)
+    if missed:
+        out += '; floor not stitched: ' + '; '.join(missed)
+    return out
+
 
 def hf_note_parts(info):
     """V22.14: the own lines below 31 MHz in the status line of a scan."""

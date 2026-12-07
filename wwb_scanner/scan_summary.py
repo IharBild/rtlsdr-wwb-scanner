@@ -121,6 +121,22 @@ def _remarks_of_cleaning(spectrum):
         extra = info.get(key) or {}
         kept += list(extra.get('kept') or [])
         hidden += len(extra.get('hidden') or [])
+    # V23.2: own gain per band - bands moved up to the floor of the scan gain
+    stitched, missed = [], []
+    for b in info.get('bands') or []:
+        if not isinstance(b, dict) or not b.get('ranges'):
+            continue
+        span = (b['ranges'][0][0], b['ranges'][-1][1])
+        st = b.get('floor_stitch_db')
+        if st is not None and max(abs(st[0]), abs(st[1])) >= 0.05:
+            stitched.append((span, max(st, key=abs)))
+        elif b.get('floor_not_stitched'):
+            missed.append((span, str(b['floor_not_stitched'])))
+    if stitched:
+        out.append(_remark('stitched', 'info', spans=[s for s, _ in stitched],
+                           db=float(max((d for _, d in stitched), key=abs))))
+    for span, why in missed:
+        out.append(_remark('not_stitched', 'warning', spans=[span], text=why))
     if kept:
         out.append(_remark('kept', 'info', freqs=sorted(item[0] for item in kept)))
     if hidden:

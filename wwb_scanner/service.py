@@ -96,7 +96,9 @@ def prepare(kind, base, when=None):
                            [other.freq_min_hz / 1e6, other.freq_max_hz / 1e6])
         conf.scan_ranges = None
         conf.gain_calibration = False
-        conf.sampling.auto_gain = False
+        # V23.2 (owner's decision 07.12.2026): the setting "Overload: measure again with less
+        # gain" stays as the user has it, so the calibration is taken the way he scans (it was
+        # always off here, and the clipped tiles of a scan did not fit it: humps of the floor)
         conf.sampling.verify_peaks = False
         conf.sampling.band_gain = False
         per_sweep = config_mod.finite_number(conf.sampling.get('samples_per_sweep'))
