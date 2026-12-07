@@ -1,9 +1,12 @@
 """V23 stage 1: the RTL-SDR results stay bit for bit those of v22.14
 (tests/bitwise_scenarios.py: how the reference is made)."""
+import platform
+
 import numpy as np
 import pytest
 
 import bitwise_scenarios as B
+from wwb_scanner.utils import dbmath
 
 
 def test_digest_sees_one_changed_bit():
@@ -24,7 +27,28 @@ def test_bitwise_scenario(name, monkeypatch, tmpdir):
     if ref is None:
         pytest.skip('no bitwise reference for %s: see tests/bitwise_scenarios.py' % key)
     assert name in ref['scenarios'], 'the reference of %s has no scenario %s' % (key, name)
-    assert B.run(name, monkeypatch, tmpdir) == ref['scenarios'][name]
+    arrays = {}
+    result = B.run(name, monkeypatch, tmpdir, arrays)
+    expected = ref['scenarios'][name]
+    if platform.system() == 'Windows' and B.only_pow_differs(result, expected, arrays):
+        return
+    assert result == expected
+
+
+def test_only_the_pow_of_the_system_may_differ():
+    """Windows computes 10 ** x differently from one version to another (CI and
+    the PC of the owner): magnitude then differs although every level is bit
+    for bit the same. Nothing else is let through."""
+    dbfs = np.linspace(-110., -20., 501)
+    arrays = {'dbFS': dbfs, 'magnitude': dbmath.from_dB(dbfs)}
+    result = {'points': 501, 'dbFS': 'a', 'magnitude': 'here'}
+    elsewhere = dict(result, magnitude='there')
+    assert B.only_pow_differs(result, elsewhere, arrays)
+    assert not B.only_pow_differs(result, dict(elsewhere, dbFS='b'), arrays)
+    assert not B.only_pow_differs(result, dict(elsewhere, points=500), arrays)
+    one_bit = arrays['magnitude'].copy()
+    one_bit[7] = np.nextafter(one_bit[7], 1.)
+    assert not B.only_pow_differs(result, elsewhere, dict(arrays, magnitude=one_bit))
 
 
 def test_every_scenario_is_tested():

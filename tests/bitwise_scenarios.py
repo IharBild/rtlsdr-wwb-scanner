@@ -135,8 +135,20 @@ def arrays_of(scanner):
             'raw_dbFS': getattr(scanner.spectrum, 'raw_dbFS', None)}
 
 
-def run(name, monkeypatch, tmpdir):
-    """{'points': n, array name: digest} of one scenario."""
+def only_pow_differs(result, expected, arrays):
+    """True when magnitude is the one difference and is bit for bit
+    10 ** (dbFS / 10) as computed here: the levels are those of the reference,
+    only the pow() of this system rounds the last bit another way."""
+    from wwb_scanner.utils import dbmath
+    differing = {k for k in set(result) | set(expected) if result.get(k) != expected.get(k)}
+    return (differing == {'magnitude'}
+            and np.array_equal(arrays['magnitude'],
+                               dbmath.from_dB(np.ascontiguousarray(arrays['dbFS']))))
+
+
+def run(name, monkeypatch, tmpdir, arrays=None):
+    """{'points': n, array name: digest} of one scenario; ``arrays`` (a dict)
+    receives the arrays themselves."""
     import sim
     from wwb_scanner.scanner import sample_processing as sp
     sc = scenarios()[name]
@@ -152,6 +164,8 @@ def run(name, monkeypatch, tmpdir):
     if 'does' in sc:
         assert ran(scanner, sc['does']), '%s: %s did not run' % (name, sc['does'])
     got = arrays_of(scanner)
+    if arrays is not None:
+        arrays.update(got)
     result = {'points': int(len(got['frequency']))}
     result.update({k: digest(got[k]) for k in ARRAYS})
     return result
