@@ -4,6 +4,8 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Fix: a scan of several ranges no longer drops what is below 24 MHz. With **Own gain per band** a
+  scan of 0.5-1766 MHz started at 24 MHz.
 - New: **Bands -> Free ranges**: a threshold line on the graph and the ranges below it (suggested
   10 dB above the quiet part of the scan), with your own frequencies checked. Never listed as free:
   gaps and points without data, bands that lost 10 dB of sensitivity or more or clipped, and parts

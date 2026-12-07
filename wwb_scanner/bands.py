@@ -38,7 +38,7 @@ from __future__ import division
 
 import math
 
-from wwb_scanner.limits import MAX_FREQ_MHZ
+from wwb_scanner.limits import MIN_FREQ_MHZ, MAX_FREQ_MHZ
 
 DATA_DATE = '2026-11'
 DONGLE_MIN_MHZ = 24.0
@@ -590,7 +590,7 @@ def merge_ranges(ranges, join_gap=0.0):
     return out
 
 
-def scan_segments(ranges, join_gap=2.0, lo_limit=DONGLE_MIN_MHZ, hi_limit=DONGLE_MAX_MHZ):
+def scan_segments(ranges, join_gap=2.0, lo_limit=MIN_FREQ_MHZ, hi_limit=DONGLE_MAX_MHZ):
     """Ranges to scan: merged, clipped to what the dongle reaches.
     Returns (segments, outside) - outside: parts the dongle can not see."""
     segs, outside = [], []

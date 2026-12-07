@@ -195,7 +195,12 @@ class ScannerBase(JSONMixin):
         from wwb_scanner import bands
         rs = bands.parse_ranges(self.config.get('scan_ranges'))
         if rs:
-            segs, outside = bands.scan_segments(rs)
+            # another receiver has its own lower limit; the RTL-SDR dongle
+            # reaches down to 0.5 MHz (the default of scan_segments)
+            fn = getattr(self.config, 'other_profile', None)
+            other = None if fn is None else fn()
+            limit = {} if other is None else {'lo_limit': other.freq_min_hz / 1e6}
+            segs, outside = bands.scan_segments(rs, **limit)
             if len(segs) > 1:
                 return segs
             if len(segs) == 1:
