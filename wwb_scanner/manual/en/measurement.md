@@ -75,6 +75,8 @@ the files:
 - weak lines every 4.16 MHz from a laptop or USB set-up (up to 7 dB);
 - below 31 MHz, the lines recorded without antenna (up to their level there + 6 dB).
 
+The tile that holds the leak of the dongle's oscillator at 0 MHz (a scan from 0.5 MHz) clips on its own. It is not measured again with less gain and the report names it apart, without advice about the antenna. The floor calibration is taken with the same "Overload: re-measure with less gain" setting as the scans; take it again after you change that setting.
+
 A stronger or wider signal stays and is marked. **A weak real transmitter exactly on such a
 frequency is hidden too** — switch it off if you need to see everything. With the flat-top window
 the tones are wider and are not hidden.

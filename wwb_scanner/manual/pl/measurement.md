@@ -75,6 +75,8 @@ wykresie i w plikach:
 - słabe prążki co 4,16 MHz od laptopa lub USB (do 7 dB);
 - poniżej 31 MHz prążki zapisane bez anteny (do ich poziomu tam + 6 dB).
 
+Kafelek z wyciekiem oscylatora dongla na 0 MHz (skan od 0,5 MHz) przesterowuje się sam. Nie jest mierzony ponownie z mniejszym wzmocnieniem, a raport podaje go osobno, bez rady o antenie. Kalibracja poziomu jest robiona z tym samym ustawieniem „Przesterowanie: zmierz ponownie z mniejszym wzmocnieniem” co skany; po zmianie tego ustawienia zrób ją od nowa.
+
 Silniejszy lub szerszy sygnał zostaje i jest oznaczony. **Słaby prawdziwy nadajnik dokładnie na
 takiej częstotliwości też zostanie ukryty** — wyłącz przełącznik, jeśli chcesz widzieć wszystko.
 Z oknem flat-top tony są szersze i nie są ukrywane.

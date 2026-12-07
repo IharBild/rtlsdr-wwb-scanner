@@ -11,6 +11,12 @@ Versions up to V22.14 are described in [README.md](README.md).
   button and the colour square, and **Colour** in the row menu next to Rename and Delete.
 - Window: **Receiver** and **Scan settings** are two tabs of one window; OK keeps and Cancel drops
   the changes of both.
+- Fix: the **hump of the floor below 2.2 MHz** (6-10 dB, 50 ohm terminator) is gone (decision of
+  07.12.2026). The tile that holds the leak of the dongle's oscillator at 0 MHz clips on its own;
+  it is no longer measured again with less gain and is named apart from the real overloads (no
+  advice about the antenna; its data and marks stay). The **floor calibration** is taken with the
+  same "Overload: re-measure with less gain" setting as the scans, before it was always without.
+  **Take the floor calibrations again.** Not checked on the dongle.
 - **Own gain per band**: the floor of a raised band is stitched to the floor of the scan gain
   (decision of 07.12.2026). The band is moved up by the difference of the two floor calibrations, so
   the floor stays even and the weak signals the extra gain shows stay visible; levels there read that
