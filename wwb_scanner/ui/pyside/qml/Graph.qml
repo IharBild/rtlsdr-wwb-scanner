@@ -22,6 +22,8 @@ Item {
     property bool showHiddenSpurs: false
     // the selected scan in one strong colour, the others grey (View menu)
     property bool highlightSelected: true
+    // a hidden selected scan: greying the others would leave no line standing out
+    readonly property bool selectedHidden: !!activeSpectrum && activeSpectrum.graphVisible === false
     readonly property string levelUnit: 'dBFS/Hz'      // V21.0
     property alias levelAxis: axisY
     // own spurs of the RTL-SDR Blog V4 (multiples of its 28.8 MHz crystal),
@@ -45,6 +47,10 @@ Item {
             }
             return out;
         }
+        // a running scan that will hide its spurs: marks that vanish at its end only confuse
+        var live = sp ? sp.scanner : null;
+        if (!root.showHiddenSpurs && live && live.running && live.scanConfig && live.scanConfig.cleanSpurs)
+            return out;
         for (i = 0; i < root.spurFreqs.length; i++){
             out.push({'f': root.spurFreqs[i], 'db': 0, 'kept': false});
         }

@@ -24,6 +24,9 @@ Versions up to V22.14 are described in [README.md](README.md).
   report** instead of erasing it. The selected scan is blue, the others grey (View > Highlight the
   selected scan; a colour you pick for a scan stays). Spurs and lines already hidden from the data
   are no longer marked (View > Marks of hidden spurs); lines kept in the data are marked as before.
+- Fixed: with the selected scan hidden every line was grey; menu items with long translations were
+  cut off; spur marks appeared during a scan and vanished at its end; the window opened from the
+  status line is now called **Last message**, whatever the message is about.
 - Fixed: Scan settings showed a floor calibration made with another Overlap Ratio as good, although
   the scan did not use it.
 - macOS: `install-macos.sh` takes a **ready-made dongle library** for Apple silicon and Intel

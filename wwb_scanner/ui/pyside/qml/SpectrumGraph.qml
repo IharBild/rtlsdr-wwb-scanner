@@ -30,6 +30,7 @@ Item {
     // when the highlight is off or the user has picked a colour for this scan
     property bool pinnedColor: false
     readonly property bool highlight: !!graphParent && graphParent.highlightSelected === true
+        && graphParent.selectedHidden !== true
     readonly property color drawColor: !highlight || pinnedColor ? color
         : selected ? (graphParent.darkUi ? "#4cc9f0" : "#0b7fae")
                    : (graphParent.darkUi ? "#7d8794" : "#8a919b")

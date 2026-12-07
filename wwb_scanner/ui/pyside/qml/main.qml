@@ -69,7 +69,7 @@ ApplicationWindow {
     palette.toolTipText: darkUi ? "#e4e7eb" : "#000000"
 
     menuBar: MenuBar {
-        Menu {
+        FitMenu {
             title: qsTr("&File")
             Action {
                 text: qsTr("&Import")
@@ -103,7 +103,7 @@ ApplicationWindow {
                 onTriggered: Qt.quit()
             }
         }
-        Menu {
+        FitMenu {
             title: qsTr("&Bands")
             Action {
                 text: qsTr("&Systems and country...")
@@ -124,7 +124,7 @@ ApplicationWindow {
                 onTriggered: freeDialog.open()
             }
         }
-        Menu {
+        FitMenu {
             title: qsTr("&View")
             Action {
                 text: qsTr("&Theme")
@@ -168,7 +168,7 @@ ApplicationWindow {
                 onTriggered: uiSettings.highlightSelected = checked
             }
             // V23.1: the language applies at once; the names are English on purpose
-            Menu {
+            FitMenu {
                 objectName: 'languageMenu'
                 title: qsTr("&Language")
                 Repeater {
@@ -183,7 +183,7 @@ ApplicationWindow {
             }
         }
         // 06.12.2026: the manuals are in the program, in the language of the window
-        Menu {
+        FitMenu {
             title: qsTr("&Help")
             Action {
                 text: qsTr("Quick start")
@@ -308,7 +308,7 @@ ApplicationWindow {
                      : statusHub.level == 'warning' ? '#f0b44c' : palette.windowText
                 verticalAlignment: Text.AlignVCenter
                 ToolTip.visible: statusMouse.containsMouse && text.length > 0
-                ToolTip.text: text + '\n' + qsTr("Click for the whole report")
+                ToolTip.text: text + '\n' + qsTr("Click for the whole message")
                 MouseArea {
                     id: statusMouse
                     anchors.fill: parent
@@ -474,7 +474,7 @@ ApplicationWindow {
     Dialog {
         id: reportDialog
         objectName: 'reportDialog'
-        title: qsTr("Scan report")
+        title: qsTr("Last message")
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(640, window.width - 40)
