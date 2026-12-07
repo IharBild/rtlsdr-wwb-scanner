@@ -55,9 +55,15 @@ used and re-measured parts may be off by several dB.
 
 Switch **Own gain per band** (off). A short probe before the scan raises the gain in quiet bands
 when the input-referred floor gets at least 1 dB lower. It never goes below the gain of the scan.
-Only steps with a floor calibration are used. Levels are brought to the gain of the scan, so
-carriers do not jump at band edges. The gains used are named in the status line. The floor of a
-raised band is lower, so it steps at the band edges.
+Only steps with a floor calibration are used. The gains used are named in the status line.
+
+The floor of a raised band is **stitched** to the floor of the scan gain: the band is moved up by
+the difference of the two floors (from the floor calibrations of both gains). The floor stays
+even, and the weak signals the extra gain shows stay visible. Levels in that band read that much
+higher (typically 6 dB), on the graph and in exported files: a carrier there looks stronger, never
+weaker. The card **To check** names the bands and the shift; the raw values keep the true levels.
+Without a floor calibration of the scan gain a band is not moved: its floor is lower (card
+**Floor step**).
 
 ## 6. The dongle's own tones and lines
 

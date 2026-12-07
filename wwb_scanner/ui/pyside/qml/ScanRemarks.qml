@@ -38,6 +38,7 @@ Item {
         case 'floor': return qsTr("Floor not levelled");
         case 'hf': return qsTr("Own lines below 31 MHz stay");
         case 'model': return qsTr("This dongle");
+        case 'not_stitched': return qsTr("Floor step");
         }
         return r.kind;
     }
@@ -54,6 +55,8 @@ Item {
         case 'weak': return qsTr("Sensitivity down %1 dB at %2 MHz").arg(Math.round(r.db)).arg(where(r));
         case 'kept': return qsTr("Kept on the dongle's own frequencies, may be transmitters: %1 MHz").arg(where(r));
         case 'hidden': return qsTr("Own lines of the dongle hidden: %1").arg(r.count);
+        case 'stitched': return qsTr("Floor stitched at %1 MHz (more gain there): levels read up to %2 dB higher").arg(where(r)).arg(r.db.toFixed(1));
+        case 'not_stitched': return qsTr("More gain at %1 MHz: the floor there is lower, levels are true. %2").arg(where(r)).arg(r.text);
         }
         return r.text;
     }

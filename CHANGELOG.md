@@ -11,6 +11,12 @@ Versions up to V22.14 are described in [README.md](README.md).
   button and the colour square, and **Colour** in the row menu next to Rename and Delete.
 - Window: **Receiver** and **Scan settings** are two tabs of one window; OK keeps and Cancel drops
   the changes of both.
+- **Own gain per band**: the floor of a raised band is stitched to the floor of the scan gain
+  (decision of 07.12.2026). The band is moved up by the difference of the two floor calibrations, so
+  the floor stays even and the weak signals the extra gain shows stay visible; levels there read that
+  much higher, on the graph and in exported files. Raw values keep the true levels. The card "To
+  check" names the bands and the shift; without a floor calibration of the scan gain a band is not
+  moved ("Floor step").
 - **Own gain per band** is off by default again (decision of 07.12.2026): the floor of the bands it
   raises is lower, and the steps at their edges read as a fault. Settings saved by an earlier
   version get it switched off once (a status note says so); switching it on again stays.

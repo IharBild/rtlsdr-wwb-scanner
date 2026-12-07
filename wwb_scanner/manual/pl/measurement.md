@@ -55,9 +55,15 @@ nominalne i części mierzone ponownie mogą różnić się o kilka dB.
 
 Przełącznik **„Własne wzmocnienie dla każdego pasma”** (wył.). Krótka próba przed skanem podnosi
 wzmocnienie w cichych pasmach, jeśli szum odniesiony do wejścia spada co najmniej o 1 dB. Nigdy
-poniżej wzmocnienia skanu. Tylko stopnie z kalibracją poziomu szumu. Poziomy są sprowadzane do
-wzmocnienia skanu, więc nośne nie skaczą na granicach pasm. Użyte wzmocnienia są w pasku stanu.
-Poziom szumu podniesionych pasm jest niższy, więc na ich granicach tworzy stopień.
+poniżej wzmocnienia skanu. Tylko stopnie z kalibracją poziomu szumu. Użyte wzmocnienia są w pasku stanu.
+
+Poziom szumu podniesionego pasma jest **zszywany** z poziomem szumu wzmocnienia skanu: pasmo jest
+przesuwane w górę o różnicę obu poziomów (z kalibracji obu wzmocnień). Poziom szumu pozostaje
+równy, a słabe sygnały pokazane przez większe wzmocnienie pozostają widoczne. Poziomy w tym paśmie
+są odczytywane o tyle wyżej (zwykle o 6 dB), na wykresie i w eksportowanych plikach: nośna wygląda
+tam na silniejszą, nigdy na słabszą. Karta **„Do sprawdzenia”** podaje pasma i przesunięcie;
+surowe wartości zachowują rzeczywiste poziomy. Bez kalibracji poziomu szumu dla wzmocnienia skanu
+pasmo nie jest przesuwane: jego poziom szumu jest niższy (karta **„Stopień poziomu szumu”**).
 
 ## 6. Własne tony i prążki dongla
 
