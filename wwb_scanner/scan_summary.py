@@ -11,7 +11,7 @@ from wwb_scanner import bands
 from wwb_scanner.coordination import DEAF_DB, _arrays, _spans, _step
 
 EDGE_MHZ = 0.05     # the first and last point may be this far inside the range (at least)
-MARK_MHZ = 0.15     # a mark this close to a point is about the scan (half the width of an image)
+IMAGE_MHZ = 0.15    # an image this close to a point changed the scan (half the width of an image)
 
 
 def requested_ranges(spectrum):
@@ -73,8 +73,8 @@ def _remark(kind, level, spans=(), freqs=(), count=None, db=None, text=''):
     return dict(kind=kind, level=level, spans=spans, freqs=freqs, count=int(count), db=db, text=text)
 
 
-def _in_scan(freqs, f):
-    return not freqs.size or float(np.abs(freqs - f).min()) <= MARK_MHZ
+def _in_scan(freqs, f, near):
+    return not freqs.size or float(np.abs(freqs - f).min()) <= near
 
 
 def _remarks_of_marks(spectrum):
@@ -92,9 +92,11 @@ def _remarks_of_marks(spectrum):
     for kind, name, hidden in (('images', 'image_marks', False), ('images_hidden', 'image_marks', True),
                                ('products', 'product_marks', None), ('one_tile', 'overlap_marks', None)):
         # a mark outside the scan (the first tile reaches below its start)
-        # is not a thing to check there
+        # is not a thing to check there; an image has a width, a product or a
+        # one-tile mark is one point of the grid
+        near = IMAGE_MHZ if name == 'image_marks' else _step(freqs)
         found = [m['f'] for m in _marks(spectrum, name)
-                 if (hidden is None or bool(m.get('hidden')) == hidden) and _in_scan(freqs, m['f'])]
+                 if (hidden is None or bool(m.get('hidden')) == hidden) and _in_scan(freqs, m['f'], near)]
         if found:
             out.append(_remark(kind, 'warning', freqs=found))
     if weak:

@@ -16,7 +16,7 @@ Versions up to V22.14 are described in [README.md](README.md).
   wheel zooms the graph around the frequency under the cursor. The export dialog suggests a file
   name; a name typed without extension no longer overwrites a file, it gets "-2", "-3".
 - Fixed: a scan from 0.5 MHz could report an image "at 0.000 MHz" (the copy of a 28.8 MHz line,
-  below the range of the dongle); the card of the verdict lists only places inside the scan.
+  below the range of the dongle); the cards of the verdict list only places inside the scan (an image up to 0.15 MHz past it).
 - Fix: the **hump of the floor below 2.2 MHz** (6-10 dB, 50 ohm terminator) is gone (decision of
   07.12.2026). The tile that holds the leak of the dongle's oscillator at 0 MHz clips on its own;
   it is no longer measured again with less gain and is named apart from the real overloads (no

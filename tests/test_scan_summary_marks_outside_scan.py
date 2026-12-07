@@ -26,10 +26,19 @@ def test_mark_outside_the_scan_is_not_listed(name, kind):
     outside = [{'f': 0.0, 'hidden': True}, {'f': 481.0, 'hidden': True}]
     s = scan_summary.summarize(make(f, **{name: outside}))
     assert s['remarks'] == [] and s['state'] == 'clean'
-    # inside, and at the very edge (its window changed points of the scan)
+    # inside, and just past the end: an image there changed points of the scan
+    # (its window), a product or a one-tile mark is not in the scan
     inside = outside + [{'f': 475.0, 'hidden': True}, {'f': 480.1, 'hidden': True}]
     s = scan_summary.summarize(make(f, **{name: inside}))
-    assert kinds(s) == [kind] and s['remarks'][0]['freqs'] == [475.0, 480.1]
+    want = [475.0, 480.1] if name == 'image_marks' else [475.0]
+    assert kinds(s) == [kind] and s['remarks'][0]['freqs'] == want
+
+
+def test_one_tile_mark_below_the_start_of_the_scan():
+    # the PC, 07.12: "0.400, 0.625, 0.800 MHz" in a scan from 0.5 MHz
+    marks = [{'f': f} for f in (0.4, 0.5, 0.625, 0.8)]
+    s = scan_summary.summarize(make(grid(0.5, 10), lo=0.5, hi=10., overlap_marks=marks))
+    assert s['remarks'][0]['freqs'] == [0.5, 0.625, 0.8]
 
 
 def test_no_image_below_the_range_of_the_dongle():
