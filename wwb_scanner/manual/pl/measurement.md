@@ -53,10 +53,11 @@ nominalne i części mierzone ponownie mogą różnić się o kilka dB.
 
 ## 5. Własne wzmocnienie dla każdego pasma
 
-Przełącznik **„Własne wzmocnienie dla każdego pasma”** (wł.). Krótka próba przed skanem podnosi
+Przełącznik **„Własne wzmocnienie dla każdego pasma”** (wył.). Krótka próba przed skanem podnosi
 wzmocnienie w cichych pasmach, jeśli szum odniesiony do wejścia spada co najmniej o 1 dB. Nigdy
 poniżej wzmocnienia skanu. Tylko stopnie z kalibracją poziomu szumu. Poziomy są sprowadzane do
 wzmocnienia skanu, więc nośne nie skaczą na granicach pasm. Użyte wzmocnienia są w pasku stanu.
+Poziom szumu podniesionych pasm jest niższy, więc na ich granicach tworzy stopień.
 
 ## 6. Własne tony i prążki dongla
 
@@ -145,5 +146,6 @@ częstotliwości w przerwie. W plikach dla WWB i WSM komórka 25 kHz pokazuje na
 | Nakładanie przebiegów | 0,65 |
 | Okno, rozmiar | hann, 96 |
 | Zakłócenia, falowanie, wyrównanie szumu | wł. |
-| Przesterowanie, kontrola szczytów, wzmocnienie pasm | wł. |
+| Przesterowanie, kontrola szczytów | wł. |
+| Wzmocnienie pasm | wył. |
 | Ukrywanie odbić | wył. |

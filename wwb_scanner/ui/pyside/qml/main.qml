@@ -707,18 +707,20 @@ ApplicationWindow {
         id: defaultsSettings
         category: 'Defaults'
         property int version: 0
-        // V22.12: "Own gain per band" switched on once in settings saved by
-        // an earlier version (there it was off by default, now it is on)
+        // V22.12 switched "Own gain per band" on once (the flag stays, it is no longer used)
         property bool bandGainOn2212: false
+        // V23.2: off by default again; switched off once in settings saved by
+        // an earlier version, a later "on" of the user stays
+        property bool bandGainOff232: false
     }
-    function enableBandGainOnce() {
-        if (defaultsSettings.bandGainOn2212)
+    function disableBandGainOnce() {
+        if (defaultsSettings.bandGainOff232)
             return false;
-        defaultsSettings.bandGainOn2212 = true;
-        if (scanConfig.bandGain)
+        defaultsSettings.bandGainOff232 = true;
+        if (!scanConfig.bandGain)
             return false;
-        scanConfig.bandGain = true;
-        scanner.statusNote(qsTr("\"Own gain per band\" is on now (Scan settings): each band gets the gain that gives it the lowest floor. Switch it off there if you need one gain for the whole scan"));
+        scanConfig.bandGain = false;
+        scanner.statusNote(qsTr("\"Own gain per band\" is off now (Scan settings): one gain for the whole scan, an even floor. Switch it on there for a lower floor in quiet bands"));
         return true;
     }
     function replaceOldFactorySettings() {
@@ -746,7 +748,7 @@ ApplicationWindow {
                            + n.sweepOverlapRatio + ' (Device Settings and Scan settings)');
         return true;
     }
-    Component.onCompleted: { replaceOldFactorySettings(); enableBandGainOnce(); }
+    Component.onCompleted: { replaceOldFactorySettings(); disableBandGainOnce(); }
 
     ScannerInterface {
         id: scanner

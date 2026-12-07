@@ -161,7 +161,7 @@ CATALOG = {
     'Scan not finished': 'Skan nie jest zakończony',
     'The scan is still running: the file would hold only the part measured so far. Wait until the scan ends, or export this part anyway?': 'Skan jeszcze trwa: plik będzie zawierał tylko część już zmierzoną. Poczekać na koniec skanu czy mimo to wyeksportować tę część?',
     'Problem': 'Problem',
-    '"Own gain per band" is on now (Scan settings): each band gets the gain that gives it the lowest floor. Switch it off there if you need one gain for the whole scan': 'Włączono „Własne wzmocnienie dla każdego pasma” (Scan settings): każde pasmo dostaje wzmocnienie dające najniższy poziom szumu. Wyłącz to tam, jeśli potrzebujesz jednego wzmocnienia dla całego skanu.',
+    '"Own gain per band" is off now (Scan settings): one gain for the whole scan, an even floor. Switch it on there for a lower floor in quiet bands': 'Wyłączono „Własne wzmocnienie dla każdego pasma” (Scan settings): jedno wzmocnienie dla całego skanu, równy poziom szumu. Włącz je tam, aby obniżyć poziom szumu w cichych pasmach.',
     'My &frequencies...': 'Moje &częstotliwości...',
     'Free &ranges...': 'Wolne &zakresy...',
     'My frequencies': 'Moje częstotliwości',

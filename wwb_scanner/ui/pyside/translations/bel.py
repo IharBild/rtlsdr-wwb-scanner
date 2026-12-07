@@ -161,7 +161,7 @@ CATALOG = {
     'Scan not finished': 'Скан не скончаны',
     'The scan is still running: the file would hold only the part measured so far. Wait until the scan ends, or export this part anyway?': 'Скан яшчэ ідзе: у файл трапіць толькі ўжо вымеранная частка. Дачакацца канца скана ці ўсё ж экспартаваць гэтую частку?',
     'Problem': 'Праблема',
-    '"Own gain per band" is on now (Scan settings): each band gets the gain that gives it the lowest floor. Switch it off there if you need one gain for the whole scan': 'Уключана «Уласнае ўзмацненне для кожнага дыяпазону» (Scan settings): кожны дыяпазон атрымлівае ўзмацненне, якое дае найнізкі ўзровень шуму. Выключыце яго там, калі патрэбна адно ўзмацненне на ўвесь скан.',
+    '"Own gain per band" is off now (Scan settings): one gain for the whole scan, an even floor. Switch it on there for a lower floor in quiet bands': 'Выключана «Уласнае ўзмацненне для кожнага дыяпазону» (Scan settings): адно ўзмацненне на ўвесь скан, роўны ўзровень шуму. Уключыце яго там, каб узровень шуму ў ціхіх дыяпазонах быў ніжэйшы.',
     'My &frequencies...': 'Мае &частоты...',
     'Free &ranges...': 'Свабодныя &ўчасткі...',
     'My frequencies': 'Мае частоты',

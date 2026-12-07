@@ -53,10 +53,11 @@ used and re-measured parts may be off by several dB.
 
 ## 5. Own gain per band
 
-Switch **Own gain per band** (on). A short probe before the scan raises the gain in quiet bands
+Switch **Own gain per band** (off). A short probe before the scan raises the gain in quiet bands
 when the input-referred floor gets at least 1 dB lower. It never goes below the gain of the scan.
 Only steps with a floor calibration are used. Levels are brought to the gain of the scan, so
-carriers do not jump at band edges. The gains used are named in the status line.
+carriers do not jump at band edges. The gains used are named in the status line. The floor of a
+raised band is lower, so it steps at the band edges.
 
 ## 6. The dongle's own tones and lines
 
@@ -143,5 +144,6 @@ cannot be reliably ruled out. In files for WWB and WSM a 25 kHz cell shows its h
 | Sweep overlap ratio | 0.65 |
 | Window, size | hann, 96 |
 | Spurs, ripple, level floor | on |
-| Overload, peak check, gain per band | on |
+| Overload, peak check | on |
+| Gain per band | off |
 | Hide images | off |
