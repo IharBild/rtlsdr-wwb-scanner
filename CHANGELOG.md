@@ -4,6 +4,9 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Window, redesign step 3. **Bands**: the systems on the left (with the number of chosen bands),
+  the bands of one system in the middle, the chosen bands and the scan plan on the right. The
+  filter searches all systems.
 - Fix: a scan of several ranges no longer drops what is below 24 MHz. With **Own gain per band** a
   scan of 0.5-1766 MHz started at 24 MHz.
 - New: **Bands -> Free ranges**: a threshold line on the graph and the ranges below it (suggested

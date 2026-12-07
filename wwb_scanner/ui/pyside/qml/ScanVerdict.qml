@@ -25,8 +25,8 @@ Item {
         : kind === 'remarks' ? qsTr("Scan done. Things to check: %1").arg(toCheck)
         : kind === 'clean' ? qsTr("Scan done, nothing to check")
         : kind === 'imported' ? qsTr("From a file: only gaps can be checked") : ''
-    readonly property color tone: kind === 'gaps' ? "#ff6b6b" : kind === 'remarks' ? "#f0b44c"
-        : kind === 'clean' ? (darkUi ? "#5fd07a" : "#1d8a3a") : (darkUi ? "#8a919b" : "#5b6068")
+    readonly property color tone: kind === 'gaps' ? colours.error : kind === 'remarks' ? colours.warning
+        : kind === 'clean' ? colours.ok : colours.muted
     readonly property string when: {
         if (!summary || !(summary.when > 0))
             return '';
@@ -38,6 +38,7 @@ Item {
     implicitHeight: visible ? row.implicitHeight + 8 : 0
 
     AgeText { id: ages }
+    Theme { id: colours; dark: root.darkUi }
 
     RowLayout {
         id: row
@@ -54,7 +55,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.kind === 'gaps' ? '\u2715' : root.kind === 'remarks' ? '!'
                       : root.kind === 'clean' ? '\u2713' : 'i'
-                color: root.darkUi ? "#101214" : "#ffffff"
+                color: colours.onTone
                 font.bold: true
                 font.pointSize: 9
             }

@@ -58,6 +58,8 @@ Item {
         return r.text;
     }
 
+    Theme { id: colours; dark: root.darkUi }
+
     ScrollView {
         id: scroll
         anchors.fill: parent
@@ -85,12 +87,12 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: inner.implicitHeight + 14
                     radius: 6
-                    color: root.darkUi ? "#1d2126" : "#ffffff"
-                    border.color: root.darkUi ? "#2d333a" : "#d4d4d4"
+                    color: colours.card
+                    border.color: colours.line
                     Rectangle {
                         width: 3; radius: 1
                         anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
-                        color: card.remark.level === 'error' ? "#ff6b6b" : "#f0b44c"
+                        color: card.remark.level === 'error' ? colours.error : colours.warning
                     }
                     ColumnLayout {
                         id: inner
