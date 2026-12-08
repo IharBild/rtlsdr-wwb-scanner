@@ -160,6 +160,7 @@ CATALOG = {
     'Receiver': 'Odbiornik',
     'Export': 'Eksport',
     'Marks of &hidden spurs': 'Znaczniki u&krytych prążków',
+    'Layout &grid': '&Siatka układu',
     'Hi&ghlight the selected scan': 'Wyróżniaj &wybrany skan',
     'Click for the whole message': 'Kliknij, aby zobaczyć cały komunikat',
     'Last message': 'Ostatni komunikat',

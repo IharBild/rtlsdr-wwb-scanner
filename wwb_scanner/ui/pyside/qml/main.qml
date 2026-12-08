@@ -48,6 +48,8 @@ ApplicationWindow {
     property bool darkUi: uiSettings.darkWindow
     property color accent: tokens.accent
     Theme { id: tokens; dark: window.darkUi }
+    // View > Layout grid: the 8 px grid over the window, off by default
+    GridOverlay { id: layoutGrid; objectName: 'layoutGrid'; parent: Overlay.overlay; anchors.fill: parent; z: 1000 }
     RuleText { id: ruleText }
 
     color: palette.window
@@ -139,6 +141,13 @@ ApplicationWindow {
                 checked: bandSettings.showRegulation
                 onTriggered: bandSettings.showRegulation = checked
             }
+            Action {
+                text: qsTr("Layout &grid")
+                checkable: true
+                checked: layoutGrid.visible
+                shortcut: "Ctrl+Shift+G"
+                onTriggered: layoutGrid.visible = checked
+            }
             MenuSeparator {}
             Action {
                 text: qsTr("&Lost sensitivity bands")
@@ -201,6 +210,8 @@ ApplicationWindow {
     }
 
     header: ToolBar {
+        implicitHeight: tokens.bar
+        leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0   // the grid starts at the window edge
         ScanControls {
             id: scanControls
             objectName: 'scanControls'
@@ -237,7 +248,8 @@ ApplicationWindow {
 
     footer: ToolBar {
         // V21.1: room for two lines of the status text (long messages were cut)
-        implicitHeight: 38
+        implicitHeight: tokens.unit * 5     // 40
+        leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
         RowLayout {
             anchors.fill: parent
 
@@ -247,7 +259,7 @@ ApplicationWindow {
                       ? chartWrapper.mouseDataPoint.x.toFixed(3) + ' MHz'
                       : '--- MHz'
                 Layout.preferredWidth: 110
-                Layout.leftMargin: 12
+                Layout.leftMargin: 16
                 font.pointSize: 9
                 font.family: window.monoFont
                 verticalAlignment: Text.AlignVCenter

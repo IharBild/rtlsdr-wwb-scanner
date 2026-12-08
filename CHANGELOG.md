@@ -4,6 +4,14 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Window, layout grid. Sizes and gaps of the top bar and the graph row stand on an 8 px grid
+  (4 px inside a control; Material 8/4 dp, Fluent 4 px units, Azure DevOps 4 px): controls are 32
+  high (they were 23, 24, 27 and 32), Start / Stop 40, gaps 8, edges 16, widths of text buttons
+  rounded up to a multiple of 8; Start / End fields and buttons stand on one line, with the labels
+  above. The tokens are in `Theme.qml` (`half`, `unit`, `gap`, `margin`, `ctl`, `ctlLarge`, `bar`).
+  **View > Layout grid** (Ctrl+Shift+G) draws the 8 px grid over the window (off by default, not
+  stored). Not yet on the grid: the right panel, the status row, the footer and the dialogs.
+
 - Window, UX research of 07-08.12.2026. **Export** of a scan with remarks, gaps or older than a day
   first shows them and asks "Export anyway / Back to the scan"; the "scan not finished" question has
   buttons that say what they do; **Ctrl+E** exports. **Start / Stop** keep their colour in every

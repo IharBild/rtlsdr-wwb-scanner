@@ -10,6 +10,9 @@ Frame {
     property alias name: lbl.text
     property alias labelFontSize: lbl.font.pointSize
     property alias inputFontSize: txtField.font.pointSize
+    // the height of the field and the gap to its label; 0 = as the font needs it
+    property int fieldHeight: 0
+    property int labelGap: 1
     property real value: 0
     // V22.14 (AUD23-04): limits of what can be typed; a field without them
     // keeps whatever was typed (the scan says why it can not start)
@@ -33,10 +36,11 @@ Frame {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 1
+        spacing: root.labelGap
         Label {
             id: lbl
             Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+            Layout.preferredHeight: root.fieldHeight > 0 ? 16 : -1
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignBottom
         }
@@ -47,8 +51,12 @@ Frame {
             Layout.fillWidth: true
             inputMethodHints: Qt.ImhDigitsOnly
             maximumLength: 9      // '1766.000' has 8 characters (was cut to '.766.00')
-            implicitWidth: txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding
-            implicitHeight: txtMetrics.height + txtField.topPadding + txtField.bottomPadding
+            // on the grid (a multiple of 8) where the field has a fixed height
+            implicitWidth: root.fieldHeight > 0
+                           ? Math.ceil((txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding) / 8) * 8
+                           : txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding
+            implicitHeight: root.fieldHeight > 0 ? root.fieldHeight
+                            : txtMetrics.height + txtField.topPadding + txtField.bottomPadding
             text: root.textValue
             horizontalAlignment: Text.AlignLeft
             onEditingFinished: {

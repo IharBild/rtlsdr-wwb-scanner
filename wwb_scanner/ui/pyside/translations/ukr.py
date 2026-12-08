@@ -160,6 +160,7 @@ CATALOG = {
     'Receiver': 'Приймач',
     'Export': 'Експорт',
     'Marks of &hidden spurs': 'Позначки при&хованих завад',
+    'Layout &grid': '&Сітка макета',
     'Hi&ghlight the selected scan': 'Виділяти ви&браний скан',
     'Click for the whole message': 'Клацніть, щоб відкрити повідомлення повністю',
     'Last message': 'Останнє повідомлення',
