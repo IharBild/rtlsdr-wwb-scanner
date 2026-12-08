@@ -433,6 +433,7 @@ Item {
         darkUi: root.darkUi
         highlight: root.highlightSelected
         scanCount: chartSelect.count
+        legendWidth: side.width
     }
 
     RowLayout {
@@ -1037,6 +1038,7 @@ Item {
           Layout.fillHeight: true
           Layout.rightMargin: 16
           Layout.topMargin: 8
+          Layout.bottomMargin: 16
           spacing: 8
           ChartSelect {
             id: chartSelect

@@ -35,6 +35,12 @@ def test_fixed_sizes_in_the_bars_are_on_the_grid():
             assert int(num) % 4 == 0, (name, key, num)
 
 
+def test_numbers_of_the_top_bar_are_centred_in_their_fields():
+    src = _text('NumberInput.qml')
+    assert 'root.fieldHeight > 0 ? Text.AlignHCenter : Text.AlignLeft' in src
+    assert "placeholderText: root.nameInside && root.showHint ? lbl.text : ''" in src
+
+
 def test_grid_overlay_is_off_by_default_and_has_a_menu_item():
     src = _text('main.qml')
     assert "objectName: 'layoutGrid'" in src and 'Layout &grid' in src
@@ -65,6 +71,7 @@ for cls, name, x, y, w, h in head:
     assert h % 4 == 0 and w % 4 == 0, (name, cls, w, h)
     if name != 'scanButton':
         assert h == 32, (name, h)
+assert round(named('scanVerdict')[0].property('height')) % 8 == 0, named('scanVerdict')[0].property('height')
 top = {r[3] for r in head if r[1] != 'scanButton'}
 assert len(top) == 1, top                       # one line for every control of the row
 start = [r for r in head if r[1] == 'scanButton'][0]

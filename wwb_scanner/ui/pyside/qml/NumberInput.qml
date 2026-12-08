@@ -80,7 +80,8 @@ Frame {
             implicitHeight: root.fieldHeight > 0 ? root.fieldHeight
                             : txtMetrics.height + txtField.topPadding + txtField.bottomPadding
             text: root.textValue
-            horizontalAlignment: Text.AlignLeft
+            // a field of the top bar: the number (and the placeholder) in the middle, with equal room both sides
+            horizontalAlignment: root.fieldHeight > 0 ? Text.AlignHCenter : Text.AlignLeft
             onEditingFinished: {
                 // V22.14 (ui-04): a decimal comma (Polish, Russian layouts) was
                 // cut off: 470,5 became 470

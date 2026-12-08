@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Window, spacing polish (owner's remarks of 08.12.2026): frequency digits and the "Start Freq" / "End Freq"
+  placeholder are centred in the fields; Preset text starts 8 px from the edge like the other fields; the
+  legend "selected scan / other scans" starts on the left edge of the Scans cards; the verdict bar is
+  32 px high with 16 px edges; the right panel keeps 16 px at the bottom; the first-steps card is hidden.
 - Window, layout grid. Sizes and gaps of the top bar and the graph row stand on an 8 px grid
   (4 px inside a control; Material 8/4 dp, Fluent 4 px units, Azure DevOps 4 px): controls are 32
   high (they were 23, 24, 27 and 32), Start / Stop 40, gaps 8, edges 16, widths of text buttons

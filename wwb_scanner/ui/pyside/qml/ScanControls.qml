@@ -195,6 +195,7 @@ RowLayout {
         objectName: 'presetCombo'
         Layout.preferredWidth: 168
         Layout.preferredHeight: grid.ctl
+        leftPadding: 5              // with the 3 px of the style the text starts 8 px from the edge, as in the fields
         model: presetModel
         textRole: 'text'
         enabled: !root.scanRunning

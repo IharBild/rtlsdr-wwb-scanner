@@ -12,6 +12,9 @@ Item {
     property bool darkUi: true
     property bool highlight: true
     property int scanCount: 0
+    // the width of the side panel under the legend: the legend starts at the left edge of
+    // its cards and ends at the right edge of the window margin
+    property real legendWidth: 0
     property real durationS: 0
 
     readonly property string kind: summary && summary.state !== 'empty' ? summary.state : ''
@@ -38,7 +41,7 @@ Item {
     }
 
     visible: kind !== ''
-    implicitHeight: visible ? row.implicitHeight + 8 : 0
+    implicitHeight: visible ? Math.max(32, Math.ceil((row.implicitHeight + 8) / 8) * 8) : 0   // on the grid
 
     AgeText { id: ages }
     Theme { id: colours; dark: root.darkUi }
@@ -48,9 +51,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        spacing: 10
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        spacing: 8
         Rectangle {
             width: 18; height: 18; radius: 9
             color: root.tone
@@ -79,8 +82,13 @@ Item {
             font.pointSize: 9
         }
         Item { Layout.fillWidth: true }
+        Item {
+            visible: legend.visible
+            Layout.preferredWidth: Math.max(root.legendWidth, legend.implicitWidth)
+            Layout.preferredHeight: legend.implicitHeight
         Row {
             id: legend
+            anchors.left: parent.left
             // only where there is room for it beside the verdict
             visible: root.highlight && root.width > legend.implicitWidth + 560
             spacing: 14
@@ -95,6 +103,7 @@ Item {
                     Label { text: modelData.t; font.pointSize: 9; opacity: 0.8 }
                 }
             }
+        }
         }
     }
 }
