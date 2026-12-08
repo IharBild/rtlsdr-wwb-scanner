@@ -497,7 +497,7 @@ class ScannerBase(JSONMixin):
             want_r = want_s = False
         own = self._own_lines(other)
         # V23: the switch for own spurs also hides the receiver's own lines
-        hide = bool(own) and bool(pc.get('clean_spurs'))
+        hide = other is not None and bool(other.own_line_grid_mhz) and bool(pc.get('clean_spurs'))
         if not (want_r or want_s or want_f or hide):
             if own:
                 spectrum.cleanup_info = {'own_lines': own}
@@ -530,7 +530,7 @@ class ScannerBase(JSONMixin):
         y_in, hidden = y, []
         if hide and profile is not None:
             y_in, hidden, own = cleanup.hide_own_lines(
-                f, y, own, profile.get('meta', {}).get('own_line_levels'))
+                f, y, own, profile.get('meta', {}).get('own_lines_cal'))
         yc, info = cleanup.clean(f, y_in, start, period, profile=profile, ripple=want_r,
                                  spurs=want_s, flatten=want_f, default_ripple=default,
                                  spur_profile=spur_profile)

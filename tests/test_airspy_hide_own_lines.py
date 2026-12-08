@@ -24,6 +24,11 @@ def at(y, mhz):
     return float(y[np.abs(F - mhz) <= 0.03].max())
 
 
+def cal(lines):
+    """What a calibration remembers of a scan without antenna with these lines."""
+    return C.find_own_lines(F, scan(lines))
+
+
 def hide(y, known):
     found = C.own_grid_lines(F, y, AIRSPY_MINI.own_line_grid_mhz)
     return C.hide_own_lines(F, y, found, known)
@@ -31,7 +36,7 @@ def hide(y, known):
 
 def test_a_line_at_its_calibrated_level_is_hidden():
     y = scan([(504., -106.)])
-    out, hidden, left = hide(y, [[504., -106.5]])
+    out, hidden, left = hide(y, cal([(504., -106.5)]))
     assert hidden == [504.] and left == []
     assert at(out, 504.) < -123.
     changed = np.abs(out - y) > 0
@@ -39,35 +44,70 @@ def test_a_line_at_its_calibrated_level_is_hidden():
     assert at(y, 504.) == -106.                             # the input is not changed
 
 
+def test_a_line_off_the_grid_is_hidden_too():
+    y = scan([(510., -106.), (539.8, -110.)])
+    out, hidden, left = hide(y, cal([(510., -106.), (539.8, -110.)]))
+    assert [round(m, 3) for m in hidden] == [510., 539.8] and left == []
+    assert at(out, 510.) < -123. and at(out, 539.8) < -123.
+
+
+def test_lines_at_the_ends_of_the_range_are_hidden():
+    y = scan([(470.025, -106.), (699.975, -108.)])
+    out, hidden, _ = hide(y, cal([(470.025, -106.), (699.975, -108.)]))
+    assert len(hidden) == 2
+    assert at(out, 470.025) < -123. and at(out, 699.975) < -123.
+
+
+def test_the_margin_covers_the_spread_of_a_max_hold():
+    out, hidden, _ = hide(scan([(510., -102.5)]), cal([(510., -106.)]))       # +3.5 dB
+    assert hidden and at(out, 510.) < -123.
+
+
 def test_a_stronger_line_is_a_signal_and_stays():
     y = scan([(600., -90.)])
-    out, hidden, left = hide(y, [[600., -106.]])
+    out, hidden, left = hide(y, cal([(600., -106.)]))
     assert hidden == [] and [m for m, _ in left] == [600.] and np.array_equal(out, y)
+
+
+def test_a_stronger_line_off_the_grid_is_named():
+    y = scan([(510., -90.)])
+    out, hidden, left = hide(y, cal([(510., -106.)]))
+    assert hidden == [] and [round(m, 3) for m, _ in left] == [510.] and np.array_equal(out, y)
 
 
 def test_a_line_the_calibration_does_not_know_stays():
     y = scan([(528., -106.)])
-    out, hidden, left = hide(y, [[504., -106.]])
-    assert hidden == [] and [m for m, _ in left] == [528.] and np.array_equal(out, y)
+    out, hidden, left = hide(y, cal([(504., -106.)]))
+    assert 528. not in hidden and [m for m, _ in left] == [528.]
+    assert at(out, 528.) == -106.
 
 
 def test_a_signal_beside_the_line_keeps_it():
     y = scan([(504., -106.), (504.1, -90.)])
-    out, hidden, _ = hide(y, [[504., -106.]])
+    out, hidden, _ = hide(y, cal([(504., -106.)]))
     assert hidden == [] and np.array_equal(out, y)
 
 
-def test_the_calibration_stores_the_levels(tmp_path, monkeypatch):
+def test_a_wide_hump_is_not_remembered():
+    y = scan([])
+    y[(F >= 600.) & (F <= 601.)] += 8.          # 1 MHz: a signal or the floor, not a line
+    assert C.find_own_lines(F, y) == []
+
+
+def test_the_calibration_stores_the_lines(tmp_path, monkeypatch):
     monkeypatch.setattr(C, 'calibration_dir', lambda: str(tmp_path))
     f = np.arange(24.0, 1700.0001, 0.025)
     y = -125. + np.random.RandomState(1).randn(f.size) * 0.3
-    i = int(round((504. - 24.) / 0.025))
-    y[i - 1:i + 2] = (-112., -106., -112.)
+    for mhz in (24.0, 504., 510.):
+        i = int(round((mhz - 24.) / 0.025))
+        y[max(i - 1, 0):i + 2] = -106.
     saved, text = C.calibrate(f, y, f[0], 156, {'gain': 15., 'sample_rate': 6000000},
                               receiver=AIRSPY_MINI)
     assert saved, text
-    known = C.find_profile(15., 6000000)[0]['meta']['own_line_levels']
-    assert known == [[504.0, -106.0]]
+    assert '3 own lines' in text and 'own spurs' not in text and 'NOT removed' not in text
+    known = C.find_profile(15., 6000000)[0]['meta']['own_lines_cal']
+    tops = [(round(f0 + 0.0125 * (len(db) - 1), 1), max(db)) for f0, db in known]
+    assert tops == [(24.0, -106.0), (504.0, -106.0), (510.0, -106.0)]
 
 
 def test_a_scan_hides_the_line_and_keeps_the_measured_values(monkeypatch, home):
@@ -82,7 +122,7 @@ def test_a_scan_hides_the_line_and_keeps_the_measured_values(monkeypatch, home):
             air=sim.Air(noise=0.002).tone(480.0e6, 0.01))))
         monkeypatch.setattr(sdrwrapper, 'RtlSdr', no_rtl)
         monkeypatch.setattr(C, 'find_profile', lambda *a, **k: (
-            None if known is None else {'meta': {'own_line_levels': known}}, ''))
+            None if known is None else {'meta': {'own_lines_cal': known}}, ''))
         sc = main.Scanner(config=make('airspy_mini', 470., 490., sampling={'sample_rate': 6.0e6},
                                       processing={'clean_spurs': spurs}), history=None)
         sc.run_scan()
@@ -92,9 +132,9 @@ def test_a_scan_hides_the_line_and_keeps_the_measured_values(monkeypatch, home):
 
     _, f, plain = one(False, None)
     top = float(plain[np.abs(f - 480.) < 0.03].max())
-    sp, f, y = one(True, [[480.0, top]])
+    sp, f, y = one(True, [[479.975, [top, top, top]]])
     assert y[np.abs(f - 480.) < 0.03].max() < top - 15.
     assert sp.cleanup_info['own_lines_hidden'] == [480.0] and not sp.cleanup_info.get('own_lines')
     assert abs(float(np.max(sp.raw_dbFS[np.abs(f - 480.) < 0.03])) - top) < 1.
-    sp, f, y = one(False, [[480.0, top]])
+    sp, f, y = one(False, [[479.975, [top, top, top]]])
     assert y[np.abs(f - 480.) < 0.03].max() > top - 1. and sp.cleanup_info['own_lines']

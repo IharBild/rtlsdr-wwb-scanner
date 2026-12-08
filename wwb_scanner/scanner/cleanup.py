@@ -536,46 +536,94 @@ OWN_LINE_FALL_MHZ = 0.075
 OWN_LINE_FLOOR_MHZ = (0.125, 0.3)       # the floor around is looked at from here to there
 
 
-# 08.12.2026: with the antenna and nothing else there the lines read within -2...0 dB of
-# the calibration without antenna; with a signal there 5...26 dB higher.
-OWN_LINE_MARGIN_DB = 3.0            # TODO-HW: one receiver
-OWN_LINE_HALF_MHZ = 0.125           # what is replaced on each side of a hidden line
+# V23: what a receiver with own lines shows without antenna is remembered line by line,
+# at any frequency, and hidden in a scan up to that level (decision of the owner,
+# 08.12.2026: the grid of its clocks alone left 30 MHz lines, side lines and the ends of
+# the range). Between two terminated scans 99 % of the line peaks moved by 2.2 dB at
+# most, between the passes of one Max Hold by 3.3 dB; a signal read 5...26 dB higher.
+OWN_CAL_MIN_DB = 3.0                # TODO-HW: one receiver; over the local floor
+OWN_CAL_FLOOR_MHZ = 1.5             # width of the running median that is the local floor
+OWN_CAL_MAX_MHZ = 0.4               # wider is a signal or the floor shape, not a line
+OWN_LINE_MARGIN_DB = 4.0            # TODO-HW: one receiver
+OWN_LINE_SHOW_DB = 2.0              # less over the floor in a scan: nothing to hide
+OWN_LINE_BESIDE_MHZ = 0.1           # a stronger signal this close keeps the line
+OWN_LINE_RING_MHZ = 0.3             # the floor that replaces a line is read this far out
 
 
-def own_line_peaks(f_mhz, y_db, lines):
-    """[[MHz, dB], ...]: the level (not over the floor) of each of own_grid_lines()."""
+def _local_floor(y, step):
+    half = min(int(round(0.5 * OWN_CAL_FLOOR_MHZ / step)), y.size - 1)
+    pad = np.pad(y, half, mode='reflect')   # 'edge' would hide a line at an end of the range
+    return np.median(np.lib.stride_tricks.sliding_window_view(pad, 2 * half + 1), axis=1)
+
+
+def find_own_lines(f_mhz, y_db):
+    """[[MHz of the first point, [dB, ...]], ...] of the narrow lines of a scan
+    without antenna. Each level is the highest of the point and its neighbours,
+    and one point is added on each side."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
+    if f.size < 25:
+        return []
+    step = float(np.median(np.diff(f)))
+    if not step_supported(step):
+        return []
+    idx = np.flatnonzero(y - _local_floor(y, step) >= OWN_CAL_MIN_DB)
+    if not idx.size:
+        return []
+    top = np.maximum(y, np.maximum(np.r_[y[1:], y[-1]], np.r_[y[0], y[:-1]]))
     out = []
-    for mhz, _over in lines:
-        i = int(np.argmin(np.abs(f - mhz)))
-        out.append([mhz, round(float(y[max(i - 1, 0):i + 2].max()), 1)])
+    for run in np.split(idx, np.flatnonzero(np.diff(idx) > 2) + 1):
+        if (run[-1] - run[0]) * step > OWN_CAL_MAX_MHZ:
+            continue
+        a, b = max(run[0] - 1, 0), min(run[-1] + 2, f.size)
+        out.append([round(float(f[a]), 4), [round(float(v), 1) for v in top[a:b]]])
     return out
 
 
 def hide_own_lines(f_mhz, y_db, found, known):
-    """(new values, hidden MHz, lines left): each of ``found`` (own_grid_lines)
-    that the calibration without antenna has in ``known`` ([[MHz, dB]]) and that
-    is nowhere within OWN_LINE_HALF_MHZ more than OWN_LINE_MARGIN_DB above that
-    level is replaced by the floor around it. A stronger one stays: it can be a
-    transmitter. A weaker transmitter exactly there is hidden with the line."""
+    """(new values, hidden MHz, lines left). Each line of ``known``
+    (find_own_lines of the calibration) that is nowhere more than
+    OWN_LINE_MARGIN_DB above its level is replaced by the floor around it. A
+    stronger one stays: it can be a transmitter. A weaker transmitter exactly
+    there is hidden with the line. ``found`` (own_grid_lines of this scan):
+    those the calibration does not know are left too."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
     out = y.copy()
-    levels = {round(float(m), 3): float(db) for m, db in known or []}
+    if not known or f.size < 25:
+        return out, [], list(found)
+    step = float(np.median(np.diff(f)))
+    floor = _local_floor(y, step)
+    lines, in_a_line = [], np.zeros(f.size, dtype=bool)
+    for first, levels in known:
+        want = float(first) + step * np.arange(len(levels))
+        at = np.clip(np.searchsorted(f, want - 0.5 * step), 0, f.size - 1)
+        there = np.abs(f[at] - want) <= 0.6 * step          # not in a gap or outside the scan
+        if there.any():
+            lines.append((at[there], np.asarray(levels, dtype=np.float64)[there]))
+            in_a_line[at[there]] = True
     hidden, left = [], []
-    for mhz, over in found:
-        level = levels.get(round(float(mhz), 3))
-        near = np.abs(f - mhz) <= OWN_LINE_HALF_MHZ + 1e-6
-        if level is None or y[near].max() > level + OWN_LINE_MARGIN_DB:
-            left.append([mhz, over])
+    for at, levels in lines:
+        i = int(at[np.argmax(y[at])])
+        over = float(y[i] - floor[i])
+        # beside the line too (other remembered lines apart): the skirt of a signal
+        beside = ~in_a_line & (f >= f[at[0]] - OWN_LINE_BESIDE_MHZ) & (f <= f[at[-1]] + OWN_LINE_BESIDE_MHZ)
+        if np.any(y[at] > levels + OWN_LINE_MARGIN_DB) or \
+                np.any(y[beside] > levels.max() + OWN_LINE_MARGIN_DB):
+            if over >= OWN_LINE_MIN_DB:
+                left.append([round(float(f[i]), 4), round(over, 1)])
             continue
-        d = f - mhz
-        ring = (np.abs(d) > OWN_LINE_HALF_MHZ + 1e-6) & (np.abs(d) <= OWN_LINE_FLOOR_MHZ[1])
-        floor = float(np.median(y[ring]))
-        out[near] = np.minimum(y[near], floor)
-        hidden.append(mhz)
-    return out, hidden, left
+        if over < OWN_LINE_SHOW_DB:
+            continue
+        ring = ~in_a_line & (f >= f[at[0]] - OWN_LINE_RING_MHZ) & (f <= f[at[-1]] + OWN_LINE_RING_MHZ)
+        level = float(np.median(y[ring])) if ring.any() else float(floor[i])
+        out[at] = np.minimum(y[at], level)
+        hidden.append(round(float(f[i]), 4))
+    for mhz, over in found:
+        i = int(np.argmin(np.abs(f - mhz)))
+        if not in_a_line[max(i - 1, 0):i + 2].any():
+            left.append([mhz, over])
+    return out, hidden, sorted(left)
 
 
 def own_grid_lines(f_mhz, y_db, grid_mhz):
@@ -1043,10 +1091,14 @@ def status_text(gain, sample_rate, window=None):
         return 'Not calibrated for gain %s: the floor is not levelled. Spurs and ripple ' \
                'are removed without calibration.' % receiver_profile().gain_text(gain)
     m = prof.get('meta', {})
-    text = 'Calibrated %s at gain %s: floor %.1f dB, %d own spurs.' % (
-        m.get('created', '?'), receiver_profile(m.get('device_key', 'rtlsdr')).gain_text(m.get('gain', gain)),
-        prof.get('floor_ref_db', 0.),
-        len(prof.get('spurs', [])))
+    rx = receiver_profile(m.get('device_key', 'rtlsdr'))
+    if rx.has_rtl_artifacts:
+        template, count = 'Calibrated %s at gain %s: floor %.1f dB, %d own spurs.', len(prof.get('spurs', []))
+    else:
+        template = 'Calibrated %s at gain %s: floor %.1f dB, %d own lines remembered.'
+        count = len(m.get('own_lines_cal') or [])
+    text = template % (m.get('created', '?'), rx.gain_text(m.get('gain', gain)),
+                       prof.get('floor_ref_db', 0.), count)
     if key is not None:
         text += ' Made at Window Size %d.' % key
     if 'hf_lines' in prof:
@@ -1057,7 +1109,7 @@ def status_text(gain, sample_rate, window=None):
     elif m.get('device_key', 'rtlsdr') == 'rtlsdr':
         text += ' Made without the range below %.0f MHz: the own lines there are not hidden, ' \
                 'calibrate again.' % HF_BELOW_MHZ
-    ext = prof.get('external') or []
+    ext = (prof.get('external') or []) if rx.has_rtl_artifacts else []
     if ext:
         text += ' %d outside signal(s) were received during the calibration.' % len(ext)
     leaks = prof.get('leaks') or []
@@ -1122,8 +1174,7 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
         if receiver.gain_mode:
             meta['gain_mode'] = receiver.gain_mode
         if receiver.own_line_grid_mhz:
-            meta['own_line_levels'] = own_line_peaks(
-                f, y, own_grid_lines(f, y, receiver.own_line_grid_mhz))
+            meta['own_lines_cal'] = find_own_lines(f, y)
     prof = build_profile(f, y, start_mhz, period, meta=meta,
                          artifacts=receiver is None or receiver.has_rtl_artifacts)
     why = check_calibration_scan(f, y, prof, clipped_share, receiver=receiver)
@@ -1136,22 +1187,27 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
         except (IOError, OSError):
             logger.exception('backup of %s', path)
     path = save_profile(prof, path)
-    text = 'Calibration saved (gain %s): floor %.1f dB, %d own spurs' % (
+    rtl = receiver is None or receiver.has_rtl_artifacts
+    text = 'Calibration saved (gain %s): floor %.1f dB, %s' % (
         receiver_profile(meta.get('device_key', 'rtlsdr')).gain_text(meta['gain']),
-        prof['floor_ref_db'], len(prof['spurs']))
+        prof['floor_ref_db'],
+        '%d own spurs' % len(prof['spurs']) if rtl
+        else '%d own lines remembered' % len(meta.get('own_lines_cal') or []))
     hf = prof.get('hf_lines')
     if hf:
         strongest = sorted(hf, key=lambda e: -e[1])[:6]
         text += '; %d own lines below %.0f MHz (%s MHz)' % (
             len(hf), HF_BELOW_MHZ, ', '.join('%.3f' % e[0] for e in sorted(strongest)))
-    ext = sorted(prof.get('external') or [], key=lambda e: -e[1])
+    ext = sorted(prof.get('external') or [], key=lambda e: -e[1]) if rtl else []
     if ext:
         text += '; received without antenna: %s MHz (own transmitters on? they are NOT removed from scans)' % (
             ', '.join('%.3f' % e[0] for e in ext[:5]))
     leaks = prof.get('leaks') or []
     if leaks:
         # V20.9
-        text += '; outside signals left out of the floor shape: %s MHz' % ', '.join(
+        template = ('; outside signals left out of the floor shape: %s MHz' if rtl
+                    else '; wide bumps left out of the floor shape: %s MHz')
+        text += template % ', '.join(
             '%.0f-%.0f' % (lo, hi) for lo, hi, _ in leaks[:6]) + (
             ' and %d more' % (len(leaks) - 6) if len(leaks) > 6 else '')
     logger.info('calibration profile written to %s', path)

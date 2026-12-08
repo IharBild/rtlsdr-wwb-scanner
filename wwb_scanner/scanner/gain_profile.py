@@ -43,6 +43,8 @@ PASS_AGREE_DB = 1.
 MAX_CLIP_NO_AUTO = 0.05
 TIE_DB = 0.3
 DEFAULT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'default_gain_profile.json')
+# V23: tools/airspy_gain_survey.py --analyze; gains are sensitivity indices, not dB
+AIRSPY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'default_gain_profile_airspy.json')
 
 
 # ------------------------------------------------------------------ files
@@ -245,3 +247,32 @@ def suggest(ranges, auto_gain, gains=None, profile=None):
     text += ' \u00b7 %s' % ('your gain survey ' + profile.get('date', '?')[:10] if profile.get('_own')
                        else _built_in_text())
     return g, text
+
+
+def load_airspy_profile():
+    try:
+        with io.open(AIRSPY_PATH, encoding='utf-8') as fh:
+            return json.load(fh)
+    except (IOError, OSError, ValueError):
+        logger.exception('gain profile %s', AIRSPY_PATH)
+        return None
+
+
+def suggest_airspy(ranges, profile=None):
+    """(index, text) for scanning ``ranges``: the most sensitive index at which
+    at most MAX_CLIP_NO_AUTO of the tiles clip (the Airspy re-measures nothing)."""
+    profile = profile if profile is not None else load_airspy_profile()
+    if profile is None:
+        return None, 'no gain profile for the Airspy Mini'
+    w = _weights(profile, ranges)
+    loss = (w[:, None] * np.array([b['loss'] for b in profile['bands']], dtype=np.float64)).sum(axis=0)
+    clip = (w[:, None] * np.array([b['clip'] for b in profile['bands']], dtype=np.float64)).sum(axis=0)
+    cand = np.flatnonzero(clip <= MAX_CLIP_NO_AUTO)
+    if not cand.size:
+        cand = np.flatnonzero(clip <= clip.min() + 1e-9)
+    i = int(min(k for k in cand if loss[k] <= loss[cand].min() + TIE_DB))
+    g = float(profile['gains'][i])
+    text = 'index %d: %.1f dB under the best sensitivity, %d %% of tiles clip' % (
+        g, loss[i], round(100. * clip[i]))
+    source = 'built-in profile of the Airspy Mini, Warsaw, own transmitters off'
+    return g, text + ' \u00b7 ' + source

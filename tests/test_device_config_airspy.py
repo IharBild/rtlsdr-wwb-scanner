@@ -105,7 +105,7 @@ def test_scan_settings_follow_the_chosen_device():
         assert info['floorText'] == 'none for index 12 - the floor is not levelled', info
         assert 'gain index 12' in info['floorTip'] and '12.0 dB' not in info['floorTip'], info
         g, text = si.suggestGain(False)
-        assert g == -1. and 'not available for the Airspy Mini' in text, text
+        assert 8. <= g <= 21. and text.startswith('index %d:' % g), text
         si.deviceInfo = rtl
         assert 'airspy_mini' not in dongles.calibration_dir()
         assert si.calibrationInfo()['dongleText'] == 'Calibrations of the dongle A'

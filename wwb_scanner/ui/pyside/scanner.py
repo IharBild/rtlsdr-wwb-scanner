@@ -229,10 +229,18 @@ def _floor_info(cleanup, gain, sample_rate, window=None, period=None):
                             'the floor is levelled only with a calibration made at the same gain.' % why}
     m = prof.get('meta', {})
     created = m.get('created')
-    ext = prof.get('external') or []
-    parts = [_short_date(created), cleanup.receiver_profile().gain_text(m.get('gain', gain)),
-             '%d spurs' % len(prof.get('spurs', []))]
+    rtl = cleanup.receiver_profile(m.get('device_key', 'rtlsdr')).has_rtl_artifacts
+    # another receiver: what sticks out without antenna are its own lines
+    ext = (prof.get('external') or []) if rtl else []
+    parts = [_short_date(created), cleanup.receiver_profile().gain_text(m.get('gain', gain))]
     state = 'ok'
+    if rtl:
+        parts.append('%d spurs' % len(prof.get('spurs', [])))
+    elif 'own_lines_cal' in m:
+        parts.append('%d own lines' % len(m['own_lines_cal']))
+    else:
+        parts.append('own lines not stored - calibrate again')
+        state = 'warn'
     age = _age_days(created)
     if ext:
         parts.append('%d outside' % len(ext))
@@ -624,12 +632,13 @@ class ScannerInterface(GenericQObject):
         """V20.6: [gain or -1, text] for the next scan from the gain profile."""
         from wwb_scanner.scanner import gain_profile
         from wwb_scanner.ui.pyside import i18n
-        if _profile_key(self.deviceInfo) is not None:
-            # V23: the gain profile holds dB steps measured on the RTL-SDR
-            return [-1., i18n.translate_message('Suggest gain is not available for the Airspy Mini.')]
         try:
             ranges = self.scan_segments() or [(self.startFreq, self.endFreq)]
             ranges = [(float(lo), float(hi)) for lo, hi in ranges]
+            if _profile_key(self.deviceInfo) is not None:
+                # V23: another receiver has its own profile, in its own gain values
+                g, text = gain_profile.suggest_airspy(ranges)
+                return [-1. if g is None else float(g), i18n.translate_message(text)]
             gains = list(getattr(self.deviceInfo, 'gains', None) or []) or None
             g, text = gain_profile.suggest(ranges, bool(auto_gain), gains)
         except Exception as exc:

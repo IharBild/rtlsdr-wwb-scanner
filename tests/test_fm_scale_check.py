@@ -156,7 +156,14 @@ def test_run_check_never_raises(monkeypatch, tmpdir):
     assert r.status == 'error' and 'boom' in r.text
 
 
-def test_run_check_is_only_for_the_rtl_sdr():
-    conf = ScanConfig.for_profile('airspy_mini')
-    r = fm_scale.run_check(conf)
-    assert r.status == 'unavailable'
+@pytest.mark.parametrize('shift,status', [(0., 'ok'), (0.05, 'shifted')])
+def test_run_check_on_the_airspy(monkeypatch, tmpdir, shift, status):
+    from fake_airspy import FakeAirspyLib
+    from test_sdrwrapper_airspy_scan import Backend, no_rtl
+    from wwb_scanner.scanner import sdrwrapper
+    _patched_dongle(monkeypatch, tmpdir, _air(shift))
+    monkeypatch.setattr(sdrwrapper, 'Airspy', Backend(FakeAirspyLib(air=_air(shift))))
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr', no_rtl)
+    r = fm_scale.run_check(ScanConfig.for_profile('airspy_mini'))
+    assert r.status == status, r.text
+    assert r.stations >= 20

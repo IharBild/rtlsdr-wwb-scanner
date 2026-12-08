@@ -18,7 +18,6 @@ FM_MESSAGES = [
     'Frequency scale: the centres of %d FM stations lie on the %g kHz grid (median distance %.1f kHz).',
     'Frequency scale does not match: the centres of %d FM stations are %.0f kHz (median) off the %g kHz grid. '
     'Check the dongle crystal setting. Scans were not changed.',
-    'The frequency scale check is only for the RTL-SDR.',
     'Frequency scale not checked: %s',
     'Checking the frequency scale (FM 87.5-108 MHz)...',
 ]
