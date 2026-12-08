@@ -46,8 +46,8 @@ Receivers and driver
 - `wwb_scanner/receivers/__init__.py`: the `Receiver` interface.
 - `wwb_scanner/receivers/gate.py`: no dongle is closed under a USB call.
 - `wwb_scanner/receivers/rtlsdr.py`: RTL-SDR backend, IF filter.
-- `wwb_scanner/receivers/airspy.py`: Airspy Mini backend (ctypes to libairspy, never run
-  with a device).
+- `wwb_scanner/receivers/airspy.py`: Airspy Mini backend (ctypes to libairspy); the stream is
+  started by a thread of its own that lives as long as the stream (see the module).
 - `wwb_scanner/receivers/profile.py`: what each kind of receiver can do (limits, gain unit).
 - `wwb_scanner/scan_dll/__init__.py`: extra functions of the scanner DLL.
 

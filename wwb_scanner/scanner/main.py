@@ -57,13 +57,17 @@ def tile_step(rs, overlap, nfft, keep):
     for the scan and for the window, which must know the step of the next scan to say
     whether a floor calibration fits it."""
     resolution = get_freq_resolution(nfft, rs)
-    step_size = rs / 2. * overlap
+    keep_ratio, center_gap = keep
+    # V23: a gap below 0 says there is no DC spike: no tile has to cover the centre of its
+    # neighbour, and the Overlap Ratio is of the whole sample rate, not of half of it
+    spike = center_gap >= 0
+    step_size = rs / 2. * overlap if spike else rs * overlap
     # Each tile keeps +-KEEP_RATIO*rs around its centre but not +-GAP at
     # the centre (DC spike). The neighbour tile must cover that gap, so
     # the step may not exceed KEEP*rs - GAP (0.9 MHz at 2.4 MS/s);
     # Overlap Ratio 0.8 gave holes next to the tile centres.
-    keep_ratio, center_gap = keep
-    max_step = ((keep_ratio * rs - center_gap) // resolution) * resolution
+    reach = keep_ratio * rs - center_gap if spike else 2 * keep_ratio * rs
+    max_step = (reach // resolution) * resolution
     if step_size > max_step:
         logger.warning('Overlap Ratio %s gives holes in the scan; step limited to %.3f MHz',
                        overlap, max_step / 1e6)
@@ -81,6 +85,18 @@ def tile_step(rs, overlap, nfft, keep):
             step_size += resolution
         equal = is_equal_spacing(nfft, rs, step_size)
     return hz_to_mhz(step_size), equal
+
+
+def tile_reach_hz(scanner):
+    """How far above its centre a tile has points, for a receiver without a DC spike
+    (V23: its tiles are further apart than that, so the end of a range can need one
+    more tile); None for the others, whose step is always below the reach."""
+    p = other_profile(scanner)
+    if p is None or p.has_dc_spike:
+        return None
+    keep = tile_keep(scanner.sampling_config, p)[0]
+    return int(keep * scanner.sample_rate
+               - get_freq_resolution(scanner.window_size, scanner.sample_rate))
 
 
 def tile_period(rs, overlap, nfft, keep):
@@ -242,7 +258,8 @@ class ScannerBase(JSONMixin):
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
         freq_hz = int(round(mhz_to_hz(freq)))
         end_hz = int(round(mhz_to_hz(end_freq)))
-        while freq_hz <= end_hz:
+        reach = tile_reach_hz(self)
+        while freq_hz <= end_hz or (reach is not None and freq_hz - step_hz + reach < end_hz):
             if freq_hz > MAX_TUNER_FREQ_HZ:
                 if end_hz > MAX_TUNER_FREQ_HZ:
                     # only when the user asked for more (shown in the window)
@@ -265,6 +282,9 @@ class ScannerBase(JSONMixin):
         for lo, hi in segs:
             k0 = (int(round(mhz_to_hz(lo))) - g0) // step_hz
             k1 = (int(round(mhz_to_hz(hi))) - g0) // step_hz
+            reach = tile_reach_hz(self)
+            if reach is not None and g0 + k1 * step_hz + reach < int(round(mhz_to_hz(hi))):
+                k1 += 1
             for k in range(k0, k1 + 1):
                 centres.add(g0 + k * step_hz)
         for c in sorted(centres):
@@ -475,8 +495,13 @@ class ScannerBase(JSONMixin):
         if other is not None and not other.has_rtl_artifacts:
             # V23: tile ripple, own spurs and their lines are those of the RTL-SDR
             want_r = want_s = False
-        if not (want_r or want_s or want_f):
-            return ''
+        own = self._own_lines(other)
+        # V23: the switch for own spurs also hides the receiver's own lines
+        hide = bool(own) and bool(pc.get('clean_spurs'))
+        if not (want_r or want_s or want_f or hide):
+            if own:
+                spectrum.cleanup_info = {'own_lines': own}
+            return own_lines_note(own)
         from wwb_scanner.scanner import cleanup
         spectrum = self.spectrum
         sd = spectrum.sample_data
@@ -491,7 +516,7 @@ class ScannerBase(JSONMixin):
         period = int(round(period))
         profile, why = None, ''
         spur_profile = None
-        if want_f:
+        if want_f or hide:
             profile, why = cleanup.find_profile(self.gain, self.sample_rate, period, self.window_size)
         elif want_s:
             # V20.9: how strong the own spurs are without antenna (hiding limit)
@@ -502,7 +527,11 @@ class ScannerBase(JSONMixin):
             default = cleanup.DEFAULT_RIPPLE_DB
         start = float(self.config.scan_range[0])
         self.set_phase('Cleaning the scan...')
-        yc, info = cleanup.clean(f, y, start, period, profile=profile, ripple=want_r,
+        y_in, hidden = y, []
+        if hide and profile is not None:
+            y_in, hidden, own = cleanup.hide_own_lines(
+                f, y, own, profile.get('meta', {}).get('own_line_levels'))
+        yc, info = cleanup.clean(f, y_in, start, period, profile=profile, ripple=want_r,
                                  spurs=want_s, flatten=want_f, default_ripple=default,
                                  spur_profile=spur_profile)
         serial = getattr(getattr(self, 'sdr_wrapper', None), 'serial', None)
@@ -522,8 +551,12 @@ class ScannerBase(JSONMixin):
             if profile.get('leaks'):
                 # V20.9: outside signals found in the calibration, left out of the floor shape
                 info['calibration_leaks'] = profile['leaks']
-        if why:
+        if why and want_f:
             info['floor_skipped'] = why
+        if own:
+            info['own_lines'] = own
+        if hidden:
+            info['own_lines_hidden'] = hidden
         with spectrum.data_update_lock:
             spectrum.raw_dbFS = measured_levels(spectrum, f, y)
             spectrum.cleanup_info = info
@@ -546,11 +579,22 @@ class ScannerBase(JSONMixin):
             parts.append('tile ripple')
         if info.get('flatten'):
             parts.append('floor levelled')
+        if hidden:
+            parts.append('%d own lines hidden' % len(hidden))
         note = ' (clean: %s)' % ', '.join(parts) if parts else ''
-        if why:
+        if why and want_f:
             note += '; floor not levelled: %s' % why
         logger.info('clean scan: %s', info)
-        return note
+        return note + own_lines_note(own)
+    def _own_lines(self, other):
+        """Lines on the receiver's own grid in the measured scan (before cleaning)."""
+        sd = self.spectrum.sample_data
+        if other is None or not other.own_line_grid_mhz or sd.size < 50:
+            return []
+        from wwb_scanner.scanner import cleanup
+        return cleanup.own_grid_lines(np.asarray(sd['frequency'], dtype=np.float64),
+                                      np.asarray(sd['dbFS'], dtype=np.float64),
+                                      other.own_line_grid_mhz)
     def crop_spectrum(self):
         # tiles reach about 1.2 MHz beyond the requested range
         f_min, f_max = self.config.scan_range
@@ -1279,6 +1323,13 @@ def stitch_note(infos):
     if missed:
         out += '; floor not stitched: ' + '; '.join(missed)
     return out
+
+
+def own_lines_note(lines):
+    """For the status line: lines on the receiver's own grid, left in the scan."""
+    if not lines:
+        return ''
+    return '; %d line(s) on the receiver\'s own grid kept, see the marks' % len(lines)
 
 
 def hf_note_parts(info):

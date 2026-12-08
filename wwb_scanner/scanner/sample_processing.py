@@ -70,8 +70,11 @@ def tile_keep(sampling_config, profile=None):
     half = get('tile_keep_ratio') if get else None
     gap = get('tile_center_gap_hz') if get else None
     usual = DEFAULT_TILE_KEEP_RATIO if profile is None else profile.usable_bandwidth_ratio / 2
+    # -1: nothing is left out at the centre, not even the bin of the tuning frequency
+    usual_gap = (DEFAULT_TILE_CENTER_GAP_HZ if profile is None or profile.has_dc_spike
+                 else -1.0)
     return (usual if half is None else float(half),
-            DEFAULT_TILE_CENTER_GAP_HZ if gap is None else float(gap))
+            usual_gap if gap is None else float(gap))
 
 def other_profile(scanner):
     """V23: ScanConfig.other_profile of a scanner; None without settings."""
@@ -361,6 +364,9 @@ TILE_BUDGET_S = 15.
 REOPEN_WAIT_S = 10.
 REOPEN_PAUSE_S = 1.
 MAX_REOPENS = 1
+# V23: the Airspy opens again in about 1 s; its stream stopped twice on the PC in one
+# afternoon (cause not found), so one such stop per scan is not the limit there
+MAX_REOPENS_OTHER = 3
 
 class SampleSet(JSONMixin):
     clip_ratio = 0.
@@ -1065,9 +1071,10 @@ class SampleCollection(JSONMixin):
     def reopen_dongle(self):
         """V20.4: after a USB error pyrtlsdr has closed the dongle. Open it
         again (it often comes back after a few seconds), at most MAX_REOPENS
-        times per scan and never while a USB call is still stuck.
+        (V23: Airspy MAX_REOPENS_OTHER) times per scan and never while a USB call is still stuck.
         Returns True when the scan can go on with the new handle."""
-        if getattr(self, 'reopened', 0) >= MAX_REOPENS or stuck_usb_calls():
+        limit = MAX_REOPENS if other_profile(self.scanner) is None else MAX_REOPENS_OTHER
+        if getattr(self, 'reopened', 0) >= limit or stuck_usb_calls():
             return False
         wrapper = getattr(self.scanner, 'sdr_wrapper', None)
         if wrapper is None or not hasattr(wrapper, 'open_sdr'):

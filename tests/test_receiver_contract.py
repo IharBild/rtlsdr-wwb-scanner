@@ -111,7 +111,12 @@ def test_no_old_samples_after_a_retune(make):
 @RECEIVERS
 def test_clipping_by_the_level_of_the_profile(make):
     for amp, clipped in ((1.5, True), (0.5, False)):
-        rx, _ = make(air=sim.Air(noise=0.001).tone(FC_A + OFFSET, amp))
+        rx, _ = make()
+        level = rx.profile.clip_level
+        rx.close()
+        # a level far under full scale (Airspy: float I/Q is half of the converter)
+        scale = level if level < 0.5 else 1.0
+        rx, _ = make(air=sim.Air(noise=0.001).tone(FC_A + OFFSET, amp * scale))
         rx.tune(FC_A)
         ratio = sp.clip_ratio(rx.read(16384), rx.profile.clip_level)
         assert (ratio > 0.1) if clipped else (ratio == 0.)

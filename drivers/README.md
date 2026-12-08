@@ -86,8 +86,10 @@ Source: https://github.com/airspy/airspyone_host (folder `libairspy`, BSD licenc
 header of `src/airspy.c`); the code of V23 was written against commit `fc61ab6`. It needs
 libusb 1.0 and a threads library.
 
-NOT tested with a real Airspy on any platform. Whether a packaged release (1.0.10) has every
-function that is used here was not checked; if one is missing, the program says its name.
+First run with an Airspy Mini on 08.12.2026, Windows 11 only: `airspy.dll` (x64) of
+`airspy_host_tools_win32_x86_x64_v1_0_10.zip` (GitHub release v1.0.10 of airspyone_host) in a
+folder named by `WWB_AIRSPY_LIB` has every function used here. macOS and Linux were not tried
+with a device. If a function is missing, the program says its name.
 
 - Windows. The library is looked for as `airspy.dll` in `<venv>\Scripts` and on the DLL search
   path. Building it (README of airspyone_host): Visual Studio solution in `libairspy/vc` with

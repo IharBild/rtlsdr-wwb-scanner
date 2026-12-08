@@ -37,11 +37,11 @@ def no_rtl(*args, **kwargs):
     raise AssertionError('an RTL-SDR was opened for the settings of an Airspy')
 
 
-def run(monkeypatch, lib, **kw):
+def run(monkeypatch, lib, hi=480., **kw):
     backend = Backend(lib)
     monkeypatch.setattr(sdrwrapper, 'Airspy', backend)
     monkeypatch.setattr(sdrwrapper, 'RtlSdr', no_rtl)
-    conf = make('airspy_mini', 470., 480., sampling={'sample_rate': 6.0e6}, **kw)
+    conf = make('airspy_mini', 470., hi, sampling={'sample_rate': 6.0e6}, **kw)
     sc = main.Scanner(config=conf, history=None)
     sc.run_scan()
     return sc, backend
@@ -61,7 +61,7 @@ def test_a_scan_with_the_airspy_profile(monkeypatch):
     away = np.abs(f - CARRIER / 1e6) > 0.2
     assert y[away].max() - np.median(y) < 10.
     assert lib.open_handles == 0 and not lib.streaming
-    assert ('airspy_set_linearity_gain', 10) in lib.calls
+    assert ('airspy_set_sensitivity_gain', 15) in lib.calls
     assert dongles.calibration_dir().endswith(
         os.path.join('airspy_mini', 'sn-%016X' % SERIAL))
     assert sc.spectrum.receiver_info['device_key'] == 'airspy_mini'
@@ -120,3 +120,14 @@ def test_the_rtl_does_not_touch_the_airspy_library(monkeypatch):
 def test_dongles_name_the_driver():
     assert dongles.driver_of(None) == 'rtlsdr' and dongles.driver_of('rtlsdr') == 'rtlsdr'
     assert dongles.driver_of('airspy_mini') == 'airspy'
+
+
+def test_own_lines_are_marked_in_the_scan_and_not_removed(monkeypatch):
+    lib = FakeAirspyLib(air=sim.Air(noise=0.002).tone(480.0e6, 0.02))
+    sc, _ = run(monkeypatch, lib, hi=486.)
+    assert sc.error is None, sc.error
+    f, y = sim.spectrum_arrays(sc)
+    i = np.abs(f - 480.0).argmin()
+    assert y[i] - np.median(y) > 10.                      # still in the data
+    marked = [round(m[0], 3) for m in sc.spectrum.cleanup_info['own_lines']]
+    assert marked == [480.0]

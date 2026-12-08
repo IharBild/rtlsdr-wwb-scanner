@@ -84,17 +84,17 @@ def test_kept_part_of_a_tile():
     rtl, air = settings(), settings('airspy_mini')
     assert rtl.other_profile() is None and air.other_profile() is profiles.AIRSPY_MINI
     assert sp.tile_keep(rtl.sampling, rtl.other_profile()) == (0.39, 30000.)
-    assert sp.tile_keep(air.sampling, air.other_profile()) == (0.4, 30000.)
+    assert sp.tile_keep(air.sampling, air.other_profile()) == (0.34, -1.0)
     air.sampling.tile_keep_ratio = 0.3
-    assert sp.tile_keep(air.sampling, air.other_profile()) == (0.3, 30000.)
+    assert sp.tile_keep(air.sampling, air.other_profile()) == (0.3, -1.0)
 
 
-@pytest.mark.parametrize('keep,ok', [(0.3, True), (0.4, True), (0.401, False), (0.5, False)])
+@pytest.mark.parametrize('keep,ok', [(0.3, True), (0.34, True), (0.341, False), (0.5, False)])
 def test_keep_ratio_inside_the_usable_bandwidth(keep, ok):
     why = settings('airspy_mini', tile_keep_ratio=keep).check()
     assert (why is None) == ok, why
     if why:
-        assert 'tile_keep_ratio' in why and '0.4' in why
+        assert 'tile_keep_ratio' in why and '0.34' in why
 
 
 def test_rtl_keep_ratio_rule_is_unchanged():
@@ -115,16 +115,16 @@ def test_airspy_tile_limit_counts_the_samples_really_read():
 
 
 def test_airspy_centre_gap_is_checked_against_its_kept_half():
-    assert settings('airspy_mini', tile_center_gap_hz=2.39e6).check() is None
-    assert 'tile_center_gap_hz' in settings('airspy_mini', tile_center_gap_hz=2.4e6).check()
+    assert settings('airspy_mini', tile_center_gap_hz=2.03e6).check() is None
+    assert 'tile_center_gap_hz' in settings('airspy_mini', tile_center_gap_hz=2.041e6).check()
 
 
 # --- scans of the simulator ---------------------------------------------------
 
 CASES = [pytest.param('rtlsdr', 2.4e6, 0.775, id='rtl-2.4'),
          pytest.param('rtlsdr', 2.56e6, None, id='rtl-2.56'),
-         pytest.param('airspy_mini', 3.0e6, 0.975, id='airspy-3'),
-         pytest.param('airspy_mini', 6.0e6, 1.95, id='airspy-6')]
+         pytest.param('airspy_mini', 3.0e6, 1.95, id='airspy-3'),
+         pytest.param('airspy_mini', 6.0e6, 3.9, id='airspy-6')]
 CARRIER_HZ = 478.1e6
 
 

@@ -47,6 +47,10 @@ class DeviceProfile:
     tile_step_ratio: float          # step of the tiles / sample rate, before rounding to bins
     sample_format: str = ''         # of the samples the receiver sends ('u8', 'f32')
     capabilities: frozenset = frozenset()   # of CAPABILITIES
+    gain_mode: str = ''             # which gain table of the library the index sets
+    own_line_grid_mhz: float = 0.   # own lines of the receiver: in a scan named, see below
+    # a spike at the tuning frequency: the centre of a tile is left to its neighbours
+    has_dc_spike: bool = True
 
     def gain_text(self, gain):
         """A gain for the window and the messages, with its unit."""
@@ -96,10 +100,16 @@ AIRSPY_MINI = DeviceProfile(
     freq_min_hz=24000000,           # airspy.com/airspy-mini; other sources: up to 1800 MHz
     freq_max_hz=1700000000,
     settle_samples=9 * 65536,       # TODO-HW: from the libairspy code (8 queued buffers + 1)
-    clip_level=0.999,               # TODO-HW: float IQ after a filter, not the raw ADC
-    usable_bandwidth_ratio=0.8,     # TODO-HW
+    # libairspy's float I/Q is half the amplitude at the converter (its own converter code).
+    # Measured 08.12.2026: the converter's samples stop at 1400-1550 of 2047, below clipping,
+    # so 0.25 (1024 at the converter) is about 3 dB under that ceiling.
+    clip_level=0.25,                # TODO-HW: not checked with a strong transmitter nearby
+    # 08.12.2026, 6 MS/s: a carrier read the same (+-0.2 dB) from -2.5 to +2.0 MHz of the
+    # tuning frequency and 5 dB low at +2.5; noise flat within +0.6/-0.2 dB to +-2 MHz.
+    usable_bandwidth_ratio=0.68,    # TODO-HW: one receiver; 3 MS/s only partly measured
     if_bw_max_hz=None,
-    default_gain=10,                # TODO-HW: linearity gain index
+    # 08.12.2026: sensitivity 15 gave 1-6 dB better signal to own noise than linearity 15
+    default_gain=15,                # TODO-HW: one receiver, one antenna, indoors
     gain_min=0,
     gain_max=21,
     gain_model='airspy_index',
@@ -111,6 +121,12 @@ AIRSPY_MINI = DeviceProfile(
     # TODO-HW: as the RTL-SDR; the roll-off at the edges of the band is not measured
     tile_step_ratio=RTL_SDR.tile_step_ratio,
     sample_format='f32',
+    gain_mode='sensitivity',
+    # lines at multiples of 12 MHz (those of 24 MHz stronger), fixed in RF (08.12.2026)
+    own_line_grid_mhz=12.0,
+    # no line at the tuning frequency was seen (libairspy removes DC before the shift),
+    # so the tiles are twice as far apart: 3.9 MHz at 6 MS/s
+    has_dc_spike=False,
 )
 
 PROFILES = {p.key: p for p in (RTL_SDR, AIRSPY_MINI)}

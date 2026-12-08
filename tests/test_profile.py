@@ -55,9 +55,9 @@ def test_airspy_mini_values():
     assert p.default_sample_rate == 6000000
     assert (p.freq_min_hz, p.freq_max_hz) == (24000000, 1700000000)
     assert p.settle_samples == 9 * 65536 == 589824
-    assert (p.clip_level, p.usable_bandwidth_ratio) == (0.999, 0.8)
+    assert (p.clip_level, p.usable_bandwidth_ratio) == (0.25, 0.68)
     assert p.if_bw_max_hz is None
-    assert (p.default_gain, p.gain_min, p.gain_max) == (10, 0, 21)
+    assert (p.default_gain, p.gain_min, p.gain_max) == (15, 0, 21)
     assert not p.supports_gain_remeasure and not p.has_ppm
     assert p.has_bias_tee and not p.has_hf_lines and not p.has_rtl_artifacts
 
@@ -131,9 +131,9 @@ def test_rtl_settings_are_stored_as_before():
 def test_settings_of_each_profile_start_with_its_own_values():
     conf = cfgmod.ScanConfig.for_profile('airspy_mini')
     assert conf.device.profile == 'airspy_mini' and conf.profile() is prof.AIRSPY_MINI
-    assert (conf.device.gain, conf.sampling.sample_rate) == (10, 6000000)
+    assert (conf.device.gain, conf.sampling.sample_rate) == (15, 6000000)
     again = cfgmod.ScanConfig(conf._serialize())
-    assert again.profile() is prof.AIRSPY_MINI and again.device.gain == 10
+    assert again.profile() is prof.AIRSPY_MINI and again.device.gain == 15
     assert again.device.unknown_keys == []
     rtl = cfgmod.ScanConfig()
     assert (rtl.device.gain, rtl.sampling.sample_rate) == (33.8, 2.4e6)

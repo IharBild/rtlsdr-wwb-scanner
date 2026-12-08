@@ -484,10 +484,16 @@ class SpectrumGraphData(QtQuick.QQuickItem):
     @staticmethod
     def spur_marks_of(spectrum):
         info = getattr(spectrum, 'cleanup_info', None) if spectrum is not None else None
-        if not isinstance(info, dict) or not info.get('spurs'):
+        if not isinstance(info, dict) or not (info.get('spurs') or info.get('own_lines')
+                                          or info.get('own_lines_hidden')):
             return []
         out = []
         try:
+            for fr in info.get('own_lines_hidden') or []:
+                out.append({'f': float(fr), 'db': 0., 'kept': False})
+            # V23: lines on the receiver's own grid (Airspy), left in the data
+            for item in info.get('own_lines') or []:
+                out.append({'f': float(item[0]), 'db': float(item[1]), 'kept': True})
             for fr in info.get('spurs_removed') or []:
                 out.append({'f': float(fr), 'db': 0., 'kept': False})
             for item in info.get('spurs_kept') or []:
@@ -512,6 +518,9 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         sm = self.spur_marks_of(sp)
         info = getattr(sp, 'cleanup_info', None) if sp is not None else None
         cleaned = bool(isinstance(info, dict) and info.get('spurs'))
+        # V23: the known frequencies of the graph are those of the RTL-SDR
+        other = getattr(sp, 'receiver_info', {}).get('device_key', 'rtlsdr') != 'rtlsdr'
+        cleaned = cleaned or other
         if lb != self._loss_bands or im != self._image_marks or um != self._unmeasurable \
                 or sm != self._spur_marks or cleaned != self._spurs_cleaned or pm != self._product_marks:
             self._loss_bands, self._image_marks, self._unmeasurable = lb, im, um

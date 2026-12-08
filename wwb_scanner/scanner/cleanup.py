@@ -500,6 +500,10 @@ def receiver_profile(key=None):
 def profile_matches(prof, gain=None, sample_rate=None, period_bins=None):
     """'' when the profile fits these settings, else the reason."""
     m = prof.get('meta', {})
+    mode = receiver_profile(m.get('device_key', 'rtlsdr')).gain_mode
+    if m.get('gain_mode', '') != mode:
+        return ('calibration was made with another gain table of the receiver: '
+                'calibrate again without antenna')
     pg = m.get('gain')
     if gain is not None and pg is not None and abs(float(pg) - float(gain)) > GAIN_TOLERANCE_DB:
         receiver = receiver_profile(m.get('device_key', 'rtlsdr'))
@@ -522,6 +526,84 @@ def spur_freqs(f_lo, f_hi):
     out = [round(k * SPUR_STEP_MHZ, 4) for k in range(max(k0, 1), k1 + 1)]
     out += [x for x in EXTRA_SPURS_MHZ if f_lo <= x <= f_hi]
     return sorted(out)
+
+
+# A narrow line on the receiver's grid is named when it stands this high over the floor and
+# has fallen by as much 75 kHz away. Looser than the shape test of the hidden RTL spurs
+# (_tone): the Airspy's strong lines have side lines about 100 kHz away, and nothing is removed.
+OWN_LINE_MIN_DB = 6.0
+OWN_LINE_FALL_MHZ = 0.075
+OWN_LINE_FLOOR_MHZ = (0.125, 0.3)       # the floor around is looked at from here to there
+
+
+# 08.12.2026: with the antenna and nothing else there the lines read within -2...0 dB of
+# the calibration without antenna; with a signal there 5...26 dB higher.
+OWN_LINE_MARGIN_DB = 3.0            # TODO-HW: one receiver
+OWN_LINE_HALF_MHZ = 0.125           # what is replaced on each side of a hidden line
+
+
+def own_line_peaks(f_mhz, y_db, lines):
+    """[[MHz, dB], ...]: the level (not over the floor) of each of own_grid_lines()."""
+    f = np.asarray(f_mhz, dtype=np.float64)
+    y = np.asarray(y_db, dtype=np.float64)
+    out = []
+    for mhz, _over in lines:
+        i = int(np.argmin(np.abs(f - mhz)))
+        out.append([mhz, round(float(y[max(i - 1, 0):i + 2].max()), 1)])
+    return out
+
+
+def hide_own_lines(f_mhz, y_db, found, known):
+    """(new values, hidden MHz, lines left): each of ``found`` (own_grid_lines)
+    that the calibration without antenna has in ``known`` ([[MHz, dB]]) and that
+    is nowhere within OWN_LINE_HALF_MHZ more than OWN_LINE_MARGIN_DB above that
+    level is replaced by the floor around it. A stronger one stays: it can be a
+    transmitter. A weaker transmitter exactly there is hidden with the line."""
+    f = np.asarray(f_mhz, dtype=np.float64)
+    y = np.asarray(y_db, dtype=np.float64)
+    out = y.copy()
+    levels = {round(float(m), 3): float(db) for m, db in known or []}
+    hidden, left = [], []
+    for mhz, over in found:
+        level = levels.get(round(float(mhz), 3))
+        near = np.abs(f - mhz) <= OWN_LINE_HALF_MHZ + 1e-6
+        if level is None or y[near].max() > level + OWN_LINE_MARGIN_DB:
+            left.append([mhz, over])
+            continue
+        d = f - mhz
+        ring = (np.abs(d) > OWN_LINE_HALF_MHZ + 1e-6) & (np.abs(d) <= OWN_LINE_FLOOR_MHZ[1])
+        floor = float(np.median(y[ring]))
+        out[near] = np.minimum(y[near], floor)
+        hidden.append(mhz)
+    return out, hidden, left
+
+
+def own_grid_lines(f_mhz, y_db, grid_mhz):
+    """[[MHz, dB over the floor], ...]: narrow lines at multiples of ``grid_mhz``
+    (profile.own_line_grid_mhz). Nothing is changed: a transmitter there looks
+    the same. Empty when the points are too wide for the shape test."""
+    f = np.asarray(f_mhz, dtype=np.float64)
+    if not grid_mhz or f.size < 25:
+        return []
+    step = float(np.median(np.diff(f)))
+    if not step_supported(step):
+        return []
+    y = np.asarray(y_db, dtype=np.float64)
+    fall = int(round(OWN_LINE_FALL_MHZ / step))
+    near, far = [int(round(d / step)) for d in OWN_LINE_FLOOR_MHZ]
+    out = []
+    for k in range(int(np.ceil(f[0] / grid_mhz)), int(np.floor(f[-1] / grid_mhz)) + 1):
+        i = int(np.argmin(np.abs(f - k * grid_mhz)))
+        if abs(f[i] - k * grid_mhz) > 0.6 * step or i < far or i + far >= f.size:
+            continue
+        if abs((f[i + far] - f[i - far]) - 2 * far * step) > 0.5 * step:
+            continue                    # gap in the scan here
+        peak = y[i - 1:i + 2].max()
+        floor = float(np.median(np.r_[y[i - far:i - near + 1], y[i + near:i + far + 1]]))
+        if peak - floor >= OWN_LINE_MIN_DB and \
+                peak - max(y[i - fall], y[i + fall]) >= OWN_LINE_MIN_DB:
+            out.append([round(float(f[i]), 4), round(float(peak - floor), 1)])
+    return out
 
 
 def known_spur_levels(profile):
@@ -986,6 +1068,12 @@ def status_text(gain, sample_rate, window=None):
 
 CAL_FLOOR_MAX_DB = -80.     # V20.7.3: the dongle's own floor is about -96 dB at 49.6 dB gain
 CAL_CLIP_MAX_SHARE = 0.1    # V20.7.3: share of tiles clipping in a calibration scan
+CAL_STRONG_MAX = 15         # more lines of 6 dB: an antenna (measured on the RTL-SDR)
+# The Airspy Mini has many lines of its own at high gain, most on this grid; they do not count.
+# TODO-HW: from one receiver and one place (08.12.2026).
+CAL_GRID_MHZ = {'airspy_mini': 12.0}
+CAL_GRID_NEAR_MHZ = 0.15
+CAL_GRID_STRONG_MAX = 50
 
 
 def check_calibration_scan(f, y, prof, clipped_share=None, receiver=None):
@@ -1008,7 +1096,12 @@ def check_calibration_scan(f, y, prof, clipped_share=None, receiver=None):
         if np.percentile(np.asarray(y)[fm] - floor, 95) > 6.0:
             return 'FM radio stations are received: the antenna seems to be connected'
     strong = [e for e in prof.get('external') or [] if e[1] >= 6.0]
-    if len(strong) > 15:
+    limit = CAL_STRONG_MAX
+    grid = CAL_GRID_MHZ.get(getattr(receiver, 'key', None))
+    if grid:
+        strong = [e for e in strong if abs(e[0] - round(e[0] / grid) * grid) > CAL_GRID_NEAR_MHZ]
+        limit = CAL_GRID_STRONG_MAX
+    if len(strong) > limit:
         return '%d strong signals are received: the antenna seems to be connected' % len(strong)
     if f.size < 1000 or f[-1] - f[0] < 300:
         return 'the calibration scan is too short'
@@ -1026,6 +1119,11 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
     period = int(round(step_mhz / bin_mhz))
     if receiver is not None:
         meta = dict(meta, device_key=receiver.key)
+        if receiver.gain_mode:
+            meta['gain_mode'] = receiver.gain_mode
+        if receiver.own_line_grid_mhz:
+            meta['own_line_levels'] = own_line_peaks(
+                f, y, own_grid_lines(f, y, receiver.own_line_grid_mhz))
     prof = build_profile(f, y, start_mhz, period, meta=meta,
                          artifacts=receiver is None or receiver.has_rtl_artifacts)
     why = check_calibration_scan(f, y, prof, clipped_share, receiver=receiver)

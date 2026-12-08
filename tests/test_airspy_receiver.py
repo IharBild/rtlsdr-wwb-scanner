@@ -59,11 +59,11 @@ def test_order_of_the_calls(opened):
     assert lib.names() == ['airspy_list_devices', 'airspy_list_devices', 'airspy_open_sn',
                            'airspy_set_sample_type', 'airspy_get_samplerates',
                            'airspy_get_samplerates', 'airspy_set_rf_bias',
-                           'airspy_set_samplerate', 'airspy_set_linearity_gain']
+                           'airspy_set_samplerate', 'airspy_set_sensitivity_gain']
     assert dict((n, a) for n, a in lib.calls)['airspy_set_sample_type'] == 0     # float32 I/Q
     assert ('airspy_set_rf_bias', 0) in lib.calls                                # bias tee off
     assert ('airspy_set_samplerate', 6000000) in lib.calls
-    assert ('airspy_set_linearity_gain', 10) in lib.calls
+    assert ('airspy_set_sensitivity_gain', 15) in lib.calls
     assert rx.serial == '%016X' % SERIAL and rx.profile is AIRSPY_MINI
     assert as_receiver(rx) is rx
     del lib.calls[:]
@@ -92,7 +92,7 @@ def test_no_device_is_an_io_error(opened):
 
 
 @pytest.mark.parametrize('name', ['airspy_set_sample_type', 'airspy_get_samplerates',
-                                  'airspy_set_samplerate', 'airspy_set_linearity_gain',
+                                  'airspy_set_samplerate', 'airspy_set_sensitivity_gain',
                                   'airspy_set_rf_bias'])
 def test_a_failed_setting_closes_the_device(name):
     lib = FakeAirspyLib(fail={name: -1000})
@@ -195,6 +195,38 @@ def test_lost_samples_fail_the_read(opened):
     t = feed(rx, lib, 3)                   # the next try gets samples after the gap
     assert rx.read(1000).size == 1000
     t.join()
+
+
+@pytest.mark.parametrize('first', ['tune', 'read'])
+def test_the_stream_survives_the_thread_that_started_it(opened, first):
+    """The scan calls tune and read in a short-lived thread each
+    (run_with_timeout); on Windows the first USB transfers die with it."""
+    rx, lib = opened(wait_s=0.5)
+    call = (lambda: rx.tune(100e6)) if first == 'tune' else (lambda: rx.read(1000))
+    sp.run_with_timeout(call, 10)
+    assert sp.run_with_timeout(rx.read, 10, 4 * BUFFER).size == 4 * BUFFER
+    assert lib.names().count('airspy_start_rx') == 1
+
+
+def test_no_thread_is_left_behind(opened):
+    def owners():
+        return [t for t in threading.enumerate() if t.name == 'wwb-airspy-stream']
+    rx, lib = opened()
+    before = len(owners())
+    rx.tune(100e6)
+    rx.sample_rate = 3000000            # stops the stream
+    assert len(owners()) == before
+    rx.tune(100e6)
+    rx.close()
+    assert len(owners()) == before
+
+
+def test_a_start_that_fails_raises_and_leaves_no_thread(opened):
+    rx, lib = opened(fail={'airspy_start_rx': -1000})
+    before = threading.active_count()
+    with pytest.raises(airspy.AirspyError, match='airspy_start_rx'):
+        rx.tune(100e6)
+    assert threading.active_count() == before
 
 
 def test_no_samples_in_time(opened):

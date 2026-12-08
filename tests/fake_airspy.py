@@ -7,6 +7,10 @@ queued in the library still hold the old frequency: at most 8 raw buffers,
 counting the one being converted (RAW_BUFFER_COUNT in airspy.c of libairspy
 fc61ab6), and the one the USB is filling. Nothing here was compared with a
 real Airspy.
+
+As on Windows, the stream dies when the thread that called airspy_start_rx
+ends: libairspy submits the first USB transfers from that thread (seen on the
+owner's PC with an Airspy Mini on 08.12.2026).
 """
 import ctypes
 import threading
@@ -50,7 +54,7 @@ class FakeAirspyLib(object):
         self._callback = None
         self._thread = None
         self._stop = threading.Event()
-        self._after_tune = 0
+        self._starter = None               # the thread that called airspy_start_rx
 
     def _done(self, name, arg=None, ok=0):
         self.calls.append((name, arg))
@@ -113,6 +117,9 @@ class FakeAirspyLib(object):
     def airspy_set_linearity_gain(self, device, value):
         return self._done('airspy_set_linearity_gain', value)
 
+    def airspy_set_sensitivity_gain(self, device, value):
+        return self._done('airspy_set_sensitivity_gain', value)
+
     def airspy_set_rf_bias(self, device, value):
         return self._done('airspy_set_rf_bias', value)
 
@@ -121,6 +128,7 @@ class FakeAirspyLib(object):
         if rc:
             return rc
         self._callback = callback
+        self._starter = threading.current_thread()
         self._old = []
         self.streaming = True
         self._stop.clear()
@@ -137,7 +145,14 @@ class FakeAirspyLib(object):
         self.streaming = False
         return self._done('airspy_stop_rx')
 
+    def _starter_ended(self):
+        """True, and the stream is over, when the starting thread has ended."""
+        if self.streaming and not self._starter.is_alive():
+            self.streaming = False
+        return not self.streaming
+
     def airspy_is_streaming(self, device):
+        self._starter_ended()
         return 1 if self.streaming else 0
 
     def airspy_error_name(self, code):
@@ -171,7 +186,7 @@ class FakeAirspyLib(object):
                     self.hung_threads += 1
                     time.sleep(f.hang_s)
             x = self.make_buffer()
-            if self._stop.is_set() or self.push(x):
+            if self._stop.is_set() or self._starter_ended() or self.push(x):
                 break
             time.sleep(0.001)
 
@@ -198,6 +213,8 @@ class PacedAirspyLib(FakeAirspyLib):
             if now < ready:
                 self._stop.wait(ready - now)
                 continue
+            if self._starter_ended():
+                break
             waiting = int((now - t0) / period) - k
             lost = max(0, waiting - QUEUED)
             k += lost + 1

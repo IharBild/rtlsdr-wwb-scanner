@@ -122,7 +122,7 @@ def report(results, args, serial, assumed, clip_level):
              '%s, %s, Python %s, numpy %s' % (datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
                                               platform.platform(), platform.python_version(),
                                               np.__version__),
-             'Airspy %s, linearity gain index %d, %d trials' % (serial, args.gain, args.trials)]
+             'Airspy %s, sensitivity gain index %d, %d trials' % (serial, args.gain, args.trials)]
     if args.simulate:
         lines += ['', '**SIMULATOR: these numbers say nothing about a real Airspy.**']
     for r in results:
@@ -176,7 +176,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description='first measurements on an Airspy Mini')
     ap.add_argument('--a', type=float, required=True, help='first frequency, MHz')
     ap.add_argument('--b', type=float, required=True, help='second frequency, MHz')
-    ap.add_argument('--gain', type=int, default=10, help='linearity gain index, 0-21')
+    ap.add_argument('--gain', type=int, default=10, help='sensitivity gain index, 0-21')
     ap.add_argument('--trials', type=int, default=20)
     ap.add_argument('--seconds', type=float, default=60.)
     ap.add_argument('--serial', default=None)

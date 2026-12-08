@@ -19,7 +19,7 @@ pytestmark = [pytest.mark.slow, pytest.mark.usefixtures('home')]
 
 FS = 24.0e6
 SIM_FAST = dataclasses.replace(
-    profiles.AIRSPY_MINI, key='sim_fast', name='Fast simulator', bits=16, sample_rates=(24000000,),
+    profiles.AIRSPY_MINI, has_dc_spike=True, key='sim_fast', name='Fast simulator', bits=16, sample_rates=(24000000,),
     default_sample_rate=FS, settle_samples=4096, sample_format='f32')
 TILE_SAMPLES = 819200           # the segments of the factory tile (1705) with a window of 960
 # Peak of process_samples of one such tile with the engine reference, measured on

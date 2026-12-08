@@ -126,8 +126,8 @@ def _remarks_of_cleaning(spectrum):
         out.append(_remark('hf', 'warning', count=len(gains)))
     for text in info.get('model_warnings') or []:
         out.append(_remark('model', 'warning', text=str(text)))
-    kept = list(info.get('spurs_kept') or [])
-    hidden = len(info.get('spurs_removed') or [])
+    kept = list(info.get('spurs_kept') or []) + list(info.get('own_lines') or [])
+    hidden = len(info.get('spurs_removed') or []) + len(info.get('own_lines_hidden') or [])
     for key in ('comb', 'hf'):
         extra = info.get(key) or {}
         kept += list(extra.get('kept') or [])

@@ -1,8 +1,13 @@
 """V23, stage 7: Airspy Mini through libairspy (ctypes).
 
 Written from airspy.h and airspy.c of airspy/airspyone_host (commit fc61ab6)
-and tested only on a stand-in for the library (tests/fake_airspy.py): it was
-never run with an Airspy.
+and tested on a stand-in for the library (tests/fake_airspy.py). First run
+with an Airspy Mini (Windows, libairspy 1.0.10) on 08.12.2026.
+
+airspy_start_rx submits the first USB transfers from the thread that calls it,
+and on Windows they die when that thread ends. The scan calls the receiver
+from short-lived threads (run_with_timeout), so the stream is started by a
+thread of its own that stays until the stream is stopped.
 
 libairspy calls ``_on_samples`` from its own thread with float32 I/Q for as
 long as the stream runs. The callback only copies the buffer into a ring.
@@ -71,7 +76,7 @@ PROTOTYPES = {
     'airspy_set_samplerate': (ctypes.c_int, [_DEVICE, ctypes.c_uint32]),
     'airspy_set_sample_type': (ctypes.c_int, [_DEVICE, ctypes.c_int]),
     'airspy_set_freq': (ctypes.c_int, [_DEVICE, ctypes.c_uint32]),
-    'airspy_set_linearity_gain': (ctypes.c_int, [_DEVICE, ctypes.c_uint8]),
+    'airspy_set_sensitivity_gain': (ctypes.c_int, [_DEVICE, ctypes.c_uint8]),
     'airspy_set_rf_bias': (ctypes.c_int, [_DEVICE, ctypes.c_uint8]),
     'airspy_start_rx': (ctypes.c_int, [_DEVICE, CALLBACK, ctypes.c_void_p]),
     'airspy_stop_rx': (ctypes.c_int, [_DEVICE]),
@@ -160,6 +165,11 @@ class AirspyReceiver(Receiver):
         self._dropped = 0            # samples lost since the last read looked
         self._callback_error = None
         self._streaming = False
+        self._tuned_hz = None
+        self._transfers = 0          # buffers since the stream was started
+        self._started_at = self._last_transfer = 0.
+        self._release = None         # set: the thread that started the stream may end
+        self._owner = None           # that thread
         self._closing = False
         self._failed = False
         self._handle = None
@@ -273,16 +283,49 @@ class AirspyReceiver(Receiver):
     def _start(self):
         if not self._streaming:
             self._callback_error = None
-            self._check('airspy_start_rx',
-                        self._lib.airspy_start_rx(self._handle, self._callback, None))
+            self._transfers = 0
+            self._started_at = self._last_transfer = time.monotonic()
+            started, release = threading.Event(), threading.Event()
+            result = []
+
+            def own():
+                try:
+                    result.append(self._lib.airspy_start_rx(self._handle, self._callback, None))
+                except BaseException as exc:
+                    result.append(exc)
+                finally:
+                    started.set()
+                release.wait()
+
+            owner = threading.Thread(target=own, daemon=True, name='wwb-airspy-stream')
+            owner.start()
+            started.wait()
+            self._release, self._owner = release, owner
+            try:
+                if isinstance(result[0], BaseException):
+                    raise result[0]
+                self._check('airspy_start_rx', result[0])
+            except BaseException:
+                self._end_owner()
+                raise
             self._streaming = True
+
+    def _end_owner(self):
+        release, self._release = self._release, None
+        owner, self._owner = self._owner, None
+        if release is not None:
+            release.set()
+            owner.join(5)
 
     def _stop(self):
         if self._streaming:
             self._streaming = False
-            code = self._lib.airspy_stop_rx(self._handle)
-            if code != 0:
-                logger.warning('airspy_stop_rx failed (%d)', code)
+            try:
+                code = self._lib.airspy_stop_rx(self._handle)
+                if code != 0:
+                    logger.warning('airspy_stop_rx failed (%d)', code)
+            finally:
+                self._end_owner()           # only now: the transfers are cancelled
 
     def _on_samples(self, transfer):
         """Called by libairspy in its own thread: copy, nothing else."""
@@ -290,6 +333,8 @@ class AirspyReceiver(Receiver):
             t = transfer.contents
             generation = self._generation
             data = ctypes.string_at(t.samples, t.sample_count * BYTES_PER_SAMPLE)
+            self._transfers += 1
+            self._last_transfer = time.monotonic()
             with self._cond:
                 if self._closing or generation != self._generation:
                     return 0
@@ -339,6 +384,7 @@ class AirspyReceiver(Receiver):
         with gate.call(self):
             self._check('airspy_set_freq',
                         self._lib.airspy_set_freq(self._handle, int(round(freq_hz))))
+            self._tuned_hz = freq_hz
             self._new_generation()
             self._start()
 
@@ -359,8 +405,8 @@ class AirspyReceiver(Receiver):
 
     def _samples(self, data):
         """The float32 I/Q ``data`` as ``sample_dtype``, limited to +-1.
-        TODO-HW: the scale of libairspy's float32 samples is not measured; the
-        filter of the library may go above full scale."""
+        libairspy's float I/Q is half the amplitude at the converter, so the
+        limit is not reached in practice (AIRSPY_MINI.clip_level)."""
         x = np.frombuffer(data, dtype=np.float32)
         if self.sample_dtype is np.complex64:
             if x.size:      # a view of the received bytes; copied only to limit it
@@ -395,13 +441,26 @@ class AirspyReceiver(Receiver):
                 raise exc
             if not self._skip and self.buffered >= n:
                 return self._take(n)
-            if self._lib.airspy_is_streaming(self._handle) != STREAMING:
+            status = self._lib.airspy_is_streaming(self._handle)
+            if status != STREAMING:
                 self._failed = True
+                logger.error('the Airspy stream ended: %s', self._stream_state(status, n))
                 raise AirspyError('the Airspy stopped sending samples (unplugged, or a USB error)')
             left = deadline - time.monotonic()
             if left <= 0:
                 raise timeout_error('no samples from the Airspy in %.1f s' % limit)
             self._cond.wait(min(left, 0.05))
+
+    def _stream_state(self, status, n):
+        """What was seen when the stream ended, for the log."""
+        now = time.monotonic()
+        owner = self._owner
+        return ('status %d, %d transfers in %.1f s, last %.0f ms ago, %d of %d samples there, '
+                'tuned %.3f MHz, starting thread %s'
+                % (status, self._transfers, now - self._started_at,
+                   1000 * (now - self._last_transfer), self.buffered, n,
+                   (self._tuned_hz or 0) / 1e6,
+                   'alive' if owner is not None and owner.is_alive() else 'gone'))
 
     # --- settings
     @property
@@ -432,8 +491,9 @@ class AirspyReceiver(Receiver):
         p = self._profile
         value = float(int(round(min(max(float(index), p.gain_min), p.gain_max))))
         with gate.call(self):
-            self._check('airspy_set_linearity_gain',
-                        self._lib.airspy_set_linearity_gain(self._handle, int(value)))
+            # profile.gain_mode: more gain before the mixer, less after it
+            self._check('airspy_set_sensitivity_gain',
+                        self._lib.airspy_set_sensitivity_gain(self._handle, int(value)))
             self._gain = value
             if self._streaming:
                 self._new_generation()
