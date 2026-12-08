@@ -13,8 +13,8 @@ QtObject {
     // macOS has no family "monospace"
     readonly property string mono: Qt.fontFamilies().indexOf('JetBrains Mono') >= 0 ? 'JetBrains Mono'
         : (Qt.platform.os === 'macos' || Qt.platform.os === 'osx') ? 'Menlo' : 'monospace'
-    readonly property color error: "#ff6b6b"
-    readonly property color warning: "#f0b44c"
+    readonly property color error: dark ? "#ff6b6b" : "#b3261e"
+    readonly property color warning: dark ? "#f0b44c" : "#8a5a00"
     readonly property color ok: dark ? "#5fd07a" : "#1d8a3a"
     readonly property color muted: dark ? "#9aa7b4" : "#5b6068"
     readonly property color card: dark ? "#161b22" : "#ffffff"

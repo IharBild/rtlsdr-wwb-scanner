@@ -6,5 +6,11 @@ setup(
         'console_scripts': [
             'wwb_scanner-ui = wwb_scanner.ui.launch:run',   # V21.3: clear message without Qt
         ],
+        # UX research 07.12.2026: the same window without a console window
+        # (pip makes a .exe that does not open one on Windows). The first one
+        # stays for the messages and the log in the console.
+        'gui_scripts': [
+            'wwb_scanner-window = wwb_scanner.ui.launch:run',
+        ],
     },
 )

@@ -330,6 +330,10 @@ def run_passes(first, passes, view, new_scanner, should_stop, history='default',
         logger.exception('putting the passes together')
         result.error = result.error or str(exc)
     result.passes, result.view = len(kept), view
+    if len(kept) > 1 and result.error is None:
+        # UX research N1: each pass says "done in 15 s"; the one the person
+        # sees last is the total (the verdict above the graph shows the same)
+        status.info('Max hold: %d passes, %.0f s in all', len(kept), time.time() - t0)
     bus.emit('scan_finished', result=result)
     return result
 

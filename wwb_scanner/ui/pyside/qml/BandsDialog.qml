@@ -21,6 +21,8 @@ Dialog {
     property var legendRows: []
     property var chosen: ({})
     property var info: ({})
+    // Max hold: the plan is read this many times in a row
+    property int passes: 1
     property string filterText: ''
     readonly property int rowCount: sysModel.count
     // the system whose bands the middle list shows
@@ -357,8 +359,9 @@ Dialog {
                 Rectangle { Layout.fillWidth: true; height: 1; color: colours.line }
                 Label {
                     text: root.info.count > 0
-                          ? qsTr("Scan plan: %1 range(s), about %2").arg(root.info.count).arg(root.timeText(root.info.seconds))
-                            + (root.info.count > 1 ? ' ' + qsTr("(one range %1)").arg(root.timeText(root.info.fullSeconds)) : '')
+                          ? qsTr("Scan plan: %1 range(s), about %2").arg(root.info.count).arg(root.timeText(root.info.seconds * root.passes))
+                            + (root.passes > 1 ? ' ' + qsTr("(Max hold: %1 passes)").arg(root.passes) : '')
+                            + (root.info.count > 1 ? ' ' + qsTr("(one continuous scan of the whole span would take %1)").arg(root.timeText(root.info.fullSeconds * root.passes)) : '')
                           : qsTr("Tick the bands of the systems you bring.")
                     font.bold: true
                     wrapMode: Text.Wrap

@@ -41,6 +41,7 @@ RowLayout {
     readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 45
                                       + (scanRunning ? 180 : 0)     // time left
     // the three buttons need room; in a narrow window they stay in the File menu
+<<<<<<< HEAD
     // counted with the plain word "Receiver": the gain on the button must never
     // push the tools away (it did with the wider fonts of Windows)
     readonly property real toolsNeed: startNeed + plainReceiver.advanceWidth + receiverBtn.leftPadding
@@ -50,6 +51,10 @@ RowLayout {
     readonly property bool roomForGain: gainText !== '' && width >= toolsNeed + gainWidth.advanceWidth
     TextMetrics { id: plainReceiver; font: receiverBtn.font; text: qsTr("Receiver") }
     TextMetrics { id: gainWidth; font: receiverBtn.font; text: ' \u00b7 ' + root.gainText }
+=======
+    readonly property bool roomForTools: width >= startNeed + receiverBtn.implicitWidth
+                                         + settingsBtn.implicitWidth + exportBtn.implicitWidth + 15 + 14
+>>>>>>> d014832 (Window: UX research fixes (export check, Start/Stop contrast, 9 pt graph labels, free ranges on the graph))
     // V18: several ranges chosen in Bands (JSON), '' = one range
     property string scanRanges: config ? config.scanRanges : ''
     property int rangeCount: {
@@ -325,6 +330,8 @@ RowLayout {
         enabled: root.canExport
         onClicked: root.exportScan()
     }
+    // Export sits next to Start; a slip must not hit the other one
+    ToolSeparator { visible: root.roomForTools }
 
     // one button: Start, and Stop while a scan runs
     Timer { id: justStarted; interval: 600 }        // a double click must not stop the scan
@@ -339,8 +346,19 @@ RowLayout {
                                                             : implicitContentWidth + 12
         Layout.preferredHeight: 38
         font.bold: true
-        palette.button: root.scanRunning ? "#b83b3b" : "#1f6feb"
+        // the style (Fusion) lightens palette.button; white on that was 2.1-3.4:1.
+        // A drawn background keeps the colour: white on both is >= 4.5:1.
         palette.buttonText: "#ffffff"
+        background: Rectangle {
+            implicitWidth: 100
+            implicitHeight: 38
+            radius: 5
+            readonly property color base: root.scanRunning ? "#b83b3b" : "#1f6feb"
+            color: !scanButton.enabled ? Qt.rgba(base.r, base.g, base.b, 0.45)
+                   : scanButton.down ? Qt.darker(base, 1.25) : base
+            border.width: scanButton.visualFocus ? 2 : 1
+            border.color: scanButton.visualFocus ? "#ffffff" : Qt.darker(base, 1.4)
+        }
         onClicked: {
             if (!root.scanRunning) {
                 justStarted.restart();

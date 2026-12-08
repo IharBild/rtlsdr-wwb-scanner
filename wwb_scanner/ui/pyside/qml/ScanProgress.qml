@@ -7,6 +7,7 @@ Item {
     id: root
     objectName: 'scanProgressRow'
     property bool running: false
+    property bool darkUi: true
     property real progress: 0
     property string note: ''
     visible: running
@@ -21,5 +22,5 @@ Item {
         Label { text: Math.floor(root.progress * 100) + ' %'; font.family: colours.mono }
         Label { text: root.note; opacity: 0.75; font.pointSize: 9 }
     }
-    Theme { id: colours }
+    Theme { id: colours; dark: root.darkUi }
 }

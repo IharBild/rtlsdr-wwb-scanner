@@ -67,6 +67,7 @@ Item {
     property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
     property bool showThreshold: false    // while Bands > Free ranges is open
     property real thresholdLevel: 0
+    property var freeSpans: []            // [[lo, hi]] MHz: free ranges of Bands > Free ranges
     property var spectrumGraphs: []
     property var activeSpectrum
     property alias activeSeries: chart.activeSeries
@@ -119,6 +120,23 @@ Item {
     ScanAids { id: aids }
     RuleText { id: ruleNames }
     Theme { id: colours; dark: root.darkUi }
+    // the strip is drawn at 75 % over the plot: text of the better of two
+    // colours (white / near black), at least 4.5:1 in both themes
+    function lum(hex) {
+        var v = [1, 3, 5].map(function(i) {
+            var c = parseInt(hex.substr(i, 2), 16) / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+    function textOnStrip(hex) {
+        var bg = root.darkUi ? [14, 17, 22] : [255, 255, 255], m = [];
+        for (var i = 0; i < 3; i++)
+            m.push(Math.round(0.75 * parseInt(hex.substr(1 + 2 * i, 2), 16) + 0.25 * bg[i]));
+        var h = '#' + m.map(function(c) { return (c < 16 ? '0' : '') + c.toString(16); }).join('');
+        var l = lum(h);
+        return (1.05 / (l + 0.05)) >= ((l + 0.05) / 0.056) ? '#ffffff' : '#0d0f11';
+    }
     Timer {
         interval: 30000
         running: true
@@ -389,6 +407,7 @@ Item {
         anchors.top: hViewControls.bottom
         height: implicitHeight
         running: root.scanRunning
+        darkUi: root.darkUi
         progress: root.scanProgress
         note: root.scanNote
     }
@@ -448,7 +467,7 @@ Item {
                         a.minorGridLineColor = d ? "#1a1d21" : "#f0f0f0";
                         a.color = d ? "#2b3441" : "#9a9a9a";
                         a.labelsColor = d ? "#9aa7b4" : "#555555";
-                        a.labelsFont = Qt.font({pointSize: 8});
+                        a.labelsFont = Qt.font({pointSize: 9});
                     }
                 }
                 Component.onCompleted: Qt.callLater(applyStudio)
@@ -490,7 +509,7 @@ Item {
                     // (they read "-98, -98, -99, -99").
                     labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"
                     titleText: root.levelUnit
-                    titleFont.pointSize: 8
+                    titleFont.pointSize: 9
                 }
 
                 function addMappedSeries(){
@@ -585,7 +604,7 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            height: 14
+                            height: 16
                             color: modelData.color
                             opacity: 0.75
                             border.color: root.darkUi ? '#0d0f11' : '#ffffff'
@@ -601,8 +620,8 @@ Item {
                             anchors.centerIn: regBar
                             visible: parent.width > implicitWidth + 8
                             text: ruleNames.of(modelData.status, modelData.label)
-                            color: '#ffffff'
-                            font.pointSize: 7
+                            color: root.textOnStrip(modelData.color)
+                            font.pointSize: 9
                         }
                     }
                 }
@@ -637,7 +656,7 @@ Item {
                         height: lossMarks.height
                         Rectangle {
                             anchors.fill: parent
-                            color: '#e0a030'
+                            color: root.darkUi ? '#e0a030' : '#8a5a00'
                             opacity: 0.07
                         }
                         Hatch { anchors.fill: parent; tone: '#40e0a030'; gap: 12 }
@@ -646,7 +665,7 @@ Item {
                             anchors.right: parent.right
                             anchors.top: parent.top
                             height: 2
-                            color: '#e0a030'
+                            color: root.darkUi ? '#e0a030' : '#8a5a00'
                             opacity: 0.8
                         }
                         Text {
@@ -655,8 +674,10 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("-%1 dB sens.").arg(modelData.db.toFixed(0))
-                            color: '#e0a030'
-                            font.pointSize: 7
+                            color: root.darkUi ? '#e0a030' : '#8a5a00'
+                            font.pointSize: 9
+                            style: Text.Outline
+                            styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                         }
                     }
                 }
@@ -693,8 +714,10 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("not measurable")
-                            color: '#e06060'
-                            font.pointSize: 7
+                            color: root.darkUi ? '#e06060' : '#b02525'
+                            font.pointSize: 9
+                            style: Text.Outline
+                            styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                         }
                     }
                 }
@@ -710,16 +733,18 @@ Item {
                         Rectangle {
                             width: 1
                             height: parent.height
-                            color: '#9a7cd8'
+                            color: root.darkUi ? '#9a7cd8' : '#6b4bb8'
                             opacity: 0.45
                         }
                         Text {
                             visible: parent.span < 100
                             // V20.9: an image is left in the scan unless hiding is switched on
                             text: (modelData.hidden ? qsTr("image of %1 (hidden)") : qsTr("image? of %1")).arg(modelData.of.toFixed(3))
-                            color: '#9a7cd8'
+                            color: root.darkUi ? '#9a7cd8' : '#6b4bb8'
                             opacity: 0.9
-                            font.pointSize: 7
+                            font.pointSize: 9
+                            style: Text.Outline
+                            styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
                             transformOrigin: Item.TopLeft
                             x: 2
@@ -741,15 +766,17 @@ Item {
                         Rectangle {
                             width: 1
                             height: parent.height
-                            color: '#e0569a'
+                            color: root.darkUi ? '#e0569a' : '#b02a74'
                             opacity: 0.5
                         }
                         Text {
                             visible: parent.span < 100
                             text: qsTr("dongle product (-%1 dB at -%2 dB gain)").arg(modelData.delta.toFixed(0)).arg(modelData.drop.toFixed(0))
-                            color: '#e0569a'
+                            color: root.darkUi ? '#e0569a' : '#b02a74'
                             opacity: 0.95
-                            font.pointSize: 7
+                            font.pointSize: 9
+                            style: Text.Outline
+                            styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
                             transformOrigin: Item.TopLeft
                             x: 2
@@ -778,13 +805,29 @@ Item {
                         Rectangle { width: 2; x: -1; height: parent.height; color: '#43b05c'; opacity: 0.8 }
                         Text {
                             text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
-                            color: '#43b05c'
-                            font.pointSize: 8
+                            color: root.darkUi ? '#43b05c' : '#1d7a35'
+                            font.pointSize: 9
+                            style: Text.Outline
+                            styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
                             transformOrigin: Item.TopLeft
                             x: 3
                             y: 24 + implicitWidth       // under the TV channel numbers
                         }
+                    }
+                }
+                // UX research R5: the free ranges as green bands, as WSM shows them
+                Repeater {
+                    objectName: 'freeSpanRepeater'
+                    model: root.showThreshold ? root.freeSpans : []
+                    Rectangle {
+                        property real span: axisX.max - axisX.min
+                        visible: span > 0 && modelData[1] > axisX.min && modelData[0] < axisX.max
+                        x: span > 0 ? Math.max(0, (modelData[0] - axisX.min) / span * ownMarks.width) : 0
+                        width: span > 0 ? Math.max(2, Math.min(ownMarks.width, (modelData[1] - axisX.min) / span * ownMarks.width) - x) : 0
+                        height: ownMarks.height
+                        color: root.darkUi ? '#5fd07a' : '#1d8a3a'
+                        opacity: 0.12
                     }
                 }
                 Rectangle {
@@ -832,9 +875,11 @@ Item {
                             // V20.9: a strong narrow carrier on the spur grid is not hidden
                             text: parent.kept ? qsTr("on spur grid +%1 dB: kept").arg(modelData.db.toFixed(0))
                                               : qsTr("spur %1").arg(parent.f.toFixed(1))
-                            color: parent.kept ? '#ff9d2e' : '#c8913a'
+                            color: root.darkUi ? (parent.kept ? '#ff9d2e' : '#c8913a') : (parent.kept ? '#a85a00' : '#8a5e10')
                             opacity: parent.kept ? 1.0 : 0.8
-                            font.pointSize: 7
+                            font.pointSize: 9
+                            style: Text.Outline
+                            styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
                             transformOrigin: Item.TopLeft
                             x: 2
@@ -851,6 +896,9 @@ Item {
                 width: chart.plotArea.width
                 height: chart.plotArea.height
                 enabled: false
+                // 4.5:1 and more on the plot in both themes; the old blue was 2.2:1 on the dark one
+                fgColor: Qt.rgba(colours.accent.r, colours.accent.g, colours.accent.b, 0.85)
+                onFgColorChanged: requestPaint()
             }
 
             Rectangle {
@@ -908,6 +956,8 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 propagateComposedEvents: true
+                // the lines and the plaque go away with the mouse
+                onContainsMouseChanged: if (!containsMouse) crosshair.setData(Qt.point(-1, -1), Qt.point(-1, -1))
 
                 property point dataPoint: Qt.point(0, 0)
                 property point dataPos: Qt.point(0, 0)

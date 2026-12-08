@@ -14,6 +14,7 @@ Dialog {
     property real threshold: 0
     property bool hasThreshold: false
     property string reportText: ''
+    property var spans: []              // [[lo, hi]] MHz, painted on the graph
     property var scan: spectrumGraph ? spectrumGraph.spectrum : null
 
     title: qsTr("Free ranges")
@@ -45,9 +46,11 @@ Dialog {
             return;
         if (scanRunning) {
             reportText = qsTr("A scan is running: the list comes when it ends.");
+            spans = [];
             return;
         }
         reportText = aids.report(scan, threshold, widthBox.value, settings.country, settings.own);
+        spans = hasThreshold ? aids.freeSpans(scan, threshold, widthBox.value, settings.country) : [];
     }
 
     onOpened: suggest()

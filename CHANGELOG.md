@@ -4,6 +4,18 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Window, UX research of 07-08.12.2026. **Export** of a scan with remarks, gaps or older than a day
+  first shows them and asks "Export anyway / Back to the scan"; the "scan not finished" question has
+  buttons that say what they do; **Ctrl+E** exports. **Start / Stop** keep their colour in every
+  style (white text at least 4.5:1; Fusion had lightened it to 2.1-3.4:1) and Export is set apart
+  from Start. Graph labels are 9 pt, with a halo and darker colours on the light theme; the rule
+  strip picks dark or white text by the colour under it; the crosshair uses the accent colour and
+  goes with the mouse. **Free ranges** are painted on the graph as green bands. The plan time in
+  **Bands** counts the Max hold passes, and says what the "one range" time means; rule names and
+  units of the Bands lines follow the language of the window. Max hold ends with a status line
+  with the total time. The light theme has its own warning and error colours. `wwb_scanner-window`
+  starts the window without a console (pip, Windows).
+
 - Window, the rest of the redesign. **Bands**: "Scan these ranges" now starts the scan. A long scan
   report is behind **Full scan report** instead of being cut at two lines. Frequency, level and rule
   are shown beside the cursor. While a scan runs: a progress row and the unread part of the range

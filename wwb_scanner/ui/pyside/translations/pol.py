@@ -45,7 +45,6 @@ CATALOG = {
     '%1 band(s) chosen': 'Wybrane zakresy: %1',
     'Clear': 'Wyczyść',
     'Scan plan: %1 range(s), about %2': 'Plan skanu: zakresów %1, około %2',
-    '(one range %1)': '(jeden zakres %1)',
     'Tick the bands of the systems you bring.': 'Zaznacz zakresy systemów, które zabierasz.',
     'A guide for planning (data 2026-11), not a legal document: check with the regulator before the show.': 'Pomoc przy planowaniu (dane 2026-11), a nie dokument prawny: przed występem sprawdź u regulatora.',
     'Scan these %1 ranges': 'Skanuj te zakresy: %1',
@@ -245,6 +244,15 @@ CATALOG = {
     'just now': 'przed chwilą',
     'other scans': 'pozostałe skany',
     'selected scan': 'wybrany skan',
+    '(Max hold: %1 passes)': '(Max hold: %1 przebiegów)',
+    '(one continuous scan of the whole span would take %1)': '(ciągły skan całego zakresu zająłby %1)',
+    'Back to the scan': 'Wróć do skanu',
+    'Check before export': 'Sprawdzenie przed eksportem',
+    'Export anyway': 'Eksportuj mimo to',
+    'Export this part': 'Eksportuj tę część',
+    'The file will hold the scan as it is. What to check first:': 'Plik będzie zawierał skan taki, jaki jest. Co sprawdzić najpierw:',
+    'The scan is older than a day: the air may have changed since.': 'Skan ma ponad dobę: eter mógł się zmienić.',
+    'Wait': 'Poczekaj',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -631,4 +639,5 @@ MESSAGES = {
     'A transmitter that was switched off during the scan is not in it.': 'Nadajnika wyłączonego podczas skanu w nim nie ma.',
     '%s (+%d more)': '%1 (i jeszcze %2)',
     '%s  sensitivity down %d dB in a part': '%1  w części zakresu czułość niższa o %2 dB',
+    'Max hold: %d passes, %.0f s in all': 'Max hold: %1 przebiegów, razem %2 s',
 }

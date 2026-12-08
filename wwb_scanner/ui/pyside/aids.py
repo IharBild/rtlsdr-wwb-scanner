@@ -65,6 +65,24 @@ class ScanAids(QtCore.QObject):
             return 'Free ranges: %s' % exc
         return '\n'.join(i18n.translate_message(line) for line in text.split('\n'))
 
+    @Slot('QVariant', float, float, str, result='QVariantList')
+    def freeSpans(self, spectrum, threshold, min_width_khz, country):
+        """UX research R5: [[lo, hi]] MHz of the free ranges the report lists, to
+        paint them on the graph (the same call, so the picture and the list agree)."""
+        spectrum = _scan(spectrum)
+        if spectrum is None:
+            return []
+        try:
+            freqs, levels = _points(spectrum)
+            unreliable, _weak = coordination.sensitivity_marks(spectrum)
+            rules = bands.regions(country) if country else []
+            got = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
+                                           unreliable, rules)
+            return [[float(r['lo']), float(r['hi'])] for r in got['free']]
+        except Exception:
+            logger.exception('free spans')
+            return []
+
     @Slot('QVariant', result='QVariant')
     def summary(self, spectrum):
         """What to check in this scan (scan_summary), None without a scan."""

@@ -45,7 +45,6 @@ CATALOG = {
     '%1 band(s) chosen': 'Вибрано діапазонів: %1',
     'Clear': 'Очистити',
     'Scan plan: %1 range(s), about %2': 'План скану: діапазонів %1, приблизно %2',
-    '(one range %1)': '(один діапазон %1)',
     'Tick the bands of the systems you bring.': 'Позначте діапазони систем, які ви привозите.',
     'A guide for planning (data 2026-11), not a legal document: check with the regulator before the show.': 'Довідник для планування (дані 2026-11), а не юридичний документ: перед концертом звіртеся з регулятором.',
     'Scan these %1 ranges': 'Сканувати ці діапазони: %1',
@@ -245,6 +244,15 @@ CATALOG = {
     'just now': 'щойно',
     'other scans': 'інші скани',
     'selected scan': 'вибраний скан',
+    '(Max hold: %1 passes)': '(Max hold: проходів %1)',
+    '(one continuous scan of the whole span would take %1)': '(суцільний скан усієї ділянки тривав би %1)',
+    'Back to the scan': 'Повернутися до скану',
+    'Check before export': 'Перевірка перед експортом',
+    'Export anyway': 'Експортувати все одно',
+    'Export this part': 'Експортувати частину',
+    'The file will hold the scan as it is. What to check first:': 'У файл потрапить скан як є. Що перевірити спершу:',
+    'The scan is older than a day: the air may have changed since.': 'Скану понад добу: ефір міг змінитися.',
+    'Wait': 'Зачекати',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -631,4 +639,5 @@ MESSAGES = {
     'A transmitter that was switched off during the scan is not in it.': 'Передавача, вимкненого під час сканування, у ньому немає.',
     '%s (+%d more)': '%1 (та ще %2)',
     '%s  sensitivity down %d dB in a part': '%1  у частині ділянки чутливість нижча на %2 дБ',
+    'Max hold: %d passes, %.0f s in all': 'Max hold: проходів %1, разом %2 с',
 }

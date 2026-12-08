@@ -601,7 +601,8 @@ antenna input is not made for it and can be damaged.
    `python drivers\rtlsdr-scanner-v8\install_dll.py` (puts the DLL into
    `C:\wwb-scanner\Scripts`; `... install_dll.py where` shows which DLL is loaded,
    `... install_dll.py rollback` restores the previous one).
-5. **Start:** `C:\wwb-scanner\Scripts\wwb_scanner-ui`. You can make a desktop shortcut to it.
+5. **Start:** `C:\wwb-scanner\Scripts\wwb_scanner-window` (no console window; for a desktop shortcut)
+   or `C:\wwb-scanner\Scripts\wwb_scanner-ui` (with the console: its lines are the log for a bug report).
 
 No Python needed? Use the portable version from "Quick start" at the top.
 

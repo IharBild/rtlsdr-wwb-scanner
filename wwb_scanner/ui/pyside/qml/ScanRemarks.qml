@@ -147,8 +147,8 @@ Item {
                     Layout.leftMargin: 4
                     Layout.rightMargin: 4
                     text: root.body(modelData)
-                    font.pointSize: 8
-                    opacity: 0.7
+                    font.pointSize: 9
+                    opacity: 0.85
                     wrapMode: Text.Wrap
                 }
             }

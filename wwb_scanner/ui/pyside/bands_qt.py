@@ -1,9 +1,25 @@
 """V18: the Bands tables (wwb_scanner.bands) for the QML window."""
 import json
+import re
 
 from wwb_scanner.ui.pyside.qt import QtCore, QtQml, Slot
 
 from wwb_scanner import bands
+from wwb_scanner.ui.pyside import i18n
+
+
+def _local(text):
+    """UX research N7: the lines bands.py writes in English get the status names
+    (Licence, Not allowed ...) and the units (MHz) of the language of the window.
+    The notes of the rules stay as the regulator's table has them."""
+    code = i18n._STATE['code'] or i18n.DEFAULT
+    if code == i18n.DEFAULT or not isinstance(text, str):
+        return text
+    for st in bands.STATUS.values():
+        text = re.sub(r'(: )%s(?= - |$)' % re.escape(st[0]),
+                      lambda m, name=st[0]: m.group(1) + i18n.catalog(code).get(name, name), text,
+                      flags=re.M)
+    return i18n._units(text, code)
 
 
 def _row(r):
@@ -40,7 +56,7 @@ class BandsData(QtCore.QObject):
                             ranges=' + '.join('%s-%s' % (bands.fmt_mhz(a), bands.fmt_mhz(b))
                                               for a, b in s['ranges']),
                             status=sm['status'], label=st[0], color=st[2],
-                            detail='\n'.join(sm['lines'] + ([s['note']] if s['note'] else []))))
+                            detail=_local('\n'.join(sm['lines'])) + ('\n' + s['note'] if sm['lines'] and s['note'] else s['note'] if s['note'] else '')))
         return out
 
     @Slot(str, str, result='QVariantMap')
@@ -69,7 +85,7 @@ class BandsData(QtCore.QObject):
         return dict(segments=json.dumps([[a, b] for a, b in segs]), count=len(segs),
                     lo=segs[0][0] if segs else 0, hi=segs[-1][1] if segs else 0,
                     seconds=round(secs), fullSeconds=round(full),
-                    text='\n'.join(lines),
+                    text=_local('\n'.join(lines)),
                     worst=bands.worst(w for _, _, _, w in bands.check(code, segs)) if segs else 'unknown',
                     source=(c['source'] if c else ''), regulator=(c['regulator'] or '') if c else '',
                     url=(c['url'] or '') if c else '', note=(c['note'] if c else ''))

@@ -79,6 +79,7 @@ ApplicationWindow {
             }
             Action {
                 text: qsTr("&Export")
+                shortcut: "Ctrl+E"
                 onTriggered: window.askExport()
             }
             MenuSeparator { }
@@ -377,6 +378,7 @@ ApplicationWindow {
             ownFrequencies: scanAids ? scanAids.ownFrequencies(bandSettings.own) : []
             showThreshold: !!freeDialog && freeDialog.opened && freeDialog.hasThreshold
             thresholdLevel: freeDialog ? freeDialog.threshold : 0
+            freeSpans: freeDialog && freeDialog.opened && freeDialog.hasThreshold ? freeDialog.spans : []
         }
     }
 
@@ -409,6 +411,17 @@ ApplicationWindow {
             wsmGapConfirm.target = target;
             wsmGapConfirm.gaps = gaps;
             wsmGapConfirm.open();
+        }
+    }
+
+    ExportCheckDialog {
+        id: exportCheckDialog
+        summary: chartWrapper.scanSummary
+        now: chartWrapper.now
+        darkUi: window.darkUi
+        onAccepted: {
+            console.log('export: scan with remarks exported on request');
+            window.openExport();
         }
     }
 
@@ -483,6 +496,7 @@ ApplicationWindow {
         bands: bandsData
         config: scanConfig
         settings: bandSettings
+        passes: uiSettings.passes
         // the button says "Scan": after its own handler has set the ranges
         onAccepted: if (info.count > 0) Qt.callLater(scanControls.pressStart)
     }
@@ -502,6 +516,11 @@ ApplicationWindow {
         // V20.4: the graph of a running scan holds only its first part
         if (window.exportOfRunningScan()) {
             exportUnfinishedDialog.open();
+            return;
+        }
+        // UX research R1: remarks, gaps or an old scan are shown before the file dialog
+        if (exportCheckDialog.needed) {
+            exportCheckDialog.open();
             return;
         }
         window.openExport();
@@ -706,7 +725,19 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
-        standardButtons: Dialog.Yes | Dialog.Cancel
+        // buttons say what they do ("Yes / Cancel" did not)
+        footer: DialogButtonBox {
+            Button {
+                text: qsTr("Wait")
+                highlighted: true
+                focus: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                text: qsTr("Export this part")
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+        }
         Label {
             width: parent.width
             wrapMode: Text.Wrap
