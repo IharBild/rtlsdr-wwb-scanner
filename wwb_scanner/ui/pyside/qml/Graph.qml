@@ -399,11 +399,15 @@ Item {
 
     GraphHViewControls {
         id: hViewControls
+        objectName: 'graphViewControls'
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: parent.height * .1
+        height: implicitHeight
         controller: viewController
+        // the line and the buttons stand on the edges of the plot
+        trackX: { chart.x; chart.plotArea.x; return chart.mapToItem(hViewControls, chart.plotArea.x, 0).x }
+        trackWidth: chart.plotArea.width
     }
 
     ScanProgress {
@@ -578,13 +582,6 @@ Item {
                             }
                         }
                         Rectangle { width: 1; height: parent.height; color: root.accent }
-                        Label {
-                            anchors.centerIn: parent
-                            visible: parent.width > implicitWidth + 8
-                            text: qsTr("not measured yet")
-                            opacity: 0.8
-                            font.pointSize: 9
-                        }
                     }
                 }
             }

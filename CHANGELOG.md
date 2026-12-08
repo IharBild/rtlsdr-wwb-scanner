@@ -10,6 +10,15 @@ Versions up to V22.14 are described in [README.md](README.md).
   pulled out and another one is connected, that one is chosen and the status line says so.
   Nothing is read during a scan. **Not checked** with the receivers on the PC.
 
+- Window place. A window closed MAXIMIZED came back as an ordinary window the size of the screen, 8 px above it
+  (y = -8): the top of the Windows title bar was cut off and its text and icon sat too high. Now the ordinary
+  place and the maximized state are stored apart (the place never while maximized), and a stored place is pulled
+  back into the screen. The old stored place is not read; the first start after the update opens 800 x 600.
+- Window, view line (owner's remarks of 08.12.2026, evening): the line that moves the view is as wide as the plot
+  and the arrow, + / - and Reset buttons stand under it on the plot edges (left arrow on the left edge, Reset on the
+  right edge), 32 px high; "not measured yet" is gone from the hatched part (the hatching says it); the legend
+  "selected scan / other scans" shows again with two scans or more (it hid itself); **View > Layout grid** is
+  removed from the menu, the grid stays on Ctrl+Shift+G.
 - Window, spacing polish (owner's remarks of 08.12.2026): frequency digits and the "Start Freq" / "End Freq"
   placeholder are centred in the fields; Preset text starts 8 px from the edge like the other fields; the
   legend "selected scan / other scans" starts on the left edge of the Scans cards; the verdict bar is

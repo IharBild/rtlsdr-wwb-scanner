@@ -22,11 +22,58 @@ ApplicationWindow {
     width: 800
     height: 600
 
+    // Where the window stands, and whether it is maximized. 08.12.2026: the size and the place were stored
+    // together with the state, so a window closed MAXIMIZED came back as an ordinary window of the size of
+    // the screen, 8 px above it (y = -8): the top of the title bar was cut off and the text sat too high.
+    // Now only the ordinary place is stored (never while maximized), the state is stored apart, and a
+    // stored place is pulled back into the screen. A new category: the old values are not read.
     WwbSettings {
-        property alias x: window.x
-        property alias y: window.y
-        property alias width: window.width
-        property alias height: window.height
+        id: placement
+        objectName: 'windowPlacement'
+        category: 'Window placement'
+        property bool saved: false
+        property int normalX: 0
+        property int normalY: 0
+        property int normalWidth: 800
+        property int normalHeight: 600
+        property bool maximized: false
+    }
+    // the place `p` {x, y, width, height} inside the area `a` {x, y, width, height}: never larger than the
+    // area, never with the title bar above or the corner beyond its edges
+    function fitPlacement(p, a) {
+        var w = Math.min(Math.max(p.width, 400), a.width);
+        var h = Math.min(Math.max(p.height, 300), a.height);
+        var x = Math.min(Math.max(p.x, a.x), a.x + a.width - w);
+        var y = Math.min(Math.max(p.y, a.y), a.y + a.height - h);
+        return {x: x, y: y, width: w, height: h};
+    }
+    Timer {
+        id: placementTimer
+        interval: 400
+        onTriggered: {
+            placement.maximized = window.visibility === Window.Maximized;
+            if (window.visibility === Window.Windowed) {
+                placement.normalX = window.x; placement.normalY = window.y
+                placement.normalWidth = window.width; placement.normalHeight = window.height
+                placement.saved = true
+            }
+        }
+    }
+    onXChanged: placementTimer.restart()
+    onYChanged: placementTimer.restart()
+    onWidthChanged: placementTimer.restart()
+    onHeightChanged: placementTimer.restart()
+    onVisibilityChanged: placementTimer.restart()
+    function restorePlacement() {
+        if (!placement.saved)
+            return;
+        var r = fitPlacement({x: placement.normalX, y: placement.normalY,
+                              width: placement.normalWidth, height: placement.normalHeight},
+                             {x: Screen.virtualX, y: Screen.virtualY,
+                              width: Screen.desktopAvailableWidth, height: Screen.desktopAvailableHeight});
+        window.x = r.x; window.y = r.y; window.width = r.width; window.height = r.height;
+        if (placement.maximized)
+            window.visibility = Window.Maximized;
     }
 
     // Window theme (View > Theme). Dark: flat, low-contrast greys and one
@@ -48,7 +95,7 @@ ApplicationWindow {
     property bool darkUi: uiSettings.darkWindow
     property color accent: tokens.accent
     Theme { id: tokens; dark: window.darkUi }
-    // View > Layout grid: the 8 px grid over the window, off by default
+    // Ctrl+Shift+G: the 8 px grid over the window, off by default
     GridOverlay { id: layoutGrid; objectName: 'layoutGrid'; parent: Overlay.overlay; anchors.fill: parent; z: 1000 }
     RuleText { id: ruleText }
 
@@ -149,13 +196,6 @@ ApplicationWindow {
                 checked: bandSettings.showRegulation
                 onTriggered: bandSettings.showRegulation = checked
             }
-            Action {
-                text: qsTr("Layout &grid")
-                checkable: true
-                checked: layoutGrid.visible
-                shortcut: "Ctrl+Shift+G"
-                onTriggered: layoutGrid.visible = checked
-            }
             MenuSeparator {}
             Action {
                 text: qsTr("&Lost sensitivity bands")
@@ -226,6 +266,8 @@ ApplicationWindow {
     Action { shortcut: "Ctrl+Left"; onTriggered: chartWrapper.scrollViewLeft() }
     Action { shortcut: "Ctrl+Right"; onTriggered: chartWrapper.scrollViewRight() }
     Action { shortcut: "Ctrl+0"; onTriggered: chartWrapper.resetView() }
+    // the layout grid is a tool for the design check: a hot key only, no menu item
+    Action { shortcut: "Ctrl+Shift+G"; onTriggered: layoutGrid.visible = !layoutGrid.visible }
 
     header: ToolBar {
         implicitHeight: tokens.bar
@@ -857,7 +899,7 @@ ApplicationWindow {
         if (themeSelect.tvPlan !== 'off')
             themeSelect.tvPlan = bandSettings.country === 'US' ? 'US' : 'EU';
     }
-    Component.onCompleted: { replaceOldFactorySettings(); syncTvPlanOnce(); disableBandGainOnce(); }
+    Component.onCompleted: { restorePlacement(); replaceOldFactorySettings(); syncTvPlanOnce(); disableBandGainOnce(); }
 
     ScannerInterface {
         id: scanner
