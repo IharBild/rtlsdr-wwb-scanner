@@ -41,20 +41,15 @@ RowLayout {
     readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 45
                                       + (scanRunning ? 180 : 0)     // time left
     // the three buttons need room; in a narrow window they stay in the File menu
-<<<<<<< HEAD
     // counted with the plain word "Receiver": the gain on the button must never
     // push the tools away (it did with the wider fonts of Windows)
     readonly property real toolsNeed: startNeed + plainReceiver.advanceWidth + receiverBtn.leftPadding
                                       + receiverBtn.rightPadding + 2 + settingsBtn.implicitWidth
-                                      + exportBtn.implicitWidth + 15
+                                      + exportBtn.implicitWidth + 15 + 14     // + the separator before Start
     readonly property bool roomForTools: width >= toolsNeed
     readonly property bool roomForGain: gainText !== '' && width >= toolsNeed + gainWidth.advanceWidth
     TextMetrics { id: plainReceiver; font: receiverBtn.font; text: qsTr("Receiver") }
     TextMetrics { id: gainWidth; font: receiverBtn.font; text: ' \u00b7 ' + root.gainText }
-=======
-    readonly property bool roomForTools: width >= startNeed + receiverBtn.implicitWidth
-                                         + settingsBtn.implicitWidth + exportBtn.implicitWidth + 15 + 14
->>>>>>> d014832 (Window: UX research fixes (export check, Start/Stop contrast, 9 pt graph labels, free ranges on the graph))
     // V18: several ranges chosen in Bands (JSON), '' = one range
     property string scanRanges: config ? config.scanRanges : ''
     property int rangeCount: {
