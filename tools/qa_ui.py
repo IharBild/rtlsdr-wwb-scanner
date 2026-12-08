@@ -1681,6 +1681,9 @@ def v209_checks(app, win, si):
             return
         sp = sg.spectrum
         keep = (getattr(sp, 'cleanup_info', None), getattr(sp, 'image_marks', None))
+        # the known frequencies are those of the RTL-SDR; an earlier step may leave an Airspy scan active
+        receiver = getattr(sp, 'receiver_info', None)
+        sp.receiver_info = {}
         n_known = len(list(_qml_eval(gr, 'spurFreqs').toVariant()))
         sp.cleanup_info = {'spurs': True, 'spurs_removed': [489.6, 504.0], 'spurs_kept': [[518.4, 32.0]]}
         sp.image_marks = [{'f': 607.4, 'of': 605., 'hidden': False}]
@@ -1713,6 +1716,10 @@ def v209_checks(app, win, si):
         else:
             sp.cleanup_info = keep[0]
         sp.image_marks = keep[1] or []
+        if receiver is None:
+            del sp.receiver_info
+        else:
+            sp.receiver_info = receiver
         sg._update_marks()
         pump(app, 0.2)
         if not is_active:
