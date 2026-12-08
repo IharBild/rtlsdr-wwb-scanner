@@ -380,6 +380,13 @@ Item {
         onQuickStart: root.quickStart()
     }
 
+    // hot keys of the window (main.qml) move the view through these
+    function zoomIn(){ viewController.zoomXBy(1 - viewController.defaultZoomIncr) }
+    function zoomOut(){ viewController.zoomXBy(1 + viewController.defaultZoomIncr) }
+    function scrollViewLeft(){ viewController.scrollLeft() }
+    function scrollViewRight(){ viewController.scrollRight() }
+    function resetView(){ viewController.reset() }
+
     GraphViewController {
         id: viewController
         objectName: 'graphViewController'
@@ -394,10 +401,6 @@ Item {
         anchors.top: parent.top
         height: parent.height * .1
         controller: viewController
-        showRules: root.showRegulation
-        showSpurs: root.showHiddenSpurs
-        onRulesToggled: function(on) { root.rulesToggled(on) }
-        onSpursToggled: function(on) { root.spursToggled(on) }
     }
 
     ScanProgress {
@@ -409,6 +412,9 @@ Item {
         running: root.scanRunning
         darkUi: root.darkUi
         progress: root.scanProgress
+        // the bar is as long as the plot (lowest to highest frequency)
+        trackX: { chart.x; chart.plotArea.x; return chart.mapToItem(progressRow, chart.plotArea.x, 0).x }
+        trackWidth: chart.plotArea.width
         note: root.scanNote
     }
 

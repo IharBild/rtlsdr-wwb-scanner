@@ -35,14 +35,18 @@ RowLayout {
     signal openDevice()
     signal openSettings()
     signal exportScan()
+    signal rulesToggled(bool on)
+    signal spursToggled(bool on)
+    property bool showRules: true
+    property bool showSpurs: false
+    function toggleScan(){ scanButton.clicked(); }
     function pressStart(){ if (!root.scanRunning) scanButton.clicked(); }
     property bool canExport: false
     // measured, not fixed numbers: fonts differ between systems. The end of what
     // stands left of the spacer, plus the buttons right of it.
     readonly property real leftEnd: bandsBtn.x + bandsBtn.width
     readonly property real wideStart: Math.ceil(Math.max(136, scanButton.implicitWidth) / 8) * 8
-    readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 87
-                                      + (scanRunning ? 180 : 0)     // time left
+    readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 96
     // the three buttons need room; in a narrow window they stay in the File menu
     // counted with the plain word "Receiver": the gain on the button must never
     // push the tools away (it did with the wider fonts of Windows)
@@ -50,6 +54,9 @@ RowLayout {
                                       + receiverBtn.rightPadding + 2 + settingsBtn.implicitWidth
                                       + exportBtn.implicitWidth + 15 + 14     // + the separator before Start
     readonly property bool roomForTools: width >= toolsNeed
+    // the two switches of the graph stand right of Bands; they go first when the window is narrow
+    readonly property bool roomForSwitches: width >= toolsNeed + (gainText !== '' ? gainWidth.advanceWidth : 0)
+                                            + ruleBtn.implicitWidth + spurBtn.implicitWidth + 2 * grid.gap
     readonly property bool roomForGain: gainText !== '' && width >= toolsNeed + gainWidth.advanceWidth
     TextMetrics { id: plainReceiver; font: receiverBtn.font; text: qsTr("Receiver") }
     TextMetrics { id: gainWidth; font: receiverBtn.font; text: ' \u00b7 ' + root.gainText }
@@ -80,10 +87,13 @@ RowLayout {
     NumberInput {
         id: startFreqInput
         name: qsTr("Start Freq")
+        unit: "MHz"
+        nameInside: true
+        showHint: root.width >= 1000
         Layout.leftMargin: grid.margin - 8
         labelFontSize: 10
         fieldHeight: grid.ctl
-        labelGap: 0
+        labelGap: grid.half
         leftPadding: 8; rightPadding: 8; topPadding: 0; bottomPadding: 0
         Layout.alignment: Qt.AlignBottom
         Layout.bottomMargin: (root.height - grid.ctl) / 2
@@ -102,9 +112,12 @@ RowLayout {
     NumberInput {
         id: endFreqInput
         name: qsTr("End Freq")
+        unit: "MHz"
+        nameInside: true
+        showHint: root.width >= 1000
         labelFontSize: 10
         fieldHeight: grid.ctl
-        labelGap: 0
+        labelGap: grid.half
         leftPadding: 8; rightPadding: 8; topPadding: 0; bottomPadding: 0
         Layout.alignment: Qt.AlignBottom
         Layout.bottomMargin: (root.height - grid.ctl) / 2
@@ -252,6 +265,33 @@ RowLayout {
                       : 'Choose your systems (Shure, Sennheiser) and the country: scan only their bands'
         onClicked: root.openBands()
     }
+    // the switches of the graph: they were above it, away from the other tools
+    ToolButton {
+        id: ruleBtn
+        objectName: 'ruleToggle'
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        visible: root.roomForSwitches
+        text: (checked ? '\u2713 ' : '') + qsTr("Country rules")
+        checkable: true
+        checked: root.showRules
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Show the rules of the country on the graph") + ' (Ctrl+1)'
+        onClicked: root.rulesToggled(checked)
+    }
+    ToolButton {
+        id: spurBtn
+        objectName: 'spurToggle'
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        visible: root.roomForSwitches
+        text: (checked ? '\u2713 ' : '') + qsTr("Hidden spurs")
+        checkable: true
+        checked: root.showSpurs
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Show the marks of the spurs of the dongle that are hidden") + ' (Ctrl+2)'
+        onClicked: root.spursToggled(checked)
+    }
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -298,7 +338,9 @@ RowLayout {
     Label {
         id: stateLabel
         objectName: 'scanStateLabel'
-        visible: root.scanRunning
+        // the text is shown once, on the bar of the scan (ScanProgress); this label only
+        // holds it. It stood here too, beside Stop, and said the same.
+        visible: false
         // the phase after the last tile; "Finishing" for the moment between
         text: root.phase ? root.phase : (root.progress >= 1 ? qsTr("Finishing...") : root.timeLeft)
         font.pointSize: 9

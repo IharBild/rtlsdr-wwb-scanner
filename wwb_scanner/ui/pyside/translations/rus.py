@@ -80,6 +80,8 @@ CATALOG = {
     'Reset': 'Сброс',
     'Start Freq': 'Начало',
     'End Freq': 'Конец',
+    'Show the rules of the country on the graph': 'Показать на графике правила страны',
+    'Show the marks of the spurs of the dongle that are hidden': 'Показать отметки скрытых помех донгла',
     '~%1 min %2 s left': 'осталось ~%1 мин %2 с',
     '~%1 s left': 'осталось ~%1 с',
     'Finishing...': 'Завершение...',

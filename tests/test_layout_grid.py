@@ -73,12 +73,39 @@ assert start[3] + 20 == [r for r in head if r[1] == 'presetCombo'][0][3] + 16, s
 left = [r for r in head if r[2] < 520]
 assert all(r[2] % 8 == 0 for r in left), left
 
-# the row of the graph: 32 high, left edge on the grid
-rule = named('ruleToggle')[0]
-spur = named('spurToggle')[0]
-for item in (rule, spur):
-    assert round(item.property('height')) == 32 and round(item.property('width')) % 8 == 0
-assert round(rule.mapToScene(QtCore.QPointF(0, 0)).x()) == 16
+# the switches of the graph stand in the top bar now, as tall as the other tools
+win.setWidth(1700); pump(0.6)                     # they need room; in a narrow window they go first
+for name in ('ruleToggle', 'spurToggle'):
+    item = named(name)[0]
+    assert round(item.property('height')) == 32 and round(item.property('width')) % 8 == 0, name
+    assert round(item.mapToScene(QtCore.QPointF(0, 0)).y()) == min(top), name
+# the arrow of the graph row is on the 16 px line like everything left
+arrows = [i for i in below(win.contentItem()) if i.metaObject().className().startswith('RoundButton')]
+assert min(round(i.mapToScene(QtCore.QPointF(0, 0)).x()) for i in arrows) == 16
+win.setWidth(1366); pump(0.4)
+
+# hot keys: every one is used once
+import collections
+keys = [str(o.property('shortcut')) for o in win.findChildren(QtCore.QObject)
+        if o.metaObject().indexOfProperty('shortcut') >= 0 and str(o.property('shortcut')) not in ('', 'None')]
+for want in ('F5', 'Ctrl+B', 'Ctrl+D', 'Ctrl+,', 'Ctrl+E', 'Ctrl+1', 'Ctrl+2', 'Ctrl+0', 'Ctrl+-', 'Ctrl+Left', 'Ctrl+Right'):
+    assert any(want in k for k in keys), (want, keys)
+dup = [k for k, n in collections.Counter(keys).items() if n > 1]
+assert not dup, dup
+
+# the bar of the scan is as long as the plot and does not change with the text
+controls.setProperty('scanRunning', True)
+controls.setProperty('progress', 0.13)
+pump(0.5)
+row = named('scanProgressRow')[0]
+bar = [i for i in below(row) if i.metaObject().className().startswith('ProgressBar')][0]
+w1 = round(bar.property('width'))
+
+assert w1 > 300 and round(row.property('trackWidth')) == w1
+for note, prog in (('~1 min 20 s left', 0.5), ('~5 s left', 0.99), ('', 0.0)):
+    controls.setProperty('progress', prog); controls.setProperty('timeLeft', note); pump(0.3)
+    assert round(bar.property('width')) == w1 and round(bar.property('x')) == round(row.property('trackX')), note
+controls.setProperty('scanRunning', False)
 
 # View > Layout grid: nothing is drawn until it is on
 grid = named('layoutGrid')[0]

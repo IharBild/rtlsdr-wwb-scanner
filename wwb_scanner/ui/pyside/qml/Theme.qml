@@ -13,7 +13,7 @@ QtObject {
     readonly property int margin: 16        // from the window edge
     readonly property int ctl: 32           // height of a control (compact density)
     readonly property int ctlLarge: 40      // the main button (Start / Stop)
-    readonly property int bar: 72           // the header: 9 units
+    readonly property int bar: 56           // the header: 7 units
     // window colours of the mockups
     readonly property color bg: dark ? "#0e1116" : "#ffffff"
     readonly property color panel: dark ? "#161b22" : "#efefef"

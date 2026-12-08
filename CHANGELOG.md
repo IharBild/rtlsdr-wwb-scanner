@@ -11,6 +11,14 @@ Versions up to V22.14 are described in [README.md](README.md).
   above. The tokens are in `Theme.qml` (`half`, `unit`, `gap`, `margin`, `ctl`, `ctlLarge`, `bar`).
   **View > Layout grid** (Ctrl+Shift+G) draws the 8 px grid over the window (off by default, not
   stored). Not yet on the grid: the right panel, the status row, the footer and the dialogs.
+  Owner's remarks of 08.12.2026: **Country rules** and **Hidden spurs** moved from above the graph
+  to the top bar, next to Bands (they go first when the window is narrow); the Start / End fields
+  show "MHz" inside, and their labels have a gap to the field; the menu words, the fields, the
+  graph row and the "i" in the footer start on the same 16 px line. The scan bar is as long as the
+  plot (lowest to highest frequency) and does not change with the text, which stands right of it.
+  **Hot keys**: F5 start / stop, Ctrl+B Bands, Ctrl+D Receiver, Ctrl+, Scan settings, Ctrl+E
+  export, Ctrl+I import, Ctrl+S / Ctrl+O session, Ctrl+1 country rules, Ctrl+2 hidden spurs,
+  Ctrl+= / Ctrl+- zoom, Ctrl+Left / Right scroll, Ctrl+0 reset the view, Ctrl+Shift+G grid, F1 help.
 
 - Window, UX research of 07-08.12.2026. **Export** of a scan with remarks, gaps or older than a day
   first shows them and asks "Export anyway / Back to the scan"; the "scan not finished" question has
