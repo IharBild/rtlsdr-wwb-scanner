@@ -5,6 +5,9 @@ import WwbCompat 1.0
 
 RowLayout {
     id: root
+    // the grid: gaps of 8, controls 32 high, the main button 40, edges 16
+    spacing: grid.gap
+    Theme { id: grid }
     property ScanConfig config
     property alias startFreq: startFreqInput.value
     property alias endFreq: endFreqInput.value
@@ -32,14 +35,18 @@ RowLayout {
     signal openDevice()
     signal openSettings()
     signal exportScan()
+    signal rulesToggled(bool on)
+    signal spursToggled(bool on)
+    property bool showRules: true
+    property bool showSpurs: false
+    function toggleScan(){ scanButton.clicked(); }
     function pressStart(){ if (!root.scanRunning) scanButton.clicked(); }
     property bool canExport: false
     // measured, not fixed numbers: fonts differ between systems. The end of what
     // stands left of the spacer, plus the buttons right of it.
     readonly property real leftEnd: bandsBtn.x + bandsBtn.width
-    readonly property real wideStart: Math.max(130, scanButton.implicitWidth)
-    readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 45
-                                      + (scanRunning ? 180 : 0)     // time left
+    readonly property real wideStart: Math.ceil(Math.max(136, scanButton.implicitWidth) / 8) * 8
+    readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 96
     // the three buttons need room; in a narrow window they stay in the File menu
     // counted with the plain word "Receiver": the gain on the button must never
     // push the tools away (it did with the wider fonts of Windows)
@@ -47,6 +54,9 @@ RowLayout {
                                       + receiverBtn.rightPadding + 2 + settingsBtn.implicitWidth
                                       + exportBtn.implicitWidth + 15 + 14     // + the separator before Start
     readonly property bool roomForTools: width >= toolsNeed
+    // the two switches of the graph stand right of Bands; they go first when the window is narrow
+    readonly property bool roomForSwitches: width >= toolsNeed + (gainText !== '' ? gainWidth.advanceWidth : 0)
+                                            + ruleBtn.implicitWidth + spurBtn.implicitWidth + 2 * grid.gap
     readonly property bool roomForGain: gainText !== '' && width >= toolsNeed + gainWidth.advanceWidth
     TextMetrics { id: plainReceiver; font: receiverBtn.font; text: qsTr("Receiver") }
     TextMetrics { id: gainWidth; font: receiverBtn.font; text: ' \u00b7 ' + root.gainText }
@@ -77,8 +87,16 @@ RowLayout {
     NumberInput {
         id: startFreqInput
         name: qsTr("Start Freq")
-        Layout.leftMargin: 6
+        unit: "MHz"
+        nameInside: true
+        showHint: root.width >= 1000
+        Layout.leftMargin: grid.margin - 8
         labelFontSize: 10
+        fieldHeight: grid.ctl
+        labelGap: grid.half
+        leftPadding: 8; rightPadding: 8; topPadding: 0; bottomPadding: 0
+        Layout.alignment: Qt.AlignBottom
+        Layout.bottomMargin: (root.height - grid.ctl) / 2
         onSubmit: function(value) {
             // V22.15: clearing the ranges puts the old value of the config
             // back into the field, so the typed one is the signal's ``value``
@@ -94,7 +112,15 @@ RowLayout {
     NumberInput {
         id: endFreqInput
         name: qsTr("End Freq")
+        unit: "MHz"
+        nameInside: true
+        showHint: root.width >= 1000
         labelFontSize: 10
+        fieldHeight: grid.ctl
+        labelGap: grid.half
+        leftPadding: 8; rightPadding: 8; topPadding: 0; bottomPadding: 0
+        Layout.alignment: Qt.AlignBottom
+        Layout.bottomMargin: (root.height - grid.ctl) / 2
         onSubmit: function(value) {
             // V22.15: clearing the ranges puts the old value of the config
             // back into the field, so the typed one is the signal's ``value``
@@ -167,7 +193,8 @@ RowLayout {
     ComboBox {
         id: presetCombo
         objectName: 'presetCombo'
-        Layout.preferredWidth: 170
+        Layout.preferredWidth: 168
+        Layout.preferredHeight: grid.ctl
         model: presetModel
         textRole: 'text'
         enabled: !root.scanRunning
@@ -185,7 +212,8 @@ RowLayout {
         objectName: 'presetMenuButton'
         text: '\u22ee'
         padding: 2
-        Layout.preferredWidth: 30
+        Layout.preferredWidth: grid.ctl
+        Layout.preferredHeight: grid.ctl
         enabled: !root.scanRunning
         onClicked: presetMenu.open()
         FitMenu {
@@ -220,11 +248,13 @@ RowLayout {
         }
     }
 
-    ToolSeparator { }
+    ToolSeparator { Layout.preferredWidth: grid.unit }
 
     // V18: bands of the systems + country rules
     ToolButton {
         id: bandsBtn
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'bandsButton'
         text: root.rangeCount > 1 ? qsTr("Bands: %1 ranges").arg(root.rangeCount) : qsTr("Bands...")
         enabled: !root.scanRunning
@@ -234,6 +264,33 @@ RowLayout {
                       ? 'Next scan covers only the chosen system bands. Type a range or pick a preset to scan one range again.'
                       : 'Choose your systems (Shure, Sennheiser) and the country: scan only their bands'
         onClicked: root.openBands()
+    }
+    // the switches of the graph: they were above it, away from the other tools
+    ToolButton {
+        id: ruleBtn
+        objectName: 'ruleToggle'
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        visible: root.roomForSwitches
+        text: (checked ? '\u2713 ' : '') + qsTr("Country rules")
+        checkable: true
+        checked: root.showRules
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Show the rules of the country on the graph") + ' (Ctrl+1)'
+        onClicked: root.rulesToggled(checked)
+    }
+    ToolButton {
+        id: spurBtn
+        objectName: 'spurToggle'
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        visible: root.roomForSwitches
+        text: (checked ? '\u2713 ' : '') + qsTr("Hidden spurs")
+        checkable: true
+        checked: root.showSpurs
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Show the marks of the spurs of the dongle that are hidden") + ' (Ctrl+2)'
+        onClicked: root.spursToggled(checked)
     }
     Item {
         Layout.fillWidth: true
@@ -281,7 +338,9 @@ RowLayout {
     Label {
         id: stateLabel
         objectName: 'scanStateLabel'
-        visible: root.scanRunning
+        // the text is shown once, on the bar of the scan (ScanProgress); this label only
+        // holds it. It stood here too, beside Stop, and said the same.
+        visible: false
         // the phase after the last tile; "Finishing" for the moment between
         text: root.phase ? root.phase : (root.progress >= 1 ? qsTr("Finishing...") : root.timeLeft)
         font.pointSize: 9
@@ -299,10 +358,12 @@ RowLayout {
         // green/grey did not fit the dark theme and failed in other styles
     }
 
-    ToolSeparator { }
+    ToolSeparator { Layout.preferredWidth: grid.unit }
 
     ToolButton {
         id: receiverBtn
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'receiverButton'
         text: root.roomForGain ? qsTr("Receiver") + ' \u00b7 ' + root.gainText : qsTr("Receiver")
         visible: root.roomForTools
@@ -311,6 +372,8 @@ RowLayout {
     }
     ToolButton {
         id: settingsBtn
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'scanSettingsButton'
         text: qsTr("Scan settings")
         visible: root.roomForTools
@@ -319,6 +382,8 @@ RowLayout {
     }
     ToolButton {
         id: exportBtn
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'exportButton'
         text: qsTr("Export")
         visible: root.roomForTools
@@ -326,7 +391,7 @@ RowLayout {
         onClicked: root.exportScan()
     }
     // Export sits next to Start; a slip must not hit the other one
-    ToolSeparator { visible: root.roomForTools }
+    ToolSeparator { visible: root.roomForTools; Layout.preferredWidth: grid.unit }
 
     // one button: Start, and Stop while a scan runs
     Timer { id: justStarted; interval: 600 }        // a double click must not stop the scan
@@ -335,18 +400,18 @@ RowLayout {
         objectName: 'scanButton'
         text: root.scanRunning ? qsTr("Stop") : qsTr("Start")
         icon.name: root.scanRunning ? 'media-playback-stop' : 'media-playback-start'
-        Layout.rightMargin: 6
+        Layout.rightMargin: 0
         // in a narrow window only as wide as its word, so it is not cut off
         Layout.preferredWidth: root.width >= root.startNeed ? root.wideStart
                                                             : implicitContentWidth + 12
-        Layout.preferredHeight: 38
+        Layout.preferredHeight: grid.ctlLarge
         font.bold: true
         // the style (Fusion) lightens palette.button; white on that was 2.1-3.4:1.
         // A drawn background keeps the colour: white on both is >= 4.5:1.
         palette.buttonText: "#ffffff"
         background: Rectangle {
             implicitWidth: 100
-            implicitHeight: 38
+            implicitHeight: grid.ctlLarge
             radius: 5
             readonly property color base: root.scanRunning ? "#b83b3b" : "#1f6feb"
             color: !scanButton.enabled ? Qt.rgba(base.r, base.g, base.b, 0.45)
@@ -365,9 +430,11 @@ RowLayout {
     }
     ToolButton {
         id: maxHoldBtn
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'maxHoldButton'
         // last in the row: in a narrow window Start and Stop stay in sight
-        Layout.rightMargin: 6
+        Layout.rightMargin: grid.margin
         text: root.passNow > 0 ? qsTr("Pass %1 of %2").arg(root.passNow).arg(root.passes)
               : root.passes > 1 ? qsTr("Max hold x%1").arg(root.passes) : qsTr("Max hold")
         enabled: !root.scanRunning

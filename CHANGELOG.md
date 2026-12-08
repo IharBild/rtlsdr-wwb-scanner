@@ -4,6 +4,22 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## Unreleased (after V23.1.1)
 
+- Window, layout grid. Sizes and gaps of the top bar and the graph row stand on an 8 px grid
+  (4 px inside a control; Material 8/4 dp, Fluent 4 px units, Azure DevOps 4 px): controls are 32
+  high (they were 23, 24, 27 and 32), Start / Stop 40, gaps 8, edges 16, widths of text buttons
+  rounded up to a multiple of 8; Start / End fields and buttons stand on one line, with the labels
+  above. The tokens are in `Theme.qml` (`half`, `unit`, `gap`, `margin`, `ctl`, `ctlLarge`, `bar`).
+  **View > Layout grid** (Ctrl+Shift+G) draws the 8 px grid over the window (off by default, not
+  stored). Not yet on the grid: the right panel, the status row, the footer and the dialogs.
+  Owner's remarks of 08.12.2026: **Country rules** and **Hidden spurs** moved from above the graph
+  to the top bar, next to Bands (they go first when the window is narrow); the Start / End fields
+  show "MHz" inside, and their labels have a gap to the field; the menu words, the fields, the
+  graph row and the "i" in the footer start on the same 16 px line. The scan bar is as long as the
+  plot (lowest to highest frequency) and does not change with the text, which stands right of it.
+  **Hot keys**: F5 start / stop, Ctrl+B Bands, Ctrl+D Receiver, Ctrl+, Scan settings, Ctrl+E
+  export, Ctrl+I import, Ctrl+S / Ctrl+O session, Ctrl+1 country rules, Ctrl+2 hidden spurs,
+  Ctrl+= / Ctrl+- zoom, Ctrl+Left / Right scroll, Ctrl+0 reset the view, Ctrl+Shift+G grid, F1 help.
+
 - Window, UX research of 07-08.12.2026. **Export** of a scan with remarks, gaps or older than a day
   first shows them and asks "Export anyway / Back to the scan"; the "scan not finished" question has
   buttons that say what they do; **Ctrl+E** exports. **Start / Stop** keep their colour in every

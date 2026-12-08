@@ -10,6 +10,15 @@ Frame {
     property alias name: lbl.text
     property alias labelFontSize: lbl.font.pointSize
     property alias inputFontSize: txtField.font.pointSize
+    // the height of the field and the gap to its label; 0 = as the font needs it
+    property int fieldHeight: 0
+    property int labelGap: 1
+    // shown at the right end of the field, so a number is never read in the wrong unit
+    property string unit: ''
+    // the name goes into the field as a grey hint (with the unit) and is hidden while the
+    // field is being edited; the label above the field is not drawn then
+    property bool nameInside: false
+    property bool showHint: true        // a narrow window drops the hint and the unit; a tooltip names the field
     property real value: 0
     // V22.14 (AUD23-04): limits of what can be typed; a field without them
     // keeps whatever was typed (the scan says why it can not start)
@@ -31,24 +40,45 @@ Frame {
     topPadding: 6
     bottomPadding: 6
 
+    // fixed-height fields (the top bar): the width is a multiple of 8, the label included
+    implicitWidth: fieldHeight > 0 ? Math.ceil((col.implicitWidth + leftPadding + rightPadding) / 8) * 8
+                                   : contentWidth + leftPadding + rightPadding
+
     ColumnLayout {
+        id: col
         anchors.fill: parent
-        spacing: 1
+        spacing: root.labelGap
         Label {
             id: lbl
+            visible: !root.nameInside
             Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+            Layout.preferredHeight: root.fieldHeight > 0 ? 16 : -1
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignBottom
         }
 
+        RowLayout {
+          Layout.alignment: Qt.AlignLeft | Qt.AlignTop
+          Layout.fillWidth: true
+          spacing: 8
         TextField {
             id: txtField
-            Layout.alignment: Qt.AlignLeft | Qt.AlignTop
             Layout.fillWidth: true
             inputMethodHints: Qt.ImhDigitsOnly
+            hoverEnabled: true
+            ToolTip.visible: root.nameInside && hovered && !activeFocus
+            ToolTip.text: lbl.text + (root.unit !== '' ? ', ' + root.unit : '')
+            // the name of the field is its placeholder: grey, at the place of the digits,
+            // gone as soon as there is something to read there
+            placeholderText: root.nameInside && root.showHint ? lbl.text : ''
             maximumLength: 9      // '1766.000' has 8 characters (was cut to '.766.00')
-            implicitWidth: txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding
-            implicitHeight: txtMetrics.height + txtField.topPadding + txtField.bottomPadding
+            // on the grid (a multiple of 8) where the field has a fixed height
+            implicitWidth: root.fieldHeight > 0
+                           ? Math.ceil((txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding) / 8) * 8
+                           : txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding
+            Layout.minimumWidth: implicitWidth
+            implicitHeight: root.fieldHeight > 0 ? root.fieldHeight
+                            : txtMetrics.height + txtField.topPadding + txtField.bottomPadding
             text: root.textValue
             horizontalAlignment: Text.AlignLeft
             onEditingFinished: {
@@ -67,6 +97,15 @@ Frame {
                 root.resync();
                 root.submit(root.value);
             }
+        }
+        // the unit stands right of the field, outside it
+        Label {
+            visible: root.unit !== '' && root.showHint
+            text: root.unit
+            opacity: 0.7
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: 32           // fixed: the field itself stays a multiple of 8
+        }
         }
     }
 

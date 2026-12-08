@@ -48,6 +48,8 @@ ApplicationWindow {
     property bool darkUi: uiSettings.darkWindow
     property color accent: tokens.accent
     Theme { id: tokens; dark: window.darkUi }
+    // View > Layout grid: the 8 px grid over the window, off by default
+    GridOverlay { id: layoutGrid; objectName: 'layoutGrid'; parent: Overlay.overlay; anchors.fill: parent; z: 1000 }
     RuleText { id: ruleText }
 
     color: palette.window
@@ -71,10 +73,12 @@ ApplicationWindow {
     palette.toolTipText: darkUi ? "#e4e7eb" : "#000000"
 
     menuBar: MenuBar {
+        leftPadding: 10                 // the words start on the 16 px line of the bars below
         FitMenu {
             title: qsTr("&File")
             Action {
                 text: qsTr("&Import")
+                shortcut: "Ctrl+I"
                 onTriggered: importDialog.open()
             }
             Action {
@@ -85,19 +89,23 @@ ApplicationWindow {
             MenuSeparator { }
             Action {
                 text: qsTr("Save s&ession...")
+                shortcut: "Ctrl+S"
                 onTriggered: window.askSessionSave()
             }
             Action {
                 text: qsTr("Open se&ssion...")
+                shortcut: "Ctrl+O"
                 onTriggered: sessionOpenDialog.open()
             }
             MenuSeparator { }
             Action {
                 text: qsTr("&Device Settings")
+                shortcut: "Ctrl+D"
                 onTriggered: device_config.open()
             }
             Action {
                 text: qsTr("S&can Settings")
+                shortcut: "Ctrl+,"
                 onTriggered: scanControlsDialog.open()
             }
             MenuSeparator { }
@@ -110,6 +118,7 @@ ApplicationWindow {
             title: qsTr("&Bands")
             Action {
                 text: qsTr("&Systems and country...")
+                shortcut: "Ctrl+B"
                 onTriggered: bandsDialog.open()
             }
             Action {
@@ -135,9 +144,17 @@ ApplicationWindow {
             }
             Action {
                 text: qsTr("&Regulation strip") + (bandSettings.country ? ' (' + bandSettings.country + ')' : '')
+                shortcut: "Ctrl+1"
                 checkable: true
                 checked: bandSettings.showRegulation
                 onTriggered: bandSettings.showRegulation = checked
+            }
+            Action {
+                text: qsTr("Layout &grid")
+                checkable: true
+                checked: layoutGrid.visible
+                shortcut: "Ctrl+Shift+G"
+                onTriggered: layoutGrid.visible = checked
             }
             MenuSeparator {}
             Action {
@@ -160,6 +177,7 @@ ApplicationWindow {
             }
             Action {
                 text: qsTr("Marks of &hidden spurs")
+                shortcut: "Ctrl+2"
                 checkable: true
                 checked: uiSettings.showHiddenSpurMarks
                 onTriggered: uiSettings.showHiddenSpurMarks = checked
@@ -200,7 +218,18 @@ ApplicationWindow {
         }
     }
 
+    // Hot keys that are not in a menu: the scan and the view of the graph
+    Action { shortcut: "F5"; onTriggered: scanControls.toggleScan() }
+    Action { shortcut: "Ctrl+="; onTriggered: chartWrapper.zoomIn() }
+    Action { shortcut: "Ctrl++"; onTriggered: chartWrapper.zoomIn() }
+    Action { shortcut: "Ctrl+-"; onTriggered: chartWrapper.zoomOut() }
+    Action { shortcut: "Ctrl+Left"; onTriggered: chartWrapper.scrollViewLeft() }
+    Action { shortcut: "Ctrl+Right"; onTriggered: chartWrapper.scrollViewRight() }
+    Action { shortcut: "Ctrl+0"; onTriggered: chartWrapper.resetView() }
+
     header: ToolBar {
+        implicitHeight: tokens.bar
+        leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0   // the grid starts at the window edge
         ScanControls {
             id: scanControls
             objectName: 'scanControls'
@@ -212,6 +241,10 @@ ApplicationWindow {
             progress: scanner.progress
             phase: scanner.phase
             onOpenBands: bandsDialog.open()
+            showRules: bandSettings.showRegulation
+            showSpurs: uiSettings.showHiddenSpurMarks
+            onRulesToggled: function(on) { bandSettings.showRegulation = on }
+            onSpursToggled: function(on) { uiSettings.showHiddenSpurMarks = on }
             passes: scanner.passes
             passNow: scanner.passNow
             onPassesChosen: function(count) { uiSettings.passes = count }
@@ -237,7 +270,8 @@ ApplicationWindow {
 
     footer: ToolBar {
         // V21.1: room for two lines of the status text (long messages were cut)
-        implicitHeight: 38
+        implicitHeight: tokens.unit * 5     // 40
+        leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
         RowLayout {
             anchors.fill: parent
 
@@ -247,7 +281,7 @@ ApplicationWindow {
                       ? chartWrapper.mouseDataPoint.x.toFixed(3) + ' MHz'
                       : '--- MHz'
                 Layout.preferredWidth: 110
-                Layout.leftMargin: 12
+                Layout.leftMargin: 16
                 font.pointSize: 9
                 font.family: window.monoFont
                 verticalAlignment: Text.AlignVCenter
@@ -271,6 +305,7 @@ ApplicationWindow {
             // V21.0 (audit A5, step 1): what the number is
             InfoTip {
                 objectName: 'levelUnitTip'
+                Layout.leftMargin: tokens.margin
                 text: qsTr("The level is the spectral density relative to the dongle's full scale (dBFS/Hz) at the current gain. It is NOT dBm: ") +
                       (device_config.airspy ?
                        qsTr("the reading of the same microphone depends on the gain index. ") :
@@ -307,6 +342,7 @@ ApplicationWindow {
                 objectName: 'reportButton'
                 readonly property bool wanted: statusHub.level == 'info' && statusHub.text.length > 100
                 visible: wanted
+                Layout.preferredHeight: tokens.ctl
                 text: qsTr("Full scan report")
                 font.pointSize: 9
                 onClicked: window.showReport()
@@ -319,7 +355,7 @@ ApplicationWindow {
                 objectName: 'statusLine'
                 visible: !reportButton.wanted
                 Layout.fillWidth: true
-                Layout.rightMargin: 8
+                Layout.rightMargin: tokens.margin
                 text: statusHub.text
                 elide: Text.ElideRight
                 wrapMode: Text.Wrap             // V21.1: up to two lines, the rest in the tooltip

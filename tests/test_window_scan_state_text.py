@@ -48,7 +48,10 @@ controls.setProperty('scanRunning', True)
 controls.setProperty('progress', 0.5)
 controls.setProperty('timeLeft', '~1 min 20 s left')
 pump(0.3)
-assert label.property('visible') and label.property('text') == '~1 min 20 s left', label.property('text')
+assert label.property('text') == '~1 min 20 s left', label.property('text')
+assert not label.property('visible')            # the text is on the bar of the scan, once
+bars = [o for o in named('scanProgressText')]
+assert bars and '~1 min 20 s left' in bars[0].property('text'), [b.property('text') for b in bars]
 controls.setProperty('phase', 'Checking peaks next to strong signals: 3 of 90 readings')
 pump(0.3)
 assert label.property('text').startswith('Checking peaks'), label.property('text')

@@ -361,6 +361,9 @@ Item {
         });
     }
 
+    // The first-steps card is switched off for now (08.12.2026: to come back to later)
+    property bool showStartGuide: false
+
     StartGuide {
         z: 10
         anchors.left: parent.left
@@ -368,7 +371,7 @@ Item {
         anchors.top: hViewControls.bottom
         anchors.bottom: parent.bottom
         anchors.rightMargin: side.width
-        visible: chartSelect.count === 0
+        visible: root.showStartGuide && chartSelect.count === 0
         darkUi: root.darkUi
         receiver: root.receiverName
         onOpenDevice: root.openDevice()
@@ -379,6 +382,13 @@ Item {
         onImportScan: root.importScan()
         onQuickStart: root.quickStart()
     }
+
+    // hot keys of the window (main.qml) move the view through these
+    function zoomIn(){ viewController.zoomXBy(1 - viewController.defaultZoomIncr) }
+    function zoomOut(){ viewController.zoomXBy(1 + viewController.defaultZoomIncr) }
+    function scrollViewLeft(){ viewController.scrollLeft() }
+    function scrollViewRight(){ viewController.scrollRight() }
+    function resetView(){ viewController.reset() }
 
     GraphViewController {
         id: viewController
@@ -394,10 +404,6 @@ Item {
         anchors.top: parent.top
         height: parent.height * .1
         controller: viewController
-        showRules: root.showRegulation
-        showSpurs: root.showHiddenSpurs
-        onRulesToggled: function(on) { root.rulesToggled(on) }
-        onSpursToggled: function(on) { root.spursToggled(on) }
     }
 
     ScanProgress {
@@ -409,6 +415,9 @@ Item {
         running: root.scanRunning
         darkUi: root.darkUi
         progress: root.scanProgress
+        // the bar is as long as the plot (lowest to highest frequency)
+        trackX: { chart.x; chart.plotArea.x; return chart.mapToItem(progressRow, chart.plotArea.x, 0).x }
+        trackWidth: chart.plotArea.width
         note: root.scanNote
     }
 
@@ -1026,9 +1035,9 @@ Item {
           Layout.preferredWidth: 250
           Layout.maximumWidth: 250
           Layout.fillHeight: true
-          Layout.rightMargin: 5
-          Layout.topMargin: 5
-          spacing: 6
+          Layout.rightMargin: 16
+          Layout.topMargin: 8
+          spacing: 8
           ChartSelect {
             id: chartSelect
             Layout.fillWidth: true

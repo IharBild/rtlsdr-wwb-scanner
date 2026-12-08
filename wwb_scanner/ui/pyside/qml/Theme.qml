@@ -4,6 +4,16 @@ import QtQuick 2.12
 // and the light theme. The colours of the country rules stay in bands.py.
 QtObject {
     property bool dark: true
+    // The layout grid: 8 px for the placing of everything, 4 px for what is
+    // inside a control (Material 8/4 dp, Fluent 4 px units, Azure DevOps 4 px).
+    // Every size and gap in the window is a multiple of these.
+    readonly property int half: 4
+    readonly property int unit: 8
+    readonly property int gap: 8            // between neighbours (buttons, fields)
+    readonly property int margin: 16        // from the window edge
+    readonly property int ctl: 32           // height of a control (compact density)
+    readonly property int ctlLarge: 40      // the main button (Start / Stop)
+    readonly property int bar: 56           // the header: 7 units
     // window colours of the mockups
     readonly property color bg: dark ? "#0e1116" : "#ffffff"
     readonly property color panel: dark ? "#161b22" : "#efefef"

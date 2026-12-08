@@ -4,34 +4,14 @@ import QtQuick.Layouts 1.11
 
 RowLayout {
     id: root
+    spacing: 8
     property GraphViewController controller
     property alias scrolling: scrollBar.scrolling
-    property bool showRules: true
-    property bool showSpurs: false
-    signal rulesToggled(bool on)
-    signal spursToggled(bool on)
 
     function scrollToFraction(pos){ scrollBar.posToViewScale(pos) }
 
-    Button {
-        objectName: 'ruleToggle'
-        Layout.leftMargin: 6
-        text: (checked ? '\u2713 ' : '') + qsTr("Country rules")
-        checkable: true
-        checked: root.showRules
-        font.pointSize: 9
-        onClicked: root.rulesToggled(checked)
-    }
-    Button {
-        objectName: 'spurToggle'
-        text: (checked ? '\u2713 ' : '') + qsTr("Hidden spurs")
-        checkable: true
-        checked: root.showSpurs
-        font.pointSize: 9
-        onClicked: root.spursToggled(checked)
-    }
     RoundButton {
-        Layout.leftMargin: 6
+        Layout.leftMargin: 16
         text: "\u2190"
         onClicked: { controller.scrollLeft() }
     }
@@ -55,7 +35,9 @@ RowLayout {
         onClicked: { controller.zoomXBy(controller.defaultZoomIncr+1) }
     }
     Button {
-        Layout.rightMargin: 6
+        Layout.rightMargin: 16
+        Layout.preferredHeight: 32
+        Layout.preferredWidth: Math.ceil(implicitWidth / 8) * 8
         text: qsTr("Reset")
         onClicked: { controller.reset() }
     }
