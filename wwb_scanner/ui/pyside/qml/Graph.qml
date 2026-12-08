@@ -361,6 +361,9 @@ Item {
         });
     }
 
+    // The first-steps card is switched off for now (08.12.2026: to come back to later)
+    property bool showStartGuide: false
+
     StartGuide {
         z: 10
         anchors.left: parent.left
@@ -368,7 +371,7 @@ Item {
         anchors.top: hViewControls.bottom
         anchors.bottom: parent.bottom
         anchors.rightMargin: side.width
-        visible: chartSelect.count === 0
+        visible: root.showStartGuide && chartSelect.count === 0
         darkUi: root.darkUi
         receiver: root.receiverName
         onOpenDevice: root.openDevice()
@@ -1032,9 +1035,9 @@ Item {
           Layout.preferredWidth: 250
           Layout.maximumWidth: 250
           Layout.fillHeight: true
-          Layout.rightMargin: 5
-          Layout.topMargin: 5
-          spacing: 6
+          Layout.rightMargin: 16
+          Layout.topMargin: 8
+          spacing: 8
           ChartSelect {
             id: chartSelect
             Layout.fillWidth: true

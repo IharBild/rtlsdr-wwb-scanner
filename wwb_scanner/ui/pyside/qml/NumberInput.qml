@@ -68,17 +68,9 @@ Frame {
             hoverEnabled: true
             ToolTip.visible: root.nameInside && hovered && !activeFocus
             ToolTip.text: lbl.text + (root.unit !== '' ? ', ' + root.unit : '')
-            Binding { target: txtField; property: 'rightPadding'; value: nameHint.implicitWidth + 12; when: root.nameInside && root.showHint }
-            Label {
-                id: nameHint
-                visible: root.nameInside && root.showHint && !txtField.activeFocus
-                text: lbl.text
-                font.pointSize: 9
-                opacity: 0.5
-                anchors.right: parent.right
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            // the name of the field is its placeholder: grey, at the place of the digits,
+            // gone as soon as there is something to read there
+            placeholderText: root.nameInside && root.showHint ? lbl.text : ''
             maximumLength: 9      // '1766.000' has 8 characters (was cut to '.766.00')
             // on the grid (a multiple of 8) where the field has a fixed height
             implicitWidth: root.fieldHeight > 0

@@ -342,6 +342,7 @@ ApplicationWindow {
                 objectName: 'reportButton'
                 readonly property bool wanted: statusHub.level == 'info' && statusHub.text.length > 100
                 visible: wanted
+                Layout.preferredHeight: tokens.ctl
                 text: qsTr("Full scan report")
                 font.pointSize: 9
                 onClicked: window.showReport()
@@ -354,7 +355,7 @@ ApplicationWindow {
                 objectName: 'statusLine'
                 visible: !reportButton.wanted
                 Layout.fillWidth: true
-                Layout.rightMargin: 8
+                Layout.rightMargin: tokens.margin
                 text: statusHub.text
                 elide: Text.ElideRight
                 wrapMode: Text.Wrap             // V21.1: up to two lines, the rest in the tooltip
