@@ -41,9 +41,16 @@ def test_numbers_of_the_top_bar_are_centred_in_their_fields():
     assert "placeholderText: root.nameInside && root.showHint ? lbl.text : ''" in src
 
 
-def test_grid_overlay_is_off_by_default_and_has_a_menu_item():
+def test_window_place_is_stored_apart_from_the_state():
     src = _text('main.qml')
-    assert "objectName: 'layoutGrid'" in src and 'Layout &grid' in src
+    assert "category: 'Window placement'" in src and 'property alias x: window.x' not in src
+    assert 'Window.Windowed' in src and 'window.visibility = Window.Maximized' in src
+
+
+def test_grid_overlay_is_off_by_default_and_has_a_hot_key_only():
+    src = _text('main.qml')
+    assert "objectName: 'layoutGrid'" in src and 'Layout &grid' not in src
+    assert 'shortcut: "Ctrl+Shift+G"' in src
     assert 'visible: false' in _text('GridOverlay.qml') and 'enabled: false' in _text('GridOverlay.qml')
 
 
@@ -86,10 +93,46 @@ for name in ('ruleToggle', 'spurToggle'):
     item = named(name)[0]
     assert round(item.property('height')) == 32 and round(item.property('width')) % 8 == 0, name
     assert round(item.mapToScene(QtCore.QPointF(0, 0)).y()) == min(top), name
-# the arrow of the graph row is on the 16 px line like everything left
-arrows = [i for i in below(win.contentItem()) if i.metaObject().className().startswith('RoundButton')]
-assert min(round(i.mapToScene(QtCore.QPointF(0, 0)).x()) for i in arrows) == 16
+# the line of the view and the buttons under it stand on the edges of the plot
+hv = named('graphViewControls')[0]
+tx, tw = round(hv.property('trackX')), round(hv.property('trackWidth'))
+assert tw > 300, tw
+sbar = [i for i in below(hv) if i.metaObject().className().startswith('XScrollBar')][0]
+assert round(sbar.property('x')) == tx and round(sbar.property('width')) == tw, (tx, tw)
+hp = hv.mapToScene(QtCore.QPointF(0, 0))
+btn = [i for i in below(hv) if i.metaObject().className().startswith(('RoundButton_', 'Button_'))
+       and i.property('width') > 0]
+assert len(btn) == 5, [i.metaObject().className() for i in btn]
+xs = [(round(i.mapToScene(QtCore.QPointF(0, 0)).x() - hp.x()), round(i.property('width'))) for i in btn]
+assert min(x for x, w in xs) == tx, xs
+assert max(x + w for x, w in xs) == tx + tw, xs
+assert {round(i.property('height')) for i in btn} == {32}
+assert all(round(i.mapToScene(QtCore.QPointF(0, 0)).y()) > round(sbar.mapToScene(QtCore.QPointF(0, 0)).y()) + 16 for i in btn)
+# the legend of the scans: only for two scans or more, and it starts on the left edge of the Scans cards
+vd = named('scanVerdict')[0]
+leg = named('verdictLegend')[0]
+vd.setProperty('scanCount', 1); pump(0.3)
+assert not vd.property('legendOn')
+vd.setProperty('scanCount', 2); vd.setProperty('legendWidth', 250); pump(0.4)
+assert vd.property('legendOn'), 'the legend must show with two scans'
+if vd.property('visible'):                      # (the bar itself is hidden until a scan exists)
+    lx = leg.mapToScene(QtCore.QPointF(0, 0)).x()
+    rx = vd.mapToScene(QtCore.QPointF(0, 0)).x() + vd.property('width') - 16 - 250
+    assert abs(lx - rx) < 1.5, (lx, rx)
+vd.setProperty('scanCount', 0); pump(0.2)
 win.setWidth(1366); pump(0.4)
+
+# the stored place of the window is pulled back into the screen (a window closed maximized used to
+# come back 8 px above the screen with the top of its title bar cut off)
+def fit(p, a):
+    r = QtCore.QMetaObject.invokeMethod(win, 'fitPlacement', QtCore.Qt.DirectConnection,
+                                        QtCore.Q_RETURN_ARG('QVariant'), QtCore.Q_ARG('QVariant', p), QtCore.Q_ARG('QVariant', a))
+    return {k: round(r.property(k).toNumber()) for k in ('x', 'y', 'width', 'height')}
+area = {'x': 0, 'y': 0, 'width': 1920, 'height': 1040}
+assert fit({'x': -8, 'y': -8, 'width': 1936, 'height': 1056}, area) == {'x': 0, 'y': 0, 'width': 1920, 'height': 1040}
+assert fit({'x': 300, 'y': 200, 'width': 1000, 'height': 700}, area) == {'x': 300, 'y': 200, 'width': 1000, 'height': 700}
+assert fit({'x': 1800, 'y': 1000, 'width': 800, 'height': 600}, area) == {'x': 1120, 'y': 440, 'width': 800, 'height': 600}
+assert fit({'x': 5, 'y': 5, 'width': 50, 'height': 50}, area)['width'] == 400
 
 # hot keys: every one is used once
 import collections

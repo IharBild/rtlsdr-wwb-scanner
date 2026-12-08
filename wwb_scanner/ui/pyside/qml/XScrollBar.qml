@@ -77,6 +77,7 @@ Item {
         id: control
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
         orientation: Qt.Horizontal
 
         property color bgColor: palette.midlight

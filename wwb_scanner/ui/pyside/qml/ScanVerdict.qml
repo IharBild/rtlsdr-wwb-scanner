@@ -15,6 +15,9 @@ Item {
     // the width of the side panel under the legend: the legend starts at the left edge of
     // its cards and ends at the right edge of the window margin
     property real legendWidth: 0
+    // the legend is for two scans or more, and only where there is room for it beside the verdict.
+    // (It must not read legend.visible: that one includes the visibility of its own parent.)
+    readonly property bool legendOn: root.highlight && root.scanCount > 1 && root.width > legend.implicitWidth + 560
     property real durationS: 0
 
     readonly property string kind: summary && summary.state !== 'empty' ? summary.state : ''
@@ -83,14 +86,13 @@ Item {
         }
         Item { Layout.fillWidth: true }
         Item {
-            visible: legend.visible
+            visible: root.legendOn
             Layout.preferredWidth: Math.max(root.legendWidth, legend.implicitWidth)
             Layout.preferredHeight: legend.implicitHeight
         Row {
             id: legend
+            objectName: 'verdictLegend'
             anchors.left: parent.left
-            // only where there is room for it beside the verdict
-            visible: root.highlight && root.width > legend.implicitWidth + 560
             spacing: 14
             Repeater {
                 model: root.scanCount > 1
