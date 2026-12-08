@@ -254,9 +254,8 @@ ApplicationWindow {
             canExport: !!chartWrapper.activeSpectrum
             onScannerState: function(state) {
                 if (state) {
-                    // V20.8: a dongle plugged in after the program started
-                    if (!device_config.device)
-                        device_config.refreshDevices();
+                    // a receiver plugged in or swapped after the program started
+                    device_config.refreshDevices();
                     scanner.start();
                     // V20.8: no graph for a scan that did not start
                     if (scanner.running)
@@ -483,6 +482,8 @@ ApplicationWindow {
     DeviceConfigPopup {
         id: device_config
         peer: scanControlsDialog
+        // scanner.running has no signal a binding can follow: the bar keeps a copy
+        busy: scanControls.scanRunning || scanner.scaleChecking
     }
 
     ScanControlsDialog {

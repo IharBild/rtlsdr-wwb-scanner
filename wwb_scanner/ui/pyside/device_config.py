@@ -21,7 +21,7 @@ def airspy_serials():
 # V23: keys of the Airspy receivers in the device list, after the RTL-SDR dongles
 AIRSPY_KEY = 1000
 
-from wwb_scanner.ui.pyside.qt import QtQml, Signal, Property
+from wwb_scanner.ui.pyside.qt import QtQml, Signal, Property, Slot
 import logging
 logger = logging.getLogger(__name__)
 
@@ -152,6 +152,12 @@ class DeviceInfoList(GenericQObject):
             self._n_devices.emit()
     devices = Property('QVariantList', _g_devices, _s_devices, notify=_n_devices)
 
+
+    @Slot(str, str)
+    def note_switch(self, old, new):
+        """The chosen receiver is no longer connected: say which one is used."""
+        logging.getLogger('wwb_scanner.status').warning(
+            '%s is not connected: %s is chosen now.', old, new)
 
     def _on_update_devices(self):
         """V23: the RTL-SDR dongles, then the Airspy receivers; a list that

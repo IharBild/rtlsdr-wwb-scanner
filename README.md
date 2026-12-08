@@ -61,11 +61,11 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.1.1** (04.12.2026) in the branch `v4-fixes`; the commands in
-"Installation" below install it. It contains everything of V23.0 and V22.15 and was checked on
-Windows 11 with a Blog V4 and an antenna (03.12.2026: full run of the QA kit, 302 PASS, 0 FAIL;
-dongle unplugged in the middle of a scan; 30-minute load, 63 scans, no errors; control scans
-0.5-1766 MHz). The previous line **V22.15** is the tag `v22.15`
+Current version: **V23.2** (08.12.2026) in the branch `v4-fixes`; the commands in
+"Installation" below install it. New window, free ranges, scan verdict, Max hold, USA rules,
+macOS app and the first Airspy Mini fixes from a real receiver: see [CHANGELOG.md](CHANGELOG.md).
+Checked with the automated tests (simulator); **not yet checked as a whole on a dongle**. The last
+full hardware run was V23.1 (03.12.2026, Windows 11, Blog V4). The previous line **V22.15** is the tag `v22.15`
 (there is no separate V22 branch any more). Tagged versions are on the
 [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). The `master` branch
 is the original upstream code and is not used here.
@@ -91,17 +91,18 @@ and Intel): a `.dmg` with the app (attached to releases from the next release on
 
 | | RTL-SDR Blog V4 | Airspy Mini |
 |---|---|---|
-| State | checked on a V4 (V23.1: 03.12.2026) | **Airspy Mini has never been tried on a device** (simulator only) |
+| State | checked on a V4 (V23.1: 03.12.2026) | **Airspy Mini: first tests on one receiver** (08.12.2026) |
 | ADC | 8 bit | 12 bit |
 | Sample rate | 2.4 MS/s (default) | 6 or 3 MS/s |
 | Frequencies in the program | up to 1766 MHz | 24-1700 MHz |
-| Gain | dB, steps of the tuner | linearity gain index 0-21 |
+| Gain | dB, steps of the tuner | sensitivity gain index 0-21 |
 | Library | `rtlsdr.dll` / `librtlsdr` | `libairspy` (not included) |
 
 Choose the receiver in Device Settings. Each receiver keeps its own calibrations. With an
 Airspy these functions are not available: auto gain (a clipped tile is only reported), the
 peak check, gain per band, image removal, the gain step calibration, hiding the RTL-SDR's own
-spurs and tile ripple, and its HF lines. Values still to be measured on an Airspy are marked
+spurs and tile ripple, and its HF lines. The Airspy's own narrow lines are remembered by the
+floor calibration (50 ohm terminator) and taken out by the clean scan. Values still to be measured on an Airspy are marked
 `TODO-HW` in the code (settling after a retune, clipping level, scale of the samples, usable
 bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/README.md).
 
@@ -274,6 +275,8 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V23.2** - **New window, free ranges, receivers swapped without a restart** (08.12.2026).
+  Details in [CHANGELOG.md](CHANGELOG.md). Take the floor calibrations again after updating.
 - **V23.1.1** - **Scans with gaps in every format, .sdb** (04.12.2026). Fix: "Scan these N ranges"
   no longer scans the whole span after a click in the Start/End field. A gap of a scan is
   written to the Shure CSV as -140.0 (the "no data" value of .sdb2; checked in WWB 7.9: hatched

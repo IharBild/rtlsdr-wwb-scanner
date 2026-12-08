@@ -102,6 +102,7 @@ Dialog {
     }
     function aboutToShowTab(){
         settingsHead.show();
+        root.refreshDevices();
         if (root.switching) {
             root.switching = false;
             return;
@@ -133,7 +134,8 @@ Dialog {
             root.airspySampleRate = o.airspySampleRate;
         if (o.airspyGain !== undefined)
             root.airspyGain = o.airspyGain;
-        if (o.device !== undefined && o.device !== root.device){
+        // a receiver pulled out meanwhile is not brought back
+        if (o.device !== undefined && o.device !== root.device && root.listed(o.device)){
             root.device = o.device;
             if (root.device)
                 root.showDevice();
@@ -144,11 +146,38 @@ Dialog {
         sampleRateField.text = root.sampleRate.toString();
     }
 
-    // V20.8: the dongles were listed only once, when the program started: a
-    // dongle plugged in later was not found until a restart. Start looks
-    // again when it has no dongle (main.qml).
+    // A receiver plugged in or swapped while the program runs: the list is read
+    // again when this window or its list is opened and at Start (main.qml).
+    // Not while a receiver is in use: reading the list opens the devices.
+    property bool busy: false
+
     function refreshDevices(){
+        if (root.busy)
+            return;
         device_list.update_devices();
+        root.followDevices();       // after both kinds have been listed
+    }
+
+    function listed(d){
+        var devices = device_list.devices;
+        for (var i=0;i<devices.length;i++){
+            if (devices[i] === d)
+                return true;
+        }
+        return false;
+    }
+
+    // the chosen receiver was pulled out and another one is there: use that one
+    function followDevices(){
+        var old = root.device;
+        var devices = device_list.devices;
+        if (!old || !devices.length || root.listed(old))
+            return;
+        var wasName = old.text, wasSerial = old.device_serial, wasAirspy = root.isAirspy(old);
+        root.device = root.storedDevice(devices);
+        root.showDevice();
+        if (root.device.device_serial !== wasSerial || root.isAirspy(root.device) !== wasAirspy)
+            device_list.note_switch(wasName, root.device.text);
     }
 
     // V20.6: "Suggest gain" in Scan settings (a gain of the chosen receiver)
@@ -253,6 +282,10 @@ Dialog {
 
                 model: ListModel{
                     id: device_model
+                }
+                Connections {
+                    target: device_select.popup
+                    function onAboutToShow() { root.refreshDevices(); }
                 }
                 onActivated: {
                     var idx = device_select.currentIndex;

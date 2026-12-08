@@ -2,7 +2,13 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
-## Unreleased (after V23.1.1)
+## V23.2 (08.12.2026)
+
+- Fix: a receiver plugged in or swapped while the program runs is found without a restart. The
+  list is read again when **Receiver** or its list is opened and at **Start** (before: only at
+  program start, and at Start when there was no receiver at all). If the chosen receiver was
+  pulled out and another one is connected, that one is chosen and the status line says so.
+  Nothing is read during a scan. **Not checked** with the receivers on the PC.
 
 - Window, spacing polish (owner's remarks of 08.12.2026): frequency digits and the "Start Freq" / "End Freq"
   placeholder are centred in the fields; Preset text starts 8 px from the edge like the other fields; the

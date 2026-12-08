@@ -432,6 +432,7 @@ MESSAGES = {
     'index %d: %.1f dB under the best sensitivity, %d %% of tiles clip': 'indeks %1: %2 dB poniżej najlepszej czułości, kafelków przesterowanych %3 %%',
     'built-in profile of the Airspy Mini, Warsaw, own transmitters off': 'wbudowany profil Airspy Mini, Warszawa, własne nadajniki wyłączone',
     'no gain profile for the Airspy Mini': 'brak profilu wzmocnienia dla Airspy Mini',
+    '%s is not connected: %s is chosen now.': '%1 nie jest podłączony: wybrano %2.',
     'Calibrations of the dongle %s%s': 'Kalibracje dongla %1%2',
     'Calibrations of the %s %s': 'Kalibracje %1 %2',
     'No dongle seen yet': 'Dongle jeszcze niewidoczny',
