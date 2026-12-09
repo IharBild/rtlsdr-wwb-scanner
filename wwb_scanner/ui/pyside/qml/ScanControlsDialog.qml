@@ -22,6 +22,11 @@ Dialog {
     property alias verifyPeaks: verifyPeaksSwitch.checked
     property alias bandGain: bandGainSwitch.checked
     title: qsTr("Scan settings")
+    // a form that is taken over by OK: the graph behind it waits
+    modal: true
+    dim: true
+    closePolicy: Popup.CloseOnEscape
+    readonly property Theme tokens: Theme { dark: root.palette.window.hslLightness < 0.5 }
 
     function stateColor(st){
         return st === 'ok' ? '#3fb950' : (st === 'warn' ? '#d29922' : root.palette.mid);
@@ -194,18 +199,20 @@ Dialog {
                     id: freqResolutionLbl
                     property real value
                     property bool isEvenFreq: freqResolutionLbl.value*1e6 == parseInt(freqResolutionLbl.value*1e6)
-                    text: qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString())
+                    // not by colour alone: a step that is not a whole number of Hz gets a mark
+                    text: (freqResolutionLbl.isEvenFreq ? '' : '\u26a0 ')
+                          + qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString())
                     font.pointSize: 9
                     states: [
                         State {
                             name: 'normal'
                             when: freqResolutionLbl.isEvenFreq
-                            PropertyChanges { target: freqResolutionLbl; color: '#008000' }
+                            PropertyChanges { target: freqResolutionLbl; color: root.tokens.muted }
                         },
                         State {
                             name: 'critical'
                             when: !freqResolutionLbl.isEvenFreq
-                            PropertyChanges { target: freqResolutionLbl; color: '#800000'}
+                            PropertyChanges { target: freqResolutionLbl; color: root.tokens.error }
                         }
                     ]
                 }
@@ -242,21 +249,34 @@ Dialog {
                 anchors.fill: parent
                 spacing: 6
 
+                // one column in three named groups; check boxes, as OK takes them over
                 GridLayout {
-                    // two switches in a row; one in a narrow window
-                    columns: root.parent && root.parent.width < 850 ? 2 : 4
-                    columnSpacing: 6
+                    columns: 2
+                    columnSpacing: 8
                     rowSpacing: 0
-                    Switch {
+                    Label {
+                        Layout.columnSpan: 2
+                        Layout.topMargin: 6
+                        font.bold: true
+                        text: qsTr("Artefacts of the dongle")
+                    }
+                    BoxCheck {
                         id: cleanSpursSwitch
                         objectName: 'cleanSpursSwitch'
                         text: qsTr("Hide dongle's own spurs")
                     }
                     InfoTip {
-                        Layout.rightMargin: 18
                         text: qsTr("The dongle makes its own weak tones at multiples of 14.4 MHz (and at 480 MHz). A tone exactly there, only 75 kHz wide and not more than 20 dB above the floor is replaced by the level around it - on the graph and in the exported files. A stronger or wider signal on such a frequency stays and is marked: it may be a transmitter. The weak lines every 4.16 MHz that some laptops and USB set-ups add (not more than 7 dB) are hidden the same way. Below 31 MHz the dongle's own lines are those of the calibration without antenna at the same gain; a line is hidden up to 6 dB above its level there. With the flat-top window these tones are wider than 75 kHz and are not hidden. Off: nothing is hidden.")
                     }
-                    Switch {
+                    BoxCheck {
+                        id: cleanImagesSwitch
+                        objectName: 'cleanImagesSwitch'
+                        text: qsTr("Hide images of strong signals")
+                    }
+                    InfoTip {
+                        text: qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files.")
+                    }
+                    BoxCheck {
                         id: cleanRippleSwitch
                         objectName: 'cleanRippleSwitch'
                         text: qsTr("Remove tile ripple")
@@ -264,16 +284,21 @@ Dialog {
                     InfoTip {
                         text: qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed.")
                     }
-                    Switch {
+                    Label {
+                        Layout.columnSpan: 2
+                        Layout.topMargin: 6
+                        font.bold: true
+                        text: qsTr("Level")
+                    }
+                    BoxCheck {
                         id: cleanFloorSwitch
                         objectName: 'cleanFloorSwitch'
                         text: qsTr("Level the floor")
                     }
                     InfoTip {
-                        Layout.rightMargin: 18
                         text: qsTr("Without antenna the dongle's floor is not flat (a hump below 300 MHz, about 2 dB lower above 1 GHz). With a floor calibration made at the same gain the scan is levelled, so '3 dB over the floor' means the same in every band.")
                     }
-                    Switch {
+                    BoxCheck {
                         id: autoGainSwitch
                         objectName: 'autoGainSwitch'
                         text: qsTr("Overload: re-measure with less gain")
@@ -281,24 +306,21 @@ Dialog {
                     InfoTip {
                         text: qsTr("Tiles where a strong signal hits the limit of the 8-bit converter are read again at lower gain and scaled back by the real gain difference (Gain steps below). Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.")
                     }
-                    Switch {
-                        id: cleanImagesSwitch
-                        objectName: 'cleanImagesSwitch'
-                        text: qsTr("Hide images of strong signals")
+                    BoxCheck {
+                        id: bandGainSwitch
+                        objectName: 'bandGainSwitch'
+                        text: qsTr("Own gain per band")
                     }
                     InfoTip {
-                        Layout.rightMargin: 18
-                        text: qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files.")
+                        text: qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan.")
                     }
-                    Switch {
-                        id: markOverlapsSwitch
-                        objectName: 'markOverlapsSwitch'
-                        text: qsTr("Mark peaks seen by one tile only")
+                    Label {
+                        Layout.columnSpan: 2
+                        Layout.topMargin: 6
+                        font.bold: true
+                        text: qsTr("Peak check")
                     }
-                    InfoTip {
-                        text: qsTr("The scan is read in overlapping tiles, so every frequency is seen by 2-3 tiles. A real signal is in all of them; a spur or image made by the dongle itself often stands in one tile only. On: such a peak is named in the log and the status line (the scan and the files are not changed). Off (default). A packet transmitter that was on during one tile only is named too.")
-                    }
-                    Switch {
+                    BoxCheck {
                         id: verifyPeaksSwitch
                         objectName: 'verifyPeaksSwitch'
                         text: qsTr("Check peaks with less gain")
@@ -306,14 +328,13 @@ Dialog {
                     InfoTip {
                         text: qsTr("Two strong carriers (mics, IEMs next to the antenna) make false peaks in the dongle itself, at 2 f1 - f2 and 2 f2 - f1, even when nothing clips. After the scan, weaker narrow peaks there are read again with 10 dB less gain: a real signal keeps its level, a product of the dongle falls by about 20 dB. Products are marked \"dongle product\" and named in the status line; they stay in the scan and in the files. The check takes up to 15 % of the scan time (10 to 60 s); nothing is read when there are fewer than two strong carriers.")
                     }
-                    Switch {
-                        id: bandGainSwitch
-                        objectName: 'bandGainSwitch'
-                        text: qsTr("Own gain per band")
+                    BoxCheck {
+                        id: markOverlapsSwitch
+                        objectName: 'markOverlapsSwitch'
+                        text: qsTr("Mark peaks seen by one tile only")
                     }
                     InfoTip {
-                        Layout.rightMargin: 18
-                        text: qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan.")
+                        text: qsTr("The scan is read in overlapping tiles, so every frequency is seen by 2-3 tiles. A real signal is in all of them; a spur or image made by the dongle itself often stands in one tile only. On: such a peak is named in the log and the status line (the scan and the files are not changed). Off (default). A packet transmitter that was on during one tile only is named too.")
                     }
                 }
 
@@ -507,6 +528,17 @@ Dialog {
     }
 
     standardButtons: Dialog.Ok | Dialog.Cancel
+    // the default action stands out; the buttons are as high as those of the bar
+    Component { id: primaryBack; PrimaryBackground {} }
+    function styleButtons() {
+        var ok = standardButton(Dialog.Ok), cancel = standardButton(Dialog.Cancel);
+        if (ok) {
+            ok.implicitHeight = 32;
+            ok.background = primaryBack.createObject(ok, {control: ok});
+            ok.palette.buttonText = "#ffffff";
+        }
+        if (cancel) cancel.implicitHeight = 32
+    }
 
     // V20.6: gain step from the gain survey profile for the scan range and
     // the auto gain switch; main.qml puts it into Device Settings
@@ -651,6 +683,7 @@ Dialog {
         reloadSettings();
     }
     Component.onCompleted: {
+        styleButtons();
         reloadSettings();
     }
 }

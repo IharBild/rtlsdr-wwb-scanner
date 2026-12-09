@@ -254,6 +254,16 @@ CATALOG = {
     'The file will hold the scan as it is. What to check first:': 'Plik będzie zawierał skan taki, jaki jest. Co sprawdzić najpierw:',
     'The scan is older than a day: the air may have changed since.': 'Skan ma ponad dobę: eter mógł się zmienić.',
     'Wait': 'Poczekaj',
+    'Artefacts of the dongle': 'Artefakty dongla',
+    'Export scan': 'Eksport skanu',
+    'Level': 'Poziom',
+    'More tools': 'Więcej narzędzi',
+    'Move the view left': 'Przesuń widok w lewo',
+    'Move the view right': 'Przesuń widok w prawo',
+    'Peak check': 'Sprawdzanie pików',
+    'Set a range or open Bands, then press F5': 'Ustaw zakres albo otwórz „Zakresy”, potem naciśnij F5',
+    'Zoom in': 'Powiększ',
+    'Zoom out': 'Pomniejsz',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

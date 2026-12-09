@@ -298,8 +298,8 @@ Dialog {
                                     anchors.centerIn: parent
                                     text: model.status ? ruleNames.icon(model.status) + ' ' + ruleNames.of(model.status, model.label)
                                                        : model.label || ''
-                                    color: '#ffffff'
-                                    font.pointSize: 8
+                                    color: colours.onColour(model.color || '#6f7680')
+                                    font.pointSize: 9
                                 }
                             }
                         }
@@ -398,8 +398,8 @@ Dialog {
                     spacing: 4
                     Rectangle { width: 12; height: 12; radius: 2; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
                     Label {
-                        text: modelData.label
-                        font.pointSize: 8
+                        text: ruleNames.of(modelData.status, modelData.label)
+                        font.pointSize: 9
                         ToolTip.visible: legendMouse.containsMouse
                         ToolTip.text: modelData.text
                         MouseArea { id: legendMouse; anchors.fill: parent; hoverEnabled: true }

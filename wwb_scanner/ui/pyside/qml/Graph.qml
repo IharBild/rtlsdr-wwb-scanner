@@ -235,8 +235,38 @@ Item {
                 maxValue.x = Math.max(maxValue.x, asked[1]);
             }
         }
+        root.dataLevels = [minValue.y, maxValue.y];
+        root.addHeadroom(minValue, maxValue);
         viewController.setDataExtents(minValue, maxValue);
     }
+
+    // Audit 09.12.2026: the rule strip (16 px) and the TV channel numbers (18 px)
+    // are drawn inside the plot, and the level axis ended at the data: the
+    // bottom of the floor and the top of the strongest peak were under them.
+    // The axis now has room for both. Only the view: no level is changed.
+    property var dataLevels: []
+    readonly property int roomBelow: root.showRegulation && root.regRegions.length > 0 ? 30 : 10
+    readonly property int roomAbove: root.tvPlan !== 'off' ? 24 : 10
+    function addHeadroom(minValue, maxValue){
+        var plot = chart.plotArea.height - root.roomAbove - root.roomBelow;
+        if (!(plot > 40))
+            return;
+        var perPixel = Math.max(maxValue.y - minValue.y, 6) / plot;
+        minValue.y -= root.roomBelow * perPixel;
+        maxValue.y += root.roomAbove * perPixel;
+    }
+    onRoomBelowChanged: Qt.callLater(updateAxisExtents)
+    onRoomAboveChanged: Qt.callLater(updateAxisExtents)
+    Connections {
+        target: chart
+        function onPlotAreaChanged() {
+            if (Math.abs(chart.plotArea.height - root.fittedHeight) > 1) {
+                root.fittedHeight = chart.plotArea.height;
+                Qt.callLater(root.updateAxisExtents);
+            }
+        }
+    }
+    property real fittedHeight: 0
 
     // V22.15: large files are read in the background; the scan is added to
     // the graph when it has been read
@@ -482,6 +512,7 @@ Item {
                         a.color = d ? "#2b3441" : "#9a9a9a";
                         a.labelsColor = d ? "#9aa7b4" : "#555555";
                         a.labelsFont = Qt.font({pointSize: 9});
+                        a.titleBrush = a.labelsColor;
                     }
                 }
                 Component.onCompleted: Qt.callLater(applyStudio)
@@ -499,6 +530,14 @@ Item {
                     var m = raw / p;
                     return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
                 }
+                // like niceStep, but never a smaller step than asked: labels must fit
+                function wideStep(span, n) {
+                    var raw = span / n;
+                    if (!(raw > 0)) return 1;
+                    var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+                    var m = raw / p;
+                    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+                }
                 ValueAxis {
                     id: axisX
                     min: 100
@@ -506,8 +545,11 @@ Item {
                     tickType: ValueAxis.TicksDynamic
                     tickAnchor: 0
                     // fewer labels in a narrow window: they were cut to "480..."
-                    tickInterval: chart.niceStep(max - min, Math.max(4, Math.min(10, Math.floor(chart.width / 90))))
-                    labelFormat: tickInterval >= 1 ? "%.0f MHz" : (tickInterval >= 0.1 ? "%.1f MHz" : "%.2f MHz")
+                    tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(16, Math.floor(chart.plotArea.width / 48))))
+                    // the unit once, as the title: on every tick it halved the number of labels
+                    titleText: 'MHz'
+                    titleFont.pointSize: 9
+                    labelFormat: tickInterval >= 1 ? "%.0f" : (tickInterval >= 0.1 ? "%.1f" : "%.2f")
                 }
                 ValueAxis {
                     id: axisY
@@ -515,7 +557,8 @@ Item {
                     max: 0
                     tickType: ValueAxis.TicksDynamic
                     tickAnchor: 0
-                    tickInterval: chart.niceStep(max - min, 8)
+                    tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(10, Math.floor(chart.plotArea.height / 56))))
+                    minorTickCount: 1
                     // V21.0 (audit A5, step 1): the unit by its name. The level is the
                     // spectral density relative to the dongle's full scale at the
                     // current gain - not dBm, although WWB calls it so.
@@ -878,7 +921,7 @@ Item {
                             opacity: parent.kept ? 0.8 : 0.9
                         }
                         Text {
-                            visible: parent.span < 600
+                            visible: parent.kept && parent.span < 600
                             // V20.9: a strong narrow carrier on the spur grid is not hidden
                             text: parent.kept ? qsTr("on spur grid +%1 dB: kept").arg(modelData.db.toFixed(0))
                                               : qsTr("spur %1").arg(parent.f.toFixed(1))
@@ -896,8 +939,22 @@ Item {
                 }
             }
 
+            Label {
+                objectName: 'emptyHint'
+                x: chart.plotArea.x + (chart.plotArea.width - width) / 2
+                y: chart.plotArea.y + chart.plotArea.height / 2 - height
+                width: Math.min(implicitWidth, chart.plotArea.width - 32)
+                visible: chartSelect.count === 0 && !root.scanRunning && !root.showStartGuide
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                color: colours.muted
+                font.pointSize: 11
+                text: qsTr("Set a range or open Bands, then press F5")
+            }
+
             Crosshair {
                 id: crosshair
+                objectName: 'crosshairArea'
                 x: chart.plotArea.x
                 y: chart.plotArea.y
                 width: chart.plotArea.width
@@ -933,11 +990,32 @@ Item {
                     anchors.centerIn: parent
                     Label { text: crosshair.dataValue.x.toFixed(3) + ' MHz'; font.family: colours.mono; font.pointSize: 9 }
                     Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
-                    Label {
+                    Row {
                         readonly property var r: parent.parent.rule
                         visible: !!r
-                        text: r ? root.country + ': ' + ruleNames.of(r.status, r.label) : ''
-                        color: r ? r.color : colours.text
+                        spacing: 4
+                        Rectangle {
+                            width: 8; height: 8; radius: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: parent.r ? parent.r.color : 'transparent'
+                        }
+                        Label {
+                            text: parent.r ? root.country + ': ' + ruleNames.of(parent.r.status, parent.r.label) : ''
+                            font.pointSize: 9
+                        }
+                    }
+                    Label {
+                        // a mark of a hidden spur within 4 px of the cursor
+                        readonly property var spur: {
+                            var f = crosshair.dataValue.x, all = root.showSpurs ? root.spurMarkModel() : [];
+                            var near = chart.plotArea.width > 0 ? 4 * (axisX.max - axisX.min) / chart.plotArea.width : 0;
+                            for (var i = 0; i < all.length; i++)
+                                if (!all[i].kept && Math.abs(all[i].f - f) <= near) return all[i];
+                            return null;
+                        }
+                        visible: !!spur
+                        text: spur ? qsTr("spur %1").arg(spur.f.toFixed(1)) : ''
+                        color: colours.muted
                         font.pointSize: 9
                     }
                 }
@@ -969,8 +1047,11 @@ Item {
                 property point dataPoint: Qt.point(0, 0)
                 property point dataPos: Qt.point(0, 0)
 
+                // Alt: the nearest point instead of the highest one within 3 px
+                property bool rawPoint: false
                 onPositionChanged: function(mouse) {
                     mouse.accepted = false;
+                    mouseArea.rawPoint = (mouse.modifiers & Qt.AltModifier) !== 0;
                     if (!mouseArea.containsMouse){
                         return;
                     }
@@ -1013,7 +1094,9 @@ Item {
                         }
                         var pos = chart.mapFromGlobal(timedMouse.point.x, timedMouse.point.y),
                             mouseDataPoint = chart.mapToValue(pos, series),
-                            dataPoint = spectrum.get_nearest_by_x(mouseDataPoint.x),
+                            reach = chart.plotArea.width > 0 && !mouseArea.rawPoint
+                                    ? 3 * (axisX.max - axisX.min) / chart.plotArea.width : 0,
+                            dataPoint = spectrum.get_peak_near(mouseDataPoint.x, reach),
                             dataPos;
                         if (dataPoint.x < 0) {
                             dataPos = dataPoint;
@@ -1029,9 +1112,11 @@ Item {
 
         ColumnLayout {
           id: side
-          Layout.minimumWidth: 240
-          Layout.preferredWidth: 250
-          Layout.maximumWidth: 250
+          // a narrow window gives the width to the frequencies
+          readonly property int listWidth: root.width < 1200 ? 200 : 250
+          Layout.minimumWidth: listWidth - 10
+          Layout.preferredWidth: listWidth
+          Layout.maximumWidth: listWidth
           Layout.fillHeight: true
           Layout.rightMargin: 16
           Layout.topMargin: 8

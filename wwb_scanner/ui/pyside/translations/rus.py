@@ -254,6 +254,16 @@ CATALOG = {
     'The file will hold the scan as it is. What to check first:': 'В файл попадёт скан как есть. Что проверить сначала:',
     'The scan is older than a day: the air may have changed since.': 'Скану больше суток: эфир мог измениться.',
     'Wait': 'Подождать',
+    'Artefacts of the dongle': 'Артефакты донгла',
+    'Export scan': 'Экспорт скана',
+    'Level': 'Уровень',
+    'More tools': 'Другие инструменты',
+    'Move the view left': 'Сдвинуть вид влево',
+    'Move the view right': 'Сдвинуть вид вправо',
+    'Peak check': 'Проверка пиков',
+    'Set a range or open Bands, then press F5': 'Задайте диапазон или откройте «Диапазоны», затем нажмите F5',
+    'Zoom in': 'Увеличить',
+    'Zoom out': 'Уменьшить',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

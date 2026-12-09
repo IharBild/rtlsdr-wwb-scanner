@@ -6,6 +6,7 @@ import QtQuick.Controls 2.12
 // with a box in a colour of the palette that is visible in both themes.
 CheckBox {
     id: control
+    Theme { id: colours; dark: control.palette.window.hslLightness < 0.5 }
     indicator: Rectangle {
         objectName: 'boxCheckIndicator'
         implicitWidth: 15
@@ -16,7 +17,7 @@ CheckBox {
         color: control.down ? Qt.darker(control.palette.base, 1.2) : control.palette.base
         border.width: 1
         border.color: control.visualFocus ? control.palette.highlight
-                    : control.hovered ? control.palette.windowText : control.palette.mid
+                    : control.hovered ? control.palette.windowText : colours.outline
         Rectangle {
             anchors.centerIn: parent
             width: 9

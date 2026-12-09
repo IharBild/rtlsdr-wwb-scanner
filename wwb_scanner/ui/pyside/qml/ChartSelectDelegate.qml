@@ -64,9 +64,10 @@ RadioDelegate {
         id: menuBtn
         objectName: 'scanMenuButton'
         text: '\u22ee'
+        Accessible.name: qsTr("Colour, rename, delete")
         font.pointSize: 11
         padding: 0
-        width: 20
+        width: 24
         height: 26
         x: control.width - width - control.rightPadding
         y: control.topPadding + (control.availableHeight - height) / 2

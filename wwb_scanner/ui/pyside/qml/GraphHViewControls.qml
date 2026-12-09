@@ -34,6 +34,7 @@ Item {
         y: 32
         width: 32; height: 32
         text: "←"
+        Accessible.name: qsTr("Move the view left")
         onClicked: { controller.scrollLeft() }
     }
     Row {
@@ -44,16 +45,19 @@ Item {
         RoundButton {
             width: 32; height: 32
             text: "→"
+            Accessible.name: qsTr("Move the view right")
             onClicked: { controller.scrollRight() }
         }
         RoundButton {
             width: 32; height: 32
             text: '+'
+            Accessible.name: qsTr("Zoom in")
             onClicked: { controller.zoomXBy(1-controller.defaultZoomIncr) }
         }
         RoundButton {
             width: 32; height: 32
             text: '-'
+            Accessible.name: qsTr("Zoom out")
             onClicked: { controller.zoomXBy(controller.defaultZoomIncr+1) }
         }
         Button {

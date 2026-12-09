@@ -255,6 +255,25 @@ def group_size_for(num_points):
     n = float(num_points)
     return 1 if n <= MAX_GRAPH_POINTS else n / MAX_GRAPH_POINTS
 
+def peak_near(xy_data, value, reach):
+    """Index of the highest point within ``reach`` of ``value``; the nearest
+    point when there is none (or ``reach`` is 0); None for an empty scan.
+
+    A screen pixel holds several points of a wide scan: the nearest one under
+    the mouse was often the noise beside the carrier that is drawn there.
+    """
+    x = xy_data['x']
+    if not x.size:
+        return None
+    lo, hi = np.searchsorted(x, value - reach), np.searchsorted(x, value + reach, side='right')
+    if reach > 0 and hi > lo and np.isfinite(xy_data['y'][lo:hi]).any():
+        return int(lo + np.nanargmax(xy_data['y'][lo:hi]))
+    ix = min(int(np.searchsorted(x, value)), x.size - 1)
+    if ix > 0 and value - x[ix - 1] < x[ix] - value:
+        ix -= 1
+    return ix
+
+
 def decimate_max(d_arr, k=None):
     """One chart point per group of ``k`` points (the strongest one); point
     i is in group floor(i / k), so the groups of the first points do not
@@ -534,6 +553,15 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self.model.set_from_graph_dtype(d_arr)
     def _on_model_changed(self):
         self._set_series_from_data()
+
+    @Slot(float, float, result=QtCore.QPointF)
+    def get_peak_near(self, value, reach):
+        """The point the cursor reads: the highest one within ``reach`` MHz."""
+        xy_data = self.xy_data
+        ix = peak_near(xy_data, value, reach)
+        if ix is None:
+            return QtCore.QPointF(-1, -1)
+        return QtCore.QPointF(xy_data['x'][ix], xy_data['y'][ix])
 
     @Slot(float, result=QtCore.QPointF)
     def get_nearest_by_x(self, value):

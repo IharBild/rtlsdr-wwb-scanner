@@ -105,6 +105,7 @@ ApplicationWindow {
     palette.base: tokens.bg
     palette.alternateBase: darkUi ? "#1c1f23" : "#f5f5f5"
     palette.text: tokens.text
+    palette.placeholderText: tokens.muted        // the hint of an empty field was unreadable
     palette.button: tokens.raised
     palette.buttonText: darkUi ? "#cfd4da" : "#1e1e1e"
     palette.brightText: "#ffffff"

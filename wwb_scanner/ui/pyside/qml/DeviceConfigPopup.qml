@@ -8,6 +8,9 @@ Dialog {
     id: root
     objectName: 'deviceConfigPopup'
     title: qsTr("Device Settings")
+    modal: true
+    dim: true
+    closePolicy: Popup.CloseOnEscape
     anchors.centerIn: Overlay.overlay
     width: Math.min(peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth,
                     Overlay.overlay ? Overlay.overlay.width - 16 : 100000)
@@ -420,6 +423,17 @@ Dialog {
     }
 
     standardButtons: Dialog.Ok | Dialog.Cancel
+    // the default action stands out; the buttons are as high as those of the bar
+    Component { id: primaryBack; PrimaryBackground {} }
+    function styleButtons() {
+        var ok = standardButton(Dialog.Ok), cancel = standardButton(Dialog.Cancel);
+        if (ok) {
+            ok.implicitHeight = 32;
+            ok.background = primaryBack.createObject(ok, {control: ok});
+            ok.palette.buttonText = "#ffffff";
+        }
+        if (cancel) cancel.implicitHeight = 32
+    }
 
     onAccepted:{
         if (root.shared) {
@@ -442,6 +456,7 @@ Dialog {
     }
 
     Component.onCompleted: {
+        styleButtons();
         device_list.update_devices();
     }
 }

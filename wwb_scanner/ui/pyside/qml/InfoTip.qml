@@ -37,6 +37,7 @@ Control {
         }
         return out;
     }
+    Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
     implicitWidth: 16
     implicitHeight: 16
 
@@ -46,7 +47,7 @@ Control {
         radius: width / 2
         color: 'transparent'
         border.width: 1
-        border.color: area.containsMouse || tip.visible ? root.palette.highlight : root.palette.mid
+        border.color: area.containsMouse || tip.visible ? root.palette.highlight : colours.outline
         Label {
             anchors.centerIn: parent
             text: 'i'
@@ -59,7 +60,7 @@ Control {
     MouseArea {
         id: area
         anchors.fill: parent
-        anchors.margins: -3
+        anchors.margins: -4          // 24 x 24 to hit
         hoverEnabled: true
         cursorShape: Qt.WhatsThisCursor
         onClicked: tip.visible = !tip.visible

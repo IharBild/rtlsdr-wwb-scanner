@@ -80,8 +80,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         orientation: Qt.Horizontal
 
+        // the handle must be found: it was 1.2:1 on the window
+        Theme { id: colours; dark: control.palette.window.hslLightness < 0.5 }
         property color bgColor: palette.midlight
-        property color gutterColor: palette.dark
+        property color gutterColor: colours.outline
 
         onMoved: {
             root.posToViewScale(control.value);
@@ -97,7 +99,7 @@ Item {
             x: control.leftPadding + 0
             y: control.topPadding + (control.availableHeight - height) / 2
             implicitWidth: 200
-            implicitHeight: 6
+            implicitHeight: 8
             width: control.availableWidth
             height: implicitHeight
             radius: 3
@@ -111,8 +113,8 @@ Item {
                 x: parent.position
                 y: 0
                 width: x < parent.width - parent.gutterWidth ? parent.gutterWidth : parent.width - x
-                height: 6
-                radius: 3
+                height: 8
+                radius: 4
                 color: control.gutterColor
             }
 
@@ -120,8 +122,8 @@ Item {
                 x: parent.position - width
                 y: 0
                 width: parent.position > parent.gutterWidth ? parent.gutterWidth : parent.position
-                height: 6
-                radius: 3
+                height: 8
+                radius: 4
                 color: control.gutterColor
             }
         }

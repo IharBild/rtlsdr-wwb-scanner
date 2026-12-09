@@ -50,12 +50,15 @@ RowLayout {
     // the three buttons need room; in a narrow window they stay in the File menu
     // counted with the plain word "Receiver": the gain on the button must never
     // push the tools away (it did with the wider fonts of Windows)
-    readonly property real toolsNeed: startNeed + plainReceiver.advanceWidth + receiverBtn.leftPadding
+    readonly property real baseNeed: startNeed + plainReceiver.advanceWidth + receiverBtn.leftPadding
                                       + receiverBtn.rightPadding + 2 + settingsBtn.implicitWidth
                                       + exportBtn.implicitWidth + 15 + 14     // + the separator before Start
+    // without the two switches the "..." button stands in the row: it needs its place too
+    readonly property real moreWidth: grid.ctl + grid.gap
+    readonly property real toolsNeed: baseNeed + moreWidth
     readonly property bool roomForTools: width >= toolsNeed
     // the two switches of the graph stand right of Bands; they go first when the window is narrow
-    readonly property bool roomForSwitches: width >= toolsNeed + (gainText !== '' ? gainWidth.advanceWidth : 0)
+    readonly property bool roomForSwitches: width >= baseNeed + (gainText !== '' ? gainWidth.advanceWidth : 0)
                                             + ruleBtn.implicitWidth + spurBtn.implicitWidth + 2 * grid.gap
     readonly property bool roomForGain: gainText !== '' && width >= toolsNeed + gainWidth.advanceWidth
     TextMetrics { id: plainReceiver; font: receiverBtn.font; text: qsTr("Receiver") }
@@ -108,6 +111,14 @@ RowLayout {
             root.config.scanRanges = '';
             root.config.startFreq = value;
         }
+    }
+    Label {
+        text: '\u2013'                     // from - to: the two fields are one range
+        opacity: 0.7
+        horizontalAlignment: Text.AlignHCenter
+        Layout.preferredWidth: grid.unit
+        Layout.alignment: Qt.AlignBottom
+        Layout.bottomMargin: (root.height - height) / 2
     }
     NumberInput {
         id: endFreqInput
@@ -212,6 +223,7 @@ RowLayout {
     ToolButton {
         objectName: 'presetMenuButton'
         text: '\u22ee'
+        Accessible.name: qsTr("Save the current range as a preset")
         padding: 2
         Layout.preferredWidth: grid.ctl
         Layout.preferredHeight: grid.ctl
@@ -254,6 +266,7 @@ RowLayout {
     // V18: bands of the systems + country rules
     ToolButton {
         id: bandsBtn
+        background: ButtonOutline { control: bandsBtn }
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'bandsButton'
@@ -269,6 +282,7 @@ RowLayout {
     // the switches of the graph: they were above it, away from the other tools
     ToolButton {
         id: ruleBtn
+        background: ButtonOutline { control: ruleBtn }
         objectName: 'ruleToggle'
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
@@ -282,6 +296,7 @@ RowLayout {
     }
     ToolButton {
         id: spurBtn
+        background: ButtonOutline { control: spurBtn }
         objectName: 'spurToggle'
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
@@ -363,6 +378,7 @@ RowLayout {
 
     ToolButton {
         id: receiverBtn
+        background: ButtonOutline { control: receiverBtn }
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'receiverButton'
@@ -373,6 +389,7 @@ RowLayout {
     }
     ToolButton {
         id: settingsBtn
+        background: ButtonOutline { control: settingsBtn }
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'scanSettingsButton'
@@ -383,6 +400,7 @@ RowLayout {
     }
     ToolButton {
         id: exportBtn
+        background: ButtonOutline { control: exportBtn }
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'exportButton'
@@ -390,6 +408,57 @@ RowLayout {
         visible: root.roomForTools
         enabled: root.canExport
         onClicked: root.exportScan()
+    }
+    // Audit 09.12.2026: in a narrow window buttons left the bar without a sign
+    ToolButton {
+        id: moreBtn
+        objectName: 'moreButton'
+        background: ButtonOutline { control: moreBtn }
+        text: '\u22ef'
+        Accessible.name: qsTr("More tools")
+        // never at the price of Start: in the narrowest window the File menu has it all
+        visible: !root.roomForSwitches
+                 && root.width >= root.leftEnd + scanButton.implicitContentWidth + 12 + 32 + root.moreWidth + 16
+        Layout.preferredHeight: grid.ctl
+        Layout.preferredWidth: grid.ctl
+        onClicked: moreMenu.open()
+        FitMenu {
+            id: moreMenu
+            y: parent.height
+            MenuItem {
+                text: qsTr("Export")
+                visible: !root.roomForTools
+                height: visible ? implicitHeight : 0
+                enabled: root.canExport
+                onTriggered: root.exportScan()
+            }
+            MenuItem {
+                text: qsTr("Receiver")
+                visible: !root.roomForTools
+                height: visible ? implicitHeight : 0
+                enabled: !root.scanRunning
+                onTriggered: root.openDevice()
+            }
+            MenuItem {
+                text: qsTr("Scan settings")
+                visible: !root.roomForTools
+                height: visible ? implicitHeight : 0
+                enabled: !root.scanRunning
+                onTriggered: root.openSettings()
+            }
+            MenuItem {
+                text: qsTr("Country rules")
+                checkable: true
+                checked: root.showRules
+                onTriggered: root.rulesToggled(checked)
+            }
+            MenuItem {
+                text: qsTr("Hidden spurs")
+                checkable: true
+                checked: root.showSpurs
+                onTriggered: root.spursToggled(checked)
+            }
+        }
     }
     // Export sits next to Start; a slip must not hit the other one
     ToolSeparator { visible: root.roomForTools; Layout.preferredWidth: grid.unit }
@@ -431,6 +500,7 @@ RowLayout {
     }
     ToolButton {
         id: maxHoldBtn
+        background: ButtonOutline { control: maxHoldBtn }
         Layout.preferredHeight: grid.ctl
         Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
         objectName: 'maxHoldButton'

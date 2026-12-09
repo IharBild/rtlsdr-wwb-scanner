@@ -4,7 +4,7 @@ import WwbCompat 1.0
 // V21.4: WwbFileDialog = the same dialog on Qt 5 and Qt 6 (qml/compat)
 WwbFileDialog {
     id: root
-    title: qsTr("Please choose a file")
+    title: qsTr("Export scan")
     saveMode: true
     // The extension is added from the chosen filter (withExtension below),
     // so no defaultSuffix here.

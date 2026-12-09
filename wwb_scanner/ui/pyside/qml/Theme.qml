@@ -29,6 +29,15 @@ QtObject {
     readonly property color muted: dark ? "#9aa7b4" : "#5b6068"
     readonly property color card: dark ? "#161b22" : "#ffffff"
     readonly property color line: dark ? "#2b3441" : "#d4d4d4"
+    // the edge of what must be found to be used (check box, "i", slider): 3:1 and more
+    readonly property color outline: dark ? "#647386" : "#6f7680"
+    // the text on a filled colour (rule badges): white or black, whichever reads better
+    function onColour(c) {
+        var q = Qt.darker(c, 1.0);
+        var f = function(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        var l = 0.2126 * f(q.r) + 0.7152 * f(q.g) + 0.0722 * f(q.b);
+        return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? "#ffffff" : "#000000";
+    }
     // text on a filled status colour
     readonly property color onTone: dark ? "#101214" : "#ffffff"
 }

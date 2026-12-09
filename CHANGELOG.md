@@ -2,6 +2,22 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (design audit, 09.12.2026)
+
+Window only; no change of scanning, levels or export files. **Not checked** on the PC, macOS, Windows scaling,
+the light theme or with a screen reader.
+
+- Graph: the level axis leaves room for the TV channel numbers and the rule strip, so they no longer cover the
+  floor or the tops of the peaks. "MHz" is the title of the frequency axis (twice as many labels, none cut off).
+  A hidden spur is a tick; its name shows beside the cursor. The cursor reads the highest point within 3 px
+  (with **Alt**: the nearest point). An empty window says what to do.
+- Contrast: rule badges, outlines of check boxes and "i", the handle of the view line, field hints, the
+  resolution note in Scan settings.
+- Top bar: buttons have edges; in a narrow window what does not fit is in a **...** menu.
+- Scan settings: check boxes in three groups instead of switches; both setting windows are modal, OK is filled.
+- Export file window has its own title; the legend of Bands is translated. Names for screen readers on the
+  buttons with a symbol only.
+
 ## V23.2 (08.12.2026)
 
 - Fix: a receiver plugged in or swapped while the program runs is found without a restart. The
