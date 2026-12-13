@@ -79,6 +79,7 @@ the light theme or with a screen reader.
 - Scan settings: check boxes in three groups instead of switches; both setting windows are modal, OK is filled.
 - Export file window has its own title; the legend of Bands is translated. Names for screen readers on the
   buttons with a symbol only.
+
 ## V23.2.1 (13.12.2026)
 
 - Fix: **export to Sennheiser WSM from the window wrote no file** (V23.2). The export window asks the scan
