@@ -16,7 +16,7 @@ QtObject {
     readonly property int bar: 56           // the header: 7 units
     // window colours: the design system of the Stitch mockups (13.12.2026, stage 4)
     readonly property color bg: dark ? "#0a0f12" : "#ffffff"
-    readonly property color panel: dark ? "#0f1418" : "#eff4f9"
+    readonly property color panel: dark ? "#0f1418" : "#f5faff"
     readonly property color raised: dark ? "#1b2024" : "#e4e9ee"
     readonly property color text: dark ? "#dee3e8" : "#171c20"
     readonly property color accent: dark ? "#38bdf8" : "#00668a"
@@ -26,9 +26,9 @@ QtObject {
     readonly property color error: dark ? "#ff6b6b" : "#b3261e"
     readonly property color warning: dark ? "#f59e0b" : "#8a5a00"
     readonly property color ok: dark ? "#22c55e" : "#17782f"
-    readonly property color muted: dark ? "#9aa7b4" : "#3e484f"
-    readonly property color card: dark ? "#171c20" : "#ffffff"
-    readonly property color line: dark ? "#252b2e" : "#bdc8d1"
+    readonly property color muted: dark ? "#bdc8d1" : "#3e484f"
+    readonly property color card: dark ? "#171c20" : "#eff4f9"
+    readonly property color line: dark ? "#3e484f" : "#bdc8d1"
     // the edge of what must be found to be used (check box, "i", slider): 3:1 and more
     readonly property color outline: dark ? "#87929a" : "#6e7980"
     // the text on a filled colour (rule badges): white or black, whichever reads better

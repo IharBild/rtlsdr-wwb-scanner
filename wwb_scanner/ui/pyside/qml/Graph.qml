@@ -10,10 +10,8 @@ Item {
     anchors.fill: parent
 
     property alias mouseDataPoint: crosshair.dataValue
-    // chartTheme: one of ChartView.ChartTheme*, or STUDIO_THEME (flat dark
-    // plot matched to the window, default since V15)
-    readonly property int studioTheme: 100
-    property int chartTheme: studioTheme
+    // the plot always follows the window (dark or light); the nine Qt chart themes are gone
+    // (Stitch mockups, stage 6)
     property bool darkUi: true
     property color accent: "#3aa0ff"
     property string tvPlan: 'EU'
@@ -527,16 +525,12 @@ Item {
                 // whole line from the left edge on every update (flicker).
                 animationOptions: ChartView.NoAnimation
                 property var activeSeries
-                theme: root.chartTheme == root.studioTheme
-                       ? (root.darkUi ? ChartView.ChartThemeDark : ChartView.ChartThemeLight)
-                       : root.chartTheme
+                theme: root.darkUi ? ChartView.ChartThemeDark : ChartView.ChartThemeLight
                 margins { top: 4; bottom: 4; left: 4; right: 8 }
 
                 // Studio look: applied after the Qt chart theme (a theme
                 // change resets all colours)
                 function applyStudio() {
-                    if (root.chartTheme != root.studioTheme)
-                        return;
                     var d = root.darkUi;
                     chart.backgroundColor = colours.panel;
                     chart.backgroundRoundness = 0;
@@ -557,7 +551,6 @@ Item {
                 Connections {
                     target: root
                     function onDarkUiChanged() { Qt.callLater(chart.applyStudio); }
-                    function onChartThemeChanged() { Qt.callLater(chart.applyStudio); }
                 }
 
                 // Round tick values (1/2/5 x 10^n) at any zoom, like Smaart/OSM

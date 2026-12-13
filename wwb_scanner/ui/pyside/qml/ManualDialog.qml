@@ -22,7 +22,10 @@ Dialog {
     readonly property string body: (lang.code, lang.manual(page))
 
     // the same text as HTML: the colour of the links is set for the window
-    readonly property string rich: (lang.code, lang.manualHtml(page, palette.window.hslLightness < 0.5))
+    // (the dark flag comes from the window: reading palette.window here crashed Qt when the window
+    // theme was switched, 13.12.2026)
+    property bool dark: true
+    readonly property string rich: (lang.code, lang.manualHtml(page, dark))
 
     function show(name) {
         page = name;

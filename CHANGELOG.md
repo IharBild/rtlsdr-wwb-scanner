@@ -2,6 +2,19 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 6, 13.12.2026)
+
+Window colours only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
+
+- Only the dark and the light window theme remain. The "Graph" list of the Theme window (Studio and the
+  eight Qt chart themes) is removed; the plot always follows the window.
+- Both themes use the surfaces of the design system: light shell `#f5faff` (was `#eff4f9`), cards `#eff4f9`
+  (were white), dark borders `#3e484f` (were `#252b2e`), dark secondary text `#bdc8d1`.
+- Removed 10 translation strings of the chart-theme list.
+- **Fixed a crash:** switching the window to the light theme ended the program with a segmentation fault
+  (since V23.1.1 + the manuals: the manual window read `palette.window` in a binding). The manual window now takes
+  the dark/light flag from the window. A test switches the theme in a real window and back.
+
 ## Unreleased (Stitch mockups, stage 5, 13.12.2026)
 
 Display only; no change of scanning, levels or files. **Not checked** on the PC, with WWB or WSM, macOS,

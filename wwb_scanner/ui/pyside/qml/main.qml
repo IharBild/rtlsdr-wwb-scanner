@@ -449,7 +449,6 @@ ApplicationWindow {
         Graph {
             id: chartWrapper
             anchors.fill: parent
-            chartTheme: themeSelect.theme
             darkUi: window.darkUi
             accent: window.accent
             tvPlan: themeSelect.tvPlan
@@ -574,6 +573,7 @@ ApplicationWindow {
     ManualDialog {
         id: manualDialog
         lang: language
+        dark: window.darkUi
     }
 
     ThemeSelectPopup {
