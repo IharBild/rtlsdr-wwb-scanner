@@ -104,6 +104,16 @@ Item {
         graphData.save_to_file(fileName);
     }
 
+    function freeExportName(url){
+        return graphData.freeExportName(url);
+    }
+
+    // The export window asks the data object through this item: every slot it calls is forwarded here
+    // (V23.2 forgot wsmGapSummary: the export to WSM failed with a TypeError and wrote no file)
+    function wsmGapSummary(){
+        return graphData.wsmGapSummary();
+    }
+
     function get_nearest_by_x(value){
         return graphData.get_nearest_by_x(value);
     }
