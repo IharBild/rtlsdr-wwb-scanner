@@ -2,6 +2,26 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 4, 13.12.2026)
+
+Colours and type of the window only; no change of scanning, levels, files or the colours of the country rules
+(bands.py). **Not checked** on the PC, with WWB or WSM, macOS, Windows scaling, the light theme on a real
+screen, or with a screen reader.
+
+- The window uses the colours of the design system of the mockups ("RF Spectrum Precision"): window `#0f1418`,
+  plot `#0a0f12`, cards `#171c20`, text `#dee3e8`, the selected scan and the accent `#38bdf8` (light theme
+  `#00668a`), amber `#f59e0b` for warnings, Start `#2563eb`, Stop `#dc2626`. The tokens are in `Theme.qml`.
+- Other scans: the first is slate (`#64748b`), the second is violet and dashed (`#a78bfa`, comparison trace B),
+  so two scans next to the selected one can be told apart by more than a shade of grey.
+- The numbers on the axes use the monospaced font, as in the mockups.
+- The light theme took the blue-grey surfaces of the design system; its green is a little darker (4.5:1 on the
+  window).
+- Existing tests that held the old colours were changed to the new ones (listed in the work log): the colour of the
+  selected and other traces, the amber of the status line, the contrast checks of the dark theme and the panel
+  colours of the outline check.
+- Not taken over: glow and the filled area under the trace (every redraw of a 24 000-point trace would cost more),
+  the three-colour strip of the rules (the program shows seven statuses of the country rules), the bundled fonts.
+
 ## Unreleased (Stitch mockups, stage 3, 13.12.2026)
 
 Window only; no change of scanning, levels or files. **Not checked** on the PC, with WWB or WSM, macOS,

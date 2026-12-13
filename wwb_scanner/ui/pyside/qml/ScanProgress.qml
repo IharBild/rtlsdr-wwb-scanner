@@ -52,7 +52,7 @@ Item {
                 elide: Text.ElideRight
                 font.family: colours.mono
                 text: root.barText
-                color: "#0e1116"
+                color: "#0a0f12"
             }
         }
     }

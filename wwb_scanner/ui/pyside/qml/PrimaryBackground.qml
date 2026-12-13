@@ -7,7 +7,7 @@ Rectangle {
     implicitWidth: 80
     implicitHeight: 32
     radius: 4
-    color: control && control.down ? Qt.darker("#1f6feb", 1.25) : "#1f6feb"
+    color: control && control.down ? Qt.darker("#2563eb", 1.25) : "#2563eb"
     border.width: control && control.visualFocus ? 2 : 0
     border.color: "#ffffff"
 }

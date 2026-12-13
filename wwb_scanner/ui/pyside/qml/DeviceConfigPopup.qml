@@ -346,7 +346,7 @@ Dialog {
                     id: sampleRateNote
                     objectName: 'sampleRateNote'
                     visible: !root.airspy
-                    color: '#f0b44c'
+                    color: '#f59e0b'
                     font.pointSize: 9
                 }
             }

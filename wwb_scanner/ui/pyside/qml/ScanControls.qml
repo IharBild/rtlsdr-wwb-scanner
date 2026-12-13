@@ -483,7 +483,7 @@ RowLayout {
             implicitWidth: 100
             implicitHeight: grid.ctlLarge
             radius: 5
-            readonly property color base: root.scanRunning ? "#b83b3b" : "#1f6feb"
+            readonly property color base: root.scanRunning ? "#dc2626" : "#2563eb"
             color: !scanButton.enabled ? Qt.rgba(base.r, base.g, base.b, 0.45)
                    : scanButton.down ? Qt.darker(base, 1.25) : base
             border.width: scanButton.visualFocus ? 2 : 1

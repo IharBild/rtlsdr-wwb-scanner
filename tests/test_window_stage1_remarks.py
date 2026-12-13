@@ -17,13 +17,13 @@ load('a.csv', -90)
 first = js('activeSpectrum.color.toString()')
 load('b.csv', -80)
 other = 'spectrumGraphs[0].series.color.toString()'
-assert js(other) == '#7d8794', js(other)
+assert js(other) == '#64748b', js(other)
 js('spectrumGraphs[1].graphVisible = false')
 pump(0.3)
 assert js(other) == first, js(other)
 js('spectrumGraphs[1].graphVisible = true')
 pump(0.3)
-assert js(other) == '#7d8794', js(other)
+assert js(other) == '#64748b', js(other)
 
 # 2: the window shows the last message, whatever it is about
 assert named('reportDialog')[0].property('title') == 'Last message'

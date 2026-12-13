@@ -101,24 +101,24 @@ ApplicationWindow {
 
     color: palette.window
     palette.window: tokens.panel
-    palette.windowText: darkUi ? "#cfd4da" : "#1e1e1e"
+    palette.windowText: darkUi ? "#dee3e8" : "#171c20"
     palette.base: tokens.bg
-    palette.alternateBase: darkUi ? "#1c1f23" : "#f5f5f5"
+    palette.alternateBase: darkUi ? "#171c20" : "#f5faff"
     palette.text: tokens.text
     palette.placeholderText: tokens.muted        // the hint of an empty field was unreadable
     palette.button: tokens.raised
-    palette.buttonText: darkUi ? "#cfd4da" : "#1e1e1e"
+    palette.buttonText: darkUi ? "#dee3e8" : "#171c20"
     palette.brightText: "#ffffff"
     palette.highlight: accent
-    palette.highlightedText: darkUi ? "#0e1116" : "#ffffff"
-    palette.light: darkUi ? "#2b3036" : "#ffffff"
-    palette.midlight: darkUi ? "#262a2f" : "#e8e8e8"
-    palette.mid: darkUi ? "#2b3441" : "#b4b4b4"
-    palette.dark: darkUi ? "#0c0d0f" : "#9a9a9a"
+    palette.highlightedText: darkUi ? "#0a0f12" : "#ffffff"
+    palette.light: darkUi ? "#252b2e" : "#ffffff"
+    palette.midlight: darkUi ? "#1b2024" : "#e4e9ee"
+    palette.mid: darkUi ? "#303539" : "#b4bec6"
+    palette.dark: darkUi ? "#0a0f12" : "#9aa5ad"
     palette.shadow: "#000000"
     palette.link: accent
-    palette.toolTipBase: darkUi ? "#23272c" : "#ffffdc"
-    palette.toolTipText: darkUi ? "#e4e7eb" : "#000000"
+    palette.toolTipBase: darkUi ? "#252b2e" : "#ffffdc"
+    palette.toolTipText: darkUi ? "#dee3e8" : "#000000"
 
     menuBar: MenuBar {
         leftPadding: 10                 // the words start on the 16 px line of the bars below
@@ -404,8 +404,8 @@ ApplicationWindow {
                 maximumLineCount: 2
                 lineHeight: 0.92
                 font.pointSize: 9
-                color: statusHub.level == 'error' ? '#ff6b6b'
-                     : statusHub.level == 'warning' ? '#f0b44c' : palette.windowText
+                color: statusHub.level == 'error' ? tokens.error
+                     : statusHub.level == 'warning' ? tokens.warning : palette.windowText
                 verticalAlignment: Text.AlignVCenter
                 ToolTip.visible: statusMouse.containsMouse && text.length > 0
                 ToolTip.text: text + '\n' + qsTr("Click for the whole message")

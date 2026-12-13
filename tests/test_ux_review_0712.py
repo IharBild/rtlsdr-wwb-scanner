@@ -74,7 +74,7 @@ def test_crosshair_does_not_use_the_old_blue_and_goes_with_the_mouse():
     graph = _text('Graph.qml')
     assert 'fgColor: Qt.rgba(colours.accent' in graph
     assert 'onContainsMouseChanged: if (!containsMouse) crosshair.setData' in graph
-    assert contrast('#4cc9f0', '#0e1116') >= 4.5          # accent of the dark theme on its plot
+    assert contrast('#38bdf8', '#0a0f12') >= 4.5          # accent of the dark theme on its plot
 
 
 def test_theme_warning_and_error_read_on_the_light_theme():
@@ -83,8 +83,8 @@ def test_theme_warning_and_error_read_on_the_light_theme():
     err = re.search(r'property color error: dark \? "#\w+" : "(#\w+)"', theme).group(1)
     for c in (warn, err):
         assert contrast(c, '#ffffff') >= 4.5 and contrast(c, '#efefef') >= 4.5, c
-    for c in ('#f0b44c', '#ff6b6b'):                       # dark theme unchanged
-        assert contrast(c, '#0e1116') >= 4.5, c
+    for c in ('#f59e0b', '#ff6b6b'):                       # dark theme unchanged
+        assert contrast(c, '#0a0f12') >= 4.5, c
 
 
 def test_rule_strip_text_picks_the_better_colour():

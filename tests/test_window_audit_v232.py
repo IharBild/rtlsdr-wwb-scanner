@@ -38,7 +38,7 @@ def test_text_on_every_rule_colour_reads():
 
 def test_outlines_and_resolution_note_can_be_seen():
     theme = _text('Theme.qml')
-    for panel, name in (('#161b22', 'dark'), ('#efefef', 'light')):
+    for panel, name in (('#0f1418', 'dark'), ('#eff4f9', 'light')):
         m = re.search(r'color outline: dark \? "(#\w{6})" : "(#\w{6})"', theme)
         assert m, 'no outline token'
         assert contrast(m.group(1 if name == 'dark' else 2), panel) >= 3, name

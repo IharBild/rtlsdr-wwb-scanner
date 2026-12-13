@@ -130,11 +130,11 @@ pump(1.0)
 text = export('out_wsm.csv', '#wsm')
 assert 'OCCUPIED' in text and 'Exported out_wsm.csv' in text, text
 assert text.index('OCCUPIED') < text.index('Exported'), text
-assert line.property('color').name() == '#f0b44c'
+assert line.property('color').name() == '#f59e0b'
 # an export without a gap says only that it was done
 text = export('out.csv')
 assert text.startswith('Exported out.csv') and 'OCCUPIED' not in text, text
-assert line.property('color').name() != '#f0b44c'
+assert line.property('color').name() != '#f59e0b'
 print('child ok', flush=True)
 '''
 

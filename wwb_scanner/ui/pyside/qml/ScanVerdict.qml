@@ -106,8 +106,8 @@ Item {
             spacing: 14
             Repeater {
                 model: root.scanCount > 1
-                       ? [{c: root.darkUi ? "#4cc9f0" : "#0b7fae", t: qsTr("selected scan")},
-                          {c: root.darkUi ? "#7d8794" : "#8a919b", t: qsTr("other scans")}]
+                       ? [{c: root.darkUi ? "#38bdf8" : "#00668a", t: qsTr("selected scan")},
+                          {c: "#64748b", t: qsTr("other scans")}]
                        : []
                 Row {
                     spacing: 5

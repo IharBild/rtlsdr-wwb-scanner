@@ -34,7 +34,7 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: bad !== ''
-            color: '#f0b44c'
+            color: '#f59e0b'
             text: qsTr("Not understood: %1").arg(bad)
         }
     }

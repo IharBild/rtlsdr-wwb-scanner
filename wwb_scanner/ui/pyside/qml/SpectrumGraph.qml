@@ -29,14 +29,39 @@ Item {
     // what is drawn: the scan's own colour (stored with it, never changed here) only
     // when the highlight is off or the user has picked a colour for this scan
     property bool pinnedColor: false
+    property bool removing: false        // set by Graph.removeSpectrum before the line leaves the chart
     readonly property bool highlight: !!graphParent && graphParent.highlightSelected === true
         && graphParent.selectedHidden !== true
     readonly property color drawColor: !highlight || pinnedColor ? color
-        : selected ? (graphParent.darkUi ? "#4cc9f0" : "#0b7fae")
-                   : (graphParent.darkUi ? "#7d8794" : "#8a919b")
+        : selected ? (graphParent.darkUi ? "#38bdf8" : "#00668a")
+                   : otherIsB ? (graphParent.darkUi ? "#a78bfa" : "#6b4bb8") : "#64748b"
+    // the second of the other scans is the comparison trace B of the design system: violet and dashed
+    readonly property bool otherIsB: {
+        if (!graphParent || selected)
+            return false;
+        var list = graphParent.spectrumGraphs || [], rank = 0;
+        for (var i = 0; i < list.length; i++) {
+            var g = list[i];
+            if (g && g !== root && !g.selected && g.index < root.index)
+                rank++;
+        }
+        return rank === 1;
+    }
+    function applyStyle() {
+        // only a real change, and never at the end of a scan that is being removed: a line changed after
+        // it left the chart was drawn once more without a chart (V22.14, the program closed)
+        if (!seriesInitialized || !series || root.removing)
+            return;
+        var want = highlight && !pinnedColor && otherIsB ? Qt.DashLine : Qt.SolidLine;
+        if (series.style !== want)
+            series.style = want;
+    }
+    onOtherIsBChanged: applyStyle()
+    onHighlightChanged: applyStyle()
     onDrawColorChanged: {
-        if (seriesInitialized && series)
+        if (seriesInitialized && series && !root.removing)
             series.color = drawColor;
+        applyStyle();
     }
 
     signal axisExtentsUpdate()
@@ -51,6 +76,7 @@ Item {
             }
             series.color = root.drawColor;
             root.seriesInitialized = true;
+            root.applyStyle();
         }
     }
 

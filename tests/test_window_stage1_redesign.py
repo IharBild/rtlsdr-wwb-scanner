@@ -15,7 +15,7 @@ load('a.csv', -90)
 first = js('activeSpectrum.color.toString()')
 load('b.csv', -80)
 shown = "spectrumGraphs[0].series.color.toString() + ' ' + spectrumGraphs[1].series.color.toString()"
-assert js(shown) == '#7d8794 #4cc9f0', js(shown)
+assert js(shown) == '#64748b #38bdf8', js(shown)
 # the colour stored with the scan is not touched
 assert js('spectrumGraphs[0].color.toString()') == first
 js('highlightSelected = false')

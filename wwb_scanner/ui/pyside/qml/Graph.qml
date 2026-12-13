@@ -185,6 +185,7 @@ Item {
         var index = spectrum.index;
         if (root.spectrumGraphs[index] !== spectrum)
             return false;
+        spectrum.removing = true;
         root.spectrumGraphs[index] = null;
         chartSelect.removeItem(index);
         if (root.activeSpectrum === spectrum) {
@@ -510,18 +511,18 @@ Item {
                     if (root.chartTheme != root.studioTheme)
                         return;
                     var d = root.darkUi;
-                    chart.backgroundColor = d ? "#161b22" : "#efefef";
+                    chart.backgroundColor = colours.panel;
                     chart.backgroundRoundness = 0;
                     chart.dropShadowEnabled = false;
-                    chart.plotAreaColor = d ? "#0e1116" : "#ffffff";
+                    chart.plotAreaColor = colours.bg;
                     var axes = [axisX, axisY];
                     for (var i = 0; i < axes.length; i++) {
                         var a = axes[i];
-                        a.gridLineColor = d ? "#232b36" : "#e2e2e2";
-                        a.minorGridLineColor = d ? "#1a1d21" : "#f0f0f0";
-                        a.color = d ? "#2b3441" : "#9a9a9a";
-                        a.labelsColor = d ? "#9aa7b4" : "#555555";
-                        a.labelsFont = Qt.font({pointSize: 9});
+                        a.gridLineColor = d ? "#1f262b" : "#dde3e8";
+                        a.minorGridLineColor = d ? "#151b1f" : "#edf1f5";
+                        a.color = d ? "#303539" : "#9aa5ad";
+                        a.labelsColor = colours.muted;
+                        a.labelsFont = Qt.font({family: colours.mono, pointSize: 9});
                         a.titleBrush = a.labelsColor;
                     }
                 }
@@ -631,13 +632,13 @@ Item {
                                 x: -unread.x
                                 width: pendingMarks.width
                                 height: pendingMarks.height
-                                tone: root.darkUi ? '#2b3441' : '#c8c8c8'
+                                tone: root.darkUi ? '#303539' : '#c8d0d6'
                                 gap: 10
                             }
                         }
                         Rectangle {
                             width: 1; height: parent.height
-                            color: root.liveSelected ? root.accent : (root.darkUi ? '#7d8794' : '#8a919b')
+                            color: root.liveSelected ? root.accent : colours.traceCompareA
                         }
                     }
                 }
@@ -720,7 +721,7 @@ Item {
                         height: lossMarks.height
                         Rectangle {
                             anchors.fill: parent
-                            color: root.darkUi ? '#e0a030' : '#8a5a00'
+                            color: root.darkUi ? '#f59e0b' : '#8a5a00'
                             opacity: 0.07
                         }
                         Hatch { anchors.fill: parent; tone: '#40e0a030'; gap: 12 }
@@ -729,7 +730,7 @@ Item {
                             anchors.right: parent.right
                             anchors.top: parent.top
                             height: 2
-                            color: root.darkUi ? '#e0a030' : '#8a5a00'
+                            color: root.darkUi ? '#f59e0b' : '#8a5a00'
                             opacity: 0.8
                         }
                         Text {
@@ -738,7 +739,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("-%1 dB sens.").arg(modelData.db.toFixed(0))
-                            color: root.darkUi ? '#e0a030' : '#8a5a00'
+                            color: root.darkUi ? '#f59e0b' : '#8a5a00'
                             font.pointSize: 9
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'

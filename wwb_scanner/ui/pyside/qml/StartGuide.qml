@@ -25,7 +25,7 @@ Item {
         spacing: 12
         Rectangle {
             width: 26; height: 26; radius: 13
-            color: "#1f6feb"
+            color: "#2563eb"
             Layout.alignment: Qt.AlignTop
             Text { anchors.centerIn: parent; text: number; color: "#ffffff"; font.bold: true }
         }
