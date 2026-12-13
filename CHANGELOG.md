@@ -79,6 +79,16 @@ the light theme or with a screen reader.
 - Scan settings: check boxes in three groups instead of switches; both setting windows are modal, OK is filled.
 - Export file window has its own title; the legend of Bands is translated. Names for screen readers on the
   buttons with a symbol only.
+## V23.2.1 (13.12.2026)
+
+- Fix: **export to Sennheiser WSM from the window wrote no file** (V23.2). The export window asks the scan
+  for the gaps it will write before it saves; the two objects that stand between the window and the scan
+  (`SpectrumGraph.qml`, `LiveSpectrumGraph.qml`) did not pass that question on, QML raised a TypeError, the
+  program caught it and wrote only to the console: no file and no message. The export to WWB (.sdb, .sdb2,
+  .sdb3, CSV) was not affected. `LiveSpectrumGraph.qml` also lacked `freeExportName`. Found 13.12.2026 while
+  working on the export window. Test: `tests/test_window_wsm_export_wrapper.py`. **Not checked** with a real
+  Sennheiser WSM (the file is made as before and checked by the tests), nor on the PC.
+- Nothing else changed: scanning, levels and the other export formats are as in V23.2.
 
 ## V23.2 (08.12.2026)
 
