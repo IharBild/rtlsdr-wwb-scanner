@@ -104,13 +104,17 @@ RadioDelegate {
         color: control.itemColor
     }
 
+    // the cards of the mockups: 8 px corners; the selected one on the "high" surface with the accent
+    // line, the others on the "container" surface with the quiet line
+    Theme { id: tk; dark: control.palette.window.hslLightness < 0.5 }
     background: Rectangle {
         implicitWidth: 100
         implicitHeight: 44
-        radius: 6
-        color: control.checked || control.down ? control.palette.button
-             : control.hovered ? control.palette.alternateBase : "transparent"
+        radius: 8
+        color: control.checked || control.down ? tk.high
+             : control.hovered ? tk.high : tk.raised
         border.width: 1
-        border.color: control.checked || control.visualFocus ? control.palette.highlight : control.palette.mid
+        border.color: control.checked || control.visualFocus ? tk.accent
+                      : control.hovered ? tk.outline : tk.line
     }
 }

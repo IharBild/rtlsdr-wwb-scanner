@@ -9,10 +9,12 @@ Rectangle {
     Theme { id: colours; dark: !control || control.palette.window.hslLightness < 0.5 }
     implicitWidth: 32
     implicitHeight: 32
-    radius: 4
-    color: !control ? 'transparent' : control.down ? Qt.darker(colours.raised, 1.15)
-           : on || control.hovered ? colours.raised : 'transparent'
+    radius: 6
+    // the buttons of the mockups: the "high" surface and the quiet line; a switch that is on is the
+    // secondary container with the accent line
+    color: !control ? 'transparent' : control.down ? Qt.darker(colours.high, 1.15)
+           : on ? colours.toggleOn : control.hovered ? Qt.lighter(colours.high, 1.12) : colours.high
     border.width: control && control.visualFocus ? 2 : 1
     border.color: !control ? colours.line : control.visualFocus || on ? colours.accent
-                  : Qt.rgba(colours.outline.r, colours.outline.g, colours.outline.b, control.enabled ? 0.6 : 0.3)
+                  : control.enabled ? colours.line : Qt.rgba(colours.line.r, colours.line.g, colours.line.b, 0.5)
 }

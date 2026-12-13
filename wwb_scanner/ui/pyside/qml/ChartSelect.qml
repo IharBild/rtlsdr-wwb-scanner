@@ -107,7 +107,7 @@ Item {
         clip: true
         model: listModel
 
-        spacing: 2
+        spacing: 4
         contentWidth: listView.width
 
         ButtonGroup {

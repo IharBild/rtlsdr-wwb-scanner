@@ -301,6 +301,11 @@ ApplicationWindow {
 
     header: ToolBar {
         implicitHeight: tokens.bar
+        // the tool bar of the mockups: the "low" surface and a line under it
+        background: Rectangle {
+            color: tokens.card
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: tokens.line }
+        }
         leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0   // the grid starts at the window edge
         ScanControls {
             id: scanControls

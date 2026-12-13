@@ -2,6 +2,17 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 8, 13.12.2026)
+
+Look of the tool bar and the scan cards only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
+
+- Tool bar on the "low" surface with a line under it; its buttons are on the "high" surface with the quiet
+  line and 6 px corners; a switch that is on is the secondary container with the accent line.
+- Scan cards: 8 px corners, the selected one on the "high" surface with the accent line, the others on the
+  "container" surface with the quiet line; 4 px between cards.
+- Kept from before (differs from the mockups): the gap between the tool buttons is 8 px (mockup 4 px) and
+  the buttons are 32 px high (mockup about 26 px), for the 8 px grid of the window and the size of the target.
+
 ## Unreleased (Stitch mockups, stage 7, 13.12.2026)
 
 Layout of the window only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
