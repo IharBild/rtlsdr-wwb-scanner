@@ -478,9 +478,12 @@ ApplicationWindow {
             showProductMarks: uiSettings.showProductMarks
             regRegions: bandsData.regions(bandSettings.country)
             ownFrequencies: scanAids ? scanAids.ownFrequencies(bandSettings.own) : []
-            showThreshold: !!freeDialog && freeDialog.opened && freeDialog.hasThreshold
+            showThreshold: !!freeDialog && freeDialog.shown
             thresholdLevel: freeDialog ? freeDialog.threshold : 0
-            freeSpans: freeDialog && freeDialog.opened && freeDialog.hasThreshold ? freeDialog.spans : []
+            thresholdFreeMhz: freeDialog ? freeDialog.freeMhz : -1
+            freeSpans: freeDialog && freeDialog.shown ? freeDialog.spans : []
+            onOpenFreeRanges: freeDialog.open()
+            onHideThreshold: freeDialog.hideThreshold()
         }
     }
 

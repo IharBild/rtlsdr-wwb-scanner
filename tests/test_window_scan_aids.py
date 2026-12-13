@@ -153,7 +153,13 @@ js('language.select("rus")')
 pump(0.5)
 assert 'ниже порога' in js('freeDialog.reportText'), js('freeDialog.reportText')
 js('language.select("eng")')
+js('freeDialog.setThreshold(-60)')     # -40 is above the top of the plot: its line is out of view
 js('freeDialog.close()')
+pump(0.5)
+# Stitch mockups, stage 5: the threshold stays on the graph after the window is closed, the cross of
+# its row takes it off
+assert items('thresholdLine')[0].isVisible()
+js('freeDialog.hideThreshold()')
 pump(0.5)
 assert not items('thresholdLine')[0].isVisible()
 

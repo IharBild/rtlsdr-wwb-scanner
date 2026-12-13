@@ -2,6 +2,19 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 5, 13.12.2026)
+
+Display only; no change of scanning, levels or files. **Not checked** on the PC, with WWB or WSM, macOS,
+Windows scaling or with a screen reader.
+
+- The threshold of Bands > Free ranges stays on the graph after the window is closed: a green line with its
+  level on the left and a row above the graph "Threshold -90 dBFS/Hz · free: N MHz". Edit opens the window
+  again, the cross takes the threshold off. While a scan runs the free width is not shown.
+- The crosshair plaque shows the TV channel of the frequency (8 MHz channels from 470 MHz in the EU plan,
+  6 MHz in the US plan, nothing when the grid is off).
+- Changed expectation of an existing test: `test_window_scan_aids.py` no longer expects the threshold line to
+  vanish when the window is closed (it expects it to stay until `hideThreshold()`).
+
 ## Unreleased (Stitch mockups, stage 4, 13.12.2026)
 
 Colours and type of the window only; no change of scanning, levels, files or the colours of the country rules

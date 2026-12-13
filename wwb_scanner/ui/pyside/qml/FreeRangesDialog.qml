@@ -16,6 +16,18 @@ Dialog {
     property string reportText: ''
     property var spans: []              // [[lo, hi]] MHz, painted on the graph
     property var scan: spectrumGraph ? spectrumGraph.spectrum : null
+    // Stitch mockups, stage 5: the threshold stays on the graph (a line and a row above it) after the
+    // window is closed, until the cross of the row takes it off
+    property bool pinned: false
+    readonly property bool shown: hasThreshold && (opened || pinned)
+    readonly property real freeMhz: {
+        if (scanRunning || !hasThreshold)
+            return -1;
+        var total = 0;
+        for (var i = 0; i < spans.length; i++)
+            total += Math.max(0, spans[i][1] - spans[i][0]);
+        return total;
+    }
 
     title: qsTr("Free ranges")
     modal: false
@@ -41,21 +53,38 @@ Dialog {
         hasThreshold = true;
         refresh();
     }
+    function hideThreshold() {
+        pinned = false;
+        hasThreshold = false;
+        spans = [];
+    }
     function refresh() {
-        if (!opened && !visible)
+        var open = opened || visible;
+        if (!open && !pinned)
             return;
         if (scanRunning) {
-            reportText = qsTr("A scan is running: the list comes when it ends.");
+            if (open)
+                reportText = qsTr("A scan is running: the list comes when it ends.");
             spans = [];
             return;
         }
-        reportText = aids.report(scan, threshold, widthBox.value, settings.country, settings.own);
+        if (open)
+            reportText = aids.report(scan, threshold, widthBox.value, settings.country, settings.own);
         spans = hasThreshold ? aids.freeSpans(scan, threshold, widthBox.value, settings.country) : [];
     }
 
-    onOpened: suggest()
-    onScanChanged: if (visible) suggest()
-    onScanRunningChanged: if (visible) { if (scanRunning) refresh(); else suggest(); }
+    onOpened: {
+        pinned = true
+        if (hasThreshold)
+            refresh();          // came back to its own threshold: keep what was set
+        else
+            suggest();
+    }
+    onScanChanged: if (visible) suggest(); else if (pinned) refresh()
+    onScanRunningChanged: {
+        if (visible) { if (scanRunning) refresh(); else suggest(); }
+        else if (pinned) refresh();
+    }
     onUiLanguageChanged: refresh()
     Connections {
         target: root.settings

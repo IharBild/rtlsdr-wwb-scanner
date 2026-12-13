@@ -65,7 +65,21 @@ Item {
     property bool showProductMarks: true  // V21.2: View > Dongle product marks
     property alias theme: chart.theme
     property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
-    property bool showThreshold: false    // while Bands > Free ranges is open
+    property bool showThreshold: false    // while Bands > Free ranges is open, and after it until it is hidden
+    property real thresholdFreeMhz: -1    // free width under the threshold; below 0: not known
+    signal openFreeRanges()
+    signal hideThreshold()
+    // the TV channel of a frequency in the plan of the graph (0: none); channels are 8 MHz (EU, 21-69) or
+    // 6 MHz (US, 14-83) wide from 470 MHz
+    function tvChannelAt(f) {
+        if (f < 470)
+            return 0;
+        if (root.tvPlan === 'EU')
+            return f < 862 ? 21 + Math.floor((f - 470) / 8) : 0;
+        if (root.tvPlan === 'US')
+            return f < 890 ? 14 + Math.floor((f - 470) / 6) : 0;
+        return 0;
+    }
     property real thresholdLevel: 0
     property var freeSpans: []            // [[lo, hi]] MHz: free ranges of Bands > Free ranges
     property var spectrumGraphs: []
@@ -481,10 +495,23 @@ Item {
         legendWidth: side.width
     }
 
-    RowLayout {
+    ThresholdRow {
+        id: thresholdBar
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: verdictBar.bottom
+        visible: root.showThreshold
+        level: root.thresholdLevel
+        freeMhz: root.thresholdFreeMhz
+        darkUi: root.darkUi
+        onEdit: root.openFreeRanges()
+        onHide: root.hideThreshold()
+    }
+
+    RowLayout {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: thresholdBar.bottom
         anchors.bottom: parent.bottom
         spacing: 1
         Item {
@@ -896,6 +923,7 @@ Item {
                     }
                 }
                 Rectangle {
+                    id: thresholdLine
                     objectName: 'thresholdLine'
                     property real span: axisY.max - axisY.min
                     visible: root.showThreshold && span > 0
@@ -903,7 +931,27 @@ Item {
                     y: span > 0 ? (axisY.max - root.thresholdLevel) / span * ownMarks.height : 0
                     width: ownMarks.width
                     height: 1
-                    color: '#f5d742'
+                    color: colours.ok
+                }
+                Rectangle {
+                    objectName: 'thresholdTag'
+                    readonly property alias text: tagLabel.text
+                    visible: thresholdLine.visible
+                    x: 2
+                    y: thresholdLine.y - height / 2
+                    width: tagLabel.implicitWidth + 8
+                    height: tagLabel.implicitHeight + 2
+                    radius: 3
+                    color: colours.card
+                    border.color: colours.ok
+                    Label {
+                        id: tagLabel
+                        anchors.centerIn: parent
+                        text: root.thresholdLevel.toFixed(0)
+                        color: colours.ok
+                        font.family: colours.mono
+                        font.pointSize: 9
+                    }
                 }
             }
 
@@ -1004,6 +1052,14 @@ Item {
                     id: plaque
                     anchors.centerIn: parent
                     Label { text: crosshair.dataValue.x.toFixed(3) + ' MHz'; font.family: colours.mono; font.pointSize: 9 }
+                    Label {
+                        readonly property int channel: root.tvChannelAt(crosshair.dataValue.x)
+                        visible: channel > 0
+                        text: qsTr("TV %1").arg(channel)
+                        font.family: colours.mono
+                        font.pointSize: 9
+                        color: colours.muted
+                    }
                     Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
                     Row {
                         readonly property var r: parent.parent.rule
