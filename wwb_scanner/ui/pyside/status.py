@@ -24,30 +24,53 @@ def log_path():
     return _state['log_path']
 
 
+# words of an error that name the receiver (checked on the English text, before the translation)
+_RECEIVER_WORDS = ('dongle', 'usb', 'receiver', 'airspy', 'rtl-sdr')
+
+
+def error_kind(text):
+    """What the error is about, from the English text of the message: 'receiver' (the banner offers
+    the device settings and a new search), 'export' (a scan that could not be written: export it again,
+    to another folder), '' (anything else: details only). A session or a scan that could not be
+    opened is not an export, "Export again" would not help there."""
+    low = (text or '').lower()
+    if low.startswith('could not save session'):
+        return ''
+    if low.startswith('could not save '):
+        return 'export'
+    if any(w in low for w in _RECEIVER_WORDS):
+        return 'receiver'
+    return ''
+
+
 class StatusHub(QtCore.QObject):
-    _post = Signal(str, str)
+    _post = Signal(str, str, str)
     message = Signal(str, str)          # level ('info' / 'warning' / 'error'), text
     _n_text = Signal()
     _n_level = Signal()
+    _n_kind = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._text = ''
         self._level = 'info'
+        self._kind = ''
         self._post.connect(self._on_post, QtCore.Qt.QueuedConnection)
         _active['hub'] = self
         setup_logging()
 
-    def post(self, level, text):
-        """Any thread."""
-        self._post.emit(level, text)
+    def post(self, level, text, kind=''):
+        """Any thread. ``kind``: see error_kind (the window's banner picks its actions by it)."""
+        self._post.emit(level, text, kind)
 
-    @Slot(str, str)
-    def _on_post(self, level, text):
+    @Slot(str, str, str)
+    def _on_post(self, level, text, kind=''):
         self._text = text
         self._level = level
+        self._kind = kind
         self._n_text.emit()
         self._n_level.emit()
+        self._n_kind.emit()
         self.message.emit(level, text)
 
     def _g_text(self): return self._text
@@ -56,12 +79,15 @@ class StatusHub(QtCore.QObject):
     def _g_level(self): return self._level
     level = Property(str, _g_level, notify=_n_level)
 
+    def _g_kind(self): return self._kind
+    kind = Property(str, _g_kind, notify=_n_kind)
+
     def _g_logFile(self): return _state['log_path'] or ''
     logFile = Property(str, _g_logFile, constant=True)
 
     @Slot()
     def clear(self):
-        self._on_post('info', '')
+        self._on_post('info', '', '')
 
 
 def _on_event(event):
@@ -71,7 +97,9 @@ def _on_event(event):
     if hub is not None:
         # V23.1: the window shows the message in its language; the log file keeps the English text
         from wwb_scanner.ui.pyside import i18n
-        hub.post(event.get('level', 'info'), i18n.translate_message(event.get('text', '')))
+        text = event.get('text', '')
+        kind = error_kind(text) if event.get('level') == 'error' else ''
+        hub.post(event.get('level', 'info'), i18n.translate_message(text), kind)
 
 
 def setup_logging():

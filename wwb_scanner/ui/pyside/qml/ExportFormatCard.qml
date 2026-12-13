@@ -1,0 +1,75 @@
+import QtQuick 2.12
+import QtQuick.Controls 2.12
+import QtQuick.Layouts 1.11
+
+// One format of the export window: a card with a radio mark, the name, the extension, one line about it
+RadioButton {
+    id: card
+    property bool darkUi: true
+    property string chosen: ''
+    signal picked(string filter)
+    property var fmt
+    objectName: 'exportFormat_' + fmt.key
+    Layout.fillWidth: true
+    checked: card.chosen === fmt.filter
+    onClicked: card.picked(fmt.filter)
+    Accessible.name: fmt.name + ' ' + fmt.ext + '. ' + fmt.note
+    implicitHeight: 56
+    indicator: Rectangle {
+        x: 10; y: (card.height - height) / 2
+        width: 16; height: 16; radius: 8
+        color: 'transparent'
+        border.color: card.checked ? colours.accent : colours.outline
+        border.width: 2
+        Rectangle {
+            anchors.centerIn: parent
+            width: 8; height: 8; radius: 4
+            color: colours.accent
+            visible: card.checked
+        }
+    }
+    contentItem: Column {
+        leftPadding: 36
+        topPadding: 8
+        spacing: 2
+        Row {
+            spacing: 8
+            Label { text: card.fmt.name; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+            Label {
+                text: card.fmt.ext
+                font.family: colours.mono
+                font.pointSize: 9
+                color: colours.muted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Rectangle {
+                visible: card.fmt.recommended
+                objectName: 'exportRecommendedBadge'
+                width: tag.implicitWidth + 12; height: 18; radius: 9
+                color: colours.accent
+                Label {
+                    id: tag
+                    objectName: card.fmt.recommended ? 'exportRecommended' : ''
+                    anchors.centerIn: parent
+                    text: qsTr("recommended")
+                    font.pointSize: 9
+                    font.bold: true
+                    color: colours.onTone
+                }
+            }
+        }
+        Label {
+            text: card.fmt.note
+            font.pointSize: 9
+            color: colours.muted
+        }
+    }
+    background: Rectangle {
+        radius: 8
+        color: card.checked ? Qt.rgba(colours.accent.r, colours.accent.g, colours.accent.b, 0.12)
+                            : (card.hovered ? colours.raised : colours.card)
+        border.color: card.checked ? colours.accent : colours.line
+        border.width: card.checked ? 2 : 1
+    }
+    Theme { id: colours; dark: card.darkUi }
+}

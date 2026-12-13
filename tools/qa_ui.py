@@ -397,13 +397,11 @@ def v16_checks(app, win, controls, si, seen_left):
     ok_warn = hub.text == 'qa warning from scan thread' and hub.level == 'warning'
     logging.getLogger('wwb_scanner.qa').error('qa error message')
     pump(app, 0.3)
-    dlg = [o for o in win.findChildren(QtCore.QObject) if o.property('title') == 'Problem']
-    opened = bool(dlg) and bool(dlg[0].property('opened') or dlg[0].property('visible'))
-    if dlg:
-        QtCore.QMetaObject.invokeMethod(dlg[0], 'close')
-    pump(app, 0.2)
+    # 13.12.2026: an error is shown by the banner above the graph (ErrorBanner), not by a modal window
+    banner = [o for o in win.findChildren(QtCore.QObject) if o.objectName() == 'errorBanner']
+    opened = bool(banner) and bool(banner[0].property('shown'))
     check('U10', ok_warn and opened and hub.level == 'error',
-          'status line %r (%s), error dialog opened %s, log %s' % (hub.text, hub.level, opened, hub.logFile))
+          'status line %r (%s), error banner shown %s, log %s' % (hub.text, hub.level, opened, hub.logFile))
     # U11: spur marks drawn inside the visible range
     def walk(item):
         for c in item.childItems():

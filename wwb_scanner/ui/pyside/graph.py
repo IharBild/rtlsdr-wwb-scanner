@@ -707,6 +707,21 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         spans = wsm_unmeasured_spans(self.spectrum)
         return ', '.join('%.3f-%.3f' % s for s in spans[:4]) + (' ...' if len(spans) > 4 else '')
 
+    @Slot(result='QVariantMap')
+    def exportSummary(self):
+        """What the scan is, for the export window: {points, lo, hi (MHz), stepKhz}; {} without a scan.
+        The facts of the scan, not of the file: a format may write another grid (the file size is
+        not known here and is not shown)."""
+        sp = self.spectrum
+        if sp is None:
+            return {}
+        f = sp.sample_data['frequency']
+        if f.size == 0:
+            return {}
+        step = float(np.median(np.diff(f))) * 1000. if f.size > 1 else 0.
+        return {'points': int(f.size), 'lo': float(f.min()), 'hi': float(f.max()),
+                'stepKhz': round(step, 3)}
+
     @Slot(str, result=str)
     def freeExportName(self, uri):
         """``uri``, or with "-2", "-3"... before the extension when the file

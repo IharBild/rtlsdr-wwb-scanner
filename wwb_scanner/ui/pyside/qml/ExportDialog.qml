@@ -8,7 +8,9 @@ WwbFileDialog {
     saveMode: true
     // The extension is added from the chosen filter (withExtension below),
     // so no defaultSuffix here.
-    nameFilters: [
+    // all the formats; after the export window (ExportFormatDialog) only the chosen one, so that the
+    // file dialog cannot contradict the choice
+    readonly property var allFilters: [
         'Shure WWB CSV (*.csv)',
         'Sennheiser WSM CSV (*.csv)',
         'Shure WWB native (*.sdb2)',
@@ -16,6 +18,8 @@ WwbFileDialog {
         'Shure WWB XML (*.sdb)',
         'Numpy Files (*.npz)',
     ]
+    property string chosenFilter: ''
+    nameFilters: chosenFilter !== '' ? [chosenFilter] : allFilters
     property var graphData
 
     // V21.4: a property, not a child item - the wrapped Qt 5 FileDialog has no

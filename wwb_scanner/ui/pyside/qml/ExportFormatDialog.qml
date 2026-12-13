@@ -1,0 +1,128 @@
+import QtQuick 2.12
+import QtQuick.Controls 2.12
+import QtQuick.Layouts 1.11
+import WwbCompat 1.0
+
+// The first step of the export (Stitch mockups, 13.12.2026): the format as a card, the recommended
+// one marked, the raw data apart, and what the scan is. The next step is the file dialog, which then
+// holds this one format only. Not here, on purpose: "only what the country allows" and "without hidden
+// spurs" (the export has no such option, they would change the data of the file) and a file size
+// (not known).
+Dialog {
+    id: root
+    objectName: 'exportFormatDialog'
+    // {points, lo, hi, stepKhz} of the scan (graph.exportSummary())
+    property var summary: ({})
+    property bool darkUi: true
+    // the name filter of the file dialog that belongs to the chosen card
+    property string selected: remembered.lastFilter
+    signal chosen(string filter)
+
+    readonly property var coordFormats: [
+        {key: 'sdb3', filter: 'Shure WWB 7 (*.sdb3)', name: 'Shure WWB 7', ext: '.sdb3',
+         note: qsTr("WWB 6.14+ / WWB 7"), recommended: true},
+        {key: 'sdb2', filter: 'Shure WWB native (*.sdb2)', name: 'Shure WWB native', ext: '.sdb2',
+         note: qsTr("Native format of earlier WWB versions"), recommended: false},
+        {key: 'sdb', filter: 'Shure WWB XML (*.sdb)', name: 'Shure WWB XML', ext: '.sdb',
+         note: qsTr("XML file for WWB"), recommended: false},
+        {key: 'wsm', filter: 'Sennheiser WSM CSV (*.csv)', name: 'Sennheiser WSM', ext: '.csv',
+         note: qsTr("Wireless Systems Manager"), recommended: false},
+        {key: 'csv', filter: 'Shure WWB CSV (*.csv)', name: 'Shure WWB CSV', ext: '.csv',
+         note: qsTr("Table of frequency (kHz) and level"), recommended: false}
+    ]
+    readonly property var rawFormats: [
+        {key: 'npz', filter: 'Numpy Files (*.npz)', name: 'NumPy', ext: '.npz',
+         note: qsTr("The scan as arrays, for Python and other scripts"), recommended: false}
+    ]
+    readonly property var all: coordFormats.concat(rawFormats)
+    function extOf(filter) {
+        for (var i = 0; i < all.length; i++)
+            if (all[i].filter === filter)
+                return all[i].ext;
+        return '';
+    }
+    // an unknown stored filter falls back to the recommended format
+    function valid(filter) { return extOf(filter) !== ''; }
+
+    title: qsTr("Export scan")
+    modal: true
+    anchors.centerIn: Overlay.overlay
+    width: Math.min(620, (parent ? parent.width : 700) - 40)
+    closePolicy: Popup.CloseOnEscape
+
+    // the last format is remembered
+    WwbSettings {
+        id: remembered
+        category: 'Export format'
+        property string lastFilter: 'Shure WWB 7 (*.sdb3)'
+    }
+    Component.onCompleted: if (!valid(selected)) selected = 'Shure WWB 7 (*.sdb3)'
+    Theme { id: colours; dark: root.darkUi }
+
+    contentItem: ColumnLayout {
+        spacing: 8
+        Label {
+            text: qsTr("Format for coordination")
+            font.bold: true
+        }
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: 8
+            rowSpacing: 8
+            Repeater {
+                model: root.coordFormats
+                ExportFormatCard { fmt: modelData; chosen: root.selected; darkUi: root.darkUi; onPicked: function(f) { root.selected = f } }
+            }
+        }
+        Label {
+            Layout.topMargin: 8
+            text: qsTr("Raw data for analysis")
+            font.bold: true
+        }
+        Repeater {
+            model: root.rawFormats
+            ExportFormatCard { fmt: modelData; chosen: root.selected; darkUi: root.darkUi; onPicked: function(f) { root.selected = f } }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            implicitHeight: 32
+            radius: 4
+            color: colours.bg
+            border.color: colours.line
+            Label {
+                objectName: 'exportSummary'
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                verticalAlignment: Text.AlignVCenter
+                font.family: colours.mono
+                font.pointSize: 9
+                // not "visible": that one is false while the dialog is closed
+                readonly property bool known: !!root.summary && root.summary.points > 0
+                visible: known
+                text: known ? qsTr("%1-%2 MHz · step %3 kHz · %4 points")
+                                .arg(root.summary.lo.toFixed(3)).arg(root.summary.hi.toFixed(3))
+                                .arg(root.summary.stepKhz).arg(root.summary.points) : ''
+            }
+        }
+    }
+
+    footer: DialogButtonBox {
+        Button {
+            text: qsTr("Cancel")
+            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+        }
+        Button {
+            objectName: 'exportFormatGo'
+            text: qsTr("Choose file...")
+            highlighted: true
+            focus: true
+            DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+        }
+    }
+    onAccepted: {
+        remembered.lastFilter = root.selected;
+        root.chosen(root.selected);
+    }
+}

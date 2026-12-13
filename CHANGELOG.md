@@ -2,6 +2,22 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 2, 13.12.2026)
+
+Window only; no change of scanning or levels. **Not checked** on the PC, with WWB or WSM, macOS, Windows scaling,
+the light theme or with a screen reader.
+
+- **Fix: the export to Sennheiser WSM from the window wrote no file** (also in the published V23.2). The wrapper of
+  the graph did not pass `wsmGapSummary` on, QML failed with a TypeError and nothing told the user. Export to the
+  WWB formats was not affected. Found in the simulator; not checked with a real WSM.
+- Export: a window before the file dialog with the formats as cards (the recommended `.sdb3` marked, the raw data
+  apart) and what the scan is (range, step, points). The file dialog then holds the chosen format only. The last
+  format is remembered. Not taken over from the mockups: "only what the country allows" and "without hidden
+  spurs" (the export has no such options; they would change the data of the file) and a file size (not known).
+- Errors: one banner above the graph instead of a modal window; for a receiver problem the buttons are "Device
+  settings" and "Look for the receiver again", for a file that was not written "Export again...". The modal window
+  stays for a refused action (a session cannot be saved while a scan runs).
+
 ## Unreleased (Stitch mockups, stage 1, 13.12.2026)
 
 Window only; no change of scanning, levels or export files. **Not checked** on the PC, macOS, Windows scaling

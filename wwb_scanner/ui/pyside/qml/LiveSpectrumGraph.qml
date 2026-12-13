@@ -114,6 +114,10 @@ Item {
         return graphData.wsmGapSummary();
     }
 
+    function exportSummary(){
+        return graphData.exportSummary();
+    }
+
     function get_nearest_by_x(value){
         return graphData.get_nearest_by_x(value);
     }

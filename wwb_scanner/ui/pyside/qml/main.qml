@@ -430,8 +430,22 @@ ApplicationWindow {
         }
     }
 
+    // one banner for an error of the program (receiver, export, ...), above the graph, not over it
+    ErrorBanner {
+        id: errorBanner
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        darkUi: window.darkUi
+        level: statusHub.level
+        text: statusHub.text
+        kind: statusHub.kind
+        onOpenDevice: device_config.open()
+        onLookAgain: device_config.refreshDevices()
+        onExportAgain: window.askExport()
+        onShowDetails: window.showReport()
+    }
+
     StackView {
-        anchors.fill: parent
+        anchors { left: parent.left; right: parent.right; top: errorBanner.bottom; bottom: parent.bottom }
         Graph {
             id: chartWrapper
             anchors.fill: parent
@@ -500,6 +514,12 @@ ApplicationWindow {
             wsmGapConfirm.gaps = gaps;
             wsmGapConfirm.open();
         }
+    }
+
+    ExportFormatDialog {
+        id: exportFormatDialog
+        darkUi: window.darkUi
+        onChosen: function(filter) { window.openExportFile(filter) }
     }
 
     ExportCheckDialog {
@@ -593,12 +613,11 @@ ApplicationWindow {
 
     StatusHub {
         id: statusHub
-        onMessage: {
-            if (level == 'error') {
-                errorText.text = text;
-                if (!errorDialog.opened)
-                    errorDialog.open();
-            }
+        // an error is shown by the banner above the graph (it came as a modal window before: the graph
+        // was hidden and the same error was told five times); a new error brings a dismissed banner back
+        onMessage: function(level, text) {
+            if (level == 'error')
+                errorBanner.dismissed = false;
         }
     }
 
@@ -616,8 +635,16 @@ ApplicationWindow {
         window.openExport();
     }
 
+    // the export has two steps: the format (ExportFormatDialog), then the file (the file dialog with that format)
     function openExport() {
         var graph = chartWrapper.activeSpectrum;
+        exportFormatDialog.summary = graph ? graph.exportSummary() : ({});
+        exportFormatDialog.open();
+    }
+
+    function openExportFile(filter) {
+        var graph = chartWrapper.activeSpectrum;
+        exportDialog.chosenFilter = filter;
         exportDialog.openFor(graph, graph && graph.spectrum ? scanAids.measuredAt(graph.spectrum) : 0);
     }
 
