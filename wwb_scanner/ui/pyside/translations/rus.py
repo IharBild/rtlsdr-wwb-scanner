@@ -222,6 +222,7 @@ CATALOG = {
     'Own lines below 31 MHz stay': 'Помехи ниже 31 МГц не скрыты',
     'Own lines of the dongle hidden: %1': 'Скрыто своих помех донгла: %1',
     'Parts of the range were not measured': 'Часть диапазона не измерена',
+    '%1% of the range measured': '%1% диапазона измерено',
     'Plug the receiver in': 'Подключите приёмник',
     'Possible dongle products': 'Возможные продукты донгла',
     'Possible images': 'Возможные копии сигналов',

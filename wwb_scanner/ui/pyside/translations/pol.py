@@ -222,6 +222,7 @@ CATALOG = {
     'Own lines below 31 MHz stay': 'Zakłócenia poniżej 31 MHz zostają',
     'Own lines of the dongle hidden: %1': 'Ukryte zakłócenia dongla: %1',
     'Parts of the range were not measured': 'Część zakresu nie została zmierzona',
+    '%1% of the range measured': 'Zmierzono %1% zakresu',
     'Plug the receiver in': 'Podłącz odbiornik',
     'Possible dongle products': 'Możliwe produkty dongla',
     'Possible images': 'Możliwe kopie sygnałów',

@@ -2,6 +2,22 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 3, 13.12.2026)
+
+Window only; no change of scanning, levels or files. **Not checked** on the PC, with WWB or WSM, macOS,
+Windows scaling, the light theme or with a screen reader.
+
+- A scan that did not measure the whole range (stopped, or lost the receiver) now shows what it did not
+  measure on the graph: the same neutral hatch a running scan shows for the part it has not read yet, with a
+  grey line where the measured part ends. It is not red: red is for "Not allowed" by the rules of the country.
+  The points are not changed and nothing is filled in; the card "Not measured" still says to treat these
+  parts as occupied.
+- The line above the graph tells how much of the asked range was measured ("6% of the range measured"). The
+  number comes from the points and the asked ranges only; for a file without its asked ranges it is not shown,
+  and a scan with holes never reads 100 %.
+- A stopped scan was already kept in the list and the history, so the mockup's "not saved, repeat would lose
+  it" case does not exist in the program; nothing was added for it.
+
 ## Unreleased (Stitch mockups, stage 2, 13.12.2026)
 
 Window only; no change of scanning or levels. **Not checked** on the PC, with WWB or WSM, macOS, Windows scaling,

@@ -84,8 +84,18 @@ Item {
     signal rulesToggled(bool on)
     signal spursToggled(bool on)
     readonly property bool liveSelected: scanRunning && !!activeSpectrum && !!activeSpectrum.scanner
+    // a running scan: what it has not read yet; a finished one: what it did not measure (stage 3 of the
+    // Stitch mockups). The same neutral hatch, never red: it is not a rule of the country.
+    function unmeasuredOf(summary){
+        var list = summary ? summary.remarks : [];
+        for (var i = 0; i < list.length; i++)
+            if (list[i].kind === 'not_measured')
+                return list[i].spans;
+        return [];
+    }
     function refreshPending(){
-        root.pendingSpans = root.liveSelected ? aids.pending(root.activeSpectrum.spectrum) : [];
+        root.pendingSpans = root.liveSelected ? aids.pending(root.activeSpectrum.spectrum)
+                                              : root.unmeasuredOf(root.scanSummary);
     }
     onScanProgressChanged: Qt.callLater(refreshPending)
     onLiveSelectedChanged: { Qt.callLater(refreshPending); Qt.callLater(updateAxisExtents) }
@@ -143,7 +153,7 @@ Item {
         repeat: true
         onTriggered: root.now = Date.now() / 1000
     }
-    onScanSummaryChanged: root.now = Date.now() / 1000
+    onScanSummaryChanged: { root.now = Date.now() / 1000; Qt.callLater(refreshPending) }
 
     signal newLiveScan(var scanner)
     signal loadFromFile(url fileName)
@@ -604,6 +614,7 @@ Item {
                     model: root.pendingSpans.length
                     Item {
                         id: unread
+                        objectName: 'unmeasuredHatch'
                         readonly property var at: root.pendingSpans[index] || [0, 0]
                         property real span: axisX.max - axisX.min
                         property real x0: span > 0 ? Math.max(0, (at[0] - axisX.min) / span * pendingMarks.width) : 0
@@ -624,7 +635,10 @@ Item {
                                 gap: 10
                             }
                         }
-                        Rectangle { width: 1; height: parent.height; color: root.accent }
+                        Rectangle {
+                            width: 1; height: parent.height
+                            color: root.liveSelected ? root.accent : (root.darkUi ? '#7d8794' : '#8a919b')
+                        }
                     }
                 }
             }

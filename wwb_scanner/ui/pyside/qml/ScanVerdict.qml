@@ -79,6 +79,16 @@ Item {
             Layout.maximumWidth: implicitWidth + 1
         }
         Label {
+            objectName: 'verdictShare'
+            // how much of the asked range a stopped scan did measure: from the points, never guessed
+            readonly property bool known: root.kind === 'gaps' && !!root.summary
+                                          && root.summary.share !== null && root.summary.share !== undefined
+            visible: known
+            text: known ? qsTr("%1% of the range measured").arg(Math.min(99, Math.floor(root.summary.share * 100))) : ''
+            color: root.tone
+            font.pointSize: 9
+        }
+        Label {
             objectName: 'verdictWhen'
             text: root.when
             opacity: 0.75

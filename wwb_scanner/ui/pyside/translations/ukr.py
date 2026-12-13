@@ -222,6 +222,7 @@ CATALOG = {
     'Own lines below 31 MHz stay': 'Завади нижче 31 МГц не приховано',
     'Own lines of the dongle hidden: %1': 'Приховано власних завад донгла: %1',
     'Parts of the range were not measured': 'Частину діапазону не виміряно',
+    '%1% of the range measured': 'Виміряно %1% діапазону',
     'Plug the receiver in': 'Підключіть приймач',
     'Possible dongle products': 'Можливі продукти донгла',
     'Possible images': 'Можливі копії сигналів',

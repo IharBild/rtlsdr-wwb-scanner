@@ -61,6 +61,22 @@ def not_measured(freqs, levels, requested=()):
     return merged
 
 
+def measured_share(holes, requested):
+    """Part (0 .. below 1) of the asked ranges that has points, for a scan with holes. None when
+    there are no holes or the asked ranges are not known: it is never worked out from guesses,
+    and a scan with holes never reads 100 %."""
+    if not holes or not requested:
+        return None
+    asked = sum(max(0., float(b) - float(a)) for a, b in requested)
+    if asked <= 0:
+        return None
+    lost = 0.
+    for a, b in holes:
+        for lo, hi in requested:
+            lost += max(0., min(float(b), float(hi)) - max(float(a), float(lo)))
+    return min(max(0., 1. - lost / asked), 0.999)
+
+
 def pending(spectrum):
     """[(lo, hi)] MHz a running scan was asked to read and has not read yet."""
     requested = requested_ranges(spectrum)
@@ -158,10 +174,11 @@ def _remarks_of_cleaning(spectrum):
 def summarize(spectrum):
     """dict(state, remarks, ours). state: 'empty' (no points), 'gaps' (parts not
     measured), 'remarks', 'clean', 'imported' (nothing to say, but the file does
-    not tell how the scan went). ours: the settings of the scan are known."""
+    not tell how the scan went). ours: the settings of the scan are known. share: the part of the
+    asked ranges that was measured, only for a scan with holes whose asked ranges are known."""
     data = getattr(spectrum, 'sample_data', None)
     if data is None or not getattr(data, 'size', 0):
-        return dict(state='empty', remarks=[], ours=False)
+        return dict(state='empty', remarks=[], ours=False, share=None)
     requested = requested_ranges(spectrum)
     holes = not_measured(data['frequency'], data['dbFS'], requested)
     remarks = [_remark('not_measured', 'error', spans=holes)] if holes else []
@@ -175,4 +192,4 @@ def summarize(spectrum):
         state = 'remarks'
     else:
         state = 'clean' if requested else 'imported'
-    return dict(state=state, remarks=remarks, ours=bool(requested))
+    return dict(state=state, remarks=remarks, ours=bool(requested), share=measured_share(holes, requested))
