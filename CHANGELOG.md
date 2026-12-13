@@ -2,6 +2,16 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 1, 13.12.2026)
+
+Window only; no change of scanning, levels or export files. **Not checked** on the PC, macOS, Windows scaling
+or with a screen reader.
+
+- Status bar: a receiver chip with the name, the sample rate and the gain in the unit of that receiver (an index
+  for the Airspy, dB for the RTL-SDR). A click opens the device settings. The mockups' "+45 dB" for index 21 is not
+  taken over: an index is not a dB value.
+- "To check": a count beside the heading; the card "Overload" has a button "Gain settings".
+
 ## Unreleased (design audit, 09.12.2026)
 
 Window only; no change of scanning, levels or export files. **Not checked** on the PC, macOS, Windows scaling,

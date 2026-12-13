@@ -10,6 +10,8 @@ Item {
     property bool darkUi: true
     signal showSpan(real lo, real hi)
     signal openSettings()
+    // the overload is cured at the receiver: the gain is set in the device settings
+    signal openDevice()
 
     readonly property var remarks: summary ? summary.remarks : []
     readonly property var cards: remarks.filter(function(r) { return r.level !== 'info' })
@@ -74,11 +76,32 @@ Item {
             id: column
             width: scroll.availableWidth
             spacing: 6
-            Label {
+            RowLayout {
                 visible: root.cards.length > 0
-                text: qsTr("To check")
-                font.bold: true
                 Layout.leftMargin: 4
+                spacing: 8
+                Label {
+                    text: qsTr("To check")
+                    font.bold: true
+                }
+                // how many cards (Stitch mockups, 13.12.2026)
+                Rectangle {
+                    objectName: 'remarksCountBadge'
+                    readonly property string count: String(root.cards.length)
+                    implicitWidth: Math.max(20, countText.implicitWidth + 10)
+                    implicitHeight: 20
+                    radius: 10
+                    color: colours.warning
+                    Label {
+                        id: countText
+                        objectName: 'remarksCount'
+                        anchors.centerIn: parent
+                        text: parent.count
+                        font.pointSize: 9
+                        font.bold: true
+                        color: colours.onTone
+                    }
+                }
             }
             Repeater {
                 model: root.cards
@@ -117,23 +140,35 @@ Item {
                             opacity: 0.85
                             wrapMode: Text.Wrap
                         }
-                        ToolButton {
-                            objectName: 'remarkAction_' + card.remark.kind
-                            readonly property bool calibration: card.remark.kind === 'floor' || card.remark.kind === 'hf'
-                            visible: calibration || card.places.length > 0
-                            text: calibration ? qsTr("Scan settings")
-                                  : card.places.length > 1 && card.next > 0
-                                    ? qsTr("Show next (%1 of %2)").arg(card.next % card.places.length + 1).arg(card.places.length)
-                                    : qsTr("Show on graph")
-                            font.pointSize: 9
-                            onClicked: {
-                                if (calibration) {
-                                    root.openSettings();
-                                    return;
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            ToolButton {
+                                objectName: 'remarkAction_' + card.remark.kind
+                                readonly property bool calibration: card.remark.kind === 'floor' || card.remark.kind === 'hf'
+                                visible: calibration || card.places.length > 0
+                                text: calibration ? qsTr("Scan settings")
+                                      : card.places.length > 1 && card.next > 0
+                                        ? qsTr("Show next (%1 of %2)").arg(card.next % card.places.length + 1).arg(card.places.length)
+                                        : qsTr("Show on graph")
+                                font.pointSize: 9
+                                onClicked: {
+                                    if (calibration) {
+                                        root.openSettings();
+                                        return;
+                                    }
+                                    var s = card.places[card.next % card.places.length];
+                                    card.next += 1;
+                                    root.showSpan(s[0], s[1]);
                                 }
-                                var s = card.places[card.next % card.places.length];
-                                card.next += 1;
-                                root.showSpan(s[0], s[1]);
+                            }
+                            // the way on for an overload: lower the gain (the receiver's settings)
+                            ToolButton {
+                                objectName: 'remarkGain_' + card.remark.kind
+                                visible: card.remark.kind === 'unmeasurable'
+                                text: qsTr("Gain settings")
+                                font.pointSize: 9
+                                onClicked: root.openDevice()
                             }
                         }
                     }

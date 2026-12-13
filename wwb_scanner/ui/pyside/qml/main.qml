@@ -417,6 +417,16 @@ ApplicationWindow {
                 }
             }
 
+            // the receiver, its rate and gain (in the unit of that receiver) are always in view
+            ReceiverChip {
+                Layout.rightMargin: tokens.margin
+                darkUi: window.darkUi
+                name: device_config.device ? device_config.device.text : ''
+                rateKhz: device_config.scanSampleRate
+                gain: scanner.gainText(device_config.scanGain, device_config.airspy ? 'airspy' : 'rtlsdr')
+                onClicked: device_config.open()
+            }
+
         }
     }
 

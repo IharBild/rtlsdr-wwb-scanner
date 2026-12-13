@@ -264,6 +264,10 @@ CATALOG = {
     'Set a range or open Bands, then press F5': 'Задайте диапазон или откройте «Диапазоны», затем нажмите F5',
     'Zoom in': 'Увеличить',
     'Zoom out': 'Уменьшить',
+    'Gain settings': 'Настройки усиления',
+    '%1 kHz': '%1 кГц',
+    'Receiver and gain: %1': 'Приёмник и усиление: %1',
+    'Receiver and gain. Click to open the device settings.': 'Приёмник и усиление. Нажмите, чтобы открыть настройки устройства.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

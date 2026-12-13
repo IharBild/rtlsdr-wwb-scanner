@@ -1143,6 +1143,7 @@ Item {
             darkUi: root.darkUi
             onShowSpan: function(lo, hi) { viewController.showRange(lo, hi) }
             onOpenSettings: root.openSettings()
+            onOpenDevice: root.openDevice()
           }
         }
     }
