@@ -120,8 +120,37 @@ ApplicationWindow {
     palette.toolTipBase: darkUi ? "#252b2e" : "#ffffdc"
     palette.toolTipText: darkUi ? "#dee3e8" : "#000000"
 
+    // The top bar of the mockups: the name and version, the menu, and the receiver at the right edge.
+    // The brand and the chip stand on the background of the menu bar; the padding keeps the menu
+    // list off the chip (a list would catch its clicks).
     menuBar: MenuBar {
-        leftPadding: 10                 // the words start on the 16 px line of the bars below
+        id: mainMenu
+        leftPadding: brandLabel.width + 28
+        rightPadding: topChip.width + 32
+        topPadding: 8; bottomPadding: 8
+        background: Rectangle {
+            implicitHeight: 40
+            color: tokens.bg
+            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: tokens.line }
+            Row {
+                id: brandLabel
+                x: tokens.margin
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Label { text: Qt.application.name; font.bold: true; font.pointSize: 10; color: tokens.text }
+                Label { text: Qt.application.version.trim(); font.pointSize: 10; color: tokens.muted }
+            }
+            // the receiver, its rate and gain (in the unit of that receiver) are always in view
+            ReceiverChip {
+                id: topChip
+                anchors { right: parent.right; rightMargin: tokens.margin; verticalCenter: parent.verticalCenter }
+                darkUi: window.darkUi
+                name: device_config.device ? device_config.device.text : ''
+                rateKhz: device_config.scanSampleRate
+                gain: scanner.gainText(device_config.scanGain, device_config.airspy ? 'airspy' : 'rtlsdr')
+                onClicked: device_config.open()
+            }
+        }
         FitMenu {
             title: qsTr("&File")
             Action {
@@ -313,6 +342,10 @@ ApplicationWindow {
     footer: ToolBar {
         // V21.1: room for two lines of the status text (long messages were cut)
         implicitHeight: tokens.unit * 5     // 40
+        background: Rectangle {
+            color: tokens.bg
+            Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: tokens.line }
+        }
         leftPadding: 0; rightPadding: 0; topPadding: 0; bottomPadding: 0
         RowLayout {
             anchors.fill: parent
@@ -417,14 +450,16 @@ ApplicationWindow {
                 }
             }
 
-            // the receiver, its rate and gain (in the unit of that receiver) are always in view
-            ReceiverChip {
+            // the keys that work (Stitch mockups: the hints stand at the right of the status bar)
+            Label {
+                objectName: 'keyHints'
                 Layout.rightMargin: tokens.margin
-                darkUi: window.darkUi
-                name: device_config.device ? device_config.device.text : ''
-                rateKhz: device_config.scanSampleRate
-                gain: scanner.gainText(device_config.scanGain, device_config.airspy ? 'airspy' : 'rtlsdr')
-                onClicked: device_config.open()
+                text: qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view")
+                color: tokens.muted
+                font.family: tokens.mono
+                font.pointSize: 9
+                elide: Text.ElideLeft
+                Layout.maximumWidth: window.width * 0.4
             }
 
         }

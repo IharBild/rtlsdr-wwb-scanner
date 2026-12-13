@@ -421,9 +421,9 @@ Item {
         z: 10
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: hViewControls.bottom
+        anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.rightMargin: side.width
+        anchors.rightMargin: sidePanel.width
         visible: root.showStartGuide && chartSelect.count === 0
         darkUi: root.darkUi
         receiver: root.receiverName
@@ -454,8 +454,8 @@ Item {
         id: hViewControls
         objectName: 'graphViewControls'
         anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
+        anchors.right: sidePanel.left
+        anchors.bottom: parent.bottom
         height: implicitHeight
         controller: viewController
         // the line and the buttons stand on the edges of the plot
@@ -466,8 +466,8 @@ Item {
     ScanProgress {
         id: progressRow
         anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: hViewControls.bottom
+        anchors.right: sidePanel.left
+        anchors.top: parent.top
         height: implicitHeight
         running: root.scanRunning
         darkUi: root.darkUi
@@ -481,7 +481,7 @@ Item {
     ScanVerdict {
         id: verdictBar
         anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.right: sidePanel.left
         anchors.top: progressRow.bottom
         durationS: root.activeSpectrum && root.activeSpectrum.durationS ? root.activeSpectrum.durationS : 0
         height: implicitHeight
@@ -490,13 +490,13 @@ Item {
         darkUi: root.darkUi
         highlight: root.highlightSelected
         scanCount: chartSelect.count
-        legendWidth: side.width
+        legendWidth: 250
     }
 
     ThresholdRow {
         id: thresholdBar
         anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.right: sidePanel.left
         anchors.top: verdictBar.bottom
         visible: root.showThreshold
         level: root.thresholdLevel
@@ -508,13 +508,26 @@ Item {
 
     RowLayout {
         anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.right: sidePanel.left
         anchors.top: thresholdBar.bottom
-        anchors.bottom: parent.bottom
-        spacing: 1
+        anchors.bottom: hViewControls.top
+        spacing: 0
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.topMargin: 8
+            // the card of the plot (Stitch mockups): a line and 8 px corners around the plot and its axes
+            Rectangle {
+                objectName: 'plotFrame'
+                anchors.fill: parent
+                z: 5
+                color: "transparent"
+                radius: 8
+                border.color: colours.line
+                border.width: 1
+            }
             ChartView {
                 id: chart
                 anchors.fill: parent
@@ -1174,41 +1187,54 @@ Item {
             }
         }
 
-        ColumnLayout {
-          id: side
-          // a narrow window gives the width to the frequencies
-          readonly property int listWidth: root.width < 1200 ? 200 : 250
-          Layout.minimumWidth: listWidth - 10
-          Layout.preferredWidth: listWidth
-          Layout.maximumWidth: listWidth
-          Layout.fillHeight: true
-          Layout.rightMargin: 16
-          Layout.topMargin: 8
-          Layout.bottomMargin: 16
-          spacing: 8
-          ChartSelect {
-            id: chartSelect
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.minimumHeight: 90
-            activeSpectrum: root.activeSpectrum
-            now: root.now
-            aids: aids
+    }
+    // the inspector of the mockups: 304 px wide, on the "low" surface, a line on its left edge
+    Rectangle {
+      id: sidePanel
+      objectName: 'sidePanel'
+      // a narrow window gives the width to the frequencies
+      readonly property int listWidth: root.width < 1200 ? 256 : 304
+      width: listWidth
+      anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
+      color: colours.card
+      Rectangle { anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: 1; color: colours.line }
+    ColumnLayout {
+      id: side
+      anchors.fill: parent
+      anchors.margins: 12
+      anchors.leftMargin: 13
+      spacing: 12
+      ChartSelect {
+        id: chartSelect
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.minimumHeight: 90
+        activeSpectrum: root.activeSpectrum
+        now: root.now
+        aids: aids
 
-            onSelected: function(spectrum, state) {
-                setActiveSpectrum(spectrum);
-            }
-            onRemoveRequested: function(spectrum) { root.removeSpectrum(spectrum) }
+        onSelected: function(spectrum, state) {
+            setActiveSpectrum(spectrum);
         }
-          ScanRemarks {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(implicitHeight, side.height * 0.62)
-            summary: root.scanSummary
-            darkUi: root.darkUi
-            onShowSpan: function(lo, hi) { viewController.showRange(lo, hi) }
-            onOpenSettings: root.openSettings()
-            onOpenDevice: root.openDevice()
-          }
-        }
+        onRemoveRequested: function(spectrum) { root.removeSpectrum(spectrum) }
+    }
+      ScanRemarks {
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.min(implicitHeight, side.height * 0.62)
+        summary: root.scanSummary
+        darkUi: root.darkUi
+        onShowSpan: function(lo, hi) { viewController.showRange(lo, hi) }
+        onOpenSettings: root.openSettings()
+        onOpenDevice: root.openDevice()
+      }
+    }
+    }
+    // the buttons of the view stand in the top right corner of the plot
+    ZoomPill {
+        objectName: 'zoomPill'
+        anchors { top: thresholdBar.bottom; topMargin: 16; right: sidePanel.left; rightMargin: 24 }
+        z: 6
+        controller: viewController
+        darkUi: root.darkUi
     }
 }

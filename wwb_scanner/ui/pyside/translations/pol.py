@@ -175,6 +175,7 @@ CATALOG = {
     'Free ranges': 'Wolne zakresy',
     'A scan is running: the list comes when it ends.': 'Trwa skan: lista pojawi się po jego zakończeniu.',
     'Threshold, dBFS/Hz:': 'Próg, dBFS/Hz:',
+    'F5: Start/Stop · Ctrl +/−: Zoom · Ctrl+0: Reset view': 'F5: Start/Stop · Ctrl +/−: Powiększenie · Ctrl+0: Resetuj widok',
     'Threshold %1 dBFS/Hz': 'Próg %1 dBFS/Hz',
     'free: %1 MHz': 'wolne: %1 MHz',
     'Edit': 'Zmień',

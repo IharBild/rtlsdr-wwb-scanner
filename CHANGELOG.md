@@ -2,6 +2,22 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 7, 13.12.2026)
+
+Layout of the window only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
+
+- Top bar as in the mockups: the name and version, the menu, and the receiver chip at the right edge (the chip
+  left the status bar); a line under the bar. The status bar has a line above it and the keys that work on the
+  right (F5, Ctrl +/-, Ctrl+0).
+- The buttons of the view (left, right, zoom in, out, Reset) are a pill in the top right corner of the plot;
+  only the thin line that moves the view stays under the plot. The plot gets the height of the old button row.
+- The Scans column is 304 px wide (256 px in a window narrower than 1200 px) on the card surface, with a line on
+  its left edge, from the tool bar to the status bar; the scan bar, the verdict and the threshold row stand beside it.
+- The plot has a card frame (1 px line, 8 px corners).
+- Changed expectations of existing tests: `test_layout_grid.py` (the buttons are in the pill, five
+  ToolButtons of 32 px, the Scans column), `test_window_audit_v232.py` (the screen-reader names are checked in
+  `ZoomPill.qml`).
+
 ## Unreleased (Stitch mockups, stage 6, 13.12.2026)
 
 Window colours only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.

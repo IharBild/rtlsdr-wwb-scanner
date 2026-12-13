@@ -93,21 +93,20 @@ for name in ('ruleToggle', 'spurToggle'):
     item = named(name)[0]
     assert round(item.property('height')) == 32 and round(item.property('width')) % 8 == 0, name
     assert round(item.mapToScene(QtCore.QPointF(0, 0)).y()) == min(top), name
-# the line of the view and the buttons under it stand on the edges of the plot
+# the line of the view stands under the plot, on its edges; the buttons of the view are a pill in the
+# top right corner of the plot (Stitch mockups, stage 7)
 hv = named('graphViewControls')[0]
 tx, tw = round(hv.property('trackX')), round(hv.property('trackWidth'))
 assert tw > 300, tw
 sbar = [i for i in below(hv) if i.metaObject().className().startswith('XScrollBar')][0]
 assert round(sbar.property('x')) == tx and round(sbar.property('width')) == tw, (tx, tw)
-hp = hv.mapToScene(QtCore.QPointF(0, 0))
-btn = [i for i in below(hv) if i.metaObject().className().startswith(('RoundButton_', 'Button_'))
-       and i.property('width') > 0]
+pill = named('zoomPill')[0]
+btn = [i for i in below(pill) if i.metaObject().className().startswith('ToolButton') and i.property('width') > 0]
 assert len(btn) == 5, [i.metaObject().className() for i in btn]
-xs = [(round(i.mapToScene(QtCore.QPointF(0, 0)).x() - hp.x()), round(i.property('width'))) for i in btn]
-assert min(x for x, w in xs) == tx, xs
-assert max(x + w for x, w in xs) == tx + tw, xs
 assert {round(i.property('height')) for i in btn} == {32}
-assert all(round(i.mapToScene(QtCore.QPointF(0, 0)).y()) > round(sbar.mapToScene(QtCore.QPointF(0, 0)).y()) + 16 for i in btn)
+side_x = named('sidePanel')[0].mapToScene(QtCore.QPointF(0, 0)).x()
+assert pill.mapToScene(QtCore.QPointF(0, 0)).x() + pill.property('width') <= side_x - 16, 'the pill is over the Scans column'
+assert round(named('sidePanel')[0].property('width')) in (256, 304)
 # the legend of the scans: only for two scans or more, and it starts on the left edge of the Scans cards
 vd = named('scanVerdict')[0]
 leg = named('verdictLegend')[0]

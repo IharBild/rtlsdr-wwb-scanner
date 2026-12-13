@@ -57,7 +57,7 @@ def test_scan_settings_are_a_modal_form_with_check_boxes():
 
 
 def test_symbol_buttons_have_names_for_screen_readers():
-    for name in ('ScanControls.qml', 'ChartSelectDelegate.qml', 'GraphHViewControls.qml'):
+    for name in ('ScanControls.qml', 'ChartSelectDelegate.qml', 'ZoomPill.qml'):
         assert 'Accessible.name' in _text(name), name
 
 

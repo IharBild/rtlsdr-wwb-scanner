@@ -175,6 +175,7 @@ CATALOG = {
     'Free ranges': 'Свабодныя ўчасткі',
     'A scan is running: the list comes when it ends.': 'Ідзе скан: спіс з’явіцца, калі ён скончыцца.',
     'Threshold, dBFS/Hz:': 'Парог, dBFS/Гц:',
+    'F5: Start/Stop · Ctrl +/−: Zoom · Ctrl+0: Reset view': 'F5: Старт/Стоп · Ctrl +/−: Маштаб · Ctrl+0: Скінуць выгляд',
     'Threshold %1 dBFS/Hz': 'Парог %1 dBFS/Гц',
     'free: %1 MHz': 'вольна: %1 МГц',
     'Edit': 'Змяніць',
