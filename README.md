@@ -61,7 +61,7 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.2** (08.12.2026) in the branch `v4-fixes`; the commands in
+Current version: **V23.2.1** (13.12.2026) in the branch `v4-fixes`; the commands in
 "Installation" below install it. New window, free ranges, scan verdict, Max hold, USA rules,
 macOS app and the first Airspy Mini fixes from a real receiver: see [CHANGELOG.md](CHANGELOG.md).
 Checked with the automated tests (simulator); **not yet checked as a whole on a dongle**. The last
@@ -275,6 +275,8 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V23.2.1** - **Fix: export to Sennheiser WSM from the window** (13.12.2026). In V23.2 it wrote no
+  file and said nothing; the other formats were fine. Details in [CHANGELOG.md](CHANGELOG.md).
 - **V23.2** - **New window, free ranges, receivers swapped without a restart** (08.12.2026).
   Details in [CHANGELOG.md](CHANGELOG.md). Take the floor calibrations again after updating.
 - **V23.1.1** - **Scans with gaps in every format, .sdb** (04.12.2026). Fix: "Scan these N ranges"
