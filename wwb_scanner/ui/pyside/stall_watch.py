@@ -61,3 +61,61 @@ class StallWatch(object):
                 logger.warning('GUI thread answered again after a pause of about %.1f s',
                                self._beat - reported_at)
                 reported_at = None
+
+
+class RenderProbe(object):
+    """Times the phases of a frame of a Qt Quick window and logs the slow ones (14.12.2026).
+
+    The stack of StallWatch ends in app.exec() when the GUI thread waits inside Qt, so it cannot say why.
+    The three phases: synchronisation (the GUI thread is blocked in it), rendering (the render thread),
+    swap (the wait for the screen or the GPU). Only a phase longer than ``threshold`` seconds is logged,
+    and the graphics API once, when the scene graph starts. The slots run in the render thread and only
+    read the clock; nothing is touched."""
+
+    def __init__(self, window, threshold=0.3, max_reports=30):
+        self.window = window
+        self.threshold = float(threshold)
+        self.max_reports = int(max_reports)
+        self.reports = 0
+        self._t = {}
+        direct = QtCore.Qt.ConnectionType.DirectConnection
+        window.sceneGraphInitialized.connect(self._on_initialized, direct)
+        window.sceneGraphError.connect(self._on_error, direct)
+        window.beforeSynchronizing.connect(lambda: self._mark('sync'), direct)
+        window.afterSynchronizing.connect(lambda: self._done('sync', 'synchronisation'), direct)
+        window.beforeRendering.connect(lambda: self._mark('render'), direct)
+        window.afterRendering.connect(self._after_render, direct)
+        window.frameSwapped.connect(lambda: self._done('swap', 'swap'), direct)
+        self._api_logged = False
+        if window.rendererInterface() is not None:      # the scene graph may have started already
+            self._on_initialized()
+
+    def _mark(self, key):
+        self._t[key] = time.perf_counter()
+
+    def _done(self, key, name):
+        start = self._t.pop(key, None)
+        if start is None:
+            return
+        took = time.perf_counter() - start
+        if took > self.threshold and self.reports < self.max_reports:
+            self.reports += 1
+            logger.warning('scene graph %s took %.2f s', name, took)
+
+    def _after_render(self):
+        self._done('render', 'rendering')
+        self._mark('swap')
+
+    def _on_initialized(self):
+        if self._api_logged:
+            return
+        self._api_logged = True
+        try:
+            api = self.window.rendererInterface().graphicsApi()
+            name = getattr(api, 'name', str(api))
+        except Exception as e:      # a diagnostic must not break the window
+            name = 'unknown (%s)' % e
+        logger.info('graphics API of the window: %s', name)
+
+    def _on_error(self, *args):
+        logger.error('scene graph error: %s', args[-1] if args else '')

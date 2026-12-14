@@ -282,7 +282,8 @@ def run(argv=None, selftest=None):
     win = roots[0]
     show_window(win)
     # 14.12.2026: a window that does not redraw for a while leaves a line with the place it is stuck in
-    from wwb_scanner.ui.pyside.stall_watch import StallWatch
+    from wwb_scanner.ui.pyside.stall_watch import StallWatch, RenderProbe
+    probe = RenderProbe(win)                          # the slow phase of a frame and the graphics API
     watch = StallWatch()
     QtCore.QTimer.singleShot(0, watch.start)        # from inside the event loop: the GUI thread
     app.aboutToQuit.connect(watch.stop)

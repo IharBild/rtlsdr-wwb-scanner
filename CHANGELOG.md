@@ -2,6 +2,12 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (diagnostics 2, 14.12.2026)
+
+- The log gets the graphics API of the window (Direct3D, OpenGL, software) and a line for every frame phase
+  (synchronisation, rendering, swap) that takes longer than 0.3 s. Reason: the first scan after the start
+  freezes the window for 7-35 s on the owner's PC, and the stack ends inside Qt. Nothing else changes.
+
 ## Unreleased (fix, window state, 14.12.2026)
 
 - A window closed maximized opens maximized again. The saved state was right (`maximized=true`), but

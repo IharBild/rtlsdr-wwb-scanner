@@ -93,7 +93,7 @@ Window (PySide6; QML in `wwb_scanner/ui/pyside/qml`)
 - `wwb_scanner/ui/selftest.py`: `--selftest` of the portable program.
 - `wwb_scanner/ui/pyside/__init__.py`: resources.
 - `wwb_scanner/ui/pyside/main.py`: application, style, error hooks.
-- `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s).
+- `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s) and which frame phase is slow.
 - `wwb_scanner/ui/pyside/scanner.py`: scan controls and scan thread.
 - `wwb_scanner/ui/pyside/graph.py`: graph model, decimation, export calls.
 - `wwb_scanner/ui/pyside/bands_qt.py`: bands for QML; `wwb_scanner/ui/pyside/aids.py`: `coordination.py` and `scan_summary.py` for QML.
