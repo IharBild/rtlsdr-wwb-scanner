@@ -2,6 +2,14 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, 14.12.2026)
+
+- The reading of the cursor over the plot (the highest point near the mouse) did not work since V23.2:
+  `SpectrumGraph.qml` and `LiveSpectrumGraph.qml` did not pass `get_peak_near` on, so every mouse move over
+  the plot raised a TypeError that went to the log (3800 lines in the log of the owner of 11-14.12) and the
+  crosshair showed no value. Found in the log of the owner. Not checked on the PC; whether it was the reason
+  of the slow window during the first scan is not known.
+
 ## Unreleased (Stitch mockups, stage 9, 14.12.2026)
 
 Sizes of the main screen, measured in the mockup (`wwb_scanner_1`) with the browser, 1600 x 1280. The owner

@@ -150,6 +150,11 @@ Item {
         return graphData.get_nearest_by_x(value);
     }
 
+    // the point the cursor reads: the highest one within ``reach`` MHz (Graph.qml, the crosshair)
+    function get_peak_near(value, reach){
+        return graphData.get_peak_near(value, reach);
+    }
+
     GraphTableModel {
         id: tblModel
     }
