@@ -2,6 +2,12 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, window state, 14.12.2026)
+
+- A window closed maximized opens maximized again. The saved state was right (`maximized=true`), but
+  `main.run()` called `win.show()` after the window had restored it, and that put the window back to the
+  ordinary state, so it always opened small. `show_window()` now shows the window only if it is not shown yet.
+
 ## Unreleased (diagnostics, 14.12.2026)
 
 - The window writes a warning to the log when its GUI thread does not answer for more than 0.5 s, with the

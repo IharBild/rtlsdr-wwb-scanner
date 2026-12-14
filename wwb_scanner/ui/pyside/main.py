@@ -165,6 +165,14 @@ def setup_settings(org=ORG_NAME, app_name=APP_NAME, migrate=None):
     return path
 
 
+def show_window(win):
+    """14.12.2026: the window of main.qml is visible from the start (``visible: true``) and puts back its
+    saved place and state in Component.onCompleted. A later ``win.show()`` took a maximized window back to
+    the ordinary state, so it always opened small. Show it only if it is not shown yet."""
+    if not win.isVisible():
+        win.show()
+
+
 def install_error_hooks():
     """V18.1: an error nobody caught (in a button handler, a file dialog,
     a background thread) used to show only in the console, or nowhere.
@@ -272,7 +280,7 @@ def run(argv=None, selftest=None):
                      'Reinstall the program.')
         return 1
     win = roots[0]
-    win.show()
+    show_window(win)
     # 14.12.2026: a window that does not redraw for a while leaves a line with the place it is stuck in
     from wwb_scanner.ui.pyside.stall_watch import StallWatch
     watch = StallWatch()
