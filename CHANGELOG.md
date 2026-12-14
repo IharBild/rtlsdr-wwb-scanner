@@ -2,6 +2,13 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (diagnostics, 14.12.2026)
+
+- The window writes a warning to the log when its GUI thread does not answer for more than 0.5 s, with the
+  line it is stuck in (`wwb_scanner.ui.stall`), and a line when it answers again. Reason: on the owner's
+  PC (Airspy Mini, Windows) the window did not redraw for a while during the first scan; the simulator
+  shows no such pause, so the place has to be found on the PC. Nothing else changes.
+
 ## Unreleased (fix, 14.12.2026)
 
 - The reading of the cursor over the plot (the highest point near the mouse) did not work since V23.2:
