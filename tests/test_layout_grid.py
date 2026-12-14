@@ -1,9 +1,8 @@
-"""Layout grid (08.12.2026): 8 px for the placing, 4 px inside a control.
+"""Layout of the top bars (08.12.2026; stage 9, 14.12.2026: the Stitch mockup wins over the 8 px grid).
 
-The window was laid out by eye (button heights 23, 24, 27, 38; gaps 5, 6, 12),
-so the elements did not stand on common lines. Now every size and gap is a
-multiple of 4, controls are 32 high, Start/Stop 40, the left edge of the left
-group is on the 8 px grid, and View > Layout grid draws it over the window.
+Every control of the top bar stands on one line and has one height. The sizes are the ones of
+the mockup: spacing 4, edge 12, a control 26 high, Start/Stop 36, the top bar 35, the tool bar 53,
+the status bar 25. View > Layout grid still draws a grid over the window.
 """
 import re
 from pathlib import Path
@@ -18,14 +17,12 @@ def _text(name):
     return (QML / name).read_text(encoding='utf-8')
 
 
-def test_theme_grid_tokens_are_multiples_of_four():
+def test_theme_size_tokens_are_the_sizes_of_the_mockup():
     src = _text('Theme.qml')
     values = {k: int(v) for k, v in re.findall(
-        r'readonly property int (half|unit|gap|margin|ctl|ctlLarge|bar):\s*(\d+)', src)}
-    assert set(values) == {'half', 'unit', 'gap', 'margin', 'ctl', 'ctlLarge', 'bar'}
-    assert values['half'] == 4 and values['unit'] == 8
-    assert all(v % 4 == 0 for v in values.values()), values
-    assert values['gap'] % 8 == 0 and values['margin'] % 8 == 0 and values['bar'] % 8 == 0
+        r'readonly property int (half|unit|gap|margin|ctl|ctlLarge|bar|topBar|statusBar):\s*(\d+)', src)}
+    assert values == {'half': 4, 'unit': 8, 'gap': 4, 'margin': 12, 'ctl': 26, 'ctlLarge': 36,
+                      'bar': 53, 'topBar': 35, 'statusBar': 25}, values
 
 
 def test_fixed_sizes_in_the_bars_are_on_the_grid():
@@ -75,23 +72,21 @@ def rows(root):
 head = [r for r in rows(controls) if not r[0].startswith('QQuick')]
 assert len(head) >= 8, head
 for cls, name, x, y, w, h in head:
-    assert h % 4 == 0 and w % 4 == 0, (name, cls, w, h)
     if name != 'scanButton':
-        assert h == 32, (name, h)
+        assert h == 26, (name, h)
 assert round(named('scanVerdict')[0].property('height')) % 8 == 0, named('scanVerdict')[0].property('height')
 top = {r[3] for r in head if r[1] != 'scanButton'}
 assert len(top) == 1, top                       # one line for every control of the row
 start = [r for r in head if r[1] == 'scanButton'][0]
-assert start[5] == 40
-assert start[3] + 20 == [r for r in head if r[1] == 'presetCombo'][0][3] + 16, start   # centred on it
-left = [r for r in head if r[2] < 520]
-assert all(r[2] % 8 == 0 for r in left), left
+assert start[5] == 36
+assert start[3] + 18 == [r for r in head if r[1] == 'presetCombo'][0][3] + 13, start   # centred on it
+assert min(r[2] for r in head) == 12, head              # the left edge of the first field: 12 px
 
 # the switches of the graph stand in the top bar now, as tall as the other tools
 win.setWidth(1700); pump(0.6)                     # they need room; in a narrow window they go first
 for name in ('ruleToggle', 'spurToggle'):
     item = named(name)[0]
-    assert round(item.property('height')) == 32 and round(item.property('width')) % 8 == 0, name
+    assert round(item.property('height')) == 26, name
     assert round(item.mapToScene(QtCore.QPointF(0, 0)).y()) == min(top), name
 # the line of the view stands under the plot, on its edges; the buttons of the view are a pill in the
 # top right corner of the plot (Stitch mockups, stage 7)

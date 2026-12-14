@@ -127,18 +127,21 @@ ApplicationWindow {
         id: mainMenu
         leftPadding: brandLabel.width + 28
         rightPadding: topChip.width + 32
-        topPadding: 8; bottomPadding: 8
+        topPadding: 5; bottomPadding: 6
+        spacing: 4
+        // the menu buttons of the mockup: 24 high, 8 px inside, a gap of 4
+        delegate: MenuBarItem { topPadding: 4; bottomPadding: 5; leftPadding: 8; rightPadding: 8 }
         background: Rectangle {
-            implicitHeight: 40
+            implicitHeight: tokens.topBar
             color: tokens.bg
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: tokens.line }
             Row {
                 id: brandLabel
                 x: tokens.margin
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                Label { text: Qt.application.name; font.bold: true; font.pointSize: 10; color: tokens.text }
-                Label { text: Qt.application.version.trim(); font.pointSize: 10; color: tokens.muted }
+                spacing: 8
+                Label { text: Qt.application.name; font.bold: true; font.pixelSize: 14; color: tokens.text }
+                Label { text: Qt.application.version.trim(); font.pixelSize: 12; font.family: tokens.mono; color: tokens.muted; anchors.verticalCenter: parent.verticalCenter }
             }
             // the receiver, its rate and gain (in the unit of that receiver) are always in view
             ReceiverChip {
@@ -345,8 +348,8 @@ ApplicationWindow {
     }
 
     footer: ToolBar {
-        // V21.1: room for two lines of the status text (long messages were cut)
-        implicitHeight: tokens.unit * 5     // 40
+        // the status bar of the mockup: one line (a longer message is cut and shown whole in the tip)
+        implicitHeight: tokens.statusBar
         background: Rectangle {
             color: tokens.bg
             Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: tokens.line }
@@ -438,9 +441,7 @@ ApplicationWindow {
                 Layout.rightMargin: tokens.margin
                 text: statusHub.text
                 elide: Text.ElideRight
-                wrapMode: Text.Wrap             // V21.1: up to two lines, the rest in the tooltip
-                maximumLineCount: 2
-                lineHeight: 0.92
+                maximumLineCount: 1             // the status bar of the mockup is one line; the whole text is in the tip
                 font.pointSize: 9
                 color: statusHub.level == 'error' ? tokens.error
                      : statusHub.level == 'warning' ? tokens.warning : palette.windowText

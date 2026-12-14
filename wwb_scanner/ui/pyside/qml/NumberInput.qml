@@ -40,8 +40,8 @@ Frame {
     topPadding: 6
     bottomPadding: 6
 
-    // fixed-height fields (the top bar): the width is a multiple of 8, the label included
-    implicitWidth: fieldHeight > 0 ? Math.ceil((col.implicitWidth + leftPadding + rightPadding) / 8) * 8
+    // fixed-height fields (the top bar): as wide as the digits and the unit need
+    implicitWidth: fieldHeight > 0 ? Math.ceil(col.implicitWidth + leftPadding + rightPadding)
                                    : contentWidth + leftPadding + rightPadding
 
     ColumnLayout {
@@ -60,7 +60,7 @@ Frame {
         RowLayout {
           Layout.alignment: Qt.AlignLeft | Qt.AlignTop
           Layout.fillWidth: true
-          spacing: 8
+          spacing: root.fieldHeight > 0 ? 4 : 8
         TextField {
             id: txtField
             Layout.fillWidth: true
@@ -72,10 +72,7 @@ Frame {
             // gone as soon as there is something to read there
             placeholderText: root.nameInside && root.showHint ? lbl.text : ''
             maximumLength: 9      // '1766.000' has 8 characters (was cut to '.766.00')
-            // on the grid (a multiple of 8) where the field has a fixed height
-            implicitWidth: root.fieldHeight > 0
-                           ? Math.ceil((txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding) / 8) * 8
-                           : txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding
+                        implicitWidth: txtMetrics.maxWidth + txtField.leftPadding + txtField.rightPadding
             Layout.minimumWidth: implicitWidth
             implicitHeight: root.fieldHeight > 0 ? root.fieldHeight
                             : txtMetrics.height + txtField.topPadding + txtField.bottomPadding
@@ -105,7 +102,6 @@ Frame {
             text: root.unit
             opacity: 0.7
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 32           // fixed: the field itself stays a multiple of 8
         }
         }
     }

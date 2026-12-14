@@ -171,7 +171,7 @@ def test_qml_texts():
         text = _read(QML, name)
         assert 'BoxCheck {' in text and 'CheckBox {' not in text, name
     main = _read(QML, 'main.qml')
-    assert "objectName: 'statusLine'" in main and 'maximumLineCount: 2' in main
+    assert "objectName: 'statusLine'" in main and 'maximumLineCount: 1' in main
 
 
 def test_cursor_takes_the_nearest_point_and_rename_reaches_the_scan():

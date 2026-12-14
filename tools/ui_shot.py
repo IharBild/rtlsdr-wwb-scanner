@@ -27,7 +27,7 @@ def main():
     ui_main.register_qml_types()
     engine.load(str(qml_dir / 'main.qml'))
     win = engine.rootObjects()[0]
-    win.setWidth(1600); win.setHeight(900); win.show()
+    win.setWidth(int(os.environ.get('SHOT_W', 1600))); win.setHeight(int(os.environ.get('SHOT_H', 900))); win.show()
     if os.environ.get('SHOT_LIGHT'):
         win.setProperty('darkUi', False)
     if os.environ.get('SHOT_SCAN_DIALOG'):
@@ -85,6 +85,22 @@ def main():
         import logging
         logging.getLogger('wwb_scanner.status').info(os.environ['SHOT_STATUS'])
         qa_ui.pump(app, 0.5)
+    if os.environ.get('SHOT_RECTS'):          # stage 9: geometry of visible items, to compare with the mockup
+        import json
+        rows = []
+        for o in win.findChildren(QtCore.QObject):
+            if not (hasattr(o, 'mapToScene') and hasattr(o, 'isVisible') and o.isVisible()):
+                continue
+            w, h = o.width(), o.height()
+            if w < 2 or h < 2:
+                continue
+            p = o.mapToScene(QtCore.QPointF(0, 0))
+            f = o.property('font')
+            rows.append([o.metaObject().className().split('_')[0], o.objectName(), round(p.x()), round(p.y()),
+                         round(w), round(h), str(o.property('text') or '')[:28],
+                         f.pixelSize() if f is not None and f.pixelSize() > 0 else (round(f.pointSizeF() * 96 / 72, 1) if f is not None else None),
+                         f.family() if f is not None else None])
+        json.dump(rows, open(os.environ['SHOT_RECTS'], 'w'))
     img = win.grabWindow()
     if img.width() == 0:            # software backend under xvfb: grab the screen instead
         qa_ui.pump(app, 1.0)

@@ -456,6 +456,8 @@ Item {
         anchors.left: parent.left
         anchors.right: sidePanel.left
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12            // inside the frame of the plot, as in the mockup
+        z: 6
         height: implicitHeight
         controller: viewController
         // the line and the buttons stand on the edges of the plot
@@ -510,7 +512,7 @@ Item {
         anchors.left: parent.left
         anchors.right: sidePanel.left
         anchors.top: thresholdBar.bottom
-        anchors.bottom: hViewControls.top
+        anchors.bottom: parent.bottom
         spacing: 0
         Item {
             Layout.fillWidth: true
@@ -518,6 +520,7 @@ Item {
             Layout.leftMargin: 12
             Layout.rightMargin: 12
             Layout.topMargin: 8
+            Layout.bottomMargin: 12
             // the card of the plot (Stitch mockups): a line and 8 px corners around the plot and its axes
             Rectangle {
                 objectName: 'plotFrame'
@@ -539,7 +542,7 @@ Item {
                 animationOptions: ChartView.NoAnimation
                 property var activeSeries
                 theme: root.darkUi ? ChartView.ChartThemeDark : ChartView.ChartThemeLight
-                margins { top: 4; bottom: 4; left: 4; right: 8 }
+                margins { top: 4; bottom: 20; left: 4; right: 8 }     // the bottom: room for the scroll line inside the frame
 
                 // Studio look: applied after the Qt chart theme (a theme
                 // change resets all colours)

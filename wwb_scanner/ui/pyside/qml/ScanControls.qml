@@ -5,7 +5,7 @@ import WwbCompat 1.0
 
 RowLayout {
     id: root
-    // the grid: gaps of 8, controls 32 high, the main button 40, edges 16
+    // the mockup: gaps of 4, controls 26 high, the main button 36, edges 12
     spacing: grid.gap
     Theme { id: grid }
     property ScanConfig config
@@ -45,7 +45,7 @@ RowLayout {
     // measured, not fixed numbers: fonts differ between systems. The end of what
     // stands left of the spacer, plus the buttons right of it.
     readonly property real leftEnd: bandsBtn.x + bandsBtn.width
-    readonly property real wideStart: Math.ceil(Math.max(136, scanButton.implicitWidth) / 8) * 8
+    readonly property real wideStart: Math.max(116, scanButton.implicitWidth)
     readonly property real startNeed: leftEnd + wideStart + maxHoldBtn.implicitWidth + 96
     // the three buttons need room; in a narrow window they stay in the File menu
     // counted with the plain word "Receiver": the gain on the button must never
@@ -204,7 +204,7 @@ RowLayout {
     ComboBox {
         id: presetCombo
         objectName: 'presetCombo'
-        Layout.preferredWidth: 168
+        Layout.preferredWidth: 128
         Layout.preferredHeight: grid.ctl
         leftPadding: 5              // with the 3 px of the style the text starts 8 px from the edge, as in the fields
         model: presetModel
@@ -268,7 +268,7 @@ RowLayout {
         id: bandsBtn
         background: ButtonOutline { control: bandsBtn }
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         objectName: 'bandsButton'
         text: root.rangeCount > 1 ? qsTr("Bands: %1 ranges").arg(root.rangeCount) : qsTr("Bands...")
         enabled: !root.scanRunning
@@ -285,7 +285,7 @@ RowLayout {
         background: ButtonOutline { control: ruleBtn }
         objectName: 'ruleToggle'
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         visible: root.roomForSwitches
         text: (checked ? '\u2713 ' : '') + qsTr("Country rules")
         checkable: true
@@ -299,7 +299,7 @@ RowLayout {
         background: ButtonOutline { control: spurBtn }
         objectName: 'spurToggle'
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         visible: root.roomForSwitches
         text: (checked ? '\u2713 ' : '') + qsTr("Hidden spurs")
         checkable: true
@@ -380,7 +380,7 @@ RowLayout {
         id: receiverBtn
         background: ButtonOutline { control: receiverBtn }
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         objectName: 'receiverButton'
         text: root.roomForGain ? qsTr("Receiver") + ' \u00b7 ' + root.gainText : qsTr("Receiver")
         visible: root.roomForTools
@@ -391,7 +391,7 @@ RowLayout {
         id: settingsBtn
         background: ButtonOutline { control: settingsBtn }
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         objectName: 'scanSettingsButton'
         text: qsTr("Scan settings")
         visible: root.roomForTools
@@ -402,7 +402,7 @@ RowLayout {
         id: exportBtn
         background: ButtonOutline { control: exportBtn }
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         objectName: 'exportButton'
         text: qsTr("Export")
         visible: root.roomForTools
@@ -482,7 +482,7 @@ RowLayout {
         background: Rectangle {
             implicitWidth: 100
             implicitHeight: grid.ctlLarge
-            radius: 5
+            radius: 6
             readonly property color base: root.scanRunning ? "#dc2626" : "#2563eb"
             color: !scanButton.enabled ? Qt.rgba(base.r, base.g, base.b, 0.45)
                    : scanButton.down ? Qt.darker(base, 1.25) : base
@@ -502,7 +502,7 @@ RowLayout {
         id: maxHoldBtn
         background: ButtonOutline { control: maxHoldBtn }
         Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: Math.ceil(implicitWidth / grid.unit) * grid.unit
+        Layout.preferredWidth: implicitWidth
         objectName: 'maxHoldButton'
         // last in the row: in a narrow window Start and Stop stay in sight
         Layout.rightMargin: grid.margin

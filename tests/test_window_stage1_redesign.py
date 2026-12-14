@@ -81,7 +81,7 @@ win.setWidth(3000)
 pump(0.5)
 row = button.parentItem()
 seen = [(n, row.property(n)) for n in ('width', 'leftEnd', 'startNeed')]
-assert named('exportButton')[0].property('visible') and button.property('width') >= 130, (
+assert named('exportButton')[0].property('visible') and button.property('width') >= 116, (
     seen, button.property('width'))
 print('child ok', flush=True)
 '''

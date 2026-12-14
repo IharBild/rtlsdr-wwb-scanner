@@ -4,16 +4,18 @@ import QtQuick 2.12
 // and the light theme. The colours of the country rules stay in bands.py.
 QtObject {
     property bool dark: true
-    // The layout grid: 8 px for the placing of everything, 4 px for what is
-    // inside a control (Material 8/4 dp, Fluent 4 px units, Azure DevOps 4 px).
-    // Every size and gap in the window is a multiple of these.
+    // Sizes of the Stitch mockups (14.12.2026, stage 9: the mockup wins over the 8 px grid):
+    // spacing xs 4, sm 8, md 12; a control 26 high, Start 36, the top bar 35, the tool bar 53,
+    // the status bar 25. Dialogs keep their own spacing.
     readonly property int half: 4
     readonly property int unit: 8
-    readonly property int gap: 8            // between neighbours (buttons, fields)
-    readonly property int margin: 16        // from the window edge
-    readonly property int ctl: 32           // height of a control (compact density)
-    readonly property int ctlLarge: 40      // the main button (Start / Stop)
-    readonly property int bar: 56           // the header: 7 units
+    readonly property int gap: 4            // between neighbours (buttons, fields)
+    readonly property int margin: 12        // from the window edge
+    readonly property int ctl: 26           // height of a control (mockup)
+    readonly property int ctlLarge: 36      // the main button (Start / Stop)
+    readonly property int bar: 53           // the tool bar: 8 + 36 + 8 + the line
+    readonly property int topBar: 35        // the top bar with the menu and the receiver
+    readonly property int statusBar: 25     // the status bar
     // window colours: the design system of the Stitch mockups (13.12.2026, stage 4)
     readonly property color bg: dark ? "#0a0f12" : "#ffffff"
     readonly property color panel: dark ? "#0f1418" : "#f5faff"

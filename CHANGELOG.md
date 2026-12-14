@@ -2,6 +2,21 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Stitch mockups, stage 9, 14.12.2026)
+
+Sizes of the main screen, measured in the mockup (`wwb_scanner_1`) with the browser, 1600 x 1280. The owner
+decided that the mockup wins over the 8 px grid. **Not checked** on the PC, macOS, Windows scaling or with a
+screen reader; the dialogs are not compared yet (the next stages).
+
+- Top bar 35 px (was 43): the name 14 px bold, the version in JetBrains Mono, menu buttons 24 high with a
+  gap of 4; the receiver chip 26 high on the "container" surface with 4 px corners, its text in JetBrains Mono.
+- Tool bar 53 px: controls 26 px high (was 32), Start / Stop 116 x 36 (was 136 x 40), a gap of 4 (was 8), the
+  edge 12 (was 16); the widths of the buttons follow their text, no rounding to 8 px.
+- Status bar 25 px (was 40) and one line; a longer message is cut and stays whole in the tip and in the
+  report. Before it had two lines.
+- The frame of the plot reaches 12 px above the status bar and holds the scroll line.
+- Tests of the grid are changed to these values (listed in the report of the stage).
+
 ## Unreleased (Stitch mockups, stage 8, 13.12.2026)
 
 Look of the tool bar and the scan cards only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.

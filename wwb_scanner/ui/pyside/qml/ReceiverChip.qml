@@ -23,8 +23,9 @@ ToolButton {
     }
     text: root.name === '' ? qsTr("No receiver found yet") : root.parts.join(' · ')
 
-    font.pointSize: 9
-    implicitHeight: 32
+    font.pixelSize: 12
+    font.family: colours.mono
+    implicitHeight: 26
     hoverEnabled: true
     Accessible.name: qsTr("Receiver and gain: %1").arg(root.text)
     ToolTip.visible: hovered
@@ -51,8 +52,8 @@ ToolButton {
         }
     }
     background: Rectangle {
-        radius: 6
-        color: root.hovered ? colours.raised : 'transparent'
+        radius: 4
+        color: root.hovered ? colours.high : colours.raised
         border.color: colours.line
     }
 }
