@@ -2,6 +2,15 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, freeze at the first scan, 15.12.2026)
+
+- The window no longer freezes for 30-40 s at the first scan after the start (owner's PC, Windows,
+  Direct3D 11, Airspy Mini). Cause: the hatching of V23.2 (unread part of the scan, loss bands, overload
+  marks) was drawn with a QML Canvas that stroked the whole area on the CPU; py-spy showed the GUI thread in
+  `QPainter::strokePath`, and a build with a flat fill instead of the hatching had no pause. The hatching is
+  now drawn by `HatchPaint` (`hatch_item.py`): one small tile of lines, repeated. The lines are antialiased,
+  so they look a little softer than before. The data and the exports are not touched.
+
 ## Unreleased (diagnostics 2, 14.12.2026)
 
 - The log gets the graphics API of the window (Direct3D, OpenGL, software) and a line for every frame phase
