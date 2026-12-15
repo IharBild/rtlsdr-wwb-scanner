@@ -2,6 +2,13 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, white window at the start, 15.12.2026)
+
+- No white 800x600 window in the top left corner at the start. The window used to be shown at once
+  (`visible: true`) and restored its saved place and state about a second later. It is now shown after the
+  place and the state are set, so a window closed maximized appears maximized. The first start of the
+  program has no wait for the window, only the time Qt needs to load it.
+
 ## Unreleased (fix, freeze at the first scan, 15.12.2026)
 
 - The window no longer freezes for 30-40 s at the first scan after the start (owner's PC, Windows,

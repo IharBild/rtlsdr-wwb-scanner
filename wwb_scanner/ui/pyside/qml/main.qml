@@ -12,7 +12,10 @@ ApplicationWindow {
     // macOS has no family "monospace": Qt warns about it while the window loads.
     // V23.2: Qt 6 says "macos" here (Qt 5 said "osx"); the first CI run on a Mac showed the warning
     readonly property string monoFont: (Qt.platform.os === 'macos' || Qt.platform.os === 'osx') ? 'Menlo' : 'monospace'
-    visible: true
+    // 15.12.2026: not shown from the start. ``visible: true`` showed an empty 800x600 window in the top left
+    // corner for about a second (white, "not responding"), and only then the saved place was restored.
+    // Component.onCompleted puts back the place and the state first and shows the window after that.
+    visible: false
     // V23.1: the version after the name ("wwb_scanner V23.1"); an uninstalled
     // copy has no version and shows the name alone
     // (the version of an uninstalled copy is one space, see set_app_version)
@@ -64,7 +67,13 @@ ApplicationWindow {
     onWidthChanged: placementTimer.restart()
     onHeightChanged: placementTimer.restart()
     onVisibilityChanged: placementTimer.restart()
+    // puts back the saved place and state, then shows the window (it is not visible before, see ``visible``)
     function restorePlacement() {
+        applyPlacement();
+        if (!window.visible)
+            window.show();
+    }
+    function applyPlacement() {
         if (!placement.saved)
             return;
         var r = fitPlacement({x: placement.normalX, y: placement.normalY,
