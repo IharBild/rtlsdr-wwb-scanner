@@ -534,7 +534,11 @@ Item {
         id: thresholdBar
         anchors.left: parent.left
         anchors.right: sidePanel.left
-        anchors.top: verdictBar.bottom
+        anchors.top: parent.top
+        // The chart keeps its place and size when the progress bar and the verdict bar appear: a change of
+        // the chart size makes QtCharts rebuild and redraw every curve (a pause of up to a second at the
+        // start and the end of a scan, owner 16.12.2026). The band is reserved: 32 progress + 40 verdict.
+        anchors.topMargin: Math.max(72, progressRow.height + verdictBar.height)
         visible: root.showThreshold
         level: root.thresholdLevel
         freeMhz: root.thresholdFreeMhz

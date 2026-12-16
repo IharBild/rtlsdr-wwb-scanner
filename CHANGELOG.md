@@ -5,7 +5,8 @@ Versions up to V22.14 are described in [README.md](README.md).
 ## Unreleased (fix, shorter freezes at the start and the end of a scan, 16.12.2026)
 - Curves are drawn with flat line ends (`Qt.FlatCap`): cheaper to stroke, the same on a 1-2 px line.
 - Both ends of an axis move in one change (`QValueAxis.setRange`): one rebuild of the curves instead of two per axis.
-- Lab (the real window, scale x2, software rendering, simulator): pauses at the start and the end of a scan 1.2-1.4 s -> 0.6-0.9 s. Not measured on a PC with a real display.
+- The chart keeps its place and size when the progress bar and the verdict bar appear (a band of 72 px is reserved above it): no resize, no rebuild of every curve.
+- Lab (the real window, scale x2, software rendering, simulator): pauses at the start and the end of a scan 1.2-1.4 s -> 0.55-0.8 s. Not measured on a PC with a real display.
 
 ## Unreleased (fix, freezes while scanning, points per curve follow the chart width, 16.12.2026)
 
