@@ -482,6 +482,7 @@ Item {
         objectName: 'graphViewController'
         axisX: axisX
         axisY: axisY
+        rangeSetter: aids
     }
 
     GraphHViewControls {
