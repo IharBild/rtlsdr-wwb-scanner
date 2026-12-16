@@ -15,7 +15,19 @@ ApplicationWindow {
     // 15.12.2026: not shown from the start. ``visible: true`` showed an empty 800x600 window in the top left
     // corner for about a second (white, "not responding"), and only then the saved place was restored.
     // Component.onCompleted puts back the place and the state first and shows the window after that.
-    visible: false
+    // ``visible`` is not set here on purpose: setting it and ``visibility`` (restorePlacement) makes Qt warn
+    // "Conflicting properties", and a QML window is hidden until shown anyway.
+    // 16.12.2026: the owner's video showed the window white over the whole screen for about 1.2 s before the first
+    // frame (Windows paints it white until Direct3D has drawn once). It is shown transparent and made
+    // opaque by the first drawn frame; the timer is a safety net, so the window can never stay invisible.
+    // Only on the real Windows window: other platforms (the offscreen one of the tests, some Wayland setups)
+    // do not support window opacity and would warn at every start.
+    opacity: (Qt.platform.os === 'windows' && Qt.platform.pluginName === 'windows') ? 0 : 1
+    Connections {
+        target: window
+        function onFrameSwapped() { if (window.opacity < 1) window.opacity = 1; }
+    }
+    Timer { interval: 3000; running: true; onTriggered: if (window.opacity < 1) window.opacity = 1 }
     // V23.1: the version after the name ("wwb_scanner V23.1"); an uninstalled
     // copy has no version and shows the name alone
     // (the version of an uninstalled copy is one space, see set_app_version)

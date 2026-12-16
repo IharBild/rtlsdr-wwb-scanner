@@ -33,7 +33,7 @@ def mode_seen():
 def seen():
     if not first and obj.property('visible'):
         first.append((str(obj.property('visibility')), obj.property('x'), obj.property('y'),
-                      obj.property('width'), obj.property('height')))
+                      obj.property('width'), obj.property('height'), obj.property('opacity')))
 obj.visibleChanged.connect(seen)
 obj.visibilityChanged.connect(seen)
 obj.visibilityChanged.connect(mode_seen)
@@ -42,7 +42,10 @@ seen()
 loop = QtCore.QEventLoop(); QtCore.QTimer.singleShot(500, loop.quit); loop.exec()
 print('first shown', first)
 assert first, 'never shown'
-mode, x, y, w, h = first[0]
+mode, x, y, w, h, opacity0 = first[0]
+# the transparent start is only on the real Windows window (the offscreen plugin has no window opacity)
+assert opacity0 == 1, first
+assert obj.property('opacity') == 1, 'never made visible after the first frame'
 print('modes', modes)
 if %s:
     assert 'Windowed' not in modes, modes      # never shown as an ordinary window first
@@ -62,6 +65,7 @@ def _run(tmp_path, maximized, geo):
     r = subprocess.run([sys.executable, '-c', code], cwd=str(tmp_path), env=env,
                        capture_output=True, text=True, timeout=240)
     assert r.returncode == 0 and 'child ok' in r.stdout, (r.returncode, r.stdout[-1500:], r.stderr[-2500:])
+    assert 'Conflicting properties' not in r.stderr, r.stderr[-1500:]
 
 
 def test_main_window_first_shown_in_its_place_a_maximized_window_is_shown_maximized(tmp_path):
@@ -70,3 +74,15 @@ def test_main_window_first_shown_in_its_place_a_maximized_window_is_shown_maximi
 
 def test_main_window_first_shown_in_its_place_an_ordinary_window_is_shown_where_it_was(tmp_path):
     _run(tmp_path, False, (20, 30, 600, 450))
+
+
+def test_main_window_first_shown_in_its_place_is_transparent_until_the_first_frame_on_windows_only():
+    """16.12.2026: the video showed the window white over the whole screen for ~1.2 s before the first frame.
+    It starts transparent on the real Windows window and the first drawn frame makes it opaque; a timer is a
+    safety net. Other platforms (offscreen of the tests, Wayland) have no window opacity: no warning there."""
+    src = open(os.path.join(PKG, 'wwb_scanner', 'ui', 'pyside', 'qml', 'main.qml'), encoding='utf-8').read()
+    assert "opacity: (Qt.platform.os === 'windows' && Qt.platform.pluginName === 'windows') ? 0 : 1" in src
+    assert 'function onFrameSwapped() { if (window.opacity < 1) window.opacity = 1; }' in src
+    assert 'Timer { interval: 3000; running: true; onTriggered: if (window.opacity < 1) window.opacity = 1 }' in src
+    assert 'visible: false' not in src.split('ApplicationWindow {', 1)[1].split('Component.onCompleted', 1)[0].replace(
+        '``visible: true``', '')

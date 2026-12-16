@@ -2,6 +2,14 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, white window, second part, 16.12.2026)
+
+- The window no longer stays white over the whole screen for about 1.2 s before the first frame (video of
+  15.12 on Windows): it starts transparent and the first drawn frame makes it opaque (a timer after 3 s is a
+  safety net). Only on the real Windows window; other platforms have no window opacity.
+- Qt no longer warns "Conflicting properties 'visible' and 'visibility'" at the start: ``visible`` is not set
+  in main.qml any more (the window is hidden until it is shown anyway).
+
 ## Unreleased (fix, white window at the start, 15.12.2026)
 
 - No white 800x600 window in the top left corner at the start. The window used to be shown at once
