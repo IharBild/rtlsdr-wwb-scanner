@@ -550,6 +550,72 @@ OWN_LINE_BESIDE_MHZ = 0.1           # a stronger signal this close keeps the lin
 OWN_LINE_RING_MHZ = 0.3             # the floor that replaces a line is read this far out
 
 
+# Own lines on the grid of the receiver's clocks (profile.own_line_fixed_grid_mhz): one line
+# read 5 dB apart in two calibrations of one evening (600 MHz, 17.12.2026), so their level
+# is the higher of the last two calibrations.
+OWN_GRID_TOL_MHZ = 0.06
+
+
+def _on_grid(first, levels, step, grid_mhz):
+    """Is the top of a remembered line at a multiple of ``grid_mhz``?"""
+    if not grid_mhz:
+        return False
+    top = np.asarray(levels, dtype=np.float64)
+    mhz = float(first) + step * float(np.mean(np.flatnonzero(top == top.max())))
+    return abs(mhz - grid_mhz * round(mhz / grid_mhz)) <= OWN_GRID_TOL_MHZ
+
+
+def combine_own_lines(current, previous, step, grid_mhz):
+    """``current`` (own_lines_cal of a calibration) with the grid lines of the
+    calibration before it: the higher level point by point, and its own where
+    ``current`` has none. Lines off the grid are those of ``current`` alone."""
+    out = [[first, list(levels)] for first, levels in current]
+    for first, levels in previous:
+        if not _on_grid(first, levels, step, grid_mhz):
+            continue
+        a = int(round(first / step))
+        for line in out:
+            b = int(round(line[0] / step))
+            if _on_grid(line[0], line[1], step, grid_mhz) and a < b + len(line[1]) and b < a + len(levels):
+                lo = min(a, b)
+                both = np.full(max(a + len(levels), b + len(line[1])) - lo, -np.inf)
+                both[b - lo:b - lo + len(line[1])] = line[1]
+                np.maximum(both[a - lo:a - lo + len(levels)], levels, out=both[a - lo:a - lo + len(levels)])
+                line[0] = min(line[0], first)
+                line[1] = [float(v) for v in both]
+                break
+        else:
+            out.append([first, list(levels)])
+    return sorted(out, key=lambda e: e[0])
+
+
+def _own_lines_to_hide(prof, path):
+    """The own lines a scan hides by, from the profile read from ``path`` and its
+    .prev.npz. In memory only: each file keeps what its calibration measured."""
+    meta = prof.get('meta', {})
+    lines = meta.get('own_lines_cal')
+    grid = receiver_profile(meta.get('device_key', 'rtlsdr')).own_line_fixed_grid_mhz
+    freq = prof.get('freq')
+    if not lines or not grid or freq is None or len(freq) < 2:
+        return
+    step = float(np.median(np.diff(freq)))
+    prev_path = path[:-4] + '.prev.npz'
+    if os.path.exists(prev_path):
+        try:
+            prev = load_profile(prev_path)
+            pm = prev.get('meta', {})
+            same = all(pm.get(k) == meta.get(k) for k in ('serial', 'device_key', 'window_size')) and \
+                abs(float(np.median(np.diff(prev['freq']))) - step) < 1e-6 and \
+                not profile_matches(prev, meta.get('gain'), meta.get('sample_rate'),
+                                    prof.get('period_bins')) and \
+                prev.get('floor_ref_db', -200.) <= CAL_FLOOR_MAX_DB
+            if same:
+                lines = combine_own_lines(lines, pm.get('own_lines_cal') or [], step, grid)
+        except Exception as exc:
+            logger.warning('previous calibration %s is not used for the own lines: %s', prev_path, exc)
+    meta['own_lines_cal'] = lines
+
+
 def _local_floor(y, step):
     half = min(int(round(0.5 * OWN_CAL_FLOOR_MHZ / step)), y.size - 1)
     pad = np.pad(y, half, mode='reflect')   # 'edge' would hide a line at an end of the range
@@ -1076,6 +1142,8 @@ def find_profile(gain, sample_rate, period_bins=None, window=None):
         # V20.7.3: saved before the check existed (10.11 20:44: floor -65 dB)
         why = ('the calibration of %s is broken (floor %.1f dB, the dongle alone gives about -96 dB): '
                'calibrate again without antenna' % (prof.get('meta', {}).get('created', '?'), prof['floor_ref_db']))
+    if not why:
+        _own_lines_to_hide(prof, path)
     return (None, why) if why else (prof, '')
 
 

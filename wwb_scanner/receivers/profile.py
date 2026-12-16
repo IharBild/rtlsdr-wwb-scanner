@@ -49,6 +49,8 @@ class DeviceProfile:
     capabilities: frozenset = frozenset()   # of CAPABILITIES
     gain_mode: str = ''             # which gain table of the library the index sets
     own_line_grid_mhz: float = 0.   # own lines of the receiver: in a scan named, see below
+    # own lines at multiples of this are surely the receiver's clocks (scanner/cleanup.py)
+    own_line_fixed_grid_mhz: float = 0.
     # a spike at the tuning frequency: the centre of a tile is left to its neighbours
     has_dc_spike: bool = True
 
@@ -124,6 +126,7 @@ AIRSPY_MINI = DeviceProfile(
     gain_mode='sensitivity',
     # lines at multiples of 12 MHz (those of 24 MHz stronger), fixed in RF (08.12.2026)
     own_line_grid_mhz=12.0,
+    own_line_fixed_grid_mhz=6.0,    # with the weaker lines at odd multiples of 6 MHz
     # no line at the tuning frequency was seen (libairspy removes DC before the shift),
     # so the tiles are twice as far apart: 3.9 MHz at 6 MS/s
     has_dc_spike=False,
