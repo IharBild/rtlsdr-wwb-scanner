@@ -554,13 +554,18 @@ Item {
         }
     }
 
+    // The chart keeps its place and size when the progress bar and the verdict bar appear: a change of
+    // the chart size makes QtCharts rebuild and redraw every curve (a pause of up to a second at the
+    // start and the end of a scan, owner 16.12.2026). The band is reserved: 32 progress + 40 verdict.
+    readonly property real barsBand: Math.max(72, progressRow.height + verdictBar.height)
+
     ThresholdRow {
         id: thresholdBar
         // in the row of the verdict where there is room (mockup), else a row of its own
         readonly property bool inRow: root.showThreshold && verdictBar.kind !== ''
                                       && verdictBar.textEnd + contentWidth + verdictBar.rightEnd <= verdictBar.width
         x: inRow ? verdictBar.textEnd : 0
-        y: inRow ? verdictBar.y : verdictBar.y + verdictBar.height
+        y: inRow ? verdictBar.y : root.barsBand
         width: inRow ? contentWidth : sidePanel.x
         visible: root.showThreshold
         level: root.thresholdLevel
@@ -574,7 +579,7 @@ Item {
         anchors.left: parent.left
         anchors.right: sidePanel.left
         anchors.top: parent.top
-        anchors.topMargin: Math.max(verdictBar.y + verdictBar.height, root.showThreshold ? thresholdBar.y + thresholdBar.height : 0,
+        anchors.topMargin: Math.max(root.barsBand, root.showThreshold ? thresholdBar.y + thresholdBar.height : 0,
                                     emptyStatus.visible ? emptyStatus.y + emptyStatus.height : 0)
         anchors.bottom: parent.bottom
         spacing: 0

@@ -38,7 +38,7 @@ vt = box(named('verdictText')[0]); tt = box(named('thresholdText')[0])
 assert abs((vt[1] + vt[3] / 2) - (tt[1] + tt[3] / 2)) <= 2, (vt, tt)
 assert tt[0] > vt[0] + vt[2], (vt, tt)
 frame = box(named('plotFrame')[0])
-assert frame[1] - box(vd)[1] <= box(vd)[3] + 8, (frame, box(vd))     # one row, not two, above the plot
+assert frame[1] - box(vd)[1] <= 72 + 8, (frame, box(vd))     # the reserved band (72), no extra row for the threshold
 when = box(named('verdictWhen')[0])
 assert tt[0] > when[0] + when[2], (when, tt)
 # a narrow window: the threshold takes a second row and nothing overlaps
