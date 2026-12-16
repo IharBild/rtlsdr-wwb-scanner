@@ -245,6 +245,8 @@ REBUILD_THRESHOLD = 2000
 # small group (the strongest one, so narrow peaks stay visible); the scan
 # data and the saved CSV always keep every point.
 MAX_GRAPH_POINTS = 15000
+VIEW_MIN_POINTS = 800      # fewest points per line, however narrow the plot
+VIEW_MARGIN = .25          # drawn beyond the shown range on each side (a small pan needs no redraw)
 
 def group_size_for(num_points):
     """Points per chart point for a scan of ``num_points`` points. It is
@@ -352,6 +354,9 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._decim_k = None
         self._decim_span = None        # V22.13: MHz of the planned scan
         self._decim_checked = False
+        self._view_px = 0              # width of the plot in logical pixels, 0 = not known yet
+        self._view_lo = 0.             # shown range (MHz); lo >= hi = the whole scan
+        self._view_hi = 0.
         self._series = None
         self._mapper = None
         self._mapper_detached = False
@@ -633,17 +638,63 @@ class SpectrumGraphData(QtQuick.QQuickItem):
                 self._decim_k = k
         return step
 
+    def _chart_points(self, step):
+        """The points the chart draws: about one per pixel of its width (the
+        strongest of each group, so a peak stays), all of them of the shown
+        part when it is zoomed in. QtCharts strokes every line on the CPU with
+        antialiasing; 15 000 points per line made a frame take over a second on
+        a 4K screen. The scan data keeps every point."""
+        data = self.xy_data
+        # V22.15: a scan from a file has no planned size; its gap limit must use
+        # the group size that is really applied, else (more than ~30 000 points)
+        # most pairs of chart points looked like a hole and the line was torn up
+        k = self._decim_k or group_size_for(data.size)
+        if self._view_px > 0 and data.size:
+            budget = float(max(self._view_px, VIEW_MIN_POINTS))
+            lo, hi = self._view_lo, self._view_hi
+            if hi > lo:
+                span = hi - lo
+                x = data['x']
+                i0 = int(np.searchsorted(x, lo - VIEW_MARGIN * span))
+                i1 = int(np.searchsorted(x, hi + VIEW_MARGIN * span, side='right'))
+                data = data[i0:i1]
+                k = max(1., data.size / (budget * (1 + 2 * VIEW_MARGIN)), data.size / float(MAX_GRAPH_POINTS))
+            else:
+                # the planned size, not the points so far: the groups must not
+                # move while the scan grows
+                planned = self._decim_span / step if step and self._decim_span else data.size
+                k = max(k, planned / budget)
+        return with_gaps(decimate_max(data, k), gap_limit(step, k))
+
+    @Slot(int, float, float)
+    def set_view(self, width_px, lo, hi):
+        """The chart tells how wide its plot is (logical pixels) and which range
+        it shows (``lo`` >= ``hi``: the whole scan). The line is drawn again
+        only when that changed enough to matter."""
+        width_px = max(int(width_px), 0)
+        old_px, old_lo, old_hi = self._view_px, self._view_lo, self._view_hi
+        zoomed, was_zoomed = hi > lo, old_hi > old_lo
+        same_px = abs(width_px - old_px) <= 0.05 * max(old_px, 1)
+        if zoomed != was_zoomed:
+            same_view = False
+        elif zoomed:
+            tol = 0.02 * (hi - lo)
+            same_view = abs(lo - old_lo) <= tol and abs(hi - old_hi) <= tol
+        else:
+            same_view = True
+        if same_px and same_view:
+            return
+        self._view_px, self._view_lo, self._view_hi = width_px, float(lo), float(hi)
+        if self._model is not None and self.xy_data.size:
+            self._set_series_from_data()
+
     def _set_series_from_data(self):
         self._check_decimation()
         if self.model is None:
             return
         t0 = time.time()
         step = self._check_decimation()
-        # V22.15: a scan from a file has no planned size; its gap limit must use
-        # the group size that is really applied, else (more than ~30 000 points)
-        # most pairs of chart points looked like a hole and the line was torn up
-        k = self._decim_k or group_size_for(self.xy_data.size)
-        pts = with_gaps(decimate_max(self.xy_data, k), gap_limit(step, k))
+        pts = self._chart_points(step)
         if not self._replace_series(pts):
             self.model.set_from_graph_dtype(pts)
         dt = time.time() - t0

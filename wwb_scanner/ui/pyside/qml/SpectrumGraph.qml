@@ -116,6 +116,10 @@ Item {
     onMinValueChanged: { axisExtentsUpdate() }
     onMaxValueChanged: { axisExtentsUpdate() }
 
+    function setView(px, lo, hi){
+        graphData.set_view(px, lo, hi);
+    }
+
     function load_from_file(fileName){
         return graphData.load_from_file(fileName);
     }

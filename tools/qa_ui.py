@@ -230,8 +230,13 @@ def main():
     qt.load_charts()
     gds = find(win, lambda o: isinstance(o, ui_graph.SpectrumGraphData))
     counts = [g._series.count() for g in gds if getattr(g, '_series', None) is not None and hasattr(g._series, 'count')]
-    expect = ui_graph.decimate_max(np.zeros(npts, ui_graph.GRAPH_DTYPE), ui_graph.group_size_for((end - start) / 0.025)).size
-    check('U7', bool(counts) and max(counts) == expect, 'chart series points %s (expected %d)' % (counts, expect))
+    # the line has about one point per pixel of the plot (at least VIEW_MIN_POINTS), never more than
+    # the old limit; the scan itself keeps every point (npts)
+    chart_items = find(win, lambda o: o.metaObject().indexOfProperty('plotArea') >= 0)
+    px = int(chart_items[0].property("plotArea").width()) if chart_items else 0
+    want = max(px, ui_graph.VIEW_MIN_POINTS)
+    check('U7', bool(counts) and 0.5 * min(want, npts) <= max(counts) <= min(1.3 * want, ui_graph.MAX_GRAPH_POINTS + 1),
+          'chart series points %s (plot %d px, scan %d points)' % (counts, px, npts))
     # U8: no series animation (with replace() it redrew the line from the left on every update)
     charts = find(win, lambda o: o.metaObject().indexOfProperty('animationOptions') >= 0)
     # V21.4: through QML - PySide6 has no converter for the enum property

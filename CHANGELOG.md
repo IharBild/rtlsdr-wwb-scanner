@@ -2,6 +2,18 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, freezes while scanning, points per curve follow the chart width, 16.12.2026)
+
+- QtCharts strokes every curve on the CPU with antialiasing, and a frame took as long as the curves are long:
+  the owner's 4K screen at 200 % with three or four curves of 15 000 points gave pauses of 1.1-1.3 s about
+  every 1.2 s from the third scan on (py-spy: 57 % of the GUI thread in the chart's own rendering). A curve now
+  has about one point per logical pixel of the plot (at least 800); the strongest point of each group is drawn,
+  so a peak stays, and a hole of the scan is still a hole. Zoomed in, every point of the shown range is drawn
+  again. Antialiasing stays on. Only what is drawn: the scan data, the history and the exports keep every point.
+  Bench (chart_bench_big, 1920 x 1080 at scale 2, three curves, software rendering in the sandbox, not the
+  owner's PC): median frame 952 ms with 15 000 points, 268 ms with 1 700.
+- tools/qa_ui.py U7 expected 15 001 points on the chart (the old limit); it now expects about the plot width.
+
 ## Unreleased (fix, freezes while scanning, small axis changes, 16.12.2026)
 
 - A scan moved the ends of the level axis by hundredths of a dB with every tile (simulator: about two axis

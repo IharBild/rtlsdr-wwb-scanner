@@ -36,7 +36,8 @@ assert not hatched() and share_text() == ''           # a whole scan: nothing ha
 cfg('config.startFreq = 470'); cfg('config.endFreq = 1700')
 button.clicked.emit()
 end = time.time() + 60
-while js('activeSpectrum.series.count') < 500 and time.time() < end:
+# the line has one point per pixel of the plot (about 800 here), not up to 15 000: 50 points = about 6 % read
+while js('activeSpectrum.series.count') < 50 and time.time() < end:
     pump(0.1)
 pump(0.3)
 button.clicked.emit()

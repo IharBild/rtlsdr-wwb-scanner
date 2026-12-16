@@ -283,6 +283,7 @@ Item {
     Connections {
         target: chart
         function onPlotAreaChanged() {
+            viewSync.restart();
             if (Math.abs(chart.plotArea.height - root.fittedHeight) > 1) {
                 root.fittedHeight = chart.plotArea.height;
                 Qt.callLater(root.updateAxisExtents);
@@ -290,6 +291,38 @@ Item {
         }
     }
     property real fittedHeight: 0
+
+    // The lines are drawn with about one point per pixel of the plot (QtCharts
+    // strokes every line on the CPU: 15 000 points per line made a frame over
+    // a second on a 4K screen at 200 %). Every scan is told how wide the plot is,
+    // in logical pixels (one point per pixel of the window the user sees, not of
+    // the screen: on 4K at 200 % that is half the points), and which range is shown.
+    function syncView(){
+        var px = Math.round(chart.plotArea.width);
+        var zoomed = !viewController.isDefault;
+        var lo = zoomed ? Math.min(axisX.min, axisX.max) : 0;
+        var hi = zoomed ? Math.max(axisX.min, axisX.max) : 0;
+        for (var i = 0; i < root.spectrumGraphs.length; i++){
+            var g = root.spectrumGraphs[i];
+            if (g)
+                g.setView(px, lo, hi);
+        }
+    }
+    Timer {
+        id: viewSync
+        interval: 120
+        repeat: false
+        onTriggered: root.syncView()
+    }
+    Connections {
+        target: axisX
+        function onMinChanged() { if (!viewController.isDefault) viewSync.restart() }
+        function onMaxChanged() { if (!viewController.isDefault) viewSync.restart() }
+    }
+    Connections {
+        target: viewController
+        function onIsDefaultChanged() { viewSync.restart() }
+    }
 
     // V22.15: large files are read in the background; the scan is added to
     // the graph when it has been read
@@ -404,6 +437,7 @@ Item {
             obj.index = root.spectrumGraphs.length;
             root.spectrumGraphs.push(obj);
             root.activeSpectrum = obj;
+            obj.setView(Math.round(chart.plotArea.width), 0, 0);
             updateAxisExtents();
             obj.axisExtentsUpdate.connect(updateAxisExtents);
             obj.seriesClicked.connect(root.seriesClicked);
