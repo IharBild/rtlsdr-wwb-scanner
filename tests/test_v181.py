@@ -138,6 +138,7 @@ def test_A1_6_device_list_survives_pulled_or_busy_dongle():
             def close(self):
                 R.closed += 1
         DC.RtlSdr = R
+        DC.airspy_serials = lambda: []                  # no real Airspy here: the list must hold RTL only
         lst = DC.DeviceInfoList()
         lst._on_update_devices()                         # must not raise
         assert sorted(lst._devices) == [0] and R.closed == 1, (lst._devices, R.closed)
