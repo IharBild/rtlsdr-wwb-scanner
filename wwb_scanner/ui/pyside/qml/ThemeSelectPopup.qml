@@ -47,6 +47,9 @@ Dialog {
     }
 
 
+    footer: ButtonBox {}
+
+
     standardButtons: Dialog.Ok | Dialog.Cancel
 
     onAccepted: root.close()

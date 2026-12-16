@@ -11,6 +11,7 @@ Dialog {
     modal: true
     anchors.centerIn: Overlay.overlay
     width: Math.min(420, Overlay.overlay ? Overlay.overlay.width - 20 : 420)
+    footer: ButtonBox {}
     standardButtons: Dialog.Ok | Dialog.Cancel
 
     ColumnLayout {

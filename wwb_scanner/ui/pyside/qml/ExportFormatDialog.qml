@@ -108,7 +108,7 @@ Dialog {
         }
     }
 
-    footer: DialogButtonBox {
+    footer: ButtonBox {
         Button {
             text: qsTr("Cancel")
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole

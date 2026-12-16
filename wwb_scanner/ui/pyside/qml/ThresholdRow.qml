@@ -2,7 +2,7 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
 
-// One line above the graph for the threshold of Bands > Free ranges: the level, and how
+// A line (or the end of the line of the verdict) above the graph for the threshold of Bands > Free ranges: the level, and how
 // much of the range is free under it. It stays while the scan is looked at (Stitch mockups,
 // stage 5); Edit opens the window of the free ranges, the cross takes the threshold off.
 Item {
@@ -14,6 +14,9 @@ Item {
     signal edit()
     signal hide()
 
+    // what the row takes with its two 16 px edges
+    readonly property real contentWidth: 16 + 8 + 8 + Math.ceil(label.implicitWidth) + 8
+                                         + Math.ceil(editButton.implicitWidth) + 8 + 24 + 16
     visible: false
     implicitHeight: visible ? 32 : 0
     height: implicitHeight
@@ -32,6 +35,7 @@ Item {
         spacing: 8
         Rectangle { width: 8; height: 8; radius: 4; color: colours.ok }
         Label {
+            id: label
             objectName: 'thresholdText'
             text: qsTr("Threshold %1 dBFS/Hz").arg(root.level.toFixed(0))
                   + (root.freeMhz >= 0 ? ' · ' + qsTr("free: %1 MHz").arg(root.widthText(root.freeMhz)) : '')
@@ -43,6 +47,7 @@ Item {
             Layout.maximumWidth: implicitWidth + 1
         }
         Button {
+            id: editButton
             objectName: 'thresholdEdit'
             text: qsTr("Edit")
             flat: true

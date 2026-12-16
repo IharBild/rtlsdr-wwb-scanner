@@ -145,12 +145,13 @@ ApplicationWindow {
     palette.toolTipBase: darkUi ? "#252b2e" : "#ffffdc"
     palette.toolTipText: darkUi ? "#dee3e8" : "#000000"
 
-    // The top bar of the mockups: the name and version, the menu, and the receiver at the right edge.
-    // The brand and the chip stand on the background of the menu bar; the padding keeps the menu
-    // list off the chip (a list would catch its clicks).
+    // The top bar of the mockups: the menu, and the receiver at the right edge. The name and the
+    // version of the mockup are not repeated here: the title bar shows them (owner, 16.12.2026).
+    // The chip stands on the background of the menu bar; the padding keeps the menu list off the
+    // chip (a list would catch its clicks).
     menuBar: MenuBar {
         id: mainMenu
-        leftPadding: brandLabel.width + 28
+        leftPadding: 4                  // with the 8 px of an item the first word starts on the margin
         rightPadding: topChip.width + 32
         topPadding: 5; bottomPadding: 6
         spacing: 4
@@ -160,14 +161,6 @@ ApplicationWindow {
             implicitHeight: tokens.topBar
             color: tokens.bg
             Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: tokens.line }
-            Row {
-                id: brandLabel
-                x: tokens.margin
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-                Label { text: Qt.application.name; font.bold: true; font.pixelSize: 14; color: tokens.text }
-                Label { text: Qt.application.version.trim(); font.pixelSize: 12; font.family: tokens.mono; color: tokens.muted; anchors.verticalCenter: parent.verticalCenter }
-            }
             // the receiver, its rate and gain (in the unit of that receiver) are always in view
             ReceiverChip {
                 id: topChip
@@ -611,6 +604,7 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: 540
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
         Label {
             width: wsmGapConfirm.availableWidth
@@ -742,7 +736,7 @@ ApplicationWindow {
                 wrapMode: TextEdit.Wrap
             }
         }
-        footer: DialogButtonBox {
+        footer: ButtonBox {
             Button {
                 text: qsTr("Clear the status line")
                 DialogButtonBox.buttonRole: DialogButtonBox.ResetRole
@@ -825,6 +819,7 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
         ColumnLayout {
             width: parent.width
@@ -896,6 +891,7 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok
         Label {
             width: parent.width
@@ -912,7 +908,7 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
         // buttons say what they do ("Yes / Cancel" did not)
-        footer: DialogButtonBox {
+        footer: ButtonBox {
             Button {
                 text: qsTr("Wait")
                 highlighted: true
@@ -941,6 +937,7 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok
         Label {
             id: errorText

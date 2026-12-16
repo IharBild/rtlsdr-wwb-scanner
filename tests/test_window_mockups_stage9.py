@@ -21,8 +21,7 @@ assert sh == 36 and sw >= 116 and sy - by in (8, 9), (sx, sy, sw, sh)
 for name in ('bandsButton', 'ruleToggle', 'spurToggle', 'receiverButton', 'scanSettingsButton', 'exportButton', 'maxHoldButton'):
     b = box(named(name)[0])
     assert b[3] == 26 and b[1] - by in (13, 14), (name, b)                    # on one line, centred on Start
-mh = box(named('maxHoldButton')[0])
-assert abs(mh[0] + mh[2] - 1588) <= 1, mh                          # 12 px from the right edge
+assert abs(sx + sw - 1588) <= 1, (sx, sw)                          # 16.12.2026: Start is last, 12 px from the right edge
 sy_ = box(named('statusLine')[0])
 assert sy_[1] > H - 25 and sy_[1] + sy_[3] <= H, sy_                    # the status bar is one line of 25 px
 frame = box(named('plotFrame')[0])

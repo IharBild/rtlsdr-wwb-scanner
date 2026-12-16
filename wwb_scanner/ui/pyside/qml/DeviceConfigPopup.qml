@@ -422,6 +422,8 @@ Dialog {
         Item { Layout.fillHeight: true }
     }
 
+    footer: ButtonBox {}
+
     standardButtons: Dialog.Ok | Dialog.Cancel
     // the default action stands out; the buttons are as high as those of the bar
     Component { id: primaryBack; PrimaryBackground {} }

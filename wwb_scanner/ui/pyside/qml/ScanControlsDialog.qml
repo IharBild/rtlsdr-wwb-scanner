@@ -490,6 +490,7 @@ Dialog {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: 520
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
         Label {
             width: calibrateGainsConfirm.availableWidth
@@ -512,6 +513,7 @@ Dialog {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: 520
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
         Label {
             width: calibrateConfirm.availableWidth
@@ -526,6 +528,8 @@ Dialog {
             root.scanner.calibrate();
         }
     }
+
+    footer: ButtonBox {}
 
     standardButtons: Dialog.Ok | Dialog.Cancel
     // the default action stands out; the buttons are as high as those of the bar

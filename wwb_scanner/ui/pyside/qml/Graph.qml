@@ -531,9 +531,12 @@ Item {
 
     ThresholdRow {
         id: thresholdBar
-        anchors.left: parent.left
-        anchors.right: sidePanel.left
-        anchors.top: verdictBar.bottom
+        // in the row of the verdict where there is room (mockup), else a row of its own
+        readonly property bool inRow: root.showThreshold && verdictBar.kind !== ''
+                                      && verdictBar.textEnd + contentWidth + verdictBar.rightEnd <= verdictBar.width
+        x: inRow ? verdictBar.textEnd : 0
+        y: inRow ? verdictBar.y : verdictBar.y + verdictBar.height
+        width: inRow ? contentWidth : sidePanel.x
         visible: root.showThreshold
         level: root.thresholdLevel
         freeMhz: root.thresholdFreeMhz
@@ -545,7 +548,8 @@ Item {
     RowLayout {
         anchors.left: parent.left
         anchors.right: sidePanel.left
-        anchors.top: thresholdBar.bottom
+        anchors.top: parent.top
+        anchors.topMargin: Math.max(verdictBar.y + verdictBar.height, root.showThreshold ? thresholdBar.y + thresholdBar.height : 0)
         anchors.bottom: parent.bottom
         spacing: 0
         Item {
@@ -1269,7 +1273,10 @@ Item {
     // the buttons of the view stand in the top right corner of the plot
     ZoomPill {
         objectName: 'zoomPill'
-        anchors { top: thresholdBar.bottom; topMargin: 16; right: sidePanel.left; rightMargin: 24 }
+        // under the strip of the TV channels: it covered the channels after 56
+        y: { chart.plotArea.y; chart.height; channelLabels.width;
+             return chart.mapToItem(root, 0, chart.plotArea.y).y + (root.tvPlan !== 'off' ? channelLabels.height : 0) + 8 }
+        anchors { right: sidePanel.left; rightMargin: 24 }
         z: 6
         controller: viewController
         darkUi: root.darkUi

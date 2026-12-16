@@ -88,7 +88,7 @@ Dialog {
     }
 
     // the safe answer is the one with the focus
-    footer: DialogButtonBox {
+    footer: ButtonBox {
         Button {
             objectName: 'exportCheckBack'
             text: qsTr("Back to the scan")

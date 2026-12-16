@@ -460,9 +460,38 @@ RowLayout {
             }
         }
     }
-    // Export sits next to Start; a slip must not hit the other one
-    ToolSeparator { visible: root.roomForTools; Layout.preferredWidth: grid.unit }
-
+    ToolButton {
+        id: maxHoldBtn
+        background: ButtonOutline { control: maxHoldBtn }
+        Layout.preferredHeight: grid.ctl
+        // a list in the look of the mockup: 123 wide where there is room
+        Layout.preferredWidth: root.width >= root.startNeed + 123 - implicitWidth ? Math.max(123, implicitWidth) : implicitWidth
+        objectName: 'maxHoldButton'
+        // in a narrow window it gives its place up, so that Start and Stop stay in sight
+        visible: root.width >= root.leftEnd + root.wideStart + implicitWidth + 4 * grid.gap + grid.margin
+        text: root.passNow > 0 ? qsTr("Pass %1 of %2").arg(root.passNow).arg(root.passes)
+              : (root.passes > 1 ? qsTr("Max hold x%1").arg(root.passes) : qsTr("Max hold")) + '  \u25be'
+        enabled: !root.scanRunning
+        highlighted: root.passes > 1
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Scan the same range several times and keep the highest level of every point: for transmitters that are not on all the time. Takes as many times longer.")
+        onClicked: passMenu.open()
+        Menu {
+            id: passMenu
+            y: parent.height
+            Repeater {
+                model: [1, 2, 3, 5, 10]
+                MenuItem {
+                    text: modelData === 1 ? qsTr("Off (one pass)") : qsTr("Passes: %1").arg(modelData)
+                    checkable: true
+                    checked: root.passes === modelData
+                    onTriggered: root.passesChosen(modelData)
+                }
+            }
+        }
+    }
+    // the last button of the row, as in the mockup; a slip from Export must not hit it
+    ToolSeparator { visible: root.roomForTools && maxHoldBtn.visible; Layout.preferredWidth: grid.unit }
     // one button: Start, and Stop while a scan runs
     Timer { id: justStarted; interval: 600 }        // a double click must not stop the scan
     Button {
@@ -470,7 +499,7 @@ RowLayout {
         objectName: 'scanButton'
         text: root.scanRunning ? qsTr("Stop") : qsTr("Start")
         icon.name: root.scanRunning ? 'media-playback-stop' : 'media-playback-start'
-        Layout.rightMargin: 0
+        Layout.rightMargin: grid.margin
         // in a narrow window only as wide as its word, so it is not cut off
         Layout.preferredWidth: root.width >= root.startNeed ? root.wideStart
                                                             : implicitContentWidth + 12
@@ -495,35 +524,6 @@ RowLayout {
                 root.scannerState(true);
             } else if (!justStarted.running) {
                 root.scannerState(false);
-            }
-        }
-    }
-    ToolButton {
-        id: maxHoldBtn
-        background: ButtonOutline { control: maxHoldBtn }
-        Layout.preferredHeight: grid.ctl
-        Layout.preferredWidth: implicitWidth
-        objectName: 'maxHoldButton'
-        // last in the row: in a narrow window Start and Stop stay in sight
-        Layout.rightMargin: grid.margin
-        text: root.passNow > 0 ? qsTr("Pass %1 of %2").arg(root.passNow).arg(root.passes)
-              : root.passes > 1 ? qsTr("Max hold x%1").arg(root.passes) : qsTr("Max hold")
-        enabled: !root.scanRunning
-        highlighted: root.passes > 1
-        ToolTip.visible: hovered
-        ToolTip.text: qsTr("Scan the same range several times and keep the highest level of every point: for transmitters that are not on all the time. Takes as many times longer.")
-        onClicked: passMenu.open()
-        Menu {
-            id: passMenu
-            y: parent.height
-            Repeater {
-                model: [1, 2, 3, 5, 10]
-                MenuItem {
-                    text: modelData === 1 ? qsTr("Off (one pass)") : qsTr("Passes: %1").arg(modelData)
-                    checkable: true
-                    checked: root.passes === modelData
-                    onTriggered: root.passesChosen(modelData)
-                }
             }
         }
     }

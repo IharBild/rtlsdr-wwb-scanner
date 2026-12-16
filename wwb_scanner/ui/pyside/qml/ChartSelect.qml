@@ -153,6 +153,7 @@ Item {
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: 420
+        footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
         function ask(index){
             var spectrum = root.spectrumGraphs[index];
@@ -193,6 +194,7 @@ Item {
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: 420
+        footer: ButtonBox {}
         standardButtons: Dialog.Yes | Dialog.Cancel
         function ask(index){
             var spectrum = root.spectrumGraphs[index];

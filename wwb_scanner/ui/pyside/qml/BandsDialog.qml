@@ -412,20 +412,21 @@ Dialog {
     footer: RowLayout {
         spacing: 8
         Item { Layout.fillWidth: true }
+        // Close on the left, the action on the right, as in every dialog
+        Button {
+            text: qsTr("Close")
+            Layout.bottomMargin: 8
+            onClicked: root.reject()
+        }
         Button {
             id: scanBandsButton
             objectName: 'scanBandsButton'
             text: root.info.count > 1 ? qsTr("Scan these %1 ranges").arg(root.info.count) : qsTr("Scan this range")
             enabled: root.info.count > 0
             highlighted: true
-            Layout.bottomMargin: 8
-            onClicked: root.accept()
-        }
-        Button {
-            text: qsTr("Close")
             Layout.rightMargin: 10
             Layout.bottomMargin: 8
-            onClicked: root.reject()
+            onClicked: root.accept()
         }
     }
 

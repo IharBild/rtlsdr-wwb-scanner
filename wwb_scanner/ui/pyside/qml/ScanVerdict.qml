@@ -19,6 +19,12 @@ Item {
     // (It must not read legend.visible: that one includes the visibility of its own parent.)
     readonly property bool legendOn: root.highlight && root.scanCount > 1 && root.width > legend.implicitWidth + 560
     property real durationS: 0
+    // where the words of the verdict end, and what is kept free at the right: the threshold
+    // of the free ranges stands between the two, where there is room (Graph.qml)
+    readonly property real textEnd: 16 + 18 + 8 + Math.ceil(verdictLabel.implicitWidth) + 8
+                                    + (shareLabel.known ? Math.ceil(shareLabel.implicitWidth) + 8 : 0)
+                                    + Math.ceil(whenLabel.implicitWidth)
+    readonly property real rightEnd: legendOn ? Math.max(legendWidth, legend.implicitWidth) + 16 + 8 : 16
 
     readonly property string kind: summary && summary.state !== 'empty' ? summary.state : ''
     readonly property int toCheck: {
@@ -70,6 +76,7 @@ Item {
             }
         }
         Label {
+            id: verdictLabel
             objectName: 'verdictText'
             text: root.verdict
             font.bold: true
@@ -79,6 +86,7 @@ Item {
             Layout.maximumWidth: implicitWidth + 1
         }
         Label {
+            id: shareLabel
             objectName: 'verdictShare'
             // how much of the asked range a stopped scan did measure: from the points, never guessed
             readonly property bool known: root.kind === 'gaps' && !!root.summary
@@ -89,6 +97,7 @@ Item {
             font.pointSize: 9
         }
         Label {
+            id: whenLabel
             objectName: 'verdictWhen'
             text: root.when
             opacity: 0.75
