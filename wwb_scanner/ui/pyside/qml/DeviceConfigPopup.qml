@@ -12,10 +12,10 @@ Dialog {
     dim: true
     closePolicy: Popup.CloseOnEscape
     anchors.centerIn: Overlay.overlay
-    width: Math.min(peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth,
-                    Overlay.overlay ? Overlay.overlay.width - 16 : 100000)
-    // one window, one height: both tabs use the same rule
-    height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 16) : implicitHeight
+    // one window, one size: both tabs use the same rule
+    width: Overlay.overlay ? Math.min(920, Overlay.overlay.width - 16) : 920
+    height: Overlay.overlay ? Math.min(650, Overlay.overlay.height - 16) : 650
+    Theme { id: tk; dark: root.palette.window.hslLightness < 0.5 }
     property var device
     property real deviceIndex
     property string deviceSerial
@@ -121,6 +121,7 @@ Dialog {
         title: root.title
         page: 0
         onOtherTab: root.toPeer()
+        onDismiss: root.reject()
     }
     onAboutToShow: root.aboutToShowTab()
     function beginSession(){
@@ -269,19 +270,28 @@ Dialog {
         root.showDevice();
     }
 
-    ColumnLayout {
+    Flickable {
         anchors.fill: parent
-        GroupBox {
-            title: qsTr("Device Select")
+        clip: true
+        contentWidth: width
+        contentHeight: deviceColumn.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+    ColumnLayout {
+        id: deviceColumn
+        width: parent.width
+        spacing: 16
+        ColumnLayout {
             Layout.fillWidth: true
-            // V21.1 (audit D2): the list showed "R828D - 0 (" only
-            implicitWidth: 340
+            spacing: 4
+            Label { text: qsTr("Device Select"); font.bold: true; font.pointSize: 9 }
             ComboBox {
                 id: device_select
                 objectName: 'deviceSelect'
                 editable: false
                 textRole: 'text'
-                anchors.fill: parent
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
 
                 model: ListModel{
                     id: device_model
@@ -302,14 +312,23 @@ Dialog {
             }
         }
 
-        GroupBox {
+        // the rate and the gain side by side (Stitch mockups)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 100
+            Layout.alignment: Qt.AlignTop
+            spacing: 4
             // V21.1 (audit D2): the value is kHz (the title said Msps)
-            title: qsTr("Sample Rate (kHz)")
-            RowLayout {
+            Label { text: qsTr("Sample Rate (kHz)"); font.bold: true; font.pointSize: 9 }
                 // V23: the Airspy Mini has fixed sample rates
                 ComboBox {
                     id: sampleRateList
                     objectName: 'sampleRateList'
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
                     visible: root.airspy
                     model: root.airspy ? root.device.sample_rates : []
                     currentIndex: {
@@ -326,6 +345,8 @@ Dialog {
                     visible: !root.airspy
                     id: sampleRateField
                     objectName: 'sampleRateField'
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
                     inputMethodHints: Qt.ImhFormattedNumbersOnly
                     maximumLength: 6
                     text: root.sampleRate.toString()
@@ -345,18 +366,64 @@ Dialog {
                 Label {
                     id: sampleRateNote
                     objectName: 'sampleRateNote'
-                    visible: !root.airspy
-                    color: '#f59e0b'
+                    Layout.fillWidth: true
+                    visible: !root.airspy && text !== ''
+                    color: tk.warning
                     font.pointSize: 9
+                    wrapMode: Text.Wrap
                 }
-            }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.pointSize: 9
+                    color: tk.muted
+                    text: root.airspy ? qsTr("A higher rate makes the scan faster; a lower one loads USB less.")
+                                      : qsTr("2400 kHz is the tested value. Above 2560 kHz the dongle may drop samples.")
+                }
         }
 
-        GroupBox {
-            title: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain")
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 100
+            Layout.alignment: Qt.AlignTop
+            spacing: 4
             RowLayout {
+                spacing: 6
+                Label { text: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain"); font.bold: true; font.pointSize: 9 }
+                InfoTip {
+                    // V20.7
+                    text: root.airspy ?
+                          qsTr("Linearity gain of the Airspy Mini: an index from 0 to 21, not dB. Higher is more sensitive, but strong signals hit the limit of the converter sooner.") :
+                          qsTr("Tuner gain (dB). Higher is more sensitive, but strong signals hit the limit of the 8-bit converter sooner. Scan settings > Suggest gain picks a step for the scan range; the floor calibration is valid only for the gain it was made at.")
+                }
+            }
+            RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
             SpinBox {
                 id: gainSelect
+                objectName: 'gainSelect'
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
+                leftPadding: 44
+                rightPadding: 44
+                // - and + at the two ends (Stitch mockups)
+                down.indicator: Rectangle {
+                    x: 0
+                    width: 36; height: gainSelect.height; radius: 6
+                    color: gainSelect.down.pressed || gainSelect.down.hovered ? tk.high : tk.raised
+                    border.color: tk.line
+                    opacity: gainSelect.value > gainSelect.from ? 1 : 0.5
+                    Text { anchors.centerIn: parent; text: '\u2212'; color: tk.text; font.pixelSize: 16 }
+                }
+                up.indicator: Rectangle {
+                    x: gainSelect.width - width
+                    width: 36; height: gainSelect.height; radius: 6
+                    color: gainSelect.up.pressed || gainSelect.up.hovered ? tk.high : tk.raised
+                    border.color: tk.line
+                    opacity: gainSelect.value < gainSelect.to ? 1 : 0.5
+                    Text { anchors.centerIn: parent; text: '+'; color: tk.text; font.pixelSize: 16 }
+                }
                 property var items: [0]
                 from: 0
                 to: items.length-1
@@ -410,16 +477,52 @@ Dialog {
                         root.gain = gainSelect.items[gainSelect.value];
                 }
             }
-            InfoTip {
-                // V20.7
-                text: root.airspy ?
-                      qsTr("Linearity gain of the Airspy Mini: an index from 0 to 21, not dB. Higher is more sensitive, but strong signals hit the limit of the converter sooner.") :
-                      qsTr("Tuner gain (dB). Higher is more sensitive, but strong signals hit the limit of the 8-bit converter sooner. Scan settings > Suggest gain picks a step for the scan range; the floor calibration is valid only for the gain it was made at.")
+            Label {
+                objectName: 'gainMaxLabel'
+                font.family: tk.mono
+                color: tk.muted
+                // the last step, in the unit of the receiver: an index is not dB
+                readonly property var last: gainSelect.items[gainSelect.items.length - 1]
+                text: root.airspy ? qsTr("/ %1").arg(last) : qsTr("/ %1 dB").arg(last)
             }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.pointSize: 9
+                color: tk.muted
+                text: qsTr("Higher is more sensitive, but strong signals overload the receiver sooner.")
             }
         }
-        // the window is as tall as the Scan settings tab
-        Item { Layout.fillHeight: true }
+        }
+        Rectangle {
+            objectName: 'gainAdvice'
+            Layout.fillWidth: true
+            implicitHeight: advice.implicitHeight + 20
+            radius: 6
+            color: Qt.rgba(tk.warning.r, tk.warning.g, tk.warning.b, 0.12)
+            border.color: tk.warning
+            ColumnLayout {
+                id: advice
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+                spacing: 2
+                Label {
+                    text: qsTr("About the gain")
+                    font.bold: true
+                    font.pointSize: 9
+                    color: tk.warning
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.pointSize: 9
+                    text: root.airspy
+                          ? qsTr("The gain index is not dB. If a scan reports overloaded tiles, lower the index and scan again.")
+                          : qsTr("If a scan reports overload, lower the gain and scan again. Scan settings > Suggest gain picks a step for the scan range.")
+                }
+            }
+        }
+    }
     }
 
     footer: ButtonBox {}
@@ -433,8 +536,13 @@ Dialog {
             ok.implicitHeight = 32;
             ok.background = primaryBack.createObject(ok, {control: ok});
             ok.palette.buttonText = "#ffffff";
+            // the words of the program, not of the system (Cancel was Russian in an English window)
+            ok.text = Qt.binding(function() { return '\u2713  ' + qsTr("Apply settings") });
         }
-        if (cancel) cancel.implicitHeight = 32
+        if (cancel) {
+            cancel.implicitHeight = 32;
+            cancel.text = Qt.binding(function() { return qsTr("Cancel") });
+        }
     }
 
     onAccepted:{

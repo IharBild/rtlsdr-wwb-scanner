@@ -104,16 +104,15 @@ Dialog {
     // the middle of the window (it used to open in the top left corner).
     anchors.centerIn: Overlay.overlay
     // the same rule as the Receiver tab; the content scrolls
-    height: Overlay.overlay ? Math.min(720, Overlay.overlay.height - 16) : implicitHeight
-    width: Math.min(peer ? Math.max(implicitWidth, peer.implicitWidth) : implicitWidth,
-                    Overlay.overlay ? Overlay.overlay.width - 16 : 100000)
+    height: Overlay.overlay ? Math.min(650, Overlay.overlay.height - 16) : 650
+    width: Overlay.overlay ? Math.min(920, Overlay.overlay.width - 16) : 920
 
     Flickable {
         id: scroller
         objectName: 'scanSettingsScroller'
         anchors.fill: parent
         clip: true
-        implicitWidth: settingsColumn.implicitWidth + 16
+        implicitWidth: 896
         implicitHeight: settingsColumn.implicitHeight
         contentWidth: width
         contentHeight: settingsColumn.implicitHeight
@@ -122,16 +121,30 @@ Dialog {
             policy: scroller.contentHeight > scroller.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
         }
 
-    // (the lines of the column keep their old indentation)
-    ColumnLayout {
+    // the two columns of the mockup; one column where the window is narrow
+    GridLayout {
         id: settingsColumn
-        width: scroller.width - 16
+        readonly property bool two: scroller.width >= 800
+        readonly property bool scrolls: scroller.contentHeight > scroller.height + 1
+        width: scroller.width - (scrolls ? 16 : 0)
+        columns: two ? 2 : 1
+        columnSpacing: 12
+        rowSpacing: 8
 
-        GroupBox {
+        ColumnLayout {
+            Layout.alignment: Qt.AlignTop
+            Layout.fillWidth: true
+            Layout.preferredWidth: 100
+            spacing: 8
+
+        SettingsCard {
+            objectName: 'sweepCard'
             title: qsTr("Sweep Parameters")
+            Layout.fillWidth: true
 
             RowLayout {
                 anchors.fill: parent
+                spacing: 8
                 NumberInput {
                     id: samplesPerSweepInput
                     name: qsTr("Samples Per Sweep")
@@ -139,7 +152,10 @@ Dialog {
                     // limits of scanner/config.py (samples x sweeps per tile)
                     minimumValue: 8
                     maximumValue: 8388608
-                    showFrame: true
+                    labelFontSize: 8
+                    padding: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 100
                 }
                 NumberInput {
                     id: sweepsPerScanInput
@@ -147,62 +163,81 @@ Dialog {
                     isFloat: false
                     minimumValue: 1
                     maximumValue: 100000
-                    showFrame: true
+                    labelFontSize: 8
+                    padding: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 100
                 }
                 NumberInput {
                     id: sweepOverlapRatioInput
                     name: qsTr("Sweep Overlap Ratio")
                     minimumValue: 0.01
                     maximumValue: 1
-                    showFrame: true
+                    labelFontSize: 8
+                    padding: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 100
                 }
             }
         }
 
-        GroupBox {
+        SettingsCard {
+            objectName: 'windowCard'
             title: qsTr("Window Parameters")
+            Layout.fillWidth: true
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
-
-                ComboBox {
-                    id: windowCombo
-                    property string textValue
-                    // V22.6: three windows (wwb_scanner/scanner/windows.py); a
-                    // window of an older version is shown (and used) as hann
-                    model: ['hann', 'blackmanharris', 'flattop']
-                    onTextValueChanged: { windowCombo.setFromString(windowCombo.textValue) }
-                    // V22.14 (uiG2-02): a window chosen in the list was not
-                    // saved, the scan went on with the old one
-                    onActivated: function(index) {
-                        windowCombo.textValue = windowCombo.textAt(index);
-                    }
-                    function setFromString(wname){
-                        var idx = windowCombo.find(wname);
-                        if (idx < 0) {
-                            idx = windowCombo.find('hann');
+                spacing: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    ComboBox {
+                        id: windowCombo
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignBottom
+                        property string textValue
+                        // V22.6: three windows (wwb_scanner/scanner/windows.py); a
+                        // window of an older version is shown (and used) as hann
+                        model: ['hann', 'blackmanharris', 'flattop']
+                        onTextValueChanged: { windowCombo.setFromString(windowCombo.textValue) }
+                        // V22.14 (uiG2-02): a window chosen in the list was not
+                        // saved, the scan went on with the old one
+                        onActivated: function(index) {
+                            windowCombo.textValue = windowCombo.textAt(index);
                         }
-                        windowCombo.currentIndex = idx;
-                        return idx;
+                        function setFromString(wname){
+                            var idx = windowCombo.find(wname);
+                            if (idx < 0) {
+                                idx = windowCombo.find('hann');
+                            }
+                            windowCombo.currentIndex = idx;
+                            return idx;
+                        }
                     }
-                }
-
-                NumberInput {
-                    id: windowSizeInput
-                    name: qsTr("Window Size")
-                    isFloat: false
-                    minimumValue: 8
-                    maximumValue: 16384
-                    showFrame: true
+                    NumberInput {
+                        id: windowSizeInput
+                        name: qsTr("Window Size")
+                        isFloat: false
+                        minimumValue: 8
+                        maximumValue: 16384
+                        labelFontSize: 8
+                        padding: 0
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 100
+                        Layout.alignment: Qt.AlignBottom
+                    }
                 }
                 Label {
                     id: freqResolutionLbl
+                    Layout.fillWidth: true
                     property real value
                     property bool isEvenFreq: freqResolutionLbl.value*1e6 == parseInt(freqResolutionLbl.value*1e6)
                     // not by colour alone: a step that is not a whole number of Hz gets a mark
                     text: (freqResolutionLbl.isEvenFreq ? '' : '\u26a0 ')
-                          + qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString())
+                          + qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString()).replace('\n', '')
                     font.pointSize: 9
+                    elide: Text.ElideRight
                     states: [
                         State {
                             name: 'normal'
@@ -219,31 +254,186 @@ Dialog {
             }
         }
 
-        // V23.1: back to the values the program was tested with. Changes the
-        // fields only: OK keeps them, Cancel drops them like any other field.
-        RowLayout {
-            Button {
-                id: resetButton
-                objectName: 'resetButton'
-                text: qsTr("Reset to tested values")
-                enabled: !!root.scanner
-                onClicked: root.resetToTested()
+        SettingsCard {
+            objectName: 'calibrationCard'
+            title: qsTr("Dongle calibrations")
+            Layout.fillWidth: true
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 6
+                // V22.4: calibrations are kept per dongle (serial number)
+                Label {
+                    id: dongleLbl
+                    objectName: 'calDongleLbl'
+                    Layout.fillWidth: true
+                    font.pointSize: 9
+                    opacity: 0.8
+                    elide: Text.ElideRight
+                    visible: text.length > 0
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Rectangle {
+                        id: floorDot
+                        objectName: 'floorCalDot'
+                        property string state_: 'none'
+                        width: 8; height: 8; radius: 4
+                        color: root.stateColor(state_)
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        RowLayout {
+                            spacing: 4
+                            Label { text: qsTr("Floor calibration"); font.pointSize: 9; font.bold: true }
+                            InfoTip {
+                                id: floorTip
+                                text: ''
+                            }
+                        }
+                        Label {
+                            id: calibrationLbl
+                            ToolTip.visible: truncated && hoverArea_calibrationLbl.containsMouse
+                            ToolTip.text: text
+                            MouseArea { id: hoverArea_calibrationLbl; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                            objectName: 'calibrationLabel'
+                            property string tip
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 100
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            font.pointSize: 8
+                            opacity: 0.85
+                        }
+                    }
+                    Button {
+                        id: calibrateBtn
+                        objectName: 'calibrateButton'
+                        text: qsTr("Calibrate...")
+                        onClicked: calibrateConfirm.open()
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: root.tokens.line }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Rectangle {
+                        id: stepsDot
+                        objectName: 'gainStepsDot'
+                        property string state_: 'none'
+                        width: 8; height: 8; radius: 4
+                        color: root.stateColor(state_)
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        RowLayout {
+                            spacing: 4
+                            Label { text: qsTr("Gain steps"); font.pointSize: 9; font.bold: true }
+                            InfoTip {
+                                id: stepsTip
+                                text: ''
+                            }
+                        }
+                        Label {
+                            id: stepsLbl
+                            ToolTip.visible: truncated && hoverArea_stepsLbl.containsMouse
+                            ToolTip.text: text
+                            MouseArea { id: hoverArea_stepsLbl; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                            objectName: 'gainStepsLabel'
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 100
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            font.pointSize: 8
+                            opacity: 0.85
+                        }
+                    }
+                    Button {
+                        // V20.5
+                        id: calibrateGainsBtn
+                        objectName: 'calibrateGainsButton'
+                        text: qsTr("Calibrate...")
+                        onClicked: calibrateGainsConfirm.open()
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: root.tokens.line }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Row {
+                        spacing: 2
+                        Button {
+                            // V20.6
+                            id: suggestGainBtn
+                            objectName: 'suggestGainButton'
+                            text: qsTr("Suggest gain")
+                            onClicked: root.suggestGain()
+                        }
+                        InfoTip {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Sets the gain in Device Settings for the scan range and the Overload switch, from a gain profile: for every band and gain step, how much sensitivity is lost and how many tiles clip. Overload on: the most sensitive step. Overload off: the most sensitive step at which at most 5 % of the tiles clip. The built-in profile was measured at one site (Warsaw); gain_survey.py --analyze makes one for yours.")
+                        }
+                    }
+                    Row {
+                        // V23.2: a separate check; it changes no setting and no scan
+                        spacing: 2
+                        Button {
+                            id: checkScaleBtn
+                            objectName: 'checkScaleButton'
+                            text: qsTr("Check the frequency scale")
+                            onClicked: root.scanner.checkFrequencyScale()
+                        }
+                        InfoTip {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Scans the FM band 87.5-108 MHz (about a minute, antenna connected, nothing is saved) and looks at where the centres of the strong stations lie against the 100 kHz channel grid of Europe. A wrong crystal setting of the dongle would put the whole scale off. It finds only a gross error (more than about 15 kHz), not a ppm drift, and says 'not checked' when there are fewer than 6 stations. It changes no settings and no scans.")
+                        }
+                    }
+                }
+                Label {
+                    id: suggestGainLbl
+                    objectName: 'suggestGainLabel'
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.pointSize: 9
+                    opacity: 0.85
+                    text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
+                          root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
+                }
+                Label {
+                    id: checkScaleLbl
+                    objectName: 'checkScaleLabel'
+                    Layout.fillWidth: true
+                    visible: text !== ''
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    font.pointSize: 9
+                    opacity: 0.85
+                    text: root.scanner ? root.scanner.scaleCheckText : ''
+                }
             }
-            InfoTip {
-                objectName: 'resetInfoTip'
-                text: qsTr("Samples, sweeps, overlap and window go back to the values the program was tested with.")
-            }
+        }
         }
 
         // V21.0: the Smoothing and Scaling groups were here (audit A4): both
         // changed the levels on the graph and in the exported files after
         // the scan had been saved.
 
-        GroupBox {
+        SettingsCard {
             id: cleanBox
             objectName: 'cleanScanBox'
             title: qsTr("Clean scan")
+            Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
+            Layout.fillHeight: settingsColumn.two
+            Layout.preferredWidth: 100
 
             ColumnLayout {
                 anchors.fill: parent
@@ -251,6 +441,7 @@ Dialog {
 
                 // one column in three named groups; check boxes, as OK takes them over
                 GridLayout {
+                    Layout.fillWidth: true
                     columns: 2
                     columnSpacing: 8
                     rowSpacing: 0
@@ -258,10 +449,12 @@ Dialog {
                         Layout.columnSpan: 2
                         Layout.topMargin: 6
                         font.bold: true
+                        color: root.tokens.accent
                         text: qsTr("Artefacts of the dongle")
                     }
                     BoxCheck {
                         id: cleanSpursSwitch
+                        Layout.fillWidth: true
                         objectName: 'cleanSpursSwitch'
                         text: qsTr("Hide dongle's own spurs")
                     }
@@ -270,6 +463,7 @@ Dialog {
                     }
                     BoxCheck {
                         id: cleanImagesSwitch
+                        Layout.fillWidth: true
                         objectName: 'cleanImagesSwitch'
                         text: qsTr("Hide images of strong signals")
                     }
@@ -278,6 +472,7 @@ Dialog {
                     }
                     BoxCheck {
                         id: cleanRippleSwitch
+                        Layout.fillWidth: true
                         objectName: 'cleanRippleSwitch'
                         text: qsTr("Remove tile ripple")
                     }
@@ -288,10 +483,12 @@ Dialog {
                         Layout.columnSpan: 2
                         Layout.topMargin: 6
                         font.bold: true
-                        text: qsTr("Level")
+                        color: root.tokens.accent
+                        text: qsTr("Level and overload")
                     }
                     BoxCheck {
                         id: cleanFloorSwitch
+                        Layout.fillWidth: true
                         objectName: 'cleanFloorSwitch'
                         text: qsTr("Level the floor")
                     }
@@ -300,6 +497,7 @@ Dialog {
                     }
                     BoxCheck {
                         id: autoGainSwitch
+                        Layout.fillWidth: true
                         objectName: 'autoGainSwitch'
                         text: qsTr("Overload: re-measure with less gain")
                     }
@@ -308,6 +506,7 @@ Dialog {
                     }
                     BoxCheck {
                         id: bandGainSwitch
+                        Layout.fillWidth: true
                         objectName: 'bandGainSwitch'
                         text: qsTr("Own gain per band")
                     }
@@ -318,10 +517,12 @@ Dialog {
                         Layout.columnSpan: 2
                         Layout.topMargin: 6
                         font.bold: true
+                        color: root.tokens.accent
                         text: qsTr("Peak check")
                     }
                     BoxCheck {
                         id: verifyPeaksSwitch
+                        Layout.fillWidth: true
                         objectName: 'verifyPeaksSwitch'
                         text: qsTr("Check peaks with less gain")
                     }
@@ -330,6 +531,7 @@ Dialog {
                     }
                     BoxCheck {
                         id: markOverlapsSwitch
+                        Layout.fillWidth: true
                         objectName: 'markOverlapsSwitch'
                         text: qsTr("Mark peaks seen by one tile only")
                     }
@@ -338,144 +540,21 @@ Dialog {
                     }
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: root.palette.mid; opacity: 0.5 }
 
-                // V22.4: calibrations are kept per dongle (serial number)
-                Label {
-                    id: dongleLbl
-                    objectName: 'calDongleLbl'
-                    font.pointSize: 9
-                    opacity: 0.8
-                    visible: text.length > 0
-                }
-
-                GridLayout {
-                    columns: 4
-                    columnSpacing: 8
-                    rowSpacing: 4
-                    Label { text: qsTr("Floor calibration"); font.pointSize: 9 }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-                        Rectangle {
-                            id: floorDot
-                            objectName: 'floorCalDot'
-                            property string state_: 'none'
-                            width: 8; height: 8; radius: 4
-                            color: root.stateColor(state_)
-                        }
-                        Label {
-                            id: calibrationLbl
-                            ToolTip.visible: truncated && hoverArea_calibrationLbl.containsMouse
-                            ToolTip.text: text
-                            MouseArea { id: hoverArea_calibrationLbl; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                            objectName: 'calibrationLabel'
-                            property string tip
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: 330
-                            elide: Text.ElideRight
-                            font.pointSize: 9
-                        }
-                    }
-                    InfoTip {
-                        id: floorTip
-                        text: ''
-                    }
-                    Button {
-                        id: calibrateBtn
-                        objectName: 'calibrateButton'
-                        text: qsTr("Calibrate...")
-                        onClicked: calibrateConfirm.open()
-                    }
-
-                    Label { text: qsTr("Gain steps"); font.pointSize: 9 }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-                        Rectangle {
-                            id: stepsDot
-                            objectName: 'gainStepsDot'
-                            property string state_: 'none'
-                            width: 8; height: 8; radius: 4
-                            color: root.stateColor(state_)
-                        }
-                        Label {
-                            id: stepsLbl
-                            ToolTip.visible: truncated && hoverArea_stepsLbl.containsMouse
-                            ToolTip.text: text
-                            MouseArea { id: hoverArea_stepsLbl; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                            objectName: 'gainStepsLabel'
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: 330
-                            elide: Text.ElideRight
-                            font.pointSize: 9
-                        }
-                    }
-                    InfoTip {
-                        id: stepsTip
-                        text: ''
-                    }
-                    Button {
-                        // V20.5
-                        id: calibrateGainsBtn
-                        objectName: 'calibrateGainsButton'
-                        text: qsTr("Calibrate...")
-                        onClicked: calibrateGainsConfirm.open()
-                    }
-                }
-
-                Rectangle { Layout.fillWidth: true; height: 1; color: root.palette.mid; opacity: 0.5 }
-
-                RowLayout {
-                    spacing: 8
-                    Button {
-                        // V20.6
-                        id: suggestGainBtn
-                        objectName: 'suggestGainButton'
-                        text: qsTr("Suggest gain")
-                        onClicked: root.suggestGain()
-                    }
-                    InfoTip {
-                        text: qsTr("Sets the gain in Device Settings for the scan range and the Overload switch, from a gain profile: for every band and gain step, how much sensitivity is lost and how many tiles clip. Overload on: the most sensitive step. Overload off: the most sensitive step at which at most 5 % of the tiles clip. The built-in profile was measured at one site (Warsaw); gain_survey.py --analyze makes one for yours.")
-                    }
+                Item { Layout.fillHeight: true }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: note.implicitHeight + 16
+                    radius: 6
+                    color: root.tokens.card
+                    border.color: root.tokens.line
                     Label {
-                        id: suggestGainLbl
-                        objectName: 'suggestGainLabel'
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: 420
+                        id: note
+                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                         wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
                         font.pointSize: 9
-                        opacity: 0.85
-                        text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
-                              root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
-                    }
-                }
-
-                RowLayout {
-                    // V23.2: a separate check; it changes no setting and no scan
-                    spacing: 8
-                    Button {
-                        id: checkScaleBtn
-                        objectName: 'checkScaleButton'
-                        text: qsTr("Check the frequency scale")
-                        onClicked: root.scanner.checkFrequencyScale()
-                    }
-                    InfoTip {
-                        text: qsTr("Scans the FM band 87.5-108 MHz (about a minute, antenna connected, nothing is saved) and looks at where the centres of the strong stations lie against the 100 kHz channel grid of Europe. A wrong crystal setting of the dongle would put the whole scale off. It finds only a gross error (more than about 15 kHz), not a ppm drift, and says 'not checked' when there are fewer than 6 stations. It changes no settings and no scans.")
-                    }
-                    Label {
-                        id: checkScaleLbl
-                        objectName: 'checkScaleLabel'
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: 420
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                        font.pointSize: 9
-                        opacity: 0.85
-                        text: root.scanner ? root.scanner.scaleCheckText : ''
+                        color: root.tokens.muted
+                        text: qsTr("Peaks that are only marked stay in the scan and in the files.")
                     }
                 }
             }
@@ -529,7 +608,34 @@ Dialog {
         }
     }
 
-    footer: ButtonBox {}
+    // V23.1: back to the values the program was tested with. Changes the
+    // fields only: Apply keeps them, Cancel drops them like any other field.
+    // At the left of the footer (Stitch mockups).
+    footer: ButtonBox {
+        leftPadding: resetRow.width + 24
+        background: Rectangle {
+            color: 'transparent'
+            Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: root.tokens.line }
+            Row {
+                id: resetRow
+                x: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                ToolButton {
+                    id: resetButton
+                    objectName: 'resetButton'
+                    text: qsTr("Reset to tested values")
+                    enabled: !!root.scanner
+                    onClicked: root.resetToTested()
+                }
+                InfoTip {
+                    objectName: 'resetInfoTip'
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Samples, sweeps, overlap and window go back to the values the program was tested with.")
+                }
+            }
+        }
+    }
 
     standardButtons: Dialog.Ok | Dialog.Cancel
     // the default action stands out; the buttons are as high as those of the bar
@@ -540,8 +646,13 @@ Dialog {
             ok.implicitHeight = 32;
             ok.background = primaryBack.createObject(ok, {control: ok});
             ok.palette.buttonText = "#ffffff";
+            // the words of the program, not of the system (Cancel was Russian in an English window)
+            ok.text = Qt.binding(function() { return '\u2713  ' + qsTr("Apply settings") });
         }
-        if (cancel) cancel.implicitHeight = 32
+        if (cancel) {
+            cancel.implicitHeight = 32;
+            cancel.text = Qt.binding(function() { return qsTr("Cancel") });
+        }
     }
 
     // V20.6: gain step from the gain survey profile for the scan range and
@@ -680,6 +791,7 @@ Dialog {
         title: root.title
         page: 1
         onOtherTab: root.toPeer()
+        onDismiss: root.reject()
     }
     onAboutToShow: root.aboutToShowTab()
     function beginSession(){
