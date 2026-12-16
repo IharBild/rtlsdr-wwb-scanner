@@ -2,6 +2,11 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (Airspy own lines, 17.12.2026)
+- "Hide dongle's own spurs": a line at a multiple of 6 MHz is hidden up to the higher level of the last two calibrations plus 6 dB (before: the last calibration plus 4 dB; other lines still so). Such a line read 5 dB apart in two calibrations and stayed in the scans. A transmitter exactly there and under that level is hidden with the line.
+- Lines off that grid in 791-821 and 925-960 MHz are no longer taken for own lines: a calibration without antenna had learned base stations, and they were hidden.
+- Nothing to recalibrate; the calibration files are not changed.
+
 ## Unreleased (status line, 17.12.2026)
 - The pauses of the window found by the stall watch ("GUI thread did not answer ...") are written to the log only; they no longer replace the messages in the status line. Errors of the watch still show.
 

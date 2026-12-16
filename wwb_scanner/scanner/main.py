@@ -530,7 +530,8 @@ class ScannerBase(JSONMixin):
         y_in, hidden = y, []
         if hide and profile is not None:
             y_in, hidden, own = cleanup.hide_own_lines(
-                f, y, own, profile.get('meta', {}).get('own_lines_cal'))
+                f, y, own, profile.get('meta', {}).get('own_lines_cal'),
+                other.own_line_fixed_grid_mhz)
         yc, info = cleanup.clean(f, y_in, start, period, profile=profile, ripple=want_r,
                                  spurs=want_s, flatten=want_f, default_ripple=default,
                                  spur_profile=spur_profile)

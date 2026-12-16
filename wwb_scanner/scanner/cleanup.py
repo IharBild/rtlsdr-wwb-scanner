@@ -545,6 +545,7 @@ OWN_CAL_MIN_DB = 3.0                # TODO-HW: one receiver; over the local floo
 OWN_CAL_FLOOR_MHZ = 1.5             # width of the running median that is the local floor
 OWN_CAL_MAX_MHZ = 0.4               # wider is a signal or the floor shape, not a line
 OWN_LINE_MARGIN_DB = 4.0            # TODO-HW: one receiver
+OWN_LINE_GRID_MARGIN_DB = 6.0       # TODO-HW: one receiver; a line on profile.own_line_fixed_grid_mhz
 OWN_LINE_SHOW_DB = 2.0              # less over the floor in a scan: nothing to hide
 OWN_LINE_BESIDE_MHZ = 0.1           # a stronger signal this close keeps the line
 OWN_LINE_RING_MHZ = 0.3             # the floor that replaces a line is read this far out
@@ -656,10 +657,11 @@ def find_own_lines(f_mhz, y_db):
     return out
 
 
-def hide_own_lines(f_mhz, y_db, found, known):
+def hide_own_lines(f_mhz, y_db, found, known, grid_mhz=0.):
     """(new values, hidden MHz, lines left). Each line of ``known``
     (find_own_lines of the calibration) that is nowhere more than
-    OWN_LINE_MARGIN_DB above its level is replaced by the floor around it. A
+    OWN_LINE_MARGIN_DB above its level (OWN_LINE_GRID_MARGIN_DB for a line at a
+    multiple of ``grid_mhz``) is replaced by the floor around it. A
     stronger one stays: it can be a transmitter. A weaker transmitter exactly
     there is hidden with the line. ``found`` (own_grid_lines of this scan):
     those the calibration does not know are left too."""
@@ -676,16 +678,17 @@ def hide_own_lines(f_mhz, y_db, found, known):
         at = np.clip(np.searchsorted(f, want - 0.5 * step), 0, f.size - 1)
         there = np.abs(f[at] - want) <= 0.6 * step          # not in a gap or outside the scan
         if there.any():
-            lines.append((at[there], np.asarray(levels, dtype=np.float64)[there]))
+            margin = OWN_LINE_GRID_MARGIN_DB if _on_grid(first, levels, step, grid_mhz) \
+                else OWN_LINE_MARGIN_DB
+            lines.append((at[there], np.asarray(levels, dtype=np.float64)[there], margin))
             in_a_line[at[there]] = True
     hidden, left = [], []
-    for at, levels in lines:
+    for at, levels, margin in lines:
         i = int(at[np.argmax(y[at])])
         over = float(y[i] - floor[i])
         # beside the line too (other remembered lines apart): the skirt of a signal
         beside = ~in_a_line & (f >= f[at[0]] - OWN_LINE_BESIDE_MHZ) & (f <= f[at[-1]] + OWN_LINE_BESIDE_MHZ)
-        if np.any(y[at] > levels + OWN_LINE_MARGIN_DB) or \
-                np.any(y[beside] > levels.max() + OWN_LINE_MARGIN_DB):
+        if np.any(y[at] > levels + margin) or np.any(y[beside] > levels.max() + margin):
             if over >= OWN_LINE_MIN_DB:
                 left.append([round(float(f[i]), 4), round(over, 1)])
             continue
