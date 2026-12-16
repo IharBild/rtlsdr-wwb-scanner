@@ -155,3 +155,17 @@ def test_marks_of_a_scan_are_split_by_the_depth_of_the_loss():
         unmeasurable_bands = [{'lo': 5., 'hi': 6., 'clip': .5}]
     unreliable, weak = C.sensitivity_marks(SP())
     assert unreliable == [(3., 4.), (5., 6.)] and weak == [(1., 2., 6.)]
+
+
+def test_overloaded_bands_are_not_counted_as_free():
+    """Owner, 16.12.2026: a band where the receiver clipped (overload_bands) is as unreliable as an
+    unmeasurable one - a level under the threshold there is not proof that the range is free."""
+    class SP(object):
+        loss_bands = []
+        unmeasurable_bands = [{'lo': 5., 'hi': 6., 'clip': .5}]
+        overload_bands = [{'lo': 790., 'hi': 821., 'clip': .2}]
+    unreliable, weak = C.sensitivity_marks(SP())
+    assert (790., 821.) in unreliable and (5., 6.) in unreliable and weak == []
+    f, y = scan()
+    got = C.free_ranges(f, y, -90.0, 0.2, unreliable=[(503.0, 504.0)])
+    assert not any(r['lo'] < 504.0 and r['hi'] > 503.0 for r in got['free'])

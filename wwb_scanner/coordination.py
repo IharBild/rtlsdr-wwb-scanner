@@ -167,6 +167,9 @@ def sensitivity_marks(spectrum):
         else:
             weak.append((m['lo'], m['hi'], m['db']))
     unreliable += [(m['lo'], m['hi']) for m in getattr(spectrum, 'unmeasurable_bands', None) or []]
+    # 16.12.2026 (owner): a band where the receiver clipped is as unreliable as an unmeasurable one - the
+    # levels are kept as measured, but a level under the threshold there does not make the range free
+    unreliable += [(m['lo'], m['hi']) for m in getattr(spectrum, 'overload_bands', None) or []]
     return unreliable, weak
 
 

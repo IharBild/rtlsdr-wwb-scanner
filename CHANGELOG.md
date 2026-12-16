@@ -2,6 +2,9 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, overloaded bands are not free ranges, 16.12.2026)
+- Free ranges and "your frequencies": a band where the receiver clipped (`overload_bands`) counts as not reliable, like an unmeasurable band. The levels are still kept as measured; a level under the threshold there no longer makes the range free.
+
 ## Unreleased (window after the Stitch mockups, stage 10; overload in the verdict, 16.12.2026)
 
 - The name and the version are no longer repeated in the menu bar (the title bar has them).
