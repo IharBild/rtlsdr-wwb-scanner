@@ -554,6 +554,16 @@ OWN_LINE_RING_MHZ = 0.3             # the floor that replaces a line is read thi
 # read 5 dB apart in two calibrations of one evening (600 MHz, 17.12.2026), so their level
 # is the higher of the last two calibrations.
 OWN_GRID_TOL_MHZ = 0.06
+# Downlinks of the mobile networks (Europe: LTE 800, GSM 900). Base stations are received
+# without antenna too; learned as own lines they would be hidden (938.0 and 820.6 MHz,
+# 17.12.2026). Off the grid nothing in them is an own line.
+CELL_DOWNLINKS_MHZ = ((791., 821.), (925., 960.))
+
+
+def _own_line_learned(first, levels, step, grid_mhz):
+    mid = float(first) + 0.5 * step * (len(levels) - 1)
+    return _on_grid(first, levels, step, grid_mhz) or \
+        not any(lo <= mid <= hi for lo, hi in CELL_DOWNLINKS_MHZ)
 
 
 def _on_grid(first, levels, step, grid_mhz):
@@ -613,7 +623,7 @@ def _own_lines_to_hide(prof, path):
                 lines = combine_own_lines(lines, pm.get('own_lines_cal') or [], step, grid)
         except Exception as exc:
             logger.warning('previous calibration %s is not used for the own lines: %s', prev_path, exc)
-    meta['own_lines_cal'] = lines
+    meta['own_lines_cal'] = [e for e in lines if _own_line_learned(e[0], e[1], step, grid)]
 
 
 def _local_floor(y, step):

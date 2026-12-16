@@ -92,3 +92,21 @@ def test_a_previous_file_of_another_receiver_is_left_out():
     p['meta']['serial'] = 'ANOTHER'
     os.replace(C.save_profile(p, prev), prev)
     assert known() == {600.: -96.}
+
+
+@pytest.mark.parametrize('mhz', [791.3, 820.6, 925.45, 938.0, 953.625, 959.8])
+def test_a_line_off_the_grid_in_a_cellular_downlink_is_not_an_own_line(mhz):
+    calibrate([(504., -106.), (mhz, -108.)])
+    assert known() == {504.: -106.}
+
+
+@pytest.mark.parametrize('mhz', [790.2, 822.5, 923.5, 961.5])
+def test_a_line_outside_the_downlinks_is_learned(mhz):
+    calibrate([(mhz, -108.)])
+    assert known() == {mhz: -108.}
+
+
+@pytest.mark.parametrize('mhz', [810., 930., 936., 960.])
+def test_a_grid_line_in_a_cellular_downlink_is_learned(mhz):
+    calibrate([(mhz, -108.)])
+    assert known() == {mhz: -108.}
