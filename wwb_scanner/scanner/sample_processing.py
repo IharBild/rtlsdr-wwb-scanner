@@ -2335,6 +2335,11 @@ class SampleCollection(JSONMixin):
         if not bad:
             return
         self.overload = self._overload_spans(bad)
+        # kept with the scan: the verdict and the history read it there, not the status line
+        spectrum = getattr(getattr(self, 'scanner', None), 'spectrum', None)
+        if spectrum is not None:
+            spectrum.overload_bands = [{'lo': float(lo), 'hi': float(hi), 'clip': float(r)}
+                                       for lo, hi, r in self.overload]
         self.overload_note = ('%d tile(s) overloaded at %s, kept as measured: lower the gain '
                               'or move the antenna away' % (len(bad), self._mhz_at(self.overload)))
         self.overload_warn = True

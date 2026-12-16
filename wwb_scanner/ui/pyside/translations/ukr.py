@@ -55,6 +55,7 @@ CATALOG = {
     'This scan is running: stop it first.': 'Цей скан триває: спочатку зупиніть його.',
     'Remove "%1" from the graph? A scan that was not exported to a file is lost.': 'Прибрати «%1» з графіка? Скан, не збережений у файл, буде втрачено.',
     'Scans': 'Скани',
+    'The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.': 'Приймач перевантажений на %1 МГц. Рівні там залишені як виміряні й можуть бути хибними. Зменште підсилення або відсуньте антену від передавачів.',
     'waiting for the first scan': 'очікування першого скану',
     'No scan yet': 'Скан ще не знято',
     'Start the first scan, or choose the bands of the systems you bring.': 'Запустіть перший скан або виберіть діапазони систем, які привезли.',

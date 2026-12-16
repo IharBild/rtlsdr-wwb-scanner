@@ -55,6 +55,7 @@ CATALOG = {
     'This scan is running: stop it first.': 'Ten skan trwa: najpierw go zatrzymaj.',
     'Remove "%1" from the graph? A scan that was not exported to a file is lost.': 'Usunąć „%1” z wykresu? Skan niezapisany do pliku zostanie utracony.',
     'Scans': 'Skany',
+    'The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.': 'Odbiornik był przesterowany na %1 MHz. Poziomy zostały tam takie, jak zmierzono, i mogą być błędne. Zmniejsz wzmocnienie albo odsuń antenę od nadajników.',
     'waiting for the first scan': 'oczekiwanie na pierwszy skan',
     'No scan yet': 'Nie ma jeszcze skanu',
     'Start the first scan, or choose the bands of the systems you bring.': 'Uruchom pierwszy skan albo wybierz pasma systemów, które przywozisz.',
