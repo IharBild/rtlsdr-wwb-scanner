@@ -129,6 +129,25 @@ class ScanAids(QtCore.QObject):
             return 0.
         return float(spectrum.timestamp_utc or 0)
 
+    @Slot(QtCore.QObject, float, float, result=bool)
+    def setAxisRange(self, axis, lo, hi):
+        """Both ends of a chart axis in one change (QValueAxis.setRange).
+
+        QML can only assign min and max one by one, and every assignment makes QtCharts
+        rebuild the outline of every curve: two rebuilds instead of one at the start and the
+        end of a scan. False: not a value axis, the caller assigns the ends itself."""
+        try:
+            import shiboken6
+            from wwb_scanner.ui.pyside.qt import load_charts
+            QtCharts = load_charts()
+            ptr = shiboken6.getCppPointer(axis)[0]
+            wrapped = shiboken6.wrapInstance(ptr, QtCharts.QValueAxis)
+            wrapped.setRange(lo, hi)
+        except Exception:
+            logger.debug('setAxisRange: falling back to min/max', exc_info=True)
+            return False
+        return True
+
     @Slot(str)
     def copy(self, text):
         clipboard = QtGui.QGuiApplication.clipboard()

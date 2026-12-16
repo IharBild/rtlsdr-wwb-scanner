@@ -90,21 +90,29 @@ Item {
     // The comparison is with the axis itself, so nothing adds up: the axis never lags by more than this.
     readonly property real axisTolerance: 1 / 200
 
-    function axisValue(axis, prop, wanted, span){
-        if (!(Math.abs(axis[prop] - wanted) > span * root.axisTolerance)){
+    // Set by Graph.qml: the Python helper that moves both ends of an axis in one change.
+    property var rangeSetter: null
+
+    function axisPair(axis, lo, hi, span){
+        var moveLo = Math.abs(axis.min - lo) > span * root.axisTolerance,
+            moveHi = Math.abs(axis.max - hi) > span * root.axisTolerance;
+        if (moveLo && moveHi && root.rangeSetter && root.rangeSetter.setAxisRange(axis, lo, hi)){
             return;
         }
-        axis[prop] = wanted;
+        if (moveLo){
+            axis.min = lo;
+        }
+        if (moveHi){
+            axis.max = hi;
+        }
     }
 
     function updateAxes(){
         if (root.axisX && root.axisY){
             var sx = Math.abs(root.viewMax.x - root.viewMin.x),
                 sy = Math.abs(root.viewMax.y - root.viewMin.y);
-            root.axisValue(root.axisX, 'min', root.viewMin.x, sx);
-            root.axisValue(root.axisX, 'max', root.viewMax.x, sx);
-            root.axisValue(root.axisY, 'min', root.viewMin.y, sy);
-            root.axisValue(root.axisY, 'max', root.viewMax.y, sy);
+            root.axisPair(root.axisX, root.viewMin.x, root.viewMax.x, sx);
+            root.axisPair(root.axisY, root.viewMin.y, root.viewMax.y, sy);
         }
     }
 

@@ -19,6 +19,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   history and over the passes of Max hold) and shown as an Overload remark. Scans saved before this have no mark.
   Tested on the simulator, not on an Airspy. The RTL-SDR is not touched.
 
+## Unreleased (fix, shorter freezes at the start and the end of a scan, 16.12.2026)
+- Curves are drawn with flat line ends (`Qt.FlatCap`): cheaper to stroke, the same on a 1-2 px line.
+- Both ends of an axis move in one change (`QValueAxis.setRange`): one rebuild of the curves instead of two per axis.
+- Lab (the real window, scale x2, software rendering, simulator): pauses at the start and the end of a scan 1.2-1.4 s -> 0.6-0.9 s. Not measured on a PC with a real display.
+
 ## Unreleased (fix, freezes while scanning, points per curve follow the chart width, 16.12.2026)
 
 - QtCharts strokes every curve on the CPU with antialiasing, and a frame took as long as the curves are long:

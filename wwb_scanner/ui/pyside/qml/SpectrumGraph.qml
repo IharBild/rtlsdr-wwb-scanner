@@ -71,6 +71,7 @@ Item {
         if (series){
             series.name = root.name;
             series.width = root.seriesWidth;
+            series.capStyle = Qt.FlatCap;      // cheaper to stroke than the default square ends, the same on a line of 1-2 px
             if (!root.seriesInitialized){
                 root.color = series.color;
             }
