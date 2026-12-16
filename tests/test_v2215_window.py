@@ -41,6 +41,10 @@ engine = QtQml.QQmlApplicationEngine()
 engine.addImportPath(str(ui_main.QML_PATH))
 engine.addImportPath(qt.compat_qml_dir(ui_main.QML_PATH))
 ui_main.register_qml_types()
+# 16.12.2026: a real Airspy on the PC running the tests became the chosen receiver (its gain is not in dB, so the
+# "Receiver" button had no "dB"): the window of these tests is the one with RTL-SDR only
+from wwb_scanner.ui.pyside import device_config as _dc
+_dc.airspy_serials = lambda: []
 engine.load(str(ui_main.QML_PATH / 'main.qml'))
 win = engine.rootObjects()[0]
 win.show()
