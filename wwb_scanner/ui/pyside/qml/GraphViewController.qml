@@ -27,10 +27,23 @@ Item {
     property bool isScrolled: false
     property bool isDefault: root.isZoomed || root.isScrolled ? false : true
 
+    // 16.12.2026 (py-spy of the freeze at a scan): the new extents changed min and max of
+    // both axes one by one, and twice over (min and max arrived separately), and each change made QtCharts rebuild the
+    // outline of every curve (26 % of the GUI thread). Min and max now arrive together,
+    // a value is set only when it differs (a scan mostly moves the top of the level axis).
+    property bool batching: false
+
     function setDataExtents(vmin, vmax){
         root.origDataMin = vmin;
         root.origDataMax = vmax;
+        root.batching = true;
         dataExtents.setValueExtents(vmin, vmax);
+        root.batching = false;
+        if (root.isDefault){
+            viewScale.setValueMin(root.dataMin);
+            viewScale.setValueMax(root.dataMax);
+            updateAxes();
+        }
     }
 
     onAxisXChanged: {
@@ -52,14 +65,14 @@ Item {
     }
 
     onDataMinChanged: {
-        if (root.isDefault){
+        if (root.isDefault && !root.batching){
             viewScale.setValueMin(root.dataMin);
             updateAxes();
         }
     }
 
     onDataMaxChanged: {
-        if (root.isDefault){
+        if (root.isDefault && !root.batching){
             viewScale.setValueMax(root.dataMax);
             updateAxes();
         }
@@ -73,10 +86,18 @@ Item {
 
     function updateAxes(){
         if (root.axisX && root.axisY){
-            root.axisX.min = root.viewMin.x;
-            root.axisX.max = root.viewMax.x;
-            root.axisY.min = root.viewMin.y;
-            root.axisY.max = root.viewMax.y;
+            if (root.axisX.min !== root.viewMin.x){
+                root.axisX.min = root.viewMin.x;
+            }
+            if (root.axisX.max !== root.viewMax.x){
+                root.axisX.max = root.viewMax.x;
+            }
+            if (root.axisY.min !== root.viewMin.y){
+                root.axisY.min = root.viewMin.y;
+            }
+            if (root.axisY.max !== root.viewMax.y){
+                root.axisY.max = root.viewMax.y;
+            }
         }
     }
 

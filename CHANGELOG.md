@@ -2,6 +2,13 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, freezes while scanning, axis ranges, 16.12.2026)
+
+- py-spy of the GUI thread during a scan: 26 % of its time went to rebuilding the outline of every curve
+  after axis range changes. One new set of data extents changed the axes up to eight times (min and max of both
+  axes, twice over). The extents now arrive together and an axis value is set only when it differs. Only the
+  view; no level, no point and no export changes. Not yet measured on the owner's PC.
+
 ## Unreleased (fix, white window, second part, 16.12.2026)
 
 - The window no longer stays white over the whole screen for about 1.2 s before the first frame (video of
