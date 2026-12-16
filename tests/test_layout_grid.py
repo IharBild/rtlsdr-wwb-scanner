@@ -125,8 +125,8 @@ def fit(p, a):
 area = {'x': 0, 'y': 0, 'width': 1920, 'height': 1040}
 assert fit({'x': -8, 'y': -8, 'width': 1936, 'height': 1056}, area) == {'x': 0, 'y': 0, 'width': 1920, 'height': 1040}
 assert fit({'x': 300, 'y': 200, 'width': 1000, 'height': 700}, area) == {'x': 300, 'y': 200, 'width': 1000, 'height': 700}
-assert fit({'x': 1800, 'y': 1000, 'width': 800, 'height': 600}, area) == {'x': 1120, 'y': 440, 'width': 800, 'height': 600}
-assert fit({'x': 5, 'y': 5, 'width': 50, 'height': 50}, area)['width'] == 400
+assert fit({'x': 1800, 'y': 1000, 'width': 800, 'height': 600}, area) == {'x': 960, 'y': 440, 'width': 960, 'height': 600}   # 16.12.2026: 960 x 600 is the minimum
+assert fit({'x': 5, 'y': 5, 'width': 50, 'height': 50}, area)['width'] == 960      # 16.12.2026: was 400, the minimum size of the window is 960 x 600
 
 # hot keys: every one is used once
 import collections

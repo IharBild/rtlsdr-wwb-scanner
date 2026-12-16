@@ -2,6 +2,12 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, minimum window size, 16.12.2026)
+
+- The window can not be made smaller than 960 x 600 (video of 16.12: dragged small, the texts overlapped and
+  parts of the toolbar and the graph were hidden wrongly). A new window opens at 1100 x 680; a small place
+  stored by an earlier version comes back at the minimum (never beyond the screen).
+
 ## Unreleased (fix, freezes while scanning, axis ranges, 16.12.2026)
 
 - py-spy of the GUI thread during a scan: 26 % of its time went to rebuilding the outline of every curve

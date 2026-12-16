@@ -51,7 +51,13 @@ if %s:
     assert 'Windowed' not in modes, modes      # never shown as an ordinary window first
     assert 'Maximized' in str(obj.property('visibility')), modes
 else:
-    assert (x, y, w, h) == (%d, %d, %d, %d), first
+    # 16.12.2026: a stored place below the minimum size (960 x 600) comes back at the minimum, never beyond the screen
+    from wwb_scanner.ui.pyside.qt import QtGui
+    area = QtGui.QGuiApplication.primaryScreen().availableGeometry()
+    sx, sy, sw, sh = %d, %d, %d, %d
+    ew, eh = min(max(sw, 960), area.width()), min(max(sh, 600), area.height())
+    assert (w, h) == (ew, eh), (first, ew, eh)
+    assert x == min(max(sx, area.x()), area.x() + area.width() - ew), first
 print('child ok')
 '''
 

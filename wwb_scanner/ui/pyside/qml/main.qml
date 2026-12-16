@@ -34,8 +34,12 @@ ApplicationWindow {
     title: Qt.application.version.trim() ? Qt.application.name + ' ' + Qt.application.version
                                          : Qt.application.name
 
-    width: 800
-    height: 600
+    // 16.12.2026 (owner, video): dragged small, the window overlapped its texts and hid parts of the toolbar and
+    // the graph. Below this size the layout has no room, so the window can not be made smaller.
+    minimumWidth: 960
+    minimumHeight: 600
+    width: 1100
+    height: 680
 
     // Where the window stands, and whether it is maximized. 08.12.2026: the size and the place were stored
     // together with the state, so a window closed MAXIMIZED came back as an ordinary window of the size of
@@ -56,8 +60,8 @@ ApplicationWindow {
     // the place `p` {x, y, width, height} inside the area `a` {x, y, width, height}: never larger than the
     // area, never with the title bar above or the corner beyond its edges
     function fitPlacement(p, a) {
-        var w = Math.min(Math.max(p.width, 400), a.width);
-        var h = Math.min(Math.max(p.height, 300), a.height);
+        var w = Math.min(Math.max(p.width, 960), a.width);
+        var h = Math.min(Math.max(p.height, 600), a.height);
         var x = Math.min(Math.max(p.x, a.x), a.x + a.width - w);
         var y = Math.min(Math.max(p.y, a.y), a.y + a.height - h);
         return {x: x, y: y, width: w, height: h};
