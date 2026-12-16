@@ -2,6 +2,23 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (window after the Stitch mockups, stage 10; overload in the verdict, 16.12.2026)
+
+- The name and the version are no longer repeated in the menu bar (the title bar has them).
+- Tool bar: Export, Max hold (a list), Start last. The threshold stands in the row of the verdict where there is
+  room. The zoom buttons stand under the strip of the TV channels. In every dialog Cancel is left of the action.
+- While a scan runs: progress as a line over the plot, the fields of the range are off, the scan that is taken is
+  marked in the list. The legend of the curves and the count of scans are in the Scans column.
+- Receiver and Scan settings: one window of 920 x 650, scan settings in two columns, the calibrations in a block
+  of their own, "Reset to tested values" in the footer, rate and gain side by side.
+- Before the first scan: a card with Start and Bands on the empty plot.
+- Bands: the chosen blocks as cards, a warning on a block the country does not allow, the plan as tall as its text.
+- Export: the button names the format it will write.
+- Fix: a scan of a receiver without a second reading (Airspy Mini) with overloaded tiles got the verdict "Scan
+  done, no remarks"; the tiles were named in the status line only. They are kept with the scan now (also in the
+  history and over the passes of Max hold) and shown as an Overload remark. Scans saved before this have no mark.
+  Tested on the simulator, not on an Airspy. The RTL-SDR is not touched.
+
 ## Unreleased (fix, freezes while scanning, points per curve follow the chart width, 16.12.2026)
 
 - QtCharts strokes every curve on the CPU with antialiasing, and a frame took as long as the curves are long:
