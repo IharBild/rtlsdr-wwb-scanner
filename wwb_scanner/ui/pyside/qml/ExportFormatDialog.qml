@@ -47,7 +47,11 @@ Dialog {
     title: qsTr("Export scan")
     modal: true
     anchors.centerIn: Overlay.overlay
-    width: Math.min(620, (parent ? parent.width : 700) - 40)
+    width: Math.min(600, (parent ? parent.width : 700) - 40)
+    header: DialogHeader {
+        title: root.title
+        onDismiss: root.reject()
+    }
     closePolicy: Popup.CloseOnEscape
 
     // the last format is remembered
@@ -72,7 +76,12 @@ Dialog {
             rowSpacing: 8
             Repeater {
                 model: root.coordFormats
-                ExportFormatCard { fmt: modelData; chosen: root.selected; darkUi: root.darkUi; onPicked: function(f) { root.selected = f } }
+                ExportFormatCard {
+                    Layout.columnSpan: index === root.coordFormats.length - 1 ? 2 : 1
+                    Layout.preferredWidth: index === root.coordFormats.length - 1 ? 560 : 276
+                    fmt: modelData; chosen: root.selected; darkUi: root.darkUi
+                    onPicked: function(f) { root.selected = f }
+                }
             }
         }
         Label {
@@ -114,9 +123,13 @@ Dialog {
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
         }
         Button {
+            id: goButton
             objectName: 'exportFormatGo'
-            text: qsTr("Choose file...")
-            highlighted: true
+            text: qsTr("Export %1...").arg(root.extOf(root.selected))
+            implicitHeight: 32
+            leftPadding: 14; rightPadding: 14
+            palette.buttonText: '#ffffff'
+            background: PrimaryBackground { control: goButton }
             focus: true
             DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
         }

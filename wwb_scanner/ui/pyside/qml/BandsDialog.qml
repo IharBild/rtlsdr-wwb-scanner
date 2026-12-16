@@ -13,6 +13,10 @@ Dialog {
     width: Math.min(940, Overlay.overlay ? Overlay.overlay.width - 40 : 940)
     height: Math.min(660, Overlay.overlay ? Overlay.overlay.height - 40 : 660)
     padding: 10
+    header: DialogHeader {
+        title: root.title
+        onDismiss: root.reject()
+    }
 
     property var bands
     property var config
@@ -118,7 +122,7 @@ Dialog {
     }
     function copyRow(r) {
         return {'id': r.id, 'section': r.section, 'band': r.band, 'ranges': r.ranges,
-                'label': r.label, 'color': String(r.color), 'detail': r.detail,
+                'label': r.label, 'color': String(r.color), 'detail': r.detail, 'status': r.status,
                 'on': chosen[r.id] ? true : false};
     }
     function showFamily(name) {
@@ -170,14 +174,29 @@ Dialog {
                     root.fill();
                 }
             }
-            Label {
+            Rectangle {
                 Layout.fillWidth: true
+                Layout.preferredHeight: 26
+                radius: 6
+                color: colours.bg
+                border.color: colours.line
+                visible: regulatorText.text.length > 0
+            Label {
+                id: regulatorText
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
                 font.pointSize: 8
-                opacity: 0.8
+                font.family: colours.mono
+                ToolTip.visible: truncated && regulatorMouse.containsMouse
+                ToolTip.text: text
+                MouseArea { id: regulatorMouse; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 text: (root.info.regulator ? qsTr("Regulator: %1.").arg(root.info.regulator) + '  ' : '')
                       + qsTr("Source: %1").arg(root.info.source || '')
                       + (root.info.note ? '.  ' + root.info.note : '')
+            }
             }
         }
 
@@ -198,9 +217,21 @@ Dialog {
             Layout.fillHeight: true
             spacing: 10
 
-            Frame {
+            ColumnLayout {
                 Layout.preferredWidth: root.narrow ? 190 : 200
                 Layout.maximumWidth: root.narrow ? 190 : 200
+                Layout.fillHeight: true
+                spacing: 4
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Manufacturer and model")
+                font.pointSize: 9
+                font.bold: true
+                color: colours.muted
+                elide: Text.ElideRight
+            }
+            Frame {
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 padding: 2
                 ListView {
@@ -236,6 +267,29 @@ Dialog {
                 }
             }
 
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 4
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    text: root.filterText ? '' : root.family
+                    font.pointSize: 9
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Label {
+                    objectName: 'bandsCount'
+                    text: qsTr("bands: %1").arg(shownModel.count)
+                    font.pointSize: 9
+                    font.family: colours.mono
+                    color: colours.muted
+                }
+            }
             Frame {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -248,7 +302,8 @@ Dialog {
                     model: shownModel
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { }
-                    section.property: 'section'
+                    // the system is named above the list; a filter shows several
+                    section.property: root.filterText ? 'section' : ''
                     section.delegate: Label {
                         text: section
                         font.bold: true
@@ -257,14 +312,19 @@ Dialog {
                         bottomPadding: 2
                     }
                     delegate: ItemDelegate {
+                        id: sysRow
                         width: sysList.width - 12
-                        height: 30
+                        height: 36
                         padding: 0
                         onClicked: Qt.callLater(root.setChosen, model.id, !model.on)
                         // V22.15: while the list is rebuilt a row has no data for a moment
-                        ToolTip.visible: hovered && !!model.detail
-                        ToolTip.delay: 400
-                        ToolTip.text: model.detail || ''
+                        // under the row: above it the tip covered the first row of the list
+                        ToolTip {
+                            y: sysRow.height + 2
+                            visible: sysRow.hovered && !!model.detail
+                            delay: 400
+                            text: model.detail || ''
+                        }
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 6
@@ -306,6 +366,7 @@ Dialog {
                     }
                 }
             }
+            }
 
             ColumnLayout {
                 Layout.preferredWidth: root.narrow ? 200 : 270
@@ -333,52 +394,114 @@ Dialog {
                     id: chosenList
                     objectName: 'bandsChosen'
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(contentHeight, 130)
+                    Layout.preferredHeight: Math.min(contentHeight, 210)
                     clip: true
+                    spacing: 6
                     model: chosenModel
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { }
-                    delegate: RowLayout {
+                    delegate: Rectangle {
+                        readonly property bool forbidden: model.status === 'no'
                         width: chosenList.width - 12
-                        spacing: 4
-                        Rectangle { width: 4; height: 18; radius: 2; color: model.color || 'transparent' }
-                        Label {
-                            Layout.fillWidth: true
-                            text: (model.section || '') + ' ' + (model.band || '')
-                            elide: Text.ElideRight
-                            font.pointSize: 9
-                        }
-                        ToolButton {
-                            text: '\u2715'
-                            implicitHeight: 24
-                            implicitWidth: 28
-                            onClicked: Qt.callLater(root.setChosen, model.id, false)
+                        height: chosenBody.implicitHeight + 12
+                        radius: 6
+                        color: forbidden ? Qt.rgba(colours.warning.r, colours.warning.g, colours.warning.b, 0.14) : colours.card
+                        border.color: forbidden ? colours.warning : colours.line
+                        ColumnLayout {
+                            id: chosenBody
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; leftMargin: 8; rightMargin: 2 }
+                            spacing: 2
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Rectangle { width: 8; height: 8; radius: 4; color: model.color || 'transparent' }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: (model.section || '') + ' ' + (model.band || '')
+                                        elide: Text.ElideRight
+                                        font.pointSize: 9
+                                        font.bold: true
+                                    }
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: (model.ranges || '') + ' MHz \u00b7 ' + ruleNames.of(model.status, model.label)
+                                        wrapMode: Text.Wrap
+                                        font.pointSize: 8
+                                        font.family: colours.mono
+                                        color: colours.muted
+                                    }
+                                }
+                                ToolButton {
+                                    text: '\u2715'
+                                    implicitHeight: 24
+                                    implicitWidth: 28
+                                    onClicked: Qt.callLater(root.setChosen, model.id, false)
+                                }
+                            }
+                            Label {
+                                objectName: 'bandWarning'
+                                visible: parent.parent.forbidden
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 14
+                                Layout.rightMargin: 6
+                                wrapMode: Text.Wrap
+                                font.pointSize: 8
+                                color: colours.warning
+                                text: '\u26a0 ' + qsTr("Not allowed in this country: scan it only to see interference")
+                            }
                         }
                     }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: colours.line }
-                Label {
-                    text: root.info.count > 0
-                          ? qsTr("Scan plan: %1 range(s), about %2").arg(root.info.count).arg(root.timeText(root.info.seconds * root.passes))
-                            + (root.passes > 1 ? ' ' + qsTr("(Max hold: %1 passes)").arg(root.passes) : '')
-                            + (root.info.count > 1 ? ' ' + qsTr("(one continuous scan of the whole span would take %1)").arg(root.timeText(root.info.fullSeconds * root.passes)) : '')
-                          : qsTr("Tick the bands of the systems you bring.")
-                    font.bold: true
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                ScrollView {
+                Rectangle {
+                    objectName: 'bandsPlan'
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    clip: true
-                    TextArea {
-                        readOnly: true
-                        selectByMouse: true
-                        wrapMode: Text.Wrap
-                        font.pointSize: 8
-                        text: root.info.text || ''
+                    Layout.maximumHeight: planBody.implicitHeight + 20
+                    Layout.minimumHeight: 48
+                    radius: 8
+                    color: colours.card
+                    border.color: colours.line
+                    Flickable {
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        clip: true
+                        contentWidth: width
+                        contentHeight: planBody.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { }
+                        ColumnLayout {
+                            id: planBody
+                            width: parent.width
+                            spacing: 6
+                            Label {
+                                text: root.info.count > 0
+                                      ? qsTr("Scan plan: %1 range(s), about %2").arg(root.info.count).arg(root.timeText(root.info.seconds * root.passes))
+                                        + (root.passes > 1 ? ' ' + qsTr("(Max hold: %1 passes)").arg(root.passes) : '')
+                                        + (root.info.count > 1 ? ' ' + qsTr("(one continuous scan of the whole span would take %1)").arg(root.timeText(root.info.fullSeconds * root.passes)) : '')
+                                      : qsTr("Tick the bands of the systems you bring.")
+                                font.bold: true
+                                font.pointSize: 9
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
+                            }
+                            TextEdit {
+                                Layout.fillWidth: true
+                                visible: text !== ''
+                                readOnly: true
+                                selectByMouse: true
+                                wrapMode: Text.Wrap
+                                font.pointSize: 8
+                                font.family: colours.mono
+                                color: colours.muted
+                                text: root.info.text || ''
+                            }
+                        }
                     }
                 }
+                Item { Layout.fillHeight: true }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
@@ -423,7 +546,10 @@ Dialog {
             objectName: 'scanBandsButton'
             text: root.info.count > 1 ? qsTr("Scan these %1 ranges").arg(root.info.count) : qsTr("Scan this range")
             enabled: root.info.count > 0
-            highlighted: true
+            implicitHeight: 34
+            leftPadding: 16; rightPadding: 16
+            palette.buttonText: '#ffffff'
+            background: PrimaryBackground { control: scanBandsButton }
             Layout.rightMargin: 10
             Layout.bottomMargin: 8
             onClicked: root.accept()

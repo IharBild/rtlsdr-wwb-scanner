@@ -130,7 +130,6 @@ Item {
     Label {
         id: title
         objectName: 'scanListTitle'
-        visible: listModel.count > 0
         text: qsTr("Scans")
         font.bold: true
         leftPadding: 4
@@ -142,6 +141,25 @@ Item {
         text: qsTr("total: %1").arg(listModel.count)
         font.pointSize: 9
         opacity: 0.7
+    }
+
+    Rectangle {
+        objectName: 'scanListEmpty'
+        visible: listModel.count === 0
+        anchors { left: parent.left; right: parent.right; top: title.bottom; topMargin: 8 }
+        height: emptyText.implicitHeight + 32
+        radius: 8
+        color: 'transparent'
+        border.color: Qt.rgba(root.palette.text.r, root.palette.text.g, root.palette.text.b, 0.2)
+        Label {
+            id: emptyText
+            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 16 }
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            font.pointSize: 9
+            opacity: 0.75
+            text: qsTr("No scans yet. After the first scan it appears here, for comparison and export.")
+        }
     }
 
     ListView {

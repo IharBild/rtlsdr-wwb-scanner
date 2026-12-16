@@ -6,7 +6,7 @@ _CODE = _WINDOW + r'''
 def drawn(name):
     return [i for i in below(win.contentItem()) if i.objectName() == name] or named(name)
 
-assert not any(i.property('visible') for i in drawn('scanListTitle'))
+assert drawn('scanListTitle')[0].property('visible') and drawn('scanListEmpty')[0].property('visible')   # mockup F3: the column is named before the first scan
 with open('a.csv', 'w') as f:
     f.write(''.join('%.3f,%.1f\n' % (470 + 0.025 * i, -90 - i % 7) for i in range(400)))
 js('loadFromFile(%s)' % json.dumps(QtCore.QUrl.fromLocalFile(os.path.abspath('a.csv')).toString()))

@@ -526,6 +526,33 @@ Item {
         darkUi: root.darkUi
     }
 
+    // before the first scan: whether there is a receiver, in the row of the verdict (mockup)
+    Row {
+        id: emptyStatus
+        objectName: 'emptyStatus'
+        visible: chartSelect.count === 0 && !root.scanRunning && !root.showStartGuide && verdictBar.kind === ''
+        x: 16
+        y: progressRow.height
+        height: 32
+        spacing: 8
+        Rectangle {
+            width: 8; height: 8; radius: 4
+            anchors.verticalCenter: parent.verticalCenter
+            color: root.receiverName ? colours.ok : colours.warning
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            font.bold: true
+            text: root.receiverName ? qsTr("Receiver connected") : qsTr("No receiver found yet")
+        }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            color: colours.muted
+            font.pointSize: 9
+            text: '\u00b7  ' + qsTr("waiting for the first scan")
+        }
+    }
+
     ThresholdRow {
         id: thresholdBar
         // in the row of the verdict where there is room (mockup), else a row of its own
@@ -546,7 +573,8 @@ Item {
         anchors.left: parent.left
         anchors.right: sidePanel.left
         anchors.top: parent.top
-        anchors.topMargin: Math.max(verdictBar.y + verdictBar.height, root.showThreshold ? thresholdBar.y + thresholdBar.height : 0)
+        anchors.topMargin: Math.max(verdictBar.y + verdictBar.height, root.showThreshold ? thresholdBar.y + thresholdBar.height : 0,
+                                    emptyStatus.visible ? emptyStatus.y + emptyStatus.height : 0)
         anchors.bottom: parent.bottom
         spacing: 0
         Item {
@@ -1046,17 +1074,104 @@ Item {
                 }
             }
 
-            Label {
-                objectName: 'emptyHint'
-                x: chart.plotArea.x + (chart.plotArea.width - width) / 2
-                y: chart.plotArea.y + chart.plotArea.height / 2 - height
-                width: Math.min(implicitWidth, chart.plotArea.width - 32)
-                visible: chartSelect.count === 0 && !root.scanRunning && !root.showStartGuide
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                color: colours.muted
-                font.pointSize: 11
-                text: qsTr("Set a range or open Bands, then press F5")
+            // the empty plot of the mockup: a grid without numbers (nothing is measured yet) and a card
+            Item {
+                id: emptyState
+                objectName: 'emptyGrid'
+                anchors.fill: parent
+                anchors.margins: 12
+                visible: emptyStatus.visible
+                z: 5
+                Repeater {
+                    model: 9
+                    Rectangle {
+                        x: Math.round(index * (emptyState.width - 1) / 8)
+                        width: 1; height: emptyState.height
+                        color: colours.line; opacity: 0.6
+                    }
+                }
+                Repeater {
+                    model: 7
+                    Rectangle {
+                        y: Math.round(index * (emptyState.height - 1) / 6)
+                        height: 1; width: emptyState.width
+                        color: colours.line; opacity: 0.6
+                    }
+                }
+                Rectangle {
+                    objectName: 'emptyCard'
+                    anchors.centerIn: parent
+                    width: Math.min(448, emptyState.width - 16)
+                    height: Math.min(emptyBody.implicitHeight + 48, emptyState.height)
+                    radius: 10
+                    color: colours.card
+                    border.color: colours.line
+                    clip: true
+                    ColumnLayout {
+                        id: emptyBody
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 24 }
+                        spacing: 10
+                        Rectangle {
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitWidth: 48; implicitHeight: 48; radius: 24
+                            color: Qt.rgba(colours.accent.r, colours.accent.g, colours.accent.b, 0.18)
+                            border.color: colours.accent
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 3
+                                Repeater {
+                                    model: [8, 16, 22, 12, 6]
+                                    Rectangle {
+                                        width: 2; height: modelData; radius: 1
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: colours.accent
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
+                            font.bold: true
+                            font.pixelSize: 18
+                            text: qsTr("No scan yet")
+                        }
+                        Label {
+                            objectName: 'emptyHint'
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.Wrap
+                            color: colours.muted
+                            text: root.receiverName
+                                  ? qsTr("Start the first scan, or choose the bands of the systems you bring.")
+                                  : qsTr("Plug the receiver in. Then start the first scan, or choose the bands of the systems you bring.")
+                        }
+                        Flow {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.topMargin: 6
+                            Layout.maximumWidth: emptyBody.width
+                            spacing: 8
+                            Button {
+                                id: emptyStart
+                                objectName: 'emptyStart'
+                                text: '\u25b7  ' + qsTr("Start the first scan")
+                                implicitHeight: 34
+                                leftPadding: 14; rightPadding: 14
+                                palette.buttonText: '#ffffff'
+                                background: PrimaryBackground { control: emptyStart }
+                                onClicked: root.startScan()
+                            }
+                            Button {
+                                objectName: 'emptyBands'
+                                text: qsTr("Choose bands...")
+                                implicitHeight: 34
+                                leftPadding: 14; rightPadding: 14
+                                onClicked: root.openBands()
+                            }
+                        }
+                    }
+                }
             }
 
             Crosshair {

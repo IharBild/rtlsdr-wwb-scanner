@@ -32,6 +32,7 @@ RadioButton {
         leftPadding: 36
         topPadding: 8
         spacing: 2
+        clip: true
         Row {
             spacing: 8
             Label { text: card.fmt.name; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
@@ -60,6 +61,10 @@ RadioButton {
         }
         Label {
             text: card.fmt.note
+            width: card.width - 44
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
             font.pointSize: 9
             color: colours.muted
         }
