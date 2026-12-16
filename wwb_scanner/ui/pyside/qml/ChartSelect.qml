@@ -11,6 +11,39 @@ Item {
     property var spectrumGraphs: ({})
     property real now: 0
     property var aids: null
+    property bool scanRunning: false
+    property real scanProgress: 0
+    // the scan that is being taken now: the newest one that has a scanner
+    readonly property int liveIndex: {
+        var found = -1;
+        if (!root.scanRunning || listModel.count === 0)
+            return found;
+        for (var i = 0; i < listModel.count; i++){
+            var sp = root.spectrumGraphs[listModel.get(i).graphIndex];
+            if (sp && sp.scanner && listModel.get(i).graphIndex > found)
+                found = listModel.get(i).graphIndex;
+        }
+        return found;
+    }
+    // the second line of a card: the range, and when it was measured (a file has no time)
+    function metaOf(index, when){
+        var sp = root.spectrumGraphs[index];
+        if (!sp)
+            return '';
+        var lo = 0, hi = 0;
+        var asked = root.aids && sp.spectrum ? root.aids.asked(sp.spectrum) : [];
+        if (asked.length === 2){
+            lo = asked[0]; hi = asked[1];
+        } else {
+            lo = sp.minValue.x; hi = sp.maxValue.x;
+        }
+        var parts = [];
+        if (hi > lo)
+            parts.push(Math.round(lo) + '\u2013' + Math.round(hi));
+        if (when > 0)
+            parts.push(Qt.formatDateTime(new Date(when * 1000), 'dd.MM HH:mm'));
+        return parts.join(' \u00b7 ');
+    }
     readonly property alias count: listModel.count
     function measuredAt(index){
         var graph = root.spectrumGraphs[index];
@@ -64,13 +97,16 @@ Item {
             'name':spectrum.name,
             'color':spectrum.drawColor,
             'when':0,
+            'meta':'',
         };
         listModel.append(data);
         // the time is known once the points are there
         var stamp = function(){
             var r = root.rowOf(index);
-            if (r >= 0)
+            if (r >= 0) {
                 listModel.get(r).when = root.measuredAt(index);
+                listModel.get(r).meta = root.metaOf(index, listModel.get(r).when);
+            }
         };
         spectrum.onMaxValueChanged.connect(stamp);
         Qt.callLater(stamp);
@@ -98,6 +134,14 @@ Item {
         text: qsTr("Scans")
         font.bold: true
         leftPadding: 4
+    }
+    Label {
+        objectName: 'scanListCount'
+        visible: title.visible
+        anchors { right: parent.right; rightMargin: 8; baseline: title.baseline }
+        text: qsTr("total: %1").arg(listModel.count)
+        font.pointSize: 9
+        opacity: 0.7
     }
 
     ListView {
@@ -129,6 +173,9 @@ Item {
             itemName: name
             itemColor: color
             age: ages.of(when, root.now)
+            meta: model.meta
+            live: root.liveIndex === graphIndex
+            progress: root.scanProgress
             checked: root.activeIndex == graphIndex
             graphVisible: root.spectrumGraphs[itemIndex].graphVisible
             width: listView.contentWidth

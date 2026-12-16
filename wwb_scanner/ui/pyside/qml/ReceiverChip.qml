@@ -12,6 +12,7 @@ ToolButton {
     property real rateKhz: 0
     property string gain: ''
     property bool darkUi: true
+    property bool busy: false       // a scan is running on this receiver: the chip is lit (mockup)
 
     readonly property var parts: {
         var p = [root.name];
@@ -53,7 +54,7 @@ ToolButton {
     }
     background: Rectangle {
         radius: 4
-        color: root.hovered ? colours.high : colours.raised
-        border.color: colours.line
+        color: root.busy ? colours.toggleOn : root.hovered ? colours.high : colours.raised
+        border.color: root.busy ? colours.accent : colours.line
     }
 }

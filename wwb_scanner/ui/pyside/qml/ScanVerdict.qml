@@ -2,29 +2,20 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
 
-// one line above the graph: can the selected scan be used, how old is it, and
-// what the colours of the graph mean
+// one line above the graph: can the selected scan be used and how old is it
 Item {
     id: root
     objectName: 'scanVerdict'
     property var summary: null
     property real now: 0
     property bool darkUi: true
-    property bool highlight: true
-    property int scanCount: 0
-    // the width of the side panel under the legend: the legend starts at the left edge of
-    // its cards and ends at the right edge of the window margin
-    property real legendWidth: 0
-    // the legend is for two scans or more, and only where there is room for it beside the verdict.
-    // (It must not read legend.visible: that one includes the visibility of its own parent.)
-    readonly property bool legendOn: root.highlight && root.scanCount > 1 && root.width > legend.implicitWidth + 560
     property real durationS: 0
     // where the words of the verdict end, and what is kept free at the right: the threshold
     // of the free ranges stands between the two, where there is room (Graph.qml)
     readonly property real textEnd: 16 + 18 + 8 + Math.ceil(verdictLabel.implicitWidth) + 8
                                     + (shareLabel.known ? Math.ceil(shareLabel.implicitWidth) + 8 : 0)
                                     + Math.ceil(whenLabel.implicitWidth)
-    readonly property real rightEnd: legendOn ? Math.max(legendWidth, legend.implicitWidth) + 16 + 8 : 16
+    readonly property real rightEnd: 16
 
     readonly property string kind: summary && summary.state !== 'empty' ? summary.state : ''
     readonly property int toCheck: {
@@ -104,27 +95,5 @@ Item {
             font.pointSize: 9
         }
         Item { Layout.fillWidth: true }
-        Item {
-            visible: root.legendOn
-            Layout.preferredWidth: Math.max(root.legendWidth, legend.implicitWidth)
-            Layout.preferredHeight: legend.implicitHeight
-        Row {
-            id: legend
-            objectName: 'verdictLegend'
-            anchors.left: parent.left
-            spacing: 14
-            Repeater {
-                model: root.scanCount > 1
-                       ? [{c: root.darkUi ? "#38bdf8" : "#00668a", t: qsTr("selected scan")},
-                          {c: "#64748b", t: qsTr("other scans")}]
-                       : []
-                Row {
-                    spacing: 5
-                    Rectangle { width: 14; height: 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
-                    Label { text: modelData.t; font.pointSize: 9; opacity: 0.8 }
-                }
-            }
-        }
-        }
     }
 }

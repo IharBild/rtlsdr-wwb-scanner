@@ -164,6 +164,7 @@ ApplicationWindow {
             // the receiver, its rate and gain (in the unit of that receiver) are always in view
             ReceiverChip {
                 id: topChip
+                busy: scanControls.scanRunning
                 anchors { right: parent.right; rightMargin: tokens.margin; verticalCenter: parent.verticalCenter }
                 darkUi: window.darkUi
                 name: device_config.device ? device_config.device.text : ''

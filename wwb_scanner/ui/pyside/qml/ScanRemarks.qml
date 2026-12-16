@@ -174,17 +174,34 @@ Item {
                     }
                 }
             }
-            Repeater {
-                model: root.notes
-                Label {
-                    objectName: 'remarkNote_' + modelData.kind
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 4
-                    Layout.rightMargin: 4
-                    text: root.body(modelData)
-                    font.pointSize: 9
-                    opacity: 0.85
-                    wrapMode: Text.Wrap
+            // the notes (nothing to do about them) in a quiet card of their own, as a block of the column
+            Rectangle {
+                visible: root.notes.length > 0
+                Layout.fillWidth: true
+                implicitHeight: noteColumn.implicitHeight + 16
+                radius: 8
+                color: colours.raised
+                border.color: colours.line
+                ColumnLayout {
+                    id: noteColumn
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                    spacing: 6
+                    Label {
+                        text: qsTr("Notes")
+                        font.bold: true
+                        font.pointSize: 9
+                    }
+                    Repeater {
+                        model: root.notes
+                        Label {
+                            objectName: 'remarkNote_' + modelData.kind
+                            Layout.fillWidth: true
+                            text: root.body(modelData)
+                            font.pointSize: 9
+                            opacity: 0.85
+                            wrapMode: Text.Wrap
+                        }
+                    }
                 }
             }
         }

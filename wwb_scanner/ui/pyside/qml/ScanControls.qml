@@ -89,6 +89,8 @@ RowLayout {
 
     NumberInput {
         id: startFreqInput
+        objectName: 'startFreqField'
+        enabled: !root.scanRunning          // the range of a running scan is fixed
         name: qsTr("Start Freq")
         unit: "MHz"
         nameInside: true
@@ -122,6 +124,8 @@ RowLayout {
     }
     NumberInput {
         id: endFreqInput
+        objectName: 'endFreqField'
+        enabled: !root.scanRunning
         name: qsTr("End Freq")
         unit: "MHz"
         nameInside: true
@@ -469,7 +473,8 @@ RowLayout {
         objectName: 'maxHoldButton'
         // in a narrow window it gives its place up, so that Start and Stop stay in sight
         visible: root.width >= root.leftEnd + root.wideStart + implicitWidth + 4 * grid.gap + grid.margin
-        text: root.passNow > 0 ? qsTr("Pass %1 of %2").arg(root.passNow).arg(root.passes)
+        // while a scan runs the button says which pass it is (mockup)
+        text: root.scanRunning || root.passNow > 0 ? qsTr("Pass %1 of %2").arg(Math.max(1, root.passNow)).arg(root.passes)
               : (root.passes > 1 ? qsTr("Max hold x%1").arg(root.passes) : qsTr("Max hold")) + '  \u25be'
         enabled: !root.scanRunning
         highlighted: root.passes > 1

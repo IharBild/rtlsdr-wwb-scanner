@@ -102,18 +102,9 @@ assert {round(i.property('height')) for i in btn} == {32}
 side_x = named('sidePanel')[0].mapToScene(QtCore.QPointF(0, 0)).x()
 assert pill.mapToScene(QtCore.QPointF(0, 0)).x() + pill.property('width') <= side_x - 16, 'the pill is over the Scans column'
 assert round(named('sidePanel')[0].property('width')) in (256, 304)
-# the legend of the scans: only for two scans or more, and it starts on the left edge of the Scans cards
-vd = named('scanVerdict')[0]
-leg = named('verdictLegend')[0]
-vd.setProperty('scanCount', 1); pump(0.3)
-assert not vd.property('legendOn')
-vd.setProperty('scanCount', 2); vd.setProperty('legendWidth', 250); pump(0.4)
-assert vd.property('legendOn'), 'the legend must show with two scans'
-if vd.property('visible'):                      # (the bar itself is hidden until a scan exists)
-    lx = leg.mapToScene(QtCore.QPointF(0, 0)).x()
-    rx = vd.mapToScene(QtCore.QPointF(0, 0)).x() + vd.property('width') - 16 - 250
-    assert abs(lx - rx) < 1.5, (lx, rx)
-vd.setProperty('scanCount', 0); pump(0.2)
+# the legend of the scans: only for two scans or more; since 16.12.2026 it stands on top of the Scans column
+leg = named('scanLegend')[0]
+assert not leg.property('wanted'), 'no scans yet: no legend'
 win.setWidth(1366); pump(0.4)
 
 # the stored place of the window is pulled back into the screen (a window closed maximized used to

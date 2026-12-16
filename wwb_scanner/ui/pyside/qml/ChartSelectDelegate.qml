@@ -23,29 +23,54 @@ RadioDelegate {
 
     onDoubleClicked: control.renameRequested(control.itemIndex)
 
-    contentItem: Column {
-        leftPadding: visibleCheckBox.width + 10
-        spacing: 0
-        readonly property real textWidth: width - leftPadding - menuBtn.width - control.spacing
-        Label {
-            width: parent.textWidth
-            text: control.itemName
-            font.pointSize: control.font.pointSize
-            font.bold: control.checked
-            elide: Text.ElideRight
-            maximumLineCount: control.age ? 1 : 2
-            wrapMode: control.age ? Text.NoWrap : Text.Wrap
-        }
-        Label {
-            width: parent.textWidth
-            visible: control.age !== ''
-            text: control.age
-            font.pointSize: 8
-            opacity: 0.65
-            elide: Text.ElideRight
+    objectName: 'scanCard'
+    property string meta: ''
+    property bool live: false
+    property real progress: 0
+    ToolTip.visible: hovered && age !== ''
+    ToolTip.delay: 900
+    ToolTip.text: age
+
+    // the card of the mockup: accent bar of the selected scan, box, dot of the curve colour,
+    // the name over the range and the date
+    contentItem: Item {
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            x: dot.x + dot.width + 8 - control.leftPadding
+            width: parent.width - x - (control.live ? liveLabel.width + 8 : menuBtn.width)
+            spacing: 1
+            Label {
+                width: parent.width
+                text: control.live ? qsTr("Current scan") + ' \u00b7 ' + Math.round(100 * Math.max(0, Math.min(1, control.progress))) + '%'
+                                   : control.itemName
+                font.pointSize: control.font.pointSize
+                font.bold: true
+                color: control.live ? tk.accent : tk.text
+                elide: Text.ElideRight
+            }
+            Label {
+                objectName: 'scanCardMeta'
+                width: parent.width
+                visible: text !== ''
+                text: control.meta
+                font.pointSize: 8
+                font.family: tk.mono
+                color: tk.muted
+                elide: Text.ElideRight
+            }
         }
     }
-
+    Label {
+        id: liveLabel
+        objectName: 'scanCardLive'
+        visible: control.live
+        text: qsTr("REC")
+        font.pointSize: 8
+        font.bold: true
+        color: tk.accent
+        x: control.width - width - 10
+        y: (control.height - height) / 2
+    }
     BoxCheck {
         id: visibleCheckBox
         objectName: 'scanShowBox'
@@ -53,8 +78,8 @@ RadioDelegate {
         ToolTip.visible: hovered
         ToolTip.delay: 600
         ToolTip.text: tip
-        x: control.leftPadding + control.indicator.width + 4
-        y: control.topPadding + (control.availableHeight - height) / 2
+        x: 18
+        y: (control.height - height) / 2
         onToggled: {
             control.visibleCheckBoxPressed(control.itemIndex, visibleCheckBox.checked);
         }
@@ -62,6 +87,7 @@ RadioDelegate {
     ToolButton {
         // V20.7: rename / delete
         id: menuBtn
+        visible: !control.live
         objectName: 'scanMenuButton'
         text: '\u22ee'
         Accessible.name: qsTr("Colour, rename, delete")
@@ -93,15 +119,24 @@ RadioDelegate {
             onTriggered: control.deleteRequested(control.itemIndex)
         }
     }
-    // the colour of this scan on the graph; the selected row is also framed
-    indicator: Rectangle {
+    // the colour of this scan on the graph
+    Rectangle {
+        id: dot
         objectName: 'scanColorBar'
-        x: control.leftPadding
-        y: control.topPadding
-        implicitWidth: 5
-        height: control.availableHeight
-        radius: 2
+        x: visibleCheckBox.x + visibleCheckBox.width + 8
+        y: (control.height - height) / 2
+        width: 10; height: 10; radius: 5
         color: control.itemColor
+    }
+    // the selected scan: an accent bar at the left edge
+    indicator: Rectangle {
+        x: 8
+        y: 12
+        implicitWidth: 4
+        height: control.height - 24
+        radius: 2
+        visible: control.checked
+        color: tk.accent
     }
 
     // the cards of the mockups: 8 px corners; the selected one on the "high" surface with the accent
@@ -109,7 +144,7 @@ RadioDelegate {
     Theme { id: tk; dark: control.palette.window.hslLightness < 0.5 }
     background: Rectangle {
         implicitWidth: 100
-        implicitHeight: 44
+        implicitHeight: 50
         radius: 8
         color: control.checked || control.down ? tk.high
              : control.hovered ? tk.high : tk.raised

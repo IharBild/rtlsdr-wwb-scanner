@@ -508,9 +508,9 @@ Item {
         running: root.scanRunning
         darkUi: root.darkUi
         progress: root.scanProgress
-        // the bar is as long as the plot (lowest to highest frequency)
-        trackX: { chart.x; chart.plotArea.x; return chart.mapToItem(progressRow, chart.plotArea.x, 0).x }
-        trackWidth: chart.plotArea.width
+        // the line is as wide as the frame of the plot (12 px from both sides)
+        trackX: 12
+        trackWidth: Math.max(0, width - 24)
         note: root.scanNote
     }
 
@@ -524,9 +524,6 @@ Item {
         summary: root.scanSummary
         now: root.now
         darkUi: root.darkUi
-        highlight: root.highlightSelected
-        scanCount: chartSelect.count
-        legendWidth: 250
     }
 
     ThresholdRow {
@@ -1245,6 +1242,29 @@ Item {
       anchors.margins: 12
       anchors.leftMargin: 13
       spacing: 12
+      // what the colours of the curves mean, on top of the list (mockup); for two scans or more
+      Item {
+        objectName: 'scanLegend'
+        readonly property bool wanted: root.highlightSelected && chartSelect.count > 1
+        visible: wanted
+        Layout.fillWidth: true
+        Layout.preferredHeight: legendFlow.implicitHeight + 8
+        Flow {
+          id: legendFlow
+          anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 4 }
+          spacing: 14
+          Repeater {
+            model: [{c: colours.traceActive, t: qsTr("selected scan")},
+                    {c: colours.traceCompareA, t: qsTr("other scans")}]
+            Row {
+              spacing: 6
+              Rectangle { width: 14; height: 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
+              Label { text: modelData.t; font.pointSize: 9; color: colours.muted }
+            }
+          }
+        }
+        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: colours.line }
+      }
       ChartSelect {
         id: chartSelect
         Layout.fillWidth: true
@@ -1253,6 +1273,8 @@ Item {
         activeSpectrum: root.activeSpectrum
         now: root.now
         aids: aids
+        scanRunning: root.scanRunning
+        scanProgress: root.scanProgress
 
         onSelected: function(spectrum, state) {
             setActiveSpectrum(spectrum);
