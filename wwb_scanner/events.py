@@ -34,6 +34,7 @@ import threading
 logger = logging.getLogger(__name__)
 
 STATUS_LOGGER = 'wwb_scanner.status'
+STALL_LOGGER = 'wwb_scanner.ui.stall'     # pauses of the window: log only
 
 
 class EventBus(object):
@@ -99,6 +100,10 @@ class StatusBridge(logging.Handler):
                     and len(logging.getLogger('wwb_scanner').handlers) == 1:
                 last.handle(record)
             if record.levelno < logging.WARNING and not record.name.startswith(STATUS_LOGGER):
+                return
+            # 16.12.2026 (owner): the stall watch (pauses of the window) is for the log, not for the status
+            # line; an error of it still reaches the line
+            if record.name == STALL_LOGGER and record.levelno < logging.ERROR:
                 return
             text = record.getMessage().strip().split('\n')[0][:400]
             bus.emit('status', level=status_level(record.levelno), text=text, logger=record.name)

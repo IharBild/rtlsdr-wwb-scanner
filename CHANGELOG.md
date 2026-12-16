@@ -2,6 +2,9 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (status line, 17.12.2026)
+- The pauses of the window found by the stall watch ("GUI thread did not answer ...") are written to the log only; they no longer replace the messages in the status line. Errors of the watch still show.
+
 ## Unreleased (fix, overloaded bands are not free ranges, 16.12.2026)
 - Free ranges and "your frequencies": a band where the receiver clipped (`overload_bands`) counts as not reliable, like an unmeasurable band. The levels are still kept as measured; a level under the threshold there no longer makes the range free.
 
