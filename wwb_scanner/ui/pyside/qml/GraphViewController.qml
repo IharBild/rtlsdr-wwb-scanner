@@ -84,20 +84,27 @@ Item {
         root.scrollIncr.y = size.y * root.scrollIncrFactor;
     }
 
+    // A change below this part of the span (0.5 %: a few pixels of the plot, and the headroom above and below
+    // the data is larger) leaves the axis where it is. With a scan running the ends of the level axis moved by
+    // hundredths of a dB with every tile and each such change rebuilt every curve (py-spy, 16.12.2026).
+    // The comparison is with the axis itself, so nothing adds up: the axis never lags by more than this.
+    readonly property real axisTolerance: 1 / 200
+
+    function axisValue(axis, prop, wanted, span){
+        if (!(Math.abs(axis[prop] - wanted) > span * root.axisTolerance)){
+            return;
+        }
+        axis[prop] = wanted;
+    }
+
     function updateAxes(){
         if (root.axisX && root.axisY){
-            if (root.axisX.min !== root.viewMin.x){
-                root.axisX.min = root.viewMin.x;
-            }
-            if (root.axisX.max !== root.viewMax.x){
-                root.axisX.max = root.viewMax.x;
-            }
-            if (root.axisY.min !== root.viewMin.y){
-                root.axisY.min = root.viewMin.y;
-            }
-            if (root.axisY.max !== root.viewMax.y){
-                root.axisY.max = root.viewMax.y;
-            }
+            var sx = Math.abs(root.viewMax.x - root.viewMin.x),
+                sy = Math.abs(root.viewMax.y - root.viewMin.y);
+            root.axisValue(root.axisX, 'min', root.viewMin.x, sx);
+            root.axisValue(root.axisX, 'max', root.viewMax.x, sx);
+            root.axisValue(root.axisY, 'min', root.viewMin.y, sy);
+            root.axisValue(root.axisY, 'max', root.viewMax.y, sy);
         }
     }
 

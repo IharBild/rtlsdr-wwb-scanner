@@ -2,6 +2,13 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## Unreleased (fix, freezes while scanning, small axis changes, 16.12.2026)
+
+- A scan moved the ends of the level axis by hundredths of a dB with every tile (simulator: about two axis
+  changes per tile) and each change made QtCharts rebuild every curve. A change below 0.5 % of the span (a few
+  pixels, less than the headroom above and below the data) now leaves the axis where it is; the comparison is
+  with the axis itself, so the lag never adds up. Only the view. Not yet measured on the owner's PC.
+
 ## Unreleased (fix, minimum window size, 16.12.2026)
 
 - The window can not be made smaller than 960 x 600 (video of 16.12: dragged small, the texts overlapped and

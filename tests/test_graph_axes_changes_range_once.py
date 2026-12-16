@@ -38,6 +38,11 @@ assert r[0] == 0 and r[1] == 1, r
 assert (r[4], r[5]) == (-120, -60), r
 r = counts('Qt.point(470, -120), Qt.point(800, -60)')      # nothing moved
 assert r[0] == 0 and r[1] == 0, r
+# a scan moves the bottom of the level axis by hundredths of a dB with every tile (simulator, 16.12.2026:
+# about two range changes per tile, each one rebuilding every curve) - a few pixels of the plot at most
+r = counts('Qt.point(470, -120.2), Qt.point(800, -59.8)')      # 0.3 % of the span
+assert r[0] == 0 and r[1] == 0, r
+assert (r[4], r[5]) == (-120, -60), r                  # the axis stays where it is
 r = counts('Qt.point(470, -125), Qt.point(800, -55)')      # both ends of the level axis
 assert r[0] == 0 and r[1] <= 2, r
 assert (r[4], r[5]) == (-125, -55), r
