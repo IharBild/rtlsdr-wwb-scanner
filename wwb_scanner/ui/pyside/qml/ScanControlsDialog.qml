@@ -50,6 +50,8 @@ Dialog {
         stepsTip.text = root.stepsCalHelp + (c.stepsTip ? '\n\n' + qsTr("Now: %1").arg(c.stepsTip) : '');
     }
 
+    // set in onScannerRunState; the gain steps button is bound to it
+    property bool scanRunning: false
     Connections {
         target: root.scanner
         function onCalibrationChanged() { root.updateCalibrationText(); }
@@ -59,7 +61,7 @@ Dialog {
         // 'running' has no change signal for bindings: follow the run state
         function onScannerRunState() {
             calibrateBtn.enabled = !root.scanner.running;
-            calibrateGainsBtn.enabled = !root.scanner.running;
+            root.scanRunning = root.scanner.running;
             suggestGainBtn.enabled = !root.scanner.running;
             checkScaleBtn.enabled = !root.scanner.running && !root.scanner.scaleChecking;
         }
@@ -357,6 +359,8 @@ Dialog {
                         // V20.5
                         id: calibrateGainsBtn
                         objectName: 'calibrateGainsButton'
+                        // the gain step calibration does not exist for the Airspy
+                        enabled: !root.scanRunning && root.deviceDriver !== 'airspy'
                         text: qsTr("Calibrate...")
                         onClicked: calibrateGainsConfirm.open()
                     }
