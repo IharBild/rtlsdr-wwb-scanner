@@ -34,14 +34,19 @@ assert js('scanSummary.state') in ('clean', 'remarks')
 assert not hatched() and share_text() == ''           # a whole scan: nothing hatched, no share
 
 cfg('config.startFreq = 470'); cfg('config.endFreq = 1700')
-# the fake dongle reads a tile in 20 ms, as a real one does: without that a slow computer (CI) had read
-# 16-21 % before this script could press Stop, and the limit of 15 % below failed
-qa_ui.UIFakeRtlSdr.extra_kw = {'read_delay': 0.02}
+# 17.12.2026 (expert review QA-2): the stop does not race the scan any more. From the 40th tuning on the fake dongle
+# is slow (1 s a call), so the scan stands still at tile 40 of about 700 (6 %) while this script presses Stop.
+# Before, the fake read a tile in 20 ms and the script polled the number of points: a slow computer (CI) read
+# 16-21 % before the click, and this failed 15 times in 12 runs.
+sys.path.insert(0, TESTS)
+import sim
+hold = sim.Fault('set_center_freq', 'slow', lambda n, freq: n >= 40, slow_s=1.0)
+qa_ui.UIFakeRtlSdr.extra_kw = {'faults': [hold]}
 button.clicked.emit()
-end = time.time() + 60
-# the line has one point per pixel of the plot (about 800 here), not up to 15 000: 50 points = about 6 % read
-while js('activeSpectrum.series.count') < 50 and time.time() < end:
-    pump(0.1)
+end = time.time() + 120
+while hold.hits < 1 and time.time() < end:
+    pump(0.05)
+assert hold.hits >= 1, 'the scan never reached tile 40'
 pump(0.3)
 button.clicked.emit()
 finish()
@@ -52,7 +57,7 @@ assert span[1] > 1690, span
 text = share_text()
 assert text.endswith('% of the range measured'), text
 share = int(text.split('%')[0])
-assert 0 <= share <= 15, text                          # about 7 % of 470-1700 was read
+assert 0 < share <= 15, text                           # about 6 % of 470-1700 was read
 assert abs(js('scanSummary.share') * 100 - share) < 1.5
 
 print('child ok', flush=True)
