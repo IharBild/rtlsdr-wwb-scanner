@@ -431,6 +431,7 @@ MESSAGES = {
     'Could not list the RTL-SDR dongles: %s': 'Nie udało się wyświetlić listy dongli RTL-SDR: %1',
     'The dongle library is not the scanner build: tuning errors (PLL not locked) are not checked and tiles may be measured on a wrong frequency without a word. Install it: python drivers\\rtlsdr-scanner-v8\\install_dll.py': 'Biblioteka dongla nie jest wersją skanera: błędy strojenia (PLL niezablokowany) nie są sprawdzane i kafle mogą być mierzone na złej częstotliwości bez słowa ostrzeżenia. Zainstaluj ją: python drivers\\rtlsdr-scanner-v8\\install_dll.py',
     'Saved session %s: %d scan(s)': 'Zapisano sesję: %1, skanów: %2',
+    'Opened %s': 'Otwarto plik: %1',
     'Opened session %s%s: %d scan(s)': 'Otwarto sesję: %1%2, skanów: %3',
     'Could not save session %s: %s': 'Nie udało się zapisać sesji %1: %2',
     'Could not open session %s: %s': 'Nie udało się otworzyć sesji %1: %2',

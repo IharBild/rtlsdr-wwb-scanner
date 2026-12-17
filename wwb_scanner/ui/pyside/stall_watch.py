@@ -5,6 +5,7 @@ not answered for ``threshold`` seconds, the log gets one warning with the stack 
 it is stuck in), and one line when it answers again. Nothing else is done, no data is touched.
 """
 import logging
+import os
 import sys
 import threading
 import time
@@ -119,3 +120,48 @@ class RenderProbe(object):
 
     def _on_error(self, *args):
         logger.error('scene graph error: %s', args[-1] if args else '')
+
+
+def render_probe_wanted(environ=None):
+    """17.12.2026 (expert review ARCH-1): RenderProbe runs Python code in the render thread of Qt, five
+    times a frame, and each call needs the GIL. Under a threaded render loop (the default of Qt 6 with
+    Direct3D 11 on Windows) a Python slot there made ``grabWindow()`` and ``app.quit()`` wait for ever in the
+    test, and with two busy Python threads (a scan) cost a quarter of the frames. It is for a diagnostic
+    run only: set WWB_RENDER_PROBE=1 (Qt's own QSG_RENDER_TIMING=1 needs no Python)."""
+    env = os.environ if environ is None else environ
+    return str(env.get('WWB_RENDER_PROBE', '')).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+class _GraphicsApiLog(QtCore.QObject):
+    """Writes the graphics API of the window, in the thread of this object (the GUI thread)."""
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.window = window
+        self._done = False
+
+    @QtCore.Slot()
+    def log(self):
+        if self._done:
+            return
+        self._done = True
+        try:
+            api = self.window.rendererInterface().graphicsApi()
+            name = getattr(api, 'name', str(api))
+        except Exception as e:      # a diagnostic must not break the window
+            name = 'unknown (%s)' % e
+        logger.info('graphics API of the window: %s', name)
+
+
+def log_graphics_api(window):
+    """The graphics API of the window into the log, without Python code in the render thread: the scene
+    graph signal is delivered as a queued call to a slot of the GUI thread. Returns the object (keep it)."""
+    obj = _GraphicsApiLog(window)
+    window.sceneGraphInitialized.connect(obj.log, QtCore.Qt.ConnectionType.QueuedConnection)
+    try:
+        started = window.rendererInterface() is not None
+    except Exception:
+        started = False
+    if started:                     # the scene graph may have started already
+        obj.log()
+    return obj

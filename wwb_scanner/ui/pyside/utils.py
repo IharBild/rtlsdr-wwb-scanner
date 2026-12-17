@@ -128,6 +128,10 @@ class QObjectThread(QtCore.QObject):
             import traceback
             traceback.print_exc()
             self.error.emit(exc)
+            # 17.12.2026 (expert review ARCH-4): the end must be announced also after an error.
+            # The window leaves "scanning" only on `complete`; without it a target that raised
+            # left the window scanning for ever and Start did nothing.
+            self.complete.emit()
             self.shutdown.emit()
             return
         self.print_debug('run() finished')

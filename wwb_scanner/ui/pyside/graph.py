@@ -289,8 +289,16 @@ def decimate_max(d_arr, k=None):
     starts = np.flatnonzero(np.r_[True, g[1:] != g[:-1]])
     if starts.size == n:
         return d_arr
-    order = np.lexsort((-d_arr['y'], g))       # by group, the strongest first
-    return d_arr[order[starts]]
+    # 17.12.2026 (expert review GFX-6): one pass of maximum instead of a sort of every point
+    # (12-13 ms against 0.5 ms for a full scan, on every update). The same points as the sort:
+    # the strongest of a group, the first of equal ones; an empty (NaN) point never wins over a
+    # measured one, a group of only NaN gives its first point.
+    y = np.asarray(d_arr['y'], dtype=np.float64)
+    y = np.where(np.isnan(y), -np.inf, y)
+    best = np.maximum.reduceat(y, starts)
+    at = np.arange(n, dtype=np.int64)
+    first = np.minimum.reduceat(np.where(y == np.repeat(best, np.diff(np.r_[starts, n])), at, n), starts)
+    return d_arr[first]
 
 GAP_Y = -300.     # below any axis: the line drops out of the plot in a gap
 
