@@ -1,4 +1,6 @@
 import threading
+import os
+import subprocess
 import sys
 import time
 
@@ -647,13 +649,44 @@ def measured_levels(spectrum, f, y):
     return out
 
 
+_CAFFEINATE = '/usr/bin/caffeinate'
+_caffeinate_process = {'p': None}
+_caffeinate_lock = threading.Lock()
+
+
+def _caffeinate(on):
+    """macOS: no idle sleep while a scan runs. ``-w`` ends the helper together with this
+    process, so a crash never leaves a Mac that does not go to sleep."""
+    with _caffeinate_lock:
+        p = _caffeinate_process['p']
+        try:
+            if on:
+                if p is None or p.poll() is not None:
+                    _caffeinate_process['p'] = subprocess.Popen(
+                        [_CAFFEINATE, '-i', '-w', str(os.getpid())], stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+            _caffeinate_process['p'] = None
+            if p is not None and p.poll() is None:
+                p.terminate()
+                p.wait(2)
+            return True
+        except (OSError, subprocess.SubprocessError):
+            logger.warning('keep_awake: caffeinate did not work, the Mac may go to sleep during the scan',
+                           exc_info=True)
+            return False
+
+
 def keep_awake(on):
     """V20.5.2: Windows must not go to sleep during a scan. On the user's
     laptop two unattended QA runs had one tile "waiting" 458 s and 212 s
     with no USB timeout firing - what a sleeping computer looks like (the
     process is frozen, the clock goes on); after waking the USB failed.
     SetThreadExecutionState works per thread: call it in the scan thread.
+    macOS (17.12.2026): the same through Apple's caffeinate, see _caffeinate.
     Does nothing on other systems."""
+    if sys.platform == 'darwin':
+        return _caffeinate(on)
     if sys.platform != 'win32':
         return False
     try:

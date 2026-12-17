@@ -34,6 +34,9 @@ assert js('scanSummary.state') in ('clean', 'remarks')
 assert not hatched() and share_text() == ''           # a whole scan: nothing hatched, no share
 
 cfg('config.startFreq = 470'); cfg('config.endFreq = 1700')
+# the fake dongle reads a tile in 20 ms, as a real one does: without that a slow computer (CI) had read
+# 16-21 % before this script could press Stop, and the limit of 15 % below failed
+qa_ui.UIFakeRtlSdr.extra_kw = {'read_delay': 0.02}
 button.clicked.emit()
 end = time.time() + 60
 # the line has one point per pixel of the plot (about 800 here), not up to 15 000: 50 points = about 6 % read

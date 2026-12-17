@@ -6,6 +6,7 @@ for it). Everything in the window still imports Qt from here, never from
 PySide6 directly, so a later binding change touches one file.
 """
 import os
+import sys
 
 from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtWidgets
 
@@ -26,6 +27,23 @@ def version_text():
         return 'PySide6 %s, Qt %s' % (PySide6.__version__, QtCore.qVersion())
     except Exception:
         return API
+
+
+def menus_in_window(platform=None):
+    """macOS: keep the menu bar of main.qml inside the window. Call before QApplication.
+
+    Since Qt 6.8 a QML MenuBar becomes the native one of macOS: Qt then draws none of its own
+    background and delegates and gives it the height 0 (qquickmenubar.cpp). The chip of the
+    receiver (name, rate, gain) stands on that background, so on a Mac with a screen it was not
+    there at all. The offscreen window of the automatic tests never uses the native menu, which
+    is why they did not show it. Other systems: nothing changes."""
+    if (platform or sys.platform) != 'darwin':
+        return False
+    for name in ('AA_DontUseNativeMenuBar', 'AA_DontUseNativeMenuWindows'):
+        attribute = getattr(QtCore.Qt.ApplicationAttribute, name, None)
+        if attribute is not None:               # the second one came with Qt 6.8
+            QtCore.QCoreApplication.setAttribute(attribute, True)
+    return True
 
 
 def load_charts():

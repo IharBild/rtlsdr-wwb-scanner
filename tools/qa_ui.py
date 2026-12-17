@@ -1043,7 +1043,7 @@ def v210_checks(app, win):
 def v211_checks(app, win, si):
     """V21.1. U38: Device Settings - the sample rate field takes kHz or MHz,
     refuses nonsense, Cancel puts gain and sample rate back; U39: the status
-    line shows two lines; Stop only asks the scan to end."""
+    line is one line; Stop only asks the scan to end."""
     dlg = win.findChild(QtCore.QObject, 'deviceConfigPopup')
     if dlg is None or dlg.metaObject().indexOfMethod('parseSampleRate(QVariant)') < 0:
         check('U38', False, 'Device Settings without parseSampleRate (V21.1 not installed)')
@@ -1068,7 +1068,8 @@ def v211_checks(app, win, si):
     try:
         line = win.findChild(QtCore.QObject, 'statusLine')
         from wwb_scanner.scanner import main as scan_main
-        ok = line is not None and int(line.property('maximumLineCount')) == 2 and \
+        # one line since the Stitch mockups (16.12.2026): the whole text is in the tip and behind a click
+        ok = line is not None and int(line.property('maximumLineCount')) == 1 and \
             hasattr(scan_main.Scanner, 'request_stop')
         check('U39', ok, 'status line: %s lines; Stop asks without waiting: %s' % (
             line.property('maximumLineCount') if line is not None else None, hasattr(scan_main.Scanner, 'request_stop')))

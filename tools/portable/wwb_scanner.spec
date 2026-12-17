@@ -18,7 +18,7 @@ hidden = collect_submodules('wwb_scanner')           # file handlers etc. are im
 driver = []
 if sys.platform == 'darwin' and os.environ.get('WWB_DRIVER_LIB'):
     driver = [(os.environ['WWB_DRIVER_LIB'], 'lib/rtlsdr-scanner')]
-hidden += ['rtlsdr', 'PySide6.QtCharts', 'PySide6.QtQuickControls2', 'PySide6.QtQuickDialogs2']
+hidden += ['rtlsdr', 'PySide6.QtCharts', 'PySide6.QtQuickControls2']
 
 a = Analysis(
     [os.path.join(HERE, 'launcher.py')],
@@ -111,7 +111,7 @@ if sys.platform == 'darwin':
             'CFBundleName': 'WWB Scanner',
             'CFBundleDisplayName': 'WWB Scanner',
             'CFBundleShortVersionString': os.environ.get('WWB_VERSION', '0'),
-            'LSMinimumSystemVersion': '11.0',
+            'LSMinimumSystemVersion': os.environ['WWB_MIN_MACOS'],      # build_macos.MIN_MACOS
             'NSHighResolutionCapable': True,
         },
     )

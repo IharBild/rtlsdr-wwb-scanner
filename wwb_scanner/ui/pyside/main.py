@@ -253,6 +253,7 @@ def run(argv=None, selftest=None):
         argv = sys.argv
     log_config.add_file_handler()
     logger.info('starting application (%s)', qt.version_text())
+    qt.menus_in_window()                    # macOS; before QApplication
     app = QApplication(argv)
     install_error_hooks()
     apply_style()

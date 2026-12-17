@@ -1,5 +1,8 @@
-WWB Scanner for macOS (11 or newer; Apple silicon or Intel: use the file made for your Mac)
-==========================================================================================
+WWB Scanner for macOS (14.4 or newer; Apple silicon or Intel: use the file made for your Mac)
+============================================================================================
+
+macOS 12, 13 or 14.0-14.3: this app does not start there. Use the one-command install instead
+(docs/INSTALL.md on the project page); it takes an older Qt that fits your Mac.
 
 1. Drag "WWB Scanner" onto "Applications" (in this window).
 2. First start: the app is signed only with an "ad hoc" signature, because the project has no
@@ -21,6 +24,11 @@ distribution systems often put 10-15 V on antenna lines (to power active antenna
 Shure UA874, or amplifiers): this can damage the dongle. Switch that voltage off, or put a DC
 block between the powered side and the dongle. The dongle's own 4.5 V bias tee is never
 switched on by this program.
+
+Keys
+----
+Start / Stop: F5 (on a MacBook: fn+F5). The other keys are with Cmd where the manual says Ctrl.
+The Mac does not go to idle sleep while a scan runs; closing the lid still sleeps it.
 
 Where the data are
 ------------------

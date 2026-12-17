@@ -10,7 +10,8 @@ name: Portable builds (Windows exe, macOS app)
 # each), on their own runners. The app is signed ad hoc, not notarized (README_MACOS.txt).
 #
 # Push to v4-fixes: the zip is an artifact of the run (Actions > this run >
-# Artifacts). A published release: the zip is attached to the release.
+# Artifacts). A published release: the zip is attached to the release. A job that got no Mac
+# is started again by retry-macos.yml.
 
 on:
   push:
@@ -27,7 +28,19 @@ on:
       - '.github/workflows/portable.yml'
   release:
     types: [ published ]
+  # by hand: Actions > Portable builds > Run workflow. With the tag of a release the files are built
+  # from that tag and attached to it (a release that got no .dmg because GitHub had no free Mac)
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag of a published release to build and attach the files to (empty: only build)'
+        required: false
+        default: ''
+
+# a newer push stops the builds of the older one: they only take the few Macs of GitHub
+concurrency:
+  group: portable-${{ github.event_name }}-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: read
@@ -44,6 +57,8 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
 
       - uses: actions/setup-python@v7
         with:
@@ -94,13 +109,14 @@ jobs:
           retention-days: 30
 
       - name: Attach the zip to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.release_tag != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -e
-          tag="${{ github.event.release.tag_name }}"
+          tag="$RELEASE_TAG"
           gh release upload "$tag" dist/WWB-Scanner-*-win64-portable.zip dist/WWB-Scanner-*-win64-portable.zip.sha256 --clobber
           # SHA-256 of the zip in the release text (external audit 22.11), once
           line=$(cat dist/WWB-Scanner-*-win64-portable.zip.sha256)
@@ -128,9 +144,11 @@ jobs:
           - name: Intel (x86_64)
             os: macos-15-intel
     env:
-      WWB_REF: ${{ github.sha }}
+      WWB_REF: ${{ inputs.release_tag || github.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
 
       - name: Folders for the build
         run: |
@@ -185,6 +203,19 @@ jobs:
           xattr -w com.apple.quarantine "0081;00000000;Safari;" "$app"
           spctl --assess --type execute -v "$app" || echo "(expected: not notarized)"
 
+      # 17.12.2026: the tests draw without a screen, where Qt never uses the menu bar of macOS. The
+      # runner has a screen: the app starts there once, and a picture of the window is kept. Information
+      # only: a runner without a usable screen must not stop the build.
+      - name: The window on the screen of the Mac (information)
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          export HOME="$RUNNER_TEMP/home_screen"; mkdir -p "$HOME"
+          "$RUNNER_TEMP/user/WWB Scanner.app/Contents/MacOS/wwb_scanner" --selftest || echo "selftest on the screen: problems"
+          cat "$HOME/wwb_scanner_data/logs/selftest.txt" || true
+          QT_QPA_PLATFORM=cocoa "$WWB_HOME/venv/bin/python" tools/ui_shot.py dist/window-on-mac.png
+
       - name: Keep the .dmg (artifact of this run)
         uses: actions/upload-artifact@v7
         with:
@@ -193,14 +224,16 @@ jobs:
             dist/WWB-Scanner-*-mac-*.dmg
             dist/WWB-Scanner-*-mac-*.dmg.sha256
             dist/selftest_build.txt
+            dist/window-on-mac.png
           retention-days: 30
 
       - name: Attach the .dmg to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.release_tag != ''
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -e
-          gh release upload "${{ github.event.release.tag_name }}" \
+          gh release upload "$RELEASE_TAG" \
               dist/WWB-Scanner-*-mac-*.dmg dist/WWB-Scanner-*-mac-*.dmg.sha256 --clobber

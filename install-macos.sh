@@ -53,7 +53,8 @@ case "$ARCH" in
     *) fail "unknown processor type: $ARCH" ;;
 esac
 OS_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
-[ "$OS_MAJOR" -ge 11 ] || fail "macOS 11 or newer is needed (this Mac has $(sw_vers -productVersion))"
+# 12: the oldest macOS PySide6 has a build for (6.8-6.9). macOS 12 and 13 get an older Qt than newer ones.
+[ "$OS_MAJOR" -ge 12 ] || fail "macOS 12 or newer is needed (this Mac has $(sw_vers -productVersion))"
 if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proxy_translated 2>/dev/null || echo 0)" = "1" ]; then
     echo "Note: this Terminal runs under Rosetta, so the Intel version is installed."
     echo "      It works; for the native version start Terminal without 'Open using Rosetta'."
@@ -156,10 +157,16 @@ else
     build_driver
 fi
 [ -f "$LIB" ] || fail "the dongle library is missing"
-lipo -archs "$LIB" | grep -qw "$ARCH" || fail "the dongle library is not built for $ARCH ($(lipo -archs "$LIB"))"
+# no "| grep -q" here: with pipefail the early end of grep can count as a failure of the pipe
+LIB_ARCHS=$(lipo -archs "$LIB")
+case " $LIB_ARCHS " in
+    *" $ARCH "*) ;;
+    *) fail "the dongle library is not built for $ARCH ($LIB_ARCHS)" ;;
+esac
 # the finished library may depend only on macOS itself (libusb is inside it)
-if otool -L "$LIB" | tail -n +2 | awk '{print $1}' \
-        | grep -v -E '^(/usr/lib/|/System/Library/)|librtlsdr\.dylib$' | grep -q .; then
+OUTSIDE=$(otool -L "$LIB" | tail -n +2 | awk '{print $1}' \
+    | grep -v -E '^(/usr/lib/|/System/Library/)|librtlsdr\.dylib$' || true)
+if [ -n "$OUTSIDE" ]; then
     otool -L "$LIB" >&2
     fail "the dongle library needs a file outside macOS (listed above)"
 fi
@@ -194,7 +201,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF

@@ -14,11 +14,17 @@ on:
 permissions:
   contents: read
 
+# a newer push stops the tests of the older one: they only take the few Macs of GitHub.
+# Jobs that got no Mac are started again by retry-macos.yml.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/') }}
+
 jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 50         # macOS Intel took 24-29 of the 30 minutes it had, and some runs were cut off
     strategy:
       fail-fast: false
       matrix:

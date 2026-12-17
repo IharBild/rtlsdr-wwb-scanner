@@ -27,7 +27,7 @@ CI only (simulator, library build); no scan with a dongle was made there.**
    C:\wwb-scanner\Scripts\activate
    ```
 
-4. **The scanner** (use a tag for a fixed version, e.g. `.../tags/v23.1.zip`):
+4. **The scanner** (use a tag for a fixed version, e.g. `.../tags/v23.3.zip`):
 
    ```bat
    python -m pip install --upgrade pip
@@ -49,7 +49,7 @@ The portable Windows build needs only step 2 (Zadig); it brings its own Python a
 
 ## macOS, Apple silicon and Intel (not checked with a dongle)
 
-**Ready app (V23.2):** download `WWB-Scanner-<version>-mac-arm64.dmg` (M1 and newer) or
+**Ready app, macOS 14.4 or newer:** download `WWB-Scanner-<version>-mac-arm64.dmg` (M1 and newer) or
 `...-mac-intel.dmg` from the release page (or from the artifacts of a run of the workflow
 "Portable builds"), open it, drag *WWB Scanner* onto *Applications*. The app is signed only ad
 hoc and not notarized, so macOS asks once: see `READ ME FIRST.txt` in the disk image
@@ -57,7 +57,7 @@ hoc and not notarized, so macOS asks once: see `READ ME FIRST.txt` in the disk i
 Privacy & Security > Open Anyway). Scans and settings are in `~/wwb_scanner_data`, not in the
 app. The app was built and self-tested by CI, **not run on a Mac with a dongle**.
 
-**Or one command** in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
+**Or one command**, macOS 12 or newer, in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/install-macos.sh | bash
@@ -72,8 +72,8 @@ Then start **WWB Scanner** from the `Applications` folder in your home folder (S
   press Install, wait, run the same command again).
 - Everything is in `~/WWB-Scanner` (Python, library, program) and `~/Applications/WWB Scanner.app`.
   Scans and settings stay in `~/wwb_scanner_data`.
-- **Update:** run the same command again. **Fixed version:** `WWB_REF=v23.1.1` before `bash`
-  (`... | WWB_REF=v23.1.1 bash`). **Remove:** `... | bash -s -- --uninstall` (data are kept).
+- **Update:** run the same command again. **Fixed version:** `WWB_REF=v23.3` before `bash`
+  (`... | WWB_REF=v23.3 bash`). **Remove:** `... | bash -s -- --uninstall` (data are kept).
 - No dongle driver is needed on a Mac. The dongle library is made from the same patched
   sources as the Windows DLL, with libusb 1.0.30 inside it (`drivers/rtlsdr-scanner-v8/macos-*`).
 - The icon is made on your Mac, so Gatekeeper does not ask anything. There is no downloaded,

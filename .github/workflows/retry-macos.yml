@@ -1,0 +1,47 @@
+name: Retry jobs that got no Mac
+
+# 17.12.2026: since the end of November GitHub often has no free Mac (arm64, "macos-latest"): the job
+# waits 15 minutes or more and is cancelled without a single step ("The job was not acquired by Runner
+# of type hosted"). From 08.12 to 17.12 that happened to 83 of 122 arm64 jobs and 9 of 122 Intel jobs of
+# this repository; it is why the release V23.2 has no .dmg for Apple silicon. This workflow starts
+# such a run again (only its jobs that did not pass). A run of a published release attaches its file
+# when it passes. A failure of our own is not repeated: without a job that got no runner nothing happens.
+#
+# workflow_run works only from the default branch (v4-fixes).
+
+on:
+  workflow_run:
+    workflows: [ "Portable builds (Windows exe, macOS app)", "Tests (v4-fixes, no dongle)" ]
+    types: [ completed ]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: Start the run again
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_EVENT: ${{ github.event.workflow_run.event }}
+    steps:
+      - name: Only jobs that never got a runner, only the newest commit (or a release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          missed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.conclusion == "cancelled" and ((.runner_name // "") == ""))] | length')
+          echo "jobs that got no runner: $missed"
+          if [ "$missed" = 0 ]; then echo "nothing to repeat"; exit 0; fi
+          if [ "$RUN_EVENT" = push ]; then
+            head=$(gh api "repos/$GH_REPO/commits/v4-fixes" --jq .sha)
+            if [ "$head" != "$RUN_SHA" ]; then echo "a newer commit is there, not repeated"; exit 0; fi
+          fi
+          sleep 300
+          gh run rerun "$RUN_ID" --failed

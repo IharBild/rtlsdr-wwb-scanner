@@ -14,6 +14,8 @@ def main():
     csv = sys.argv[2] if len(sys.argv) > 2 else None
     if hasattr(ui_main, 'apply_window_theme'):
         ui_main.apply_window_theme(None)
+    if hasattr(qt, 'menus_in_window'):
+        qt.menus_in_window()                # as the program does on macOS
     app = QApplication(sys.argv[:1])
     app.setOrganizationName('rtlsdr-wwb-scanner-shot')
     app.setApplicationName('wwb_scanner')
