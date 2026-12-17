@@ -7,6 +7,9 @@ Versions up to V22.14 are described in [README.md](README.md).
 - Lines off that grid in 791-821 and 925-960 MHz are no longer taken for own lines: a calibration without antenna had learned base stations, and they were hidden.
 - Nothing to recalibrate; the calibration files are not changed.
 
+## Unreleased (Airspy own lines beside a signal, 17.12.2026)
+- A narrow own line at a multiple of 6 MHz is remembered, compared and hidden by its own three points. Before, a signal close to it (GSM on 959.8 MHz beside 960.0) was remembered as part of the line: the line stayed in the scan when the signal grew, and the signal was hidden with the line when it did not. Calibrations made before are cut when they are read; a line that was not remembered at all comes with the next calibration.
+
 ## Unreleased (status line, 17.12.2026)
 - The pauses of the window found by the stall watch ("GUI thread did not answer ...") are written to the log only; they no longer replace the messages in the status line. Errors of the watch still show.
 

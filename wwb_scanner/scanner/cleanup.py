@@ -555,6 +555,13 @@ OWN_LINE_RING_MHZ = 0.3             # the floor that replaces a line is read thi
 # read 5 dB apart in two calibrations of one evening (600 MHz, 17.12.2026), so their level
 # is the higher of the last two calibrations.
 OWN_GRID_TOL_MHZ = 0.06
+# A line of the clocks fits in three points. It is remembered, compared and hidden by them
+# alone when its top is this far above the points two steps away: joined to what stands
+# beside it (GSM on 959.8 MHz beside 960.0) it stayed or was hidden with its neighbour.
+OWN_NARROW_FALL_DB = 6.0            # TODO-HW: one receiver
+# Only a line that goes on further than this from its top is cut: nearer are its own
+# side lines (480 MHz has them at +-100 kHz), which stay hidden with it as before.
+OWN_NARROW_OWN_POINTS = 4
 # Downlinks of the mobile networks (Europe: LTE 800, GSM 900). Base stations are received
 # without antenna too; learned as own lines they would be hidden (938.0 and 820.6 MHz,
 # 17.12.2026). Off the grid nothing in them is an own line.
@@ -574,6 +581,37 @@ def _on_grid(first, levels, step, grid_mhz):
     top = np.asarray(levels, dtype=np.float64)
     mhz = float(first) + step * float(np.mean(np.flatnonzero(top == top.max())))
     return abs(mhz - grid_mhz * round(mhz / grid_mhz)) <= OWN_GRID_TOL_MHZ
+
+
+def split_grid_lines(lines, step, grid_mhz):
+    """``lines`` with every narrow grid line cut out of what it was remembered
+    together with (calibrations made before find_own_lines knew the grid)."""
+    out = []
+    for first, levels in lines:
+        lv = list(levels)
+        cuts = []
+        for k in range(int(np.ceil(first / grid_mhz)), int(np.floor((first + step * (len(lv) - 1)) / grid_mhz)) + 1):
+            j = int(round((k * grid_mhz - first) / step))
+            for c in (j, j - 1, j + 1):
+                if c < 1 or c + 1 >= len(lv) or not lv[c - 1] == lv[c] == lv[c + 1]:
+                    continue
+                if max(c, len(lv) - 1 - c) <= OWN_NARROW_OWN_POINTS + 1:
+                    continue            # nothing is joined to it
+                if (c < 3 or lv[c] - lv[c - 3] >= OWN_NARROW_FALL_DB) and \
+                        (c + 3 >= len(lv) or lv[c] - lv[c + 3] >= OWN_NARROW_FALL_DB):
+                    cuts.append(c)
+                    break
+        start = 0
+        for c in cuts:
+            if c - 2 > start:
+                out.append([round(first + step * start, 4), lv[start:c - 2]])
+            out.append([round(first + step * (c - 1), 4), lv[c - 1:c + 2]])
+            start = c + 3
+        if not cuts:
+            out.append([first, lv])
+        elif start < len(lv):
+            out.append([round(first + step * start, 4), lv[start:]])
+    return out
 
 
 def combine_own_lines(current, previous, step, grid_mhz):
@@ -610,6 +648,7 @@ def _own_lines_to_hide(prof, path):
     if not lines or not grid or freq is None or len(freq) < 2:
         return
     step = float(np.median(np.diff(freq)))
+    lines = split_grid_lines(lines, step, grid)
     prev_path = path[:-4] + '.prev.npz'
     if os.path.exists(prev_path):
         try:
@@ -621,7 +660,8 @@ def _own_lines_to_hide(prof, path):
                                     prof.get('period_bins')) and \
                 prev.get('floor_ref_db', -200.) <= CAL_FLOOR_MAX_DB
             if same:
-                lines = combine_own_lines(lines, pm.get('own_lines_cal') or [], step, grid)
+                lines = combine_own_lines(lines, split_grid_lines(pm.get('own_lines_cal') or [], step, grid),
+                                          step, grid)
         except Exception as exc:
             logger.warning('previous calibration %s is not used for the own lines: %s', prev_path, exc)
     meta['own_lines_cal'] = [e for e in lines if _own_line_learned(e[0], e[1], step, grid)]
@@ -633,10 +673,35 @@ def _local_floor(y, step):
     return np.median(np.lib.stride_tricks.sliding_window_view(pad, 2 * half + 1), axis=1)
 
 
-def find_own_lines(f_mhz, y_db):
+def _narrow_grid_points(f, y, floor, step, grid_mhz):
+    """Indices of the tops of narrow lines at multiples of ``grid_mhz``."""
+    out = []
+    if not grid_mhz:
+        return out
+    for k in range(int(np.ceil(f[0] / grid_mhz)), int(np.floor(f[-1] / grid_mhz)) + 1):
+        j = int(np.argmin(np.abs(f - k * grid_mhz)))
+        if abs(f[j] - k * grid_mhz) > 0.6 * step or j < 3 or j + 3 >= f.size:
+            continue
+        i = max((j, j - 1, j + 1), key=lambda n: y[n])
+        if abs((f[i + 2] - f[i - 2]) - 4 * step) > 0.5 * step:
+            continue                    # gap in the scan here
+        if y[i] - floor[i] < OWN_CAL_MIN_DB or y[i] - max(y[i - 2], y[i + 2]) < OWN_NARROW_FALL_DB:
+            continue
+        lo = hi = i                     # the run above the floor, gaps of one point included
+        while lo >= 2 and (y[lo - 1] - floor[lo - 1] >= OWN_CAL_MIN_DB or y[lo - 2] - floor[lo - 2] >= OWN_CAL_MIN_DB):
+            lo -= 1
+        while hi + 2 < f.size and (y[hi + 1] - floor[hi + 1] >= OWN_CAL_MIN_DB or y[hi + 2] - floor[hi + 2] >= OWN_CAL_MIN_DB):
+            hi += 1
+        if max(i - lo, hi - i) > OWN_NARROW_OWN_POINTS:
+            out.append(i)
+    return out
+
+
+def find_own_lines(f_mhz, y_db, grid_mhz=0.):
     """[[MHz of the first point, [dB, ...]], ...] of the narrow lines of a scan
     without antenna. Each level is the highest of the point and its neighbours,
-    and one point is added on each side."""
+    and one point is added on each side. A narrow line at a multiple of
+    ``grid_mhz`` is its top and one point on each side, whatever stands beside it."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
     if f.size < 25:
@@ -644,17 +709,25 @@ def find_own_lines(f_mhz, y_db):
     step = float(np.median(np.diff(f)))
     if not step_supported(step):
         return []
-    idx = np.flatnonzero(y - _local_floor(y, step) >= OWN_CAL_MIN_DB)
+    floor = _local_floor(y, step)
+    narrow = _narrow_grid_points(f, y, floor, step, grid_mhz)
+    above = y - floor >= OWN_CAL_MIN_DB
+    for i in narrow:
+        above[i - 2:i + 3] = False
+    rest = y.copy()                     # the levels beside a narrow line are read without it
+    for i in narrow:
+        rest[i - 1:i + 2] = floor[i]
+    top = np.maximum(rest, np.maximum(np.r_[rest[1:], rest[-1]], np.r_[rest[0], rest[:-1]]))
+    out = [[round(float(f[i - 1]), 4), [round(float(y[i]), 1)] * 3] for i in narrow]
+    idx = np.flatnonzero(above)
     if not idx.size:
-        return []
-    top = np.maximum(y, np.maximum(np.r_[y[1:], y[-1]], np.r_[y[0], y[:-1]]))
-    out = []
+        return out
     for run in np.split(idx, np.flatnonzero(np.diff(idx) > 2) + 1):
         if (run[-1] - run[0]) * step > OWN_CAL_MAX_MHZ:
             continue
         a, b = max(run[0] - 1, 0), min(run[-1] + 2, f.size)
         out.append([round(float(f[a]), 4), [round(float(v), 1) for v in top[a:b]]])
-    return out
+    return sorted(out, key=lambda e: e[0])
 
 
 def hide_own_lines(f_mhz, y_db, found, known, grid_mhz=0.):
@@ -678,17 +751,25 @@ def hide_own_lines(f_mhz, y_db, found, known, grid_mhz=0.):
         at = np.clip(np.searchsorted(f, want - 0.5 * step), 0, f.size - 1)
         there = np.abs(f[at] - want) <= 0.6 * step          # not in a gap or outside the scan
         if there.any():
-            margin = OWN_LINE_GRID_MARGIN_DB if _on_grid(first, levels, step, grid_mhz) \
-                else OWN_LINE_MARGIN_DB
-            lines.append((at[there], np.asarray(levels, dtype=np.float64)[there], margin))
+            on = _on_grid(first, levels, step, grid_mhz)
+            margin = OWN_LINE_GRID_MARGIN_DB if on else OWN_LINE_MARGIN_DB
+            narrow = on and len(levels) == 3 and bool(there.all())
+            lines.append((at[there], np.asarray(levels, dtype=np.float64)[there], margin, narrow))
             in_a_line[at[there]] = True
     hidden, left = [], []
-    for at, levels, margin in lines:
+    for at, levels, margin, narrow in lines:
         i = int(at[np.argmax(y[at])])
         over = float(y[i] - floor[i])
         # beside the line too (other remembered lines apart): the skirt of a signal
         beside = ~in_a_line & (f >= f[at[0]] - OWN_LINE_BESIDE_MHZ) & (f <= f[at[-1]] + OWN_LINE_BESIDE_MHZ)
-        if np.any(y[at] > levels + margin) or np.any(y[beside] > levels.max() + margin):
+        signal = np.any(y[at] > levels + margin)
+        if narrow:
+            # judged by its own points; high on both sides and no top: a wide signal
+            sides = min(y[max(at[1] - 2, 0)], y[min(at[1] + 2, f.size - 1)])
+            signal = signal or (sides - floor[i] >= OWN_NARROW_FALL_DB and y[i] - sides < OWN_NARROW_FALL_DB)
+        else:
+            signal = signal or np.any(y[beside] > levels.max() + margin)
+        if signal:
             if over >= OWN_LINE_MIN_DB:
                 left.append([round(float(f[i]), 4), round(over, 1)])
             continue
@@ -1255,7 +1336,7 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
         if receiver.gain_mode:
             meta['gain_mode'] = receiver.gain_mode
         if receiver.own_line_grid_mhz:
-            meta['own_lines_cal'] = find_own_lines(f, y)
+            meta['own_lines_cal'] = find_own_lines(f, y, receiver.own_line_fixed_grid_mhz)
     prof = build_profile(f, y, start_mhz, period, meta=meta,
                          artifacts=receiver is None or receiver.has_rtl_artifacts)
     why = check_calibration_scan(f, y, prof, clipped_share, receiver=receiver)
