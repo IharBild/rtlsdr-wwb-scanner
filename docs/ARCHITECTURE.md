@@ -82,7 +82,7 @@ Scans and files
 - `wwb_scanner/file_handlers/importers.py`: the same formats, with limits.
 - `wwb_scanner/utils/__init__.py`: package.
 - `wwb_scanner/utils/dbstore.py`: history of scans; `wwb_scanner/session.py`: scans + venue in a zip. Window language: `wwb_scanner/ui/pyside/i18n.py`, texts in `wwb_scanner/ui/pyside/translations/__init__.py`, `wwb_scanner/ui/pyside/translations/rus.py`, `wwb_scanner/ui/pyside/translations/pol.py`, `wwb_scanner/ui/pyside/translations/ukr.py`, `wwb_scanner/ui/pyside/translations/bel.py`.
-- `wwb_scanner/utils/numpyjson.py`: numpy in JSON, safe npz loading.
+- `wwb_scanner/utils/numpyjson.py`: numpy in JSON, safe npz loading. `wwb_scanner/utils/atomic.py`: flush and rename with retries (calibrations).
 - `wwb_scanner/utils/config.py`: settings objects with fixed keys.
 - `wwb_scanner/utils/color.py`: colours of scans.
 - `wwb_scanner/utils/dbmath.py`: dB conversions.
@@ -93,7 +93,7 @@ Window (PySide6; QML in `wwb_scanner/ui/pyside/qml`)
 - `wwb_scanner/ui/selftest.py`: `--selftest` of the portable program.
 - `wwb_scanner/ui/pyside/__init__.py`: resources.
 - `wwb_scanner/ui/pyside/main.py`: application, style, error hooks.
-- `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s) and which frame phase is slow. `wwb_scanner/crash_trace.py`: `logs/crash.txt` (stacks of all threads after a native crash) and the flag `logs/running.flag` (the next start logs a run that did not end normally).
+- `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/graphics_choice.py`: --graphics back end; `wwb_scanner/ui/pyside/single_instance.py`: one copy at a time (lock file); `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s) and which frame phase is slow. `wwb_scanner/crash_trace.py`: `logs/crash.txt` (stacks of all threads after a native crash) and the flag `logs/running.flag` (the next start logs a run that did not end normally).
 - `wwb_scanner/ui/pyside/scanner.py`: scan controls and scan thread.
 - `wwb_scanner/ui/pyside/graph.py`: graph model, decimation, export calls.
 - `wwb_scanner/ui/pyside/bands_qt.py`: bands for QML; `wwb_scanner/ui/pyside/aids.py`: `coordination.py` and `scan_summary.py` for QML; `wwb_scanner/ui/pyside/hatch_item.py`: hatching of the graph (no Canvas).
