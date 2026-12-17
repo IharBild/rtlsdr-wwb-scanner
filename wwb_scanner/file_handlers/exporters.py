@@ -4,6 +4,7 @@ import datetime
 import struct
 import time
 import uuid
+import re
 import xml.etree.ElementTree as ET
 import xml.dom.minidom as minidom
 
@@ -620,6 +621,16 @@ class BaseWWBExporter(BaseExporter):
             ET.SubElement(root, 'markers')
     def write_file(self):
         tree = self.build_data()
+        # V23.4 (expert review ARCH-5): the lists of 70 000 <f> / <v> went through minidom (0.9 s here, 3.5 s on a
+        # slow PC, in the window thread). They are taken out of the tree, the small rest is formatted as before,
+        # and the lists are written as text at the places of their empty tags: the same bytes.
+        bulk = {}
+        for tag in ('freq_set', 'data_set'):
+            for el in tree.getroot().iter(tag):
+                kids = list(el)
+                if kids:
+                    bulk[tag] = [(k.tag, k.text) for k in kids]
+                    del el[:]
         fd = io.BytesIO()
         tree.write(fd, encoding='UTF-8', xml_declaration=True)
         doc = minidom.parseString(fd.getvalue())
@@ -630,9 +641,21 @@ class BaseWWBExporter(BaseExporter):
         s = doc.toprettyxml(indent='    ', newl='\n', encoding='UTF-8')
         if isinstance(s, bytes):
             s = s.decode('UTF-8')
+        for tag, kids in bulk.items():
+            m = re.search(r'^( *)<%s((?: [^<>]*)?)/>$' % tag, s, re.M)
+            if m is None:
+                raise ValueError('the layout of the file changed: no empty <%s/>' % tag)
+            pad = m.group(1)
+            inner = ''.join('%s    <%s>%s</%s>\n' % (pad, t, _xml_text(x), t) for t, x in kids)
+            s = s[:m.start()] + '%s<%s%s>\n%s%s</%s>' % (pad, tag, m.group(2), inner, pad, tag) + s[m.end():]
         # V20.8: the header says UTF-8 (a folder with Cyrillic or Polish letters
         # is in the name attribute), so the bytes are UTF-8, not the code page.
         write_atomic(self.filename, s.rstrip('\n').encode('utf-8'))
+
+
+def _xml_text(text):
+    text = '' if text is None else str(text)
+    return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
 class WWBLegacyExporter(BaseWWBExporter):
