@@ -1,8 +1,8 @@
 # Quick start
 
-Program version: **23.1.1** (04.12.2026). The **RTL-SDR Blog V4** is checked on Windows 10/11.
-The Blog V3 and V4L are recognised and the Airspy Mini is supported, but none of them was checked
-on hardware. macOS and Linux were not checked with a dongle either.
+Program version: **23.3.0** (17.12.2026). The **RTL-SDR Blog V4** and the **Airspy Mini** were tried on
+Windows 11, one receiver of each. The Blog V3 and V4L are recognised but were not tried.
+macOS and Linux were not checked with a receiver.
 
 More about what a scan shows: [How and what we measure](measurement.md).
 The window language is chosen in **View → Language** (applies at once).
@@ -23,6 +23,12 @@ dongle's bias tee (4.5 V, never switched on by this program) is no substitute fo
 
 ## 1. Installation (once)
 
+**The simplest way is the portable version:** the zip on the
+[releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). It needs no Python, only step 1
+(driver); unpack it and start `wwb_scanner.exe`. **Mac:** the `.dmg` on the same page (macOS 14.4 or newer)
+or one command in Terminal, see [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
+The steps 2–5 are for an installation with Python.
+
 1. **Driver:** plug in the dongle and install WinUSB with [Zadig](https://zadig.akeo.ie/) on
    **Interface 0**.
 2. **Python 3.13, 64-bit** (3.11–3.15 work):
@@ -36,10 +42,10 @@ dongle's bias tee (4.5 V, never switched on by this program) is no substitute fo
 
    ```bat
    python -m pip install --upgrade pip
-   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.1.1.zip
+   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
    ```
 
-4. **Dongle library:** unpack [the same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.1.1.zip)
+4. **Dongle library:** unpack [the same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip)
    and, with the environment active, run in its folder:
 
    ```bat
@@ -48,12 +54,12 @@ dongle's bias tee (4.5 V, never switched on by this program) is no substitute fo
 
 5. **Check and start:** `wwb_scanner-ui --selftest`, then `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
 
-The portable version (zip on the [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases))
-needs no Python, only step 1. Updating, macOS and Linux: [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
+Updating, Linux: [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
+Library for the Airspy Mini: [drivers/README.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/drivers/README.md).
 
 ## 2. Two calibrations (for each dongle)
 
-**File → Scan Settings**, lower part of the window. The dot of a calibration: green — good,
+**File → Scan Settings**, block **Dongle calibrations**. The dot of a calibration: green — good,
 yellow — better repeat it (the tooltip says why), grey — none.
 
 **A. Floor calibration → Calibrate...** (about 3 minutes)
@@ -77,8 +83,9 @@ identical ones different numbers (`rtl_eeprom -s`).
 ## 3. Scan
 
 1. **Antenna:** where the receiver antennas will be.
-2. **Range:** **Start Freq** / **End Freq** or the preset list (**+** saves your own, **−** deletes
-   it). Only the bands of your systems: **Bands...** → country and systems → **Scan these ranges**.
+2. **Range:** **Start Freq** / **End Freq** or the preset list (the **⋮** button
+   beside it saves the range as your own preset or deletes one). Only the bands of your systems: **Bands...** → country and systems → **Scan these ranges**: the scan
+   starts at once.
    Back: **Bands → Scan one range again**.
 3. **Gain:** 33.8 dB by default (**Device Settings**). **Suggest gain** in Scan Settings picks a
    step for the range.
@@ -97,11 +104,13 @@ and window parameters.
   - `-NN dB sens.` — sensitivity lowered by a strong signal: weak ones may be missing;
   - `not measurable` — overload even at the lowest gain;
   - `on spur grid: kept` — a strong signal on a dongle spur frequency, not hidden.
-- **Status line** at the bottom: result and warnings (click it for the whole report).
+- **Above the graph** stands the verdict of the scan, and on the right the cards **To check**: overload, parts that
+  were not measured, copies of strong signals. Look at them before you export.
+- **Status line** at the bottom: result and warnings (click it, or **Full scan report**, for the whole report).
 - **View → Regulation strip** — the rules of the country. A guide, not a legal document (check
   with the national regulator).
 - Dark window: **View → Theme**.
-- **Max hold** (right of Stop): scans the range 2–10 times and keeps the highest level of every
+- **Max hold** (left of Start): scans the range 2–10 times and keeps the highest level of every
   point, for transmitters that are not on all the time. It takes as many times longer.
 - **Bands → My frequencies...**: your transmitters, one per line (`518.200 Vocal 1`), drawn on the
   graph.
@@ -109,6 +118,9 @@ and window parameters.
   eye) and the ranges below it, with your frequencies checked. What was not scanned or lost 10 dB
   of sensitivity or more is not listed as free. A transmitter that was off during the scan is not
   seen, and this is not an intermodulation calculation.
+
+- **Keys:** F5 start and stop, Ctrl + and Ctrl − zoom, Ctrl+0 whole range, F1 this manual. On a Mac: Cmd
+  instead of Ctrl, and fn+F5.
 
 ## 5. Scans, sessions, export
 
@@ -135,7 +147,8 @@ Scans in the list on the right can be renamed and deleted (⋮ or double-click).
 
 ## 6. Data
 
-`%USERPROFILE%\wwb_scanner_data` (portable version: the `data` folder next to the exe): history,
+`%USERPROFILE%\wwb_scanner_data` (portable version: the `data` folder next to the exe; Mac:
+`wwb_scanner_data` in the home folder): history,
 calibrations (`calibration\`), log `logs\wwb_scanner.log`, window settings. An update does not
 touch them.
 

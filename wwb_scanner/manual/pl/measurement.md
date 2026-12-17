@@ -1,6 +1,6 @@
 # Jak i co mierzymy
 
-Wersja programu: **23.1.1**. Liczby dotyczą ustawień domyślnych (tabela na końcu) i dongla
+Wersja programu: **23.3.0**. Liczby dotyczą ustawień domyślnych (tabela na końcu) i dongla
 RTL-SDR Blog V4. Zobacz też [Szybki start](quick-start.md).
 
 ## W skrócie
@@ -43,6 +43,8 @@ Przełącznik **„Przesterowanie: zmierz ponownie z mniejszym wzmocnieniem”**
 - Pasmo ze stratą czułości ma znacznik `-NN dB czułości`: słaby sygnał mógł w nim zniknąć.
 - `nie do zmierzenia` — przesterowanie nawet przy 0 dB. Dane zostają w pliku.
 - Gdy 80 % lub więcej kafli obcina przy najmniejszym wzmocnieniu, wynik jest uznany za nieważny.
+- **Airspy Mini** nie czyta kafla ponownie z mniejszym wzmocnieniem: przesterowane kafle zostają tak, jak zmierzono,
+  trafiają na kartę **Do sprawdzenia** i nie liczą się jako wolne.
 
 ## 4. Rzeczywiste stopnie wzmocnienia
 
@@ -88,6 +90,10 @@ punktu 25 kHz; w węższych punktach ten sam ton stoi wyżej nad szumem (szum li
 tonu się nie zmienia), więc limity rosną razem z nim: prążki co 4,16 MHz 7 dB przy 25 kHz, 10 dB
 przy 10 kHz, 16 dB przy 2,5 kHz; własne tony 20, 24 i 30 dB. Przy punktach szerszych niż 35 kHz nic
 nie jest ukrywane i pasek stanu o tym mówi. Falowanie kafli jest usuwane przy każdym rozmiarze okna.
+
+**Airspy Mini.** Własne linie odbiornika pochodzą z kalibracji z obciążeniem 50 Ω i są zastępowane poziomem wokół:
+na wielokrotnościach 6 MHz do wyższego poziomu z dwóch ostatnich kalibracji + 6 dB, pozostałe do poziomu z kalibracji
++ 4 dB. Linie poza siatką 6 MHz w pasmach 791–821 i 925–960 MHz nie są uznawane za własne: pracują tam stacje bazowe.
 
 ## 7. Falowanie kafli i równy poziom szumu
 
@@ -139,9 +145,8 @@ częstotliwości w przerwie. W plikach dla WWB i WSM komórka 25 kHz pokazuje na
 ## 12. Czego program nie robi
 
 - Nie pokazuje dBm.
-- Nie sumuje kilku przebiegów (max-hold) w oknie.
 - Nie ma monitoringu w czasie koncertu (wodospad, alarmy).
-- Na sprzęcie sprawdzony tylko RTL-SDR Blog V4.
+- Na sprzęcie wypróbowano RTL-SDR Blog V4 i Airspy Mini, po jednym egzemplarzu.
 - Przepisy krajów to pomoc w planowaniu, nie dokument prawny.
 
 ## Ustawienia domyślne

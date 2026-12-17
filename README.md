@@ -61,7 +61,7 @@ company in Poland and for sound engineers across Europe. Most of the code in thi
 written with Claude (Anthropic); every release is checked on a real V4 dongle by the
 maintainer.
 
-Current version: **V23.2.1** (13.12.2026) in the branch `v4-fixes`; the commands in
+Current version: **V23.3** (17.12.2026) in the branch `v4-fixes`; the commands in
 "Installation" below install it. New window, free ranges, scan verdict, Max hold, USA rules,
 macOS app and the first Airspy Mini fixes from a real receiver: see [CHANGELOG.md](CHANGELOG.md).
 Checked with the automated tests (simulator); **not yet checked as a whole on a dongle**. The last
@@ -275,6 +275,8 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
   - Checked: the window check U1-U41 passes on PySide2 5.15 (Python 3.8) and PySide6 6.12
     (Python 3.13, also from a clean install with only Essentials + Addons); all tests on
     both. **Not yet on Windows with the dongle.**
+- **V23.3** - **Window after the new design, shorter freezes, many fixes** (17.12.2026). Also the fixes of V23.2.1,
+  which was never published as a release. Details in [CHANGELOG.md](CHANGELOG.md).
 - **V23.2.1** - **Fix: export to Sennheiser WSM from the window** (13.12.2026). In V23.2 it wrote no
   file and said nothing; the other formats were fine. Details in [CHANGELOG.md](CHANGELOG.md).
 - **V23.2** - **New window, free ranges, receivers swapped without a restart** (08.12.2026).
@@ -688,13 +690,13 @@ not affiliated with them.
 Руководства на пяти языках — в разделе [Manuals / Руководства](#manuals--руководства);
 по-русски: [Быстрый старт](wwb_scanner/manual/ru/quick-start.md), [Как и что измеряем](wwb_scanner/manual/ru/measurement.md).
 
-**V23.1** (03.12.2026, ветка `v4-fixes`) — текущая версия, её ставят команды из раздела
+**V23.3** (17.12.2026, ветка `v4-fixes`) — текущая версия, её ставят команды из раздела
 «Installation»; установка драйвера для Windows 10/11, macOS и Linux — в [docs/INSTALL.md](docs/INSTALL.md).
-Содержит всё из V23.0 и V22.15. Проверена на Windows 11 с V4 и антенной (полный прогон набора
-проверок: 302 PASS, 0 FAIL; выдёргивание донгла посреди скана; нагрузка 30 мин, 63 скана без
-ошибок). На macOS и Linux с донглом не проверялась.
+Проверена автоматическими тестами на имитаторе; целиком на донгле ещё не проверялась. Последний полный
+прогон на Windows 11 с V4 и антенной — V23.1 (03.12.2026: 302 PASS, 0 FAIL; выдёргивание донгла посреди
+скана; нагрузка 30 мин, 63 скана без ошибок). На macOS и Linux с приёмником не проверялась.
 **V22.15** — это тег `v22.15` (отдельной ветки V22 больше нет). Новое в V23.0 (V23.1: калибровка выравнивает пол и ниже 31 МГц, окно показывает, что делает программа после последней плитки): профили
-приёмников и поддержка Airspy Mini (**на устройстве не проверялась ни разу**), обработка
+приёмников и поддержка Airspy Mini (первые тесты на одном приёмнике — 08.12.2026), обработка
 куска спектра одновременно с приёмом следующего, сборка библиотеки для Linux и macOS.
 Подробно — [CHANGELOG.md](CHANGELOG.md).
 

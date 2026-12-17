@@ -87,6 +87,7 @@ MARKERS = [
     ('V23.1.1', 'file_handlers/importers.py', 'class WWBLegacyImporter'),
     ('V23.2', 'scanner/gain_profile.py', 'def suggest_airspy'),
     ('V23.2.1', 'ui/pyside/qml/SpectrumGraph.qml', 'function wsmGapSummary'),
+    ('V23.3', 'ui/pyside/i18n.py', 'def catalog_translator'),
 ]
 
 

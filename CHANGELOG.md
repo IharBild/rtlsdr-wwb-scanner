@@ -2,6 +2,33 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.3 (17.12.2026, not published yet)
+
+Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, the fixes of 14.-17.12 (the
+"Unreleased" parts below), and the checks before this release:
+
+- Fix: **the export window fell apart in Russian, Ukrainian, Belarusian and Polish**: the cards of the formats lay on
+  one another and left the window. The width of a card followed its content and the content followed the card.
+- Fix: the window could freeze for ever when its language had no texts of Qt's own (Belarusian; every language in the
+  portable builds): Qt asks for translations from its loader thread, and the translator was Python code. Qt reads the
+  translations itself now. Seen in the tests; with a real click on Start it did not show.
+- Fix: the buttons of dialogs (OK, Cancel, Close, Yes) speak the language of the window, also in Belarusian, in the
+  portable builds and after a change of the language. dB and MHz too (the receiver chip, the axis, the cursor).
+- Window: the day and time of a scan stay readable in the narrow list; the zoom buttons let the peaks behind them show;
+  the label of a rule and the number of a TV channel stand in the visible part; the threshold text, the key hints and the
+  first-scan card are not cut; the selected system in Bands is readable in the light theme; a scan from 0.5 MHz is not
+  called "1-"; a second click on the chosen language or number of passes does not take its mark off.
+- Damaged files: one impossible frequency made the plot run to 1e14 MHz (in a CSV it changed the unit of all others);
+  a damaged session, .npz or an unknown XML encoding gave a raw error. All say "the file is damaged" now.
+- **macOS:** the menu stays inside the window (in the menu bar of macOS the receiver chip would not be there); no idle
+  sleep during a scan; the app says that it needs macOS 14.4 (it said 11 and would have crashed); the one-command install
+  needs macOS 12; key hints with Cmd.
+- **Builds:** a job for which GitHub has no free Mac is started again by itself (retry-macos.yml; V23.2 has no .dmg for
+  Apple silicon because of that); the files of a published release can be built again by hand (Run workflow with its
+  tag); the tests were red since 15.12 because of an old check (U39) and a test that depended on the speed of the
+  computer.
+- Manuals in five languages brought up to this version: portable version and Mac first, the new window, Airspy Mini.
+
 ## Unreleased (Airspy own lines, 17.12.2026)
 - "Hide dongle's own spurs": a line at a multiple of 6 MHz is hidden up to the higher level of the last two calibrations plus 6 dB (before: the last calibration plus 4 dB; other lines still so). Such a line read 5 dB apart in two calibrations and stayed in the scans. A transmitter exactly there and under that level is hidden with the line.
 - Lines off that grid in 791-821 and 925-960 MHz are no longer taken for own lines: a calibration without antenna had learned base stations, and they were hidden.

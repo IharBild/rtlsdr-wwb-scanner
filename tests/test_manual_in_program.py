@@ -45,6 +45,18 @@ def test_links_between_manual_pages_and_to_the_web_only():
                 assert link.startswith('https://') or link in ('quick-start.md', 'measurement.md'), (folder, name, link)
 
 
+def test_the_manuals_belong_to_this_version():
+    """They said 23.1.1 in V23.2 and V23.2.1, and their install command took that old version."""
+    version = re.search(r'^version = (\S+)', open(os.path.join(ROOT, 'setup.cfg'), encoding='utf-8').read(), re.M).group(1)
+    tag = 'v' + (version[:-2] if version.endswith('.0') else version)
+    for folder in FOLDERS.values():
+        for name in NAMES:
+            text = open(os.path.join(PKG, 'manual', folder, name + '.md'), encoding='utf-8').read()
+            assert '**%s**' % version in text, (folder, name)
+            assert set(re.findall(r'refs/tags/(\S+?)\.zip', text)) <= {tag}, (folder, name)
+        assert 'max-hold' not in text.lower(), folder          # measurement: the program has Max hold
+
+
 def test_the_manuals_are_in_the_package_data_and_the_sdist():
     cfg = open(os.path.join(ROOT, 'setup.cfg'), encoding='utf-8').read()
     assert 'manual/*/*.md' in cfg

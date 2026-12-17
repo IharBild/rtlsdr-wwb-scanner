@@ -1,6 +1,6 @@
 # How and what we measure
 
-Program version: **23.1.1**. Numbers refer to the default settings (table at the end) and the
+Program version: **23.3.0**. Numbers refer to the default settings (table at the end) and the
 RTL-SDR Blog V4. See also [Quick start](quick-start.md).
 
 ## In short
@@ -43,6 +43,8 @@ Switch **Overload: re-measure with less gain** (on).
 - A band that lost sensitivity is marked `-NN dB sens.`: a weak signal there may be missing.
 - `not measurable` — overload even at 0 dB. The data stay in the file.
 - If 80 % or more of the tiles clip at the lowest gain, the result is declared not valid.
+- The **Airspy Mini** does not read a tile again with less gain: overloaded tiles stay as measured, get a card under
+  **To check** and do not count as free.
 
 ## 4. Real gain steps
 
@@ -88,6 +90,11 @@ looked for as 3 points wide and the distances around it are kept in kHz. The lim
 power of the tone does not change), so the limits grow with it: lines every 4.16 MHz 7 dB at
 25 kHz, 10 dB at 10 kHz, 16 dB at 2.5 kHz; own tones 20 dB, 24 dB, 30 dB. With points wider than
 35 kHz nothing is hidden and the status line says so. Tile ripple is removed at every Window Size.
+
+**Airspy Mini.** The receiver's own lines come from the calibration with a 50 ohm load and are replaced by the level
+around them: at multiples of 6 MHz up to the higher level of the last two calibrations + 6 dB, the others up to the
+level in the calibration + 4 dB. Lines off the 6 MHz grid in 791–821 and 925–960 MHz are not taken for own lines: base
+stations work there.
 
 ## 7. Tile ripple and a level floor
 
@@ -137,9 +144,8 @@ cannot be reliably ruled out. In files for WWB and WSM a 25 kHz cell shows its h
 ## 12. What the program does not do
 
 - No dBm.
-- No accumulation of several passes (max-hold) in the window.
 - No live monitoring during a show (waterfall, alarms).
-- Only the RTL-SDR Blog V4 is checked on hardware.
+- Tried on hardware: the RTL-SDR Blog V4 and the Airspy Mini, one receiver of each.
 - Country rules are a planning guide, not a legal document.
 
 ## Default settings
