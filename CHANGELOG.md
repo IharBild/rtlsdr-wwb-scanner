@@ -29,6 +29,25 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
   computer.
 - The list of free ranges names the rules of the country and kHz in the language of the window.
 - Manuals in five languages brought up to this version: portable version and Mac first, the new window, Airspy Mini.
+- **Poland (bands):** the table follows the regulation of 12.11.2026 (Dz.U. 2026 poz. 1500, in force 17.11.2026, annex 15)
+  and Decision (EU) 2025/105: 29.7-47 MHz is added, 174-216 and 821.5-832 MHz are "Licence-free" (no radio licence),
+  821.5-823 MHz is no longer taken for the guard band of the mobile networks; 1350-1400 and 1518-1525 MHz stay
+  "Not allowed" (they are not in the annex). The power limits are not in the act and are marked "not re-checked".
+  Other countries were not checked again.
+- Fix: the hatching of regulation, "lost sensitivity" and "not measurable" bands was painted over the whole width of a
+  band, up to 585 000 px when the axis started at 0-1 MHz (the pause before the first scan drew). Only the visible part
+  is made now.
+- Fix: the plate at the cursor shows the level of the scan chosen now, not the one chosen before, until the mouse moves.
+- Fix: "Opened <file>" is translated; the notes of a file (warnings) in front of it too.
+- Fix: a scan thread that failed with an error now ends the scan in the window (it stayed "running").
+- A crash inside a driver or Qt leaves the stacks of the threads in `logs/crash.txt`; after a run that did not end
+  normally the next start says so in the log. Errors that Python could not raise (destructors, callbacks) are logged.
+- The render probe (Python code in the render thread) is off unless `WWB_RENDER_PROBE=1`; the graphics API is logged
+  from the window thread.
+- The portable builds keep the texts of Qt in Russian, Polish and Ukrainian (`qtbase_*.qm`, about 0.5 MB).
+- Faster max-hold thinning of a long scan (`decimate_max`: about 12 ms less on a plot update).
+- Tests: the XXE test of the importers could not fail (it swallowed every error); retry-macos.yml starts again only the
+  jobs that got no Mac, not every failed job.
 
 ## Unreleased (Airspy own lines, 17.12.2026)
 - "Hide dongle's own spurs": a line at a multiple of 6 MHz is hidden up to the higher level of the last two calibrations plus 6 dB (before: the last calibration plus 4 dB; other lines still so). Such a line read 5 dB apart in two calibrations and stayed in the scans. A transmitter exactly there and under that level is hidden with the line.
