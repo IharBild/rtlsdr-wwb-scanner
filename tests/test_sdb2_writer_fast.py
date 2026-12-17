@@ -3,7 +3,6 @@ window thread. The big lists are now written as text; the bytes must stay exactl
 import io
 import time
 import xml.dom.minidom as minidom
-import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest

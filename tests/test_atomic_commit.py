@@ -1,7 +1,6 @@
 """V23.4 (expert review ARCH-6): calibration files are flushed and renamed with retries."""
 import os
 
-import numpy as np
 import pytest
 
 from wwb_scanner.utils import atomic
