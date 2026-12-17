@@ -6,6 +6,20 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 - Removed: the comparison trace B (second of the other scans, violet and dashed). All scans that are not selected are
   slate and solid; a colour can still be chosen for each scan. The dashed line cost 0.6-0.9 s a redraw at 200 %.
+- The cursor lines are two rectangles, not a canvas painted on the CPU at every mouse move.
+- The live curve is redrawn less often when one redraw is expensive (the pause is four times the cost, 0.1-1 s).
+- `--graphics=d3d11|opengl|software|warp` (or `WWB_GRAPHICS`) chooses the graphics back end; nothing changes without it.
+- The console lines of the core (dongle model, repeats, export) are in `logs/wwb_scanner.log` with the time.
+- Calibration files are flushed to the disk and renamed with retries (Windows security programs hold a file for a moment).
+- Only one copy of the program runs; a second one says so in the log and ends (lock file `wwb_scanner.lock` in the data
+  folder, a lock of a dead process is taken over).
+- Opening a session is all or nothing: a failure on the second scan leaves nothing of the session in the history.
+- CSV with a tab between the columns or with quotes round the numbers is read.
+- Export to .sdb2 / .sdb writes the long lists as text: the same bytes, about twice as fast.
+- The log says which folder the dongle library is taken from.
+- Tests: `tools/check.py --full` runs the window checks too (`--no-ui` leaves them out); the CI prints the skipped
+  tests and the slowest ones, stops a hung test with a stack and runs the window checks after a red pytest; the test of
+  a stopped scan no longer races the scan; a test checks that the manifest is the tree.
 
 ## V23.3 (17.12.2026, not published yet)
 
