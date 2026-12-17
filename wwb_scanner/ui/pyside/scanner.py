@@ -625,7 +625,8 @@ class ScannerInterface(GenericQObject):
     def gainText(self, gain, driver):
         """V23: a gain with its unit; ``driver``: of the chosen device."""
         from wwb_scanner.receivers.profile import get_profile
-        return get_profile('airspy_mini' if driver == 'airspy' else None).gain_text(gain)
+        from wwb_scanner.ui.pyside import i18n
+        return i18n.with_units(get_profile('airspy_mini' if driver == 'airspy' else None).gain_text(gain))
 
     @Slot(bool, result='QVariantList')
     def suggestGain(self, auto_gain):
@@ -720,6 +721,9 @@ class ScannerInterface(GenericQObject):
         # V22.10: the window follows the sample rate (config.effective_window)
         from wwb_scanner.scanner.config import effective_window
         n = effective_window(nfft, fs * 1e3)
+        if not 1 <= n <= 1 << 20:
+            # only from a damaged settings file (the fields have limits): it asked for 9 GB of memory
+            return fs * 1e3 / n / 1e6 if n > 0 else 0.
         return get_freq_resolution(n, fs*1e3) / 1e6
 
     @Slot()

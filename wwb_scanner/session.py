@@ -25,6 +25,7 @@ import os
 import shutil
 import tempfile
 import zipfile
+import zlib
 
 from wwb_scanner.utils import dbstore, numpyjson
 
@@ -135,10 +136,20 @@ def _program():
         return 'wwb_scanner'
 
 
+# what zipfile and zlib raise for a damaged archive while a member is found and read (17.12.2026:
+# only an archive that did not open at all gave the promised ValueError)
+_DAMAGED = (zipfile.BadZipFile, zipfile.LargeZipFile, zlib.error, EOFError, OSError,
+            NotImplementedError, RuntimeError)
+
+
+def _damaged(path, exc):
+    return ValueError('%s: the session file is damaged (%s)' % (os.path.basename(str(path)), exc))
+
+
 def _open(path):
     try:
         return zipfile.ZipFile(path)
-    except (zipfile.BadZipFile, OSError) as exc:
+    except (zipfile.BadZipFile, OSError, NotImplementedError) as exc:
         raise ValueError('%s is not a session file of this program (%s)'
                          % (os.path.basename(str(path)), exc))
 
@@ -177,7 +188,10 @@ def info(path):
     venue, notes, created_utc and the list of scans (name, timestamp_utc,
     start_mhz, end_mhz, points)."""
     with _open(path) as z:
-        card = _read_card(z, path)
+        try:
+            card = _read_card(z, path)
+        except _DAMAGED as exc:
+            raise _damaged(path, exc)
     scans = []
     for s in card['scans']:
         if not isinstance(s, dict):
@@ -215,28 +229,31 @@ def load(path, store=None):
     store = _store(store)
     tmpdir = tempfile.mkdtemp(prefix='wwbsession-')
     try:
-        with _open(path) as z:
-            card = _read_card(z, path)
-            names = set(z.namelist())
-            budget = MAX_TOTAL_BYTES
-            spectra = []
-            for n, rec in enumerate(card['scans'], 1):
-                label = 'scan %d (%s)' % (n, rec.get('name') if isinstance(rec, dict) else '?')
-                if not isinstance(rec, dict):
-                    raise ValueError('the card of the session is not a session card')
-                file = rec.get('file')
-                if not store._safe_name(file) or not str(file).endswith('.npz'):
-                    raise ValueError('%s: the points file name %r is not a plain file name' % (label, file))
-                member = 'scans/' + file
-                if member not in names:
-                    raise ValueError('%s: %s is not in the file' % (label, member))
-                local = os.path.join(tmpdir, file)
-                budget -= _extract(z, member, local, budget)
-                try:
-                    points = store.read_points(local, '%s, %s' % (label, file))
-                except dbstore.PointsError as exc:
-                    raise ValueError('%s can not be opened: %s' % (label, exc))
-                spectra.append(_spectrum(Spectrum, rec, points, label))
+        try:
+            with _open(path) as z:
+                card = _read_card(z, path)
+                names = set(z.namelist())
+                budget = MAX_TOTAL_BYTES
+                spectra = []
+                for n, rec in enumerate(card['scans'], 1):
+                    label = 'scan %d (%s)' % (n, rec.get('name') if isinstance(rec, dict) else '?')
+                    if not isinstance(rec, dict):
+                        raise ValueError('the card of the session is not a session card')
+                    file = rec.get('file')
+                    if not store._safe_name(file) or not str(file).endswith('.npz'):
+                        raise ValueError('%s: the points file name %r is not a plain file name' % (label, file))
+                    member = 'scans/' + file
+                    if member not in names:
+                        raise ValueError('%s: %s is not in the file' % (label, member))
+                    local = os.path.join(tmpdir, file)
+                    budget -= _extract(z, member, local, budget)
+                    try:
+                        points = store.read_points(local, '%s, %s' % (label, file))
+                    except dbstore.PointsError as exc:
+                        raise ValueError('%s can not be opened: %s' % (label, exc))
+                    spectra.append(_spectrum(Spectrum, rec, points, label))
+        except _DAMAGED as exc:
+            raise _damaged(path, exc)
         eids = []
         for sp in spectra:
             eids.append(sp.save_to_dbstore(store))

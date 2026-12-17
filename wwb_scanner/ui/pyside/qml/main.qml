@@ -169,7 +169,8 @@ ApplicationWindow {
                 darkUi: window.darkUi
                 name: device_config.device ? device_config.device.text : ''
                 rateKhz: device_config.scanSampleRate
-                gain: scanner.gainText(device_config.scanGain, device_config.airspy ? 'airspy' : 'rtlsdr')
+                // language: asked again after a change (the unit is dB or дБ)
+                gain: (language.code, scanner.gainText(device_config.scanGain, device_config.airspy ? 'airspy' : 'rtlsdr'))
                 onClicked: device_config.open()
             }
         }
@@ -290,7 +291,11 @@ ApplicationWindow {
                         text: modelData.name
                         checkable: true
                         checked: language.code === modelData.code
-                        onTriggered: language.select(modelData.code)
+                        onTriggered: {
+                            language.select(modelData.code);
+                            // a click toggles the mark: the language that is chosen already lost it
+                            checked = Qt.binding(function() { return language.code === modelData.code; });
+                        }
                     }
                 }
             }
@@ -432,7 +437,7 @@ ApplicationWindow {
                 color: r.color ? r.color : palette.windowText
                 font.pointSize: 9
                 ToolTip.visible: regMouse.containsMouse && visible
-                ToolTip.text: visible ? r.lo.toFixed(1) + '-' + r.hi.toFixed(1) + ' MHz: ' + r.label
+                ToolTip.text: visible ? r.lo.toFixed(1) + '-' + r.hi.toFixed(1) + ' ' + qsTr("MHz") + ': ' + r.label
                                         + (r.note ? '\n' + r.note : '') : ''
                 MouseArea { id: regMouse; anchors.fill: parent; hoverEnabled: true }
             }
@@ -479,12 +484,12 @@ ApplicationWindow {
             Label {
                 objectName: 'keyHints'
                 Layout.rightMargin: tokens.margin
-                text: qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view")
+                text: tokens.keys(qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view"))
                 color: tokens.muted
                 font.family: tokens.mono
                 font.pointSize: 9
                 elide: Text.ElideLeft
-                Layout.maximumWidth: window.width * 0.4
+                Layout.maximumWidth: window.width * 0.48       // the Russian text in the smallest window
             }
 
         }

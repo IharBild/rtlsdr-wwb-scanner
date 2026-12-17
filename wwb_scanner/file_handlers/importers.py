@@ -30,6 +30,9 @@ MAX_LINE_CHARS = 1024
 # Levels outside this range are not levels (below: "no data")
 MIN_LEVEL_DB = -1000.
 MAX_LEVEL_DB = 300.
+# No receiver scans above this (1 THz). 17.12.2026: one damaged number in a file (1e20) was taken as a
+# frequency; the plot then ran to 1e14 MHz, and in a CSV it also changed the unit of all the others
+MAX_FREQUENCY_MHZ = 1e6
 # Time of a scan, epoch seconds: 1970 .. 2200
 MAX_TIMESTAMP = 7.3e9
 
@@ -173,9 +176,11 @@ class BaseImporter(object):
         try:
             self.file_data = self.load_file()
             self.parse_file_data()
-        except (KeyError, IndexError, TypeError, AttributeError, ZeroDivisionError,
+            self.check_frequencies()
+        except (LookupError, TypeError, AttributeError, ZeroDivisionError,
                 OverflowError, MemoryError, RecursionError) as exc:
             # V18.1 (audit 3.3): a damaged file gives one clear message
+            # (LookupError: KeyError, IndexError, and an unknown encoding named in an XML file)
             raise self.damaged(name, exc)
         except ValueError as exc:
             # V22.14 (audit FMT-01): also a bare "could not convert string"
@@ -183,6 +188,13 @@ class BaseImporter(object):
                 raise
             raise self.damaged(name, exc)
         return self.spectrum
+    def check_frequencies(self):
+        data = getattr(self.spectrum, 'sample_data', None)
+        if data is None or not len(data):
+            return
+        top = float(np.max(data['frequency']))
+        if not 0 <= top <= MAX_FREQUENCY_MHZ:
+            raise ValueError('a frequency of %g MHz' % top)
     @staticmethod
     def damaged(name, exc):
         return ValueError('%s: the file is damaged or not a supported scan file (%s: %s)'
@@ -237,7 +249,7 @@ class NumpyImporter(BaseImporter):
             raise ValueError('%s: the file is damaged or not a scan of this program (frequency/'
                              'dbFS are not numbers)' % name)
         # V22.14 (AUD23-10): inf / nan are not points
-        good = np.isfinite(f) & (f >= 0) & np.isfinite(y) & (y < MAX_LEVEL_DB)
+        good = np.isfinite(f) & (f >= 0) & (f <= MAX_FREQUENCY_MHZ) & np.isfinite(y) & (y < MAX_LEVEL_DB)
         if not good.all():
             if not good.any():
                 raise ValueError('%s: no measured point in the file' % name)

@@ -254,6 +254,9 @@ Dialog {
                                 text: model.name || ''
                                 elide: Text.ElideRight
                                 font.bold: model.chosen > 0
+                                // on the accent colour; in the light theme it was black on dark blue
+                                color: !root.filterText && model.name === root.family
+                                       ? root.palette.highlightedText : colours.text
                             }
                             Label {
                                 visible: model.chosen > 0
@@ -342,7 +345,7 @@ Dialog {
                             Label {
                                 // the frequencies are the point of the row: the unit
                                 // goes first when the window is narrow
-                                text: (model.ranges || '') + (root.narrow ? '' : ' MHz')
+                                text: (model.ranges || '') + (root.narrow ? '' : ' ' + qsTr("MHz"))
                                 font.family: colours.mono
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -427,7 +430,7 @@ Dialog {
                                     }
                                     Label {
                                         Layout.fillWidth: true
-                                        text: (model.ranges || '') + ' MHz \u00b7 ' + ruleNames.of(model.status, model.label)
+                                        text: (model.ranges || '') + ' ' + qsTr("MHz") + ' \u00b7 ' + ruleNames.of(model.status, model.label)
                                         wrapMode: Text.Wrap
                                         font.pointSize: 8
                                         font.family: colours.mono

@@ -133,6 +133,7 @@ def load_npz_member(path, key, what=None):
     (V22.9). A missing key or a damaged archive: ValueError."""
     import os
     import zipfile
+    import zlib
     name = os.path.basename(str(path))
     what = what or name
     try:
@@ -189,6 +190,7 @@ def load_npz_members(path, keys, what=None, required=()):
     file: ValueError with the file name."""
     import os
     import zipfile
+    import zlib
     name = os.path.basename(str(path))
     what = what or name
     out = {}
@@ -226,7 +228,8 @@ def load_npz_members(path, keys, what=None, required=()):
         raise ValueError('%s: the file is missing' % what)
     except MemoryError:
         raise ValueError('%s: too large to load' % what)
-    except (OSError, EOFError) as exc:
+    except (OSError, EOFError, zlib.error, NotImplementedError, RuntimeError) as exc:
+        # the last three: a damaged member, an unknown packing method, an encrypted archive
         raise ValueError('%s: the file can not be read (%s)' % (what, exc))
     return out
 

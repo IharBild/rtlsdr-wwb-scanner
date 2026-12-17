@@ -15,6 +15,10 @@ RadioButton {
     onClicked: card.picked(fmt.filter)
     Accessible.name: fmt.name + ' ' + fmt.ext + '. ' + fmt.note
     implicitHeight: 56
+    // A fixed number: the note is as wide as the card, so the width of the content followed the card and
+    // the card followed its content, 4 px wider every time. In the languages whose note needs two lines
+    // that never settled: the cards fell on one another and left the window (17.12.2026).
+    implicitWidth: 240
     indicator: Rectangle {
         x: 10; y: (card.height - height) / 2
         width: 16; height: 16; radius: 8

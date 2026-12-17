@@ -90,13 +90,11 @@ Item {
 
     Text {
         id: lbl
-        anchors.fill: parent
+        // in the part of the channel that is on the screen: zoomed into one channel its number was gone
+        anchors.fill: bgRect
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        property real contentLeft: root.centerX - lbl.contentWidth/2
-        property real contentRight: root.centerX + lbl.contentWidth/2
-        visible: lbl.contentLeft >= 0 && lbl.contentRight <= root.parentWidth
-                 && root.width >= lbl.implicitWidth + 6
+        visible: root.maskedWidth >= lbl.implicitWidth + 6
         text: root.channel.toString()
         color: root.textColor
         font.pointSize: 8

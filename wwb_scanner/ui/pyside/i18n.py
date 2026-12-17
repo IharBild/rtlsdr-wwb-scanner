@@ -12,6 +12,7 @@ import importlib
 import logging
 import os
 import re
+import struct
 
 from wwb_scanner.ui.pyside.qt import QtCore, QtGui, QtQml, QObject, Signal, Slot, Property
 
@@ -127,6 +128,11 @@ def _units(text, code):
     return re.sub(r'\b(MHz|dB)\b', lambda m: table[m.group(1)], text)
 
 
+def with_units(text):
+    """A value with its unit ("33.8 dB") as the language of the window writes it."""
+    return _units(text, _STATE['code'] or DEFAULT)
+
+
 def translate_message(text, code=None):
     """A message of the program code in the language of the window. An English
     message that has no translation is returned as it is. The values inside
@@ -149,18 +155,53 @@ def translate_message(text, code=None):
     return text
 
 
-class CatalogTranslator(QtCore.QTranslator):
-    """qsTr() asks here. Empty answer: Qt shows the English text."""
+def _elf_hash(data):
+    """The hash of a text in a .qm file (elfHash of qtranslator.cpp)."""
+    h = 0
+    for byte in data:
+        h = ((h << 4) + byte) & 0xffffffff
+        g = h & 0xf0000000
+        if g:
+            h ^= g >> 24
+        h &= ~g & 0xffffffff
+    return h or 1
 
-    def __init__(self, texts, parent=None):
-        super().__init__(parent)
-        self._texts = texts
 
-    def translate(self, context, source_text, disambiguation=None, n=-1):
-        return self._texts.get(source_text)     # None: no translation, Qt shows the English text (an empty string would show nothing)
+_QM_MAGIC = bytes.fromhex('3cb86418caef9c95cd211cbf60a1bddd')
 
-    def isEmpty(self):
-        return not self._texts
+
+def qm_data(texts):
+    """{English text: translation} in the format of Qt's own .qm files (what lrelease writes):
+    a table of hashes and the messages. No context is written, so a text has the same
+    translation in every QML file, as in the catalog. An empty translation is left out."""
+    messages, table = bytearray(), []
+    for source, translation in texts.items():
+        if not translation:
+            continue
+        key, value = source.encode('utf-8'), translation.encode('utf-16-be')
+        table.append((_elf_hash(key), len(messages)))
+        messages += b'\x03' + struct.pack('>I', len(value)) + value       # Tag_Translation
+        messages += b'\x06' + struct.pack('>I', len(key)) + key           # Tag_SourceText
+        messages += b'\x01'                                              # Tag_End
+    hashes = b''.join(struct.pack('>II', *row) for row in sorted(table))
+    return (_QM_MAGIC + b'\x42' + struct.pack('>I', len(hashes)) + hashes
+            + b'\x69' + struct.pack('>I', len(messages)) + bytes(messages))
+
+
+def catalog_translator(texts):
+    """qsTr() asks this translator. A text it does not know shows in English.
+
+    17.12.2026: it was a QTranslator written in Python. Qt asks for translations from its own
+    QML loader thread too (the text of a system error, for example); such a question needed the
+    lock of Python, and when the window thread held that lock while it waited for the loader,
+    both waited for ever: the window froze. Seen in the tests in Belarusian, for which Qt has no
+    translations of its own that would have answered first. Now Qt reads the catalog itself."""
+    translator = QtCore.QTranslator()
+    data = qm_data(texts)
+    if not translator.load(data):
+        logger.error('the translations were not accepted by Qt, the window stays English')
+    translator._data = data             # Qt does not copy it
+    return translator
 
 
 _STATE = {'translator': None, 'qt_translator': None, 'code': None}
@@ -181,7 +222,7 @@ def install(app, code):
         _STATE['qt_translator'] = None
     texts = catalog(code)
     if texts:
-        _STATE['translator'] = CatalogTranslator(texts)
+        _STATE['translator'] = catalog_translator(texts)
         app.installTranslator(_STATE['translator'])
     if code in _QT_LOCALE:
         qt_tr = QtCore.QTranslator()
@@ -192,6 +233,9 @@ def install(app, code):
         else:
             logger.info('Qt translations of %s not found in %s: standard buttons stay English', code, folder)
     _STATE['code'] = code
+    # the first question to a translator goes through PySide, which then remembers that Python has
+    # nothing to add: ask it here, in the window thread
+    QtCore.QCoreApplication.translate('', 'Cancel')
     return code
 
 

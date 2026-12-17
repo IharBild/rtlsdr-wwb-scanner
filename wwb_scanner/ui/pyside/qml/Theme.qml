@@ -25,9 +25,14 @@ QtObject {
     readonly property color raised: dark ? "#1b2024" : "#e4e9ee"
     readonly property color text: dark ? "#dee3e8" : "#171c20"
     readonly property color accent: dark ? "#38bdf8" : "#00668a"
+    // the keys of a hint as this keyboard has them: Qt puts "Ctrl" of a shortcut on Cmd on a Mac
+    property bool mac: Qt.platform.os === 'macos' || Qt.platform.os === 'osx'
+    function keys(hint) {
+        return mac ? hint.replace(/Ctrl\+(?=\S)/g, '\u2318').replace(/Ctrl /g, '\u2318 ') : hint;
+    }
     // macOS has no family "monospace"
     readonly property string mono: Qt.fontFamilies().indexOf('JetBrains Mono') >= 0 ? 'JetBrains Mono'
-        : (Qt.platform.os === 'macos' || Qt.platform.os === 'osx') ? 'Menlo' : 'monospace'
+        : mac ? 'Menlo' : 'monospace'
     readonly property color error: dark ? "#ff6b6b" : "#b3261e"
     readonly property color warning: dark ? "#f59e0b" : "#8a5a00"
     readonly property color ok: dark ? "#22c55e" : "#17782f"

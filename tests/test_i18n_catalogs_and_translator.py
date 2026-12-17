@@ -71,9 +71,26 @@ def test_the_shortcut_letter_survives_the_translation(code):
 
 
 def test_translator_gives_the_translation_or_nothing(qapp_noui=None):
-    tr = i18n.CatalogTranslator({'&File': '&Файл'})
+    tr = i18n.catalog_translator({'&File': '&Файл', 'empty': ''})
     assert tr.translate('main', '&File', None, -1) == '&Файл'
-    assert tr.translate('main', 'No such text', None, -1) is None   # Qt shows the English text
+    assert tr.translate('other', '&File') == '&Файл'               # the catalog knows no contexts
+    assert not tr.translate('main', 'No such text', None, -1)       # Qt shows the English text
+    assert not tr.translate('main', 'empty')
+
+
+@pytest.mark.parametrize('code', TRANSLATED)
+def test_qt_reads_every_text_of_the_catalog(code):
+    catalog = i18n.catalog(code)
+    tr = i18n.catalog_translator(catalog)
+    assert [k for k, v in catalog.items() if tr.translate('x', k) != v] == []
+
+
+def test_the_translator_is_not_python_code():
+    """17.12.2026: Qt asks translators from its QML loader thread. One written in Python needs the
+    lock of Python there; the window thread can hold it while it waits for the loader: a freeze
+    for ever (Belarusian, at the start of a scan)."""
+    from wwb_scanner.ui.pyside.qt import QtCore
+    assert type(i18n.catalog_translator({'a': 'b'})) is QtCore.QTranslator
 
 
 def test_unknown_language_is_english():

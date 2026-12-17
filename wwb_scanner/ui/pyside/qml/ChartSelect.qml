@@ -39,7 +39,11 @@ Item {
         }
         var parts = [];
         if (hi > lo)
-            parts.push(Math.round(lo) + '\u2013' + Math.round(hi));
+            {
+            // 0.5 MHz is not 1 MHz
+            var mhz = function(f) { return Math.abs(f - Math.round(f)) < 0.05 ? Math.round(f) : f.toFixed(1); };
+            parts.push(mhz(lo) + '\u2013' + mhz(hi));
+        }
         if (when > 0)
             parts.push(Qt.formatDateTime(new Date(when * 1000), 'dd.MM HH:mm'));
         return parts.join(' \u00b7 ');

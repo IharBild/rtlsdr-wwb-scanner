@@ -13,7 +13,10 @@ Rectangle {
     implicitWidth: row.implicitWidth + 8
     implicitHeight: 36
     radius: height / 2
-    color: colours.raised
+    // it stands over the plot: let the peaks behind it show until the mouse is on it
+    HoverHandler { id: over }
+    readonly property color solid: colours.raised
+    color: over.hovered ? solid : Qt.rgba(solid.r, solid.g, solid.b, 0.35)
     border.color: colours.line
 
     RowLayout {

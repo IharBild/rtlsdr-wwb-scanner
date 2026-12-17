@@ -525,7 +525,7 @@ Dialog {
     }
     }
 
-    footer: ButtonBox {}
+    footer: ButtonBox { ownWords: false }       // styleButtons
 
     standardButtons: Dialog.Ok | Dialog.Cancel
     // the default action stands out; the buttons are as high as those of the bar

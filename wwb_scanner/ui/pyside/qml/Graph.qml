@@ -663,7 +663,7 @@ Item {
                     // fewer labels in a narrow window: they were cut to "480..."
                     tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(16, Math.floor(chart.plotArea.width / 48))))
                     // the unit once, as the title: on every tick it halved the number of labels
-                    titleText: 'MHz'
+                    titleText: qsTr("MHz")
                     titleFont.pointSize: 9
                     labelFormat: tickInterval >= 1 ? "%.0f" : (tickInterval >= 0.1 ? "%.1f" : "%.2f")
                 }
@@ -787,8 +787,12 @@ Item {
                             gap: 5
                         }
                         Text {
-                            anchors.centerIn: regBar
-                            visible: parent.width > implicitWidth + 8
+                            // in the middle of the part of the band that is on the screen
+                            readonly property real from: Math.max(0, -parent.x0)
+                            readonly property real to: Math.min(parent.width, regStrip.width - parent.x0)
+                            x: (from + to - width) / 2
+                            anchors.verticalCenter: regBar.verticalCenter
+                            visible: to - from > implicitWidth + 8
                             text: ruleNames.of(modelData.status, modelData.label)
                             color: root.textOnStrip(modelData.color)
                             font.pointSize: 9
@@ -1153,14 +1157,18 @@ Item {
                                   ? qsTr("Start the first scan, or choose the bands of the systems you bring.")
                                   : qsTr("Plug the receiver in. Then start the first scan, or choose the bands of the systems you bring.")
                         }
-                        Flow {
+                        // a Flow kept the width of the first language: after a change of the language the
+                        // second button fell under the first, at its left edge
+                        GridLayout {
+                            objectName: 'emptyButtons'
                             Layout.alignment: Qt.AlignHCenter
                             Layout.topMargin: 6
-                            Layout.maximumWidth: emptyBody.width
-                            spacing: 8
+                            columnSpacing: 8; rowSpacing: 8
+                            columns: emptyStart.implicitWidth + emptyBands.implicitWidth + columnSpacing <= emptyBody.width ? 2 : 1
                             Button {
                                 id: emptyStart
                                 objectName: 'emptyStart'
+                                Layout.alignment: Qt.AlignHCenter
                                 text: '\u25b7  ' + qsTr("Start the first scan")
                                 implicitHeight: 34
                                 leftPadding: 14; rightPadding: 14
@@ -1169,7 +1177,9 @@ Item {
                                 onClicked: root.startScan()
                             }
                             Button {
+                                id: emptyBands
                                 objectName: 'emptyBands'
+                                Layout.alignment: Qt.AlignHCenter
                                 text: qsTr("Choose bands...")
                                 implicitHeight: 34
                                 leftPadding: 14; rightPadding: 14
@@ -1216,7 +1226,7 @@ Item {
                 Column {
                     id: plaque
                     anchors.centerIn: parent
-                    Label { text: crosshair.dataValue.x.toFixed(3) + ' MHz'; font.family: colours.mono; font.pointSize: 9 }
+                    Label { text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: 9 }
                     Label {
                         readonly property int channel: root.tvChannelAt(crosshair.dataValue.x)
                         visible: channel > 0

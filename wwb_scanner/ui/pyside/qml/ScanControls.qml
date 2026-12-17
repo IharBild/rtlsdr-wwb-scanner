@@ -19,7 +19,7 @@ RowLayout {
     property string phase: ''
     property string uiLanguage: 'eng'
     property real gainDb: -1        // < 0: not in dB (Airspy)
-    readonly property string gainText: gainDb >= 0 ? gainDb.toFixed(1) + ' dB' : ''
+    readonly property string gainText: gainDb >= 0 ? qsTr("%1 dB").arg(gainDb.toFixed(1)) : ''
     readonly property alias stateText: stateLabel.text
     onUiLanguageChanged: Qt.callLater(function() {
         var i = presetCombo.currentIndex;
@@ -92,7 +92,7 @@ RowLayout {
         objectName: 'startFreqField'
         enabled: !root.scanRunning          // the range of a running scan is fixed
         name: qsTr("Start Freq")
-        unit: "MHz"
+        unit: qsTr("MHz")
         nameInside: true
         showHint: root.width >= 1000
         Layout.leftMargin: grid.margin - 8
@@ -127,7 +127,7 @@ RowLayout {
         objectName: 'endFreqField'
         enabled: !root.scanRunning
         name: qsTr("End Freq")
-        unit: "MHz"
+        unit: qsTr("MHz")
         nameInside: true
         showHint: root.width >= 1000
         labelFontSize: 10
@@ -163,7 +163,12 @@ RowLayout {
     ]
     property var customPresets: []
     function loadCustom() {
-        try { customPresets = JSON.parse(presetSettings.custom); } catch (e) { customPresets = []; }
+        var stored = [];
+        try { stored = JSON.parse(presetSettings.custom); } catch (e) { }
+        // a damaged settings file: "null" or a list of something else broke the list of presets
+        customPresets = (Array.isArray(stored) ? stored : []).filter(function(p) {
+            return Array.isArray(p) && p.length === 2 && isFinite(p[0]) && isFinite(p[1]) && p[1] > p[0];
+        });
         rebuildPresetModel();
         if (presetCombo.currentIndex < 0)
             presetCombo.currentIndex = 0;
@@ -279,8 +284,8 @@ RowLayout {
         highlighted: root.rangeCount > 1
         ToolTip.visible: hovered
         ToolTip.text: root.rangeCount > 1
-                      ? 'Next scan covers only the chosen system bands. Type a range or pick a preset to scan one range again.'
-                      : 'Choose your systems (Shure, Sennheiser) and the country: scan only their bands'
+                      ? qsTr("Next scan covers only the chosen system bands. Type a range or pick a preset to scan one range again.")
+                      : qsTr("Choose your systems (Shure, Sennheiser) and the country: scan only their bands")
         onClicked: root.openBands()
     }
     // the switches of the graph: they were above it, away from the other tools
@@ -295,7 +300,7 @@ RowLayout {
         checkable: true
         checked: root.showRules
         ToolTip.visible: hovered
-        ToolTip.text: qsTr("Show the rules of the country on the graph") + ' (Ctrl+1)'
+        ToolTip.text: qsTr("Show the rules of the country on the graph") + grid.keys(' (Ctrl+1)')
         onClicked: root.rulesToggled(checked)
     }
     ToolButton {
@@ -309,7 +314,7 @@ RowLayout {
         checkable: true
         checked: root.showSpurs
         ToolTip.visible: hovered
-        ToolTip.text: qsTr("Show the marks of the spurs of the dongle that are hidden") + ' (Ctrl+2)'
+        ToolTip.text: qsTr("Show the marks of the spurs of the dongle that are hidden") + grid.keys(' (Ctrl+2)')
         onClicked: root.spursToggled(checked)
     }
     Item {
@@ -490,7 +495,11 @@ RowLayout {
                     text: modelData === 1 ? qsTr("Off (one pass)") : qsTr("Passes: %1").arg(modelData)
                     checkable: true
                     checked: root.passes === modelData
-                    onTriggered: root.passesChosen(modelData)
+                    onTriggered: {
+                        root.passesChosen(modelData);
+                        // a click toggles the mark: the item that is chosen already lost it
+                        checked = Qt.binding(function() { return root.passes === modelData; });
+                    }
                 }
             }
         }

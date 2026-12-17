@@ -616,6 +616,7 @@ Dialog {
     // fields only: Apply keeps them, Cancel drops them like any other field.
     // At the left of the footer (Stitch mockups).
     footer: ButtonBox {
+        ownWords: false             // styleButtons
         leftPadding: resetRow.width + 24
         background: Rectangle {
             color: 'transparent'

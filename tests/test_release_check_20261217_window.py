@@ -1,0 +1,158 @@
+"""Checks of 17.12.2026 before the release: faults of the window found by opening every dialog in five
+languages, two themes and three sizes."""
+from test_v2215_window import _child, _WINDOW
+
+_TOOLS = _WINDOW + r'''
+def ev(obj, code):
+    expr = QtQml.QQmlExpression(QtQml.QQmlEngine.contextForObject(obj), obj, code)
+    value = qt.js_value(expr.evaluate())
+    assert not expr.hasError(), expr.error().toString()
+    return value[0] if isinstance(value, tuple) else value
+def language(code):
+    ev(win, "language.select('%s')" % code)
+    pump(0.4)
+def drawn(name):
+    return [i for i in below(win.contentItem()) if i.objectName() == name]
+'''
+
+_EXPORT = _TOOLS + r'''
+dialog = named('exportFormatDialog')[0]
+for code in ('eng', 'rus', 'pol', 'ukr', 'bel'):
+    language(code)
+    ev(dialog, 'open()')
+    pump(0.6)
+    cards = {}
+    for key in ('sdb3', 'sdb2', 'sdb', 'wsm', 'csv', 'npz'):
+        card = [i for i in below(dialog.property('contentItem')) if i.objectName() == 'exportFormat_' + key][0]
+        p = card.mapToScene(QtCore.QPointF(0, 0))
+        cards[key] = (p.x(), p.y(), card.width(), card.height())
+    left = min(c[0] for c in cards.values())
+    right = max(c[0] + c[2] for c in cards.values())
+    assert right - left <= dialog.property('width') + 1, (code, cards)       # nothing leaves the dialog
+    rows = sorted({round(c[1]) for c in cards.values()})
+    assert len(rows) == 4, (code, cards)                                     # 2 + 2 + 1 cards and the raw data
+    assert all(b - a >= 56 for a, b in zip(rows, rows[1:])), (code, rows)     # none on another
+    ev(dialog, 'close()')
+    pump(0.2)
+print('child ok', flush=True)
+'''
+
+
+def test_cards_of_the_export_dialog_stay_apart_in_every_language(tmpdir):
+    """The width of a card followed its content and the content followed the card: where a note took two
+    lines (Russian, Ukrainian, Belarusian, Polish) that never settled and the cards fell together."""
+    _child(_EXPORT, tmpdir)
+
+
+_BUTTONS = _TOOLS + r'''
+want = {'rus': ('ОК', 'Отмена', 'Закрыть', 'Да'), 'pol': ('OK', 'Anuluj', 'Zamknij', 'Tak'),
+        'ukr': ('ОК', 'Скасувати', 'Закрити', 'Так'), 'bel': ('ОК', 'Скасаваць', 'Закрыць', 'Так'),
+        'eng': ('OK', 'Cancel', 'Close', 'Yes')}
+rename, manual, delete = named('renameScanDialog')[0], named('manualDialog')[0], named('deleteScanDialog')[0]
+scan = named('scanControlsDialog')[0]
+for code, words in want.items():
+    language(code)
+    got = (ev(rename, 'standardButton(Dialog.Ok).text'), ev(rename, 'standardButton(Dialog.Cancel).text'),
+           ev(manual, 'standardButton(Dialog.Close).text'), ev(delete, 'standardButton(Dialog.Yes).text'))
+    assert got == words, (code, got)
+# the buttons come back after the list of buttons changed, and a dialog with words of its own keeps them
+ev(delete, 'standardButtons = Dialog.Cancel'); ev(delete, 'standardButtons = Dialog.Yes | Dialog.Cancel')
+assert ev(delete, 'standardButton(Dialog.Yes).text') == 'Yes'
+assert ev(scan, 'standardButton(Dialog.Ok).text').endswith('Apply settings')
+print('child ok', flush=True)
+'''
+
+
+def test_dialog_buttons_speak_the_language_of_the_window(tmpdir):
+    """The words came from Qt: none in Belarusian, none in the portable builds (they leave the .qm files
+    of Qt out), and they did not follow a change of the language."""
+    _child(_BUTTONS, tmpdir)
+
+
+_SMALL = _TOOLS + r'''
+win.setWidth(960); win.setHeight(600)
+chip = [i for i in below(win.property('menuBar')) if i.objectName() == 'receiverChip'][0]
+ev(chip, "name = 'R828D'")                  # no receiver in this test
+for code in ('eng', 'rus', 'pol', 'ukr', 'bel'):
+    language(code)
+    hints = named('keyHints')[0]
+    assert not hints.property('truncated'), (code, hints.property('text'))
+    start, bands = drawn('emptyStart')[0], drawn('emptyBands')[0]
+    a, b = start.mapToScene(QtCore.QPointF(0, 0)), bands.mapToScene(QtCore.QPointF(0, 0))
+    assert abs(a.y() - b.y()) < 1 and b.x() >= a.x() + start.width(), code       # side by side
+    unit = 'dB' if code in ('eng', 'pol') else 'дБ'
+    assert chip.property('text').endswith(unit), (code, chip.property('text'))
+print('child ok', flush=True)
+'''
+
+
+def test_smallest_window_in_every_language(tmpdir):
+    _child(_SMALL, tmpdir)
+
+
+_MARKS = _TOOLS + r'''
+def item(title):
+    for menu in win.findChildren(QtCore.QObject):
+        if menu.metaObject().indexOfMethod('itemAt(int)') < 0 or menu.metaObject().indexOfProperty('cascade') < 0:
+            continue
+        for n in range(int(menu.property('count') or 0)):
+            found = ev(menu, 'itemAt(%d)' % n)
+            if found is not None and str(found.property('text') or '') == title:
+                return found
+    raise AssertionError(title)
+for title in ('Russian (RUS)', 'Polish (POL)'):
+    for _ in range(3):                  # the same choice again and again: the mark stays
+        ev(item(title), 'click()')
+        pump(0.2)
+        assert item(title).property('checked'), title
+assert not item('Russian (RUS)').property('checked')
+ev(win, "language.select('eng')"); pump(0.2)
+for title in ('Passes: 3', 'Passes: 5'):
+    for _ in range(3):
+        ev(item(title), 'click()')
+        pump(0.2)
+        assert item(title).property('checked'), title
+assert not item('Passes: 3').property('checked')
+print('child ok', flush=True)
+'''
+
+
+def test_the_chosen_item_of_a_menu_keeps_its_mark_when_clicked_again(tmpdir):
+    _child(_MARKS, tmpdir)
+
+
+_PRESETS = _TOOLS + r'''
+controls = named('presetCombo')[0]           # an object inside ScanControls.qml: sees its names
+for stored in ('null', '[1, null, "x"]', '{"a": 1}', 'abc', '[[1, 2, 3], [600, 500], ["a", "b"]]'):
+    ev(controls, 'presetSettings.custom = %s' % json.dumps(stored))
+    ev(controls, 'loadCustom()')
+    assert ev(controls, 'customPresets.length') == 0, stored
+ev(controls, "presetSettings.custom = '[[500, 510]]'"); ev(controls, 'loadCustom()')
+assert ev(controls, 'customPresets.length') == 1
+# the step of the points for a window size no field lets through (damaged settings): no gigabytes
+si = [o for o in win.findChildren(QtCore.QObject) if o.metaObject().indexOfMethod('getFreqResolution(int,double)') >= 0][0]
+assert si.getFreqResolution(1215752191, 2400.) < 1e-3
+assert abs(si.getFreqResolution(96, 2400.) - 0.025) < 1e-9
+print('child ok', flush=True)
+'''
+
+
+def test_damaged_settings_of_the_window(tmpdir):
+    _child(_PRESETS, tmpdir)
+
+
+_KEYS = _TOOLS + r'''
+comp = QtQml.QQmlComponent(engine, QtCore.QUrl.fromLocalFile(str(ui_main.QML_PATH / 'Theme.qml')))
+theme = comp.create()
+assert theme is not None, comp.errorString()
+text = 'F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view'
+theme.setProperty('mac', False)
+assert ev(theme, 'keys(%s)' % json.dumps(text)) == text
+theme.setProperty('mac', True)
+assert ev(theme, 'keys(%s)' % json.dumps(text)) == 'F5: Start/Stop \u00b7 \u2318 +/\u2212: Zoom \u00b7 \u23180: Reset view'
+print('child ok', flush=True)
+'''
+
+
+def test_key_hints_name_the_keys_of_a_mac(tmpdir):
+    _child(_KEYS, tmpdir)

@@ -17,6 +17,7 @@ Item {
     // what the row takes with its two 16 px edges
     readonly property real contentWidth: 16 + 8 + 8 + Math.ceil(label.implicitWidth) + 8
                                          + Math.ceil(editButton.implicitWidth) + 8 + 24 + 16
+                                         + 8        // the layout rounds each part: without it the last digits were cut
     visible: false
     implicitHeight: visible ? 32 : 0
     height: implicitHeight

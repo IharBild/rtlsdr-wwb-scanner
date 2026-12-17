@@ -27,9 +27,9 @@ RadioDelegate {
     property string meta: ''
     property bool live: false
     property real progress: 0
-    ToolTip.visible: hovered && age !== ''
+    ToolTip.visible: hovered && (age !== '' || nameLabel.truncated)
     ToolTip.delay: 900
-    ToolTip.text: age
+    ToolTip.text: nameLabel.truncated ? control.itemName + (age !== '' ? '\n' + age : '') : age
 
     // the card of the mockup: accent bar of the selected scan, box, dot of the curve colour,
     // the name over the range and the date
@@ -40,6 +40,7 @@ RadioDelegate {
             width: parent.width - x - (control.live ? liveLabel.width + 8 : menuBtn.width)
             spacing: 1
             Label {
+                id: nameLabel
                 width: parent.width
                 text: control.live ? qsTr("Current scan") + ' \u00b7 ' + Math.round(100 * Math.max(0, Math.min(1, control.progress))) + '%'
                                    : control.itemName
@@ -52,7 +53,13 @@ RadioDelegate {
                 objectName: 'scanCardMeta'
                 width: parent.width
                 visible: text !== ''
-                text: control.meta
+                // the narrow column has no room for "470–600 · 17.12 02:26"; the name above says the range,
+                // so the day and the time stay (two scans of one range looked the same)
+                readonly property string whenOnly: control.meta.indexOf(' \u00b7 ') > 0
+                                                   ? control.meta.split(' \u00b7 ').pop() : control.meta
+                TextMetrics { id: wholeMeta; font: metaLabel.font; text: control.meta }
+                id: metaLabel
+                text: wholeMeta.advanceWidth <= width ? control.meta : whenOnly
                 font.pointSize: 8
                 font.family: tk.mono
                 color: tk.muted
