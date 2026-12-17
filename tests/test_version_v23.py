@@ -1,6 +1,7 @@
 """V23, stage 10: the version number and what the documents say about it."""
 import configparser
 import os
+import pytest
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +48,7 @@ def test_changelog_and_drivers():
     assert 'cmake -S drivers/rtlsdr-scanner-v8' in drivers
 
 
+@pytest.mark.skipif(os.name == 'nt', reason='git checks the files out with CRLF on Windows, so their hashes differ')
 def test_the_manifest_is_the_tree():
     """17.12.2026 (expert review QA-11): the manifest was kept by hand and did not match the tree in two commits.
     Regenerate it: python tools/make_manifest.py V23.3 (after deleting the __pycache__ folders)."""

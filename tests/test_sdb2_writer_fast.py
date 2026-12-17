@@ -48,9 +48,20 @@ def test_the_bytes_are_those_of_the_old_writer(tmpdir, monkeypatch, cls, ext, n,
     assert open(path, 'rb').read() == _old_bytes(reference)
 
 
-def test_a_full_scan_is_written_in_well_under_a_second(tmpdir):
+def test_a_full_scan_is_written_faster_than_by_the_old_writer(tmpdir):
+    """Relative, not absolute: the CI machines differ by a factor of 3 (0.7 s failed on macOS Intel).
+    In the sandbox the new writer takes 0.39 s and the old one 0.89 s."""
     sp = _spectrum(70000)
     path = str(tmpdir.join('big.sdb2'))
-    t0 = time.time()
-    ex.WWBExporter.export_to_file(spectrum=sp, filename=path)
-    assert time.time() - t0 < 0.7       # 0.89 s before V23.4 and 0.39 s after, in the same sandbox
+
+    def best(fn):
+        times = []
+        for _ in range(2):
+            t0 = time.time()
+            fn()
+            times.append(time.time() - t0)
+        return min(times)
+    new = best(lambda: ex.WWBExporter.export_to_file(spectrum=sp, filename=path))
+    reference = ex.WWBExporter(spectrum=sp, filename=path)
+    old = best(lambda: _old_bytes(reference))
+    assert new < old * 0.85, (new, old)
