@@ -78,7 +78,7 @@ class LosesSamples(FakeAirspyLib):
 def test_lost_samples_read_the_tile_again(monkeypatch, caplog):
     lib = LosesSamples(air=air())
     with caplog.at_level(logging.WARNING):
-        sc, _ = run(monkeypatch, lib)
+        sc, _ = run(monkeypatch, lib, hi=500.)  # long enough to reach buffer 30
     assert sc.error is None, sc.error
     f, y = sim.spectrum_arrays(sc)
     assert np.allclose(np.diff(f), 0.025, atol=2e-6) and np.isfinite(y).all()

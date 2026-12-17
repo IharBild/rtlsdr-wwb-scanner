@@ -72,7 +72,7 @@ def test_the_script_writes_its_report(tmp_path):
     assert code == 0, out[-2000:]
     text = (tmp_path / 'airspy-probe.md').read_text(encoding='utf-8')
     for part in ('SIMULATOR', '3 MS/s', '6 MS/s', 'first buffer', 'until the level is steady',
-                 'lost samples', 'CPU', 'settle_samples = 589824'):
+                 'lost samples', 'CPU', 'settle_samples = 196608'):
         assert part in text, (part, text)
 
 

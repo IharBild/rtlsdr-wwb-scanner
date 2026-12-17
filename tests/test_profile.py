@@ -54,7 +54,7 @@ def test_airspy_mini_values():
     assert p.sample_rates == (3000000, 6000000) and p.sample_rate_ranges == ()
     assert p.default_sample_rate == 6000000
     assert (p.freq_min_hz, p.freq_max_hz) == (24000000, 1700000000)
-    assert p.settle_samples == 9 * 65536 == 589824
+    assert p.settle_samples == 3 * 65536 == 196608
     assert (p.clip_level, p.usable_bandwidth_ratio) == (0.25, 0.68)
     assert p.if_bw_max_hz is None
     assert (p.default_gain, p.gain_min, p.gain_max) == (15, 0, 21)

@@ -2,11 +2,10 @@
 
 ``FakeAirspyLib`` has the functions the Airspy backend calls. A thread plays
 the consumer thread of libairspy and calls the callback with buffers of
-float32 I/Q made from a ``sim.Air``. After a retune the buffers already
-queued in the library still hold the old frequency: at most 8 raw buffers,
-counting the one being converted (RAW_BUFFER_COUNT in airspy.c of libairspy
-fc61ab6), and the one the USB is filling. Nothing here was compared with a
-real Airspy.
+float32 I/Q made from a ``sim.Air``. After a retune the next ``stale`` buffers
+still hold the old frequency. The default is what an Airspy Mini did on
+17.12.2026 (under 2 buffers); libairspy can queue more (RAW_BUFFER_COUNT in
+airspy.c of fc61ab6).
 
 As on Windows, the stream dies when the thread that called airspy_start_rx
 ends: libairspy submits the first USB transfers from that thread (seen on the
@@ -22,6 +21,7 @@ import sim
 
 BUFFER = 65536              # complex samples of one callback (262144 bytes of raw samples)
 QUEUED = 8                  # buffers queued in the library; one more can be in the making
+STALE = 2                   # buffers of the old frequency after a retune: as measured 17.12.2026
 SERIAL = 0x35AC63DC2B1A5A9F
 
 
@@ -35,7 +35,7 @@ class Transfer(ctypes.Structure):
 
 class FakeAirspyLib(object):
     def __init__(self, air=None, serials=(SERIAL,), rates=(6000000, 3000000), fail=None,
-                 auto=True, stale=QUEUED, faults=()):
+                 auto=True, stale=STALE, faults=()):
         self.air = air if air is not None else sim.Air()
         self.serials = list(serials)
         self.rates = list(rates)

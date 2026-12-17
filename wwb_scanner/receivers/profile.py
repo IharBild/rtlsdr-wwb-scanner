@@ -101,7 +101,11 @@ AIRSPY_MINI = DeviceProfile(
     default_sample_rate=6000000,
     freq_min_hz=24000000,           # airspy.com/airspy-mini; other sources: up to 1800 MHz
     freq_max_hz=1700000000,
-    settle_samples=9 * 65536,       # TODO-HW: from the libairspy code (8 queued buffers + 1)
+    # Buffers of 65536 samples. Measured 17.12.2026, one Airspy Mini, Windows: samples of the
+    # old frequency last at most 1.38 buffers at 6 MS/s and 0.75 at 3 MS/s (240 retunes each,
+    # tools/airspy_tail_probe.py), and none beyond 3 in 1500 retunes onto its own 480 MHz
+    # line at each rate. Before: 9, from the libairspy code.
+    settle_samples=3 * 65536,       # TODO-HW: one receiver, one computer
     # libairspy's float I/Q is half the amplitude at the converter (its own converter code).
     # Measured 08.12.2026: the converter's samples stop at 1400-1550 of 2047, below clipping,
     # so 0.25 (1024 at the converter) is about 3 dB under that ceiling.
