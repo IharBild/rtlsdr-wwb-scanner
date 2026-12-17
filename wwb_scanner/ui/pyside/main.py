@@ -2,7 +2,7 @@ import os
 import sys
 from pathlib import Path
 
-from wwb_scanner import log_config
+from wwb_scanner import crash_trace, log_config
 # V22.0: the log file is opened in run() (data folder known then), not on import
 log_config.setup(use_console=True, use_file=False)
 
@@ -119,6 +119,14 @@ def version_label(version):
     return 'V' + '.'.join(parts)
 
 
+def _program_version():
+    try:
+        import wwb_scanner
+        return wwb_scanner.__version__
+    except Exception:
+        return None
+
+
 def set_app_version(app, version=None):
     """Put the version of the installed package on the application; the
     window shows it after its name (``Qt.application.version`` in main.qml)."""
@@ -197,6 +205,15 @@ def install_error_hooks():
         def thook(args):
             hook(args.exc_type, args.exc_value, args.exc_traceback)
         setattr(threading, 'excepthook', thook)
+    if getattr(sys, 'unraisablehook', None) is not None:
+        # 17.12.2026 (expert review ARCH-2): an error inside a destructor or a callback of C code (ctypes, Qt)
+        # was printed to a stderr that a windowed exe does not have
+        def unraisable(args):
+            exc = args.exc_value
+            log.error('Error that could not be raised (%s): %s: %s', args.err_msg or 'in a callback',
+                      type(exc).__name__ if exc is not None else '?', exc,
+                      exc_info=(args.exc_type, exc, args.exc_traceback) if exc is not None else None)
+        sys.unraisablehook = unraisable
 
 def on_app_quit():
     """V22.8 (external audit A5): a scan still running when the window
@@ -214,6 +231,7 @@ def on_app_quit():
         logger.error('exiting with a scan thread still in a USB call: the dongle is left open; '
                      'unplug it and plug it back in')
         exit_now(1)
+    crash_trace.mark_clean_exit()           # the next start does not report a crash (after a hung USB call it does)
 
 
 def exit_now(code):
@@ -253,6 +271,9 @@ def run(argv=None, selftest=None):
         argv = sys.argv
     log_config.add_file_handler()
     logger.info('starting application (%s)', qt.version_text())
+    # 17.12.2026 (expert review ARCH-2): the stacks of a crash that Python can not report, and a note at the next
+    # start when the last run did not end normally
+    crash_trace.enable(version=_program_version())
     qt.menus_in_window()                    # macOS; before QApplication
     app = QApplication(argv)
     install_error_hooks()
@@ -285,8 +306,12 @@ def run(argv=None, selftest=None):
     win = roots[0]
     show_window(win)
     # 14.12.2026: a window that does not redraw for a while leaves a line with the place it is stuck in
-    from wwb_scanner.ui.pyside.stall_watch import StallWatch, RenderProbe
-    probe = RenderProbe(win)                          # the slow phase of a frame and the graphics API
+    from wwb_scanner.ui.pyside.stall_watch import (StallWatch, RenderProbe, render_probe_wanted,
+                                                   log_graphics_api)
+    # 17.12.2026 (expert review ARCH-1): no Python code in the render thread of a normal run; the probe of the
+    # slow phase of a frame only with WWB_RENDER_PROBE=1, the graphics API is logged from the GUI thread
+    graphics_log = log_graphics_api(win)
+    probe = RenderProbe(win) if render_probe_wanted() else None
     watch = StallWatch()
     QtCore.QTimer.singleShot(0, watch.start)        # from inside the event loop: the GUI thread
     app.aboutToQuit.connect(watch.stop)
