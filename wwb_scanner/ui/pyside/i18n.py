@@ -115,9 +115,9 @@ def _compile(code):
     return rules
 
 
-_UNITS = {'rus': {'MHz': '\u041c\u0413\u0446', 'dB': '\u0434\u0411'},
-          'ukr': {'MHz': '\u041c\u0413\u0446', 'dB': '\u0434\u0411'},
-          'bel': {'MHz': '\u041c\u0413\u0446', 'dB': '\u0434\u0411'}}     # Polish keeps MHz and dB
+_UNITS = {'rus': {'MHz': '\u041c\u0413\u0446', 'dB': '\u0434\u0411', 'kHz': '\u043a\u0413\u0446'},
+          'ukr': {'MHz': '\u041c\u0413\u0446', 'dB': '\u0434\u0411', 'kHz': '\u043a\u0413\u0446'},
+          'bel': {'MHz': '\u041c\u0413\u0446', 'dB': '\u0434\u0411', 'kHz': '\u043a\u0413\u0446'}}     # Polish keeps MHz and dB
 
 
 def _units(text, code):
@@ -125,7 +125,12 @@ def _units(text, code):
     table = _UNITS.get(code)
     if not table or not isinstance(text, str):
         return text
-    return re.sub(r'\b(MHz|dB)\b', lambda m: table[m.group(1)], text)
+    return re.sub(r'\b(MHz|kHz|dB)\b', lambda m: table[m.group(1)], text)
+
+
+def window_text(text):
+    """A text of the window (the catalog of qsTr) for code outside QML: the name of a rule."""
+    return catalog(_STATE['code'] or DEFAULT).get(text, text)
 
 
 def with_units(text):

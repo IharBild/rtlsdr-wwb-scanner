@@ -56,14 +56,14 @@ class ScanAids(QtCore.QObject):
             freqs, levels = _points(spectrum)
             unreliable, weak = coordination.sensitivity_marks(spectrum)
             rules = bands.regions(country) if country else []
-            labels = {r['status']: i18n.translate_message(bands.STATUS[r['status']][0]) for r in rules}
+            labels = {r['status']: i18n.window_text(bands.STATUS[r['status']][0]) for r in rules}
             text = coordination.report(
                 freqs, levels, threshold, min_width_khz / 1000., unreliable, rules,
                 coordination.parse_frequencies(own_text)[0], labels, weak)
         except Exception as exc:
             logger.exception('free ranges')
             return 'Free ranges: %s' % exc
-        return '\n'.join(i18n.translate_message(line) for line in text.split('\n'))
+        return '\n'.join(i18n.with_units(i18n.translate_message(line)) for line in text.split('\n'))
 
     @Slot('QVariant', float, float, str, result='QVariantList')
     def freeSpans(self, spectrum, threshold, min_width_khz, country):

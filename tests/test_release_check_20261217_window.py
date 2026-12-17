@@ -156,3 +156,27 @@ print('child ok', flush=True)
 
 def test_key_hints_name_the_keys_of_a_mac(tmpdir):
     _child(_KEYS, tmpdir)
+
+
+_FREE = _TOOLS + r'''
+import numpy as np
+from wwb_scanner.scan_objects.spectrum import Spectrum
+from wwb_scanner.ui.pyside.aids import ScanAids
+sp = Spectrum()
+f = np.arange(470000, 480001, 25) / 1000.
+level = np.full(f.size, -100.); level[200] = -40.
+sp.add_sample_set(frequency=f, dbFS=level)
+aids = ScanAids()
+for code, rule, khz in (('rus', 'Без лицензии', 'кГц)'), ('pol', 'Bez licencji', 'kHz)'),
+                        ('ukr', 'Без ліцензії', 'кГц)'), ('bel', 'Без ліцэнзіі', 'кГц)'),
+                        ('eng', 'Licence-free', 'kHz)')):
+    language(code)
+    text = aids.report(sp, -84., 200, 'PL', '')
+    lines = [l for l in text.split('\n') if l.startswith('47')]
+    assert len(lines) == 2 and all(khz + '  ' + rule in l for l in lines), (code, text)
+print('child ok', flush=True)
+'''
+
+
+def test_list_of_free_ranges_names_the_rules_in_the_language_of_the_window(tmpdir):
+    _child(_FREE, tmpdir)

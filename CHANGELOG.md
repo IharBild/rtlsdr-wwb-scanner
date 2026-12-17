@@ -27,6 +27,7 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
   Apple silicon because of that); the files of a published release can be built again by hand (Run workflow with its
   tag); the tests were red since 15.12 because of an old check (U39) and a test that depended on the speed of the
   computer.
+- The list of free ranges names the rules of the country and kHz in the language of the window.
 - Manuals in five languages brought up to this version: portable version and Mac first, the new window, Airspy Mini.
 
 ## Unreleased (Airspy own lines, 17.12.2026)
