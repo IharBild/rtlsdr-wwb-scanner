@@ -43,29 +43,16 @@ Item {
         && graphParent.selectedHidden !== true
     readonly property color drawColor: !highlight || pinnedColor ? color
         : selected ? (graphParent.darkUi ? "#38bdf8" : "#00668a")
-                   : otherIsB ? (graphParent.darkUi ? "#a78bfa" : "#6b4bb8") : "#64748b"
-    // the second of the other scans is the comparison trace B of the design system: violet and dashed
-    readonly property bool otherIsB: {
-        if (!graphParent || selected)
-            return false;
-        var list = graphParent.spectrumGraphs || [], rank = 0;
-        for (var i = 0; i < list.length; i++) {
-            var g = list[i];
-            if (g && g !== root && !g.selected && g.index < root.index)
-                rank++;
-        }
-        return rank === 1;
-    }
+                   : "#64748b"
     function applyStyle() {
         // only a real change, and never at the end of a scan that is being removed: a line changed after
         // it left the chart was drawn once more without a chart (V22.14, the program closed)
         if (!seriesInitialized || !series || root.removing)
             return;
-        var want = highlight && !pinnedColor && otherIsB ? Qt.DashLine : Qt.SolidLine;
-        if (series.style !== want)
-            series.style = want;
+        // 17.12.2026: every line is solid (the dashed comparison trace B cost 0.6-0.9 s a redraw at 200 %)
+        if (series.style !== Qt.SolidLine)
+            series.style = Qt.SolidLine;
     }
-    onOtherIsBChanged: applyStyle()
     onHighlightChanged: applyStyle()
     onDrawColorChanged: {
         if (seriesInitialized && series && !root.removing)

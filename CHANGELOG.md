@@ -2,6 +2,11 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.4 (in work, branch v23.4-graph-speed)
+
+- Removed: the comparison trace B (second of the other scans, violet and dashed). All scans that are not selected are
+  slate and solid; a colour can still be chosen for each scan. The dashed line cost 0.6-0.9 s a redraw at 200 %.
+
 ## V23.3 (17.12.2026, not published yet)
 
 Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, the fixes of 14.-17.12 (the
