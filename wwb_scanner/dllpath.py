@@ -99,4 +99,5 @@ def prepare():
     except OSError as exc:
         logger.warning('the DLL folder %s could not be added with add_dll_directory (%s)', d, exc)
         return None
+    logger.info('dongle library folder: %s', d)          # V23.4 (expert review ARCH-12)
     return d
