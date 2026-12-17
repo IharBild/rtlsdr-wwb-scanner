@@ -17,32 +17,59 @@ REF_SDB2 = os.path.join(HERE, 'data', '572-636.sdb2')
 
 
 def _import(path, limit_s=3.0):
+    """Imports a file; returns 'ok' or 'ValueError' (the one clear error for a file that is refused).
+    17.12.2026 (expert review QA-3): any other exception (KeyError, a parser error, an AssertionError ...)
+    is not caught: it is a raw error that the window would show as "Unexpected error", and the test fails.
+    Before, every exception was caught here, so these tests could not fail."""
     t0 = time.time()
     try:
         BaseImporter.import_file(path)
         res = 'ok'
-    except (ValueError, KeyError, IndexError, TypeError, AttributeError, OSError,
-            UnicodeError, EOFError, AssertionError, ZeroDivisionError) as exc:
-        res = type(exc).__name__
-    except Exception as exc:          # e.g. xml ParseError, struct.error
-        res = type(exc).__name__
+    except ValueError:
+        res = 'ValueError'
     dt = time.time() - t0
     assert dt < limit_s, 'import took %.1f s' % dt
     return res
 
 
-def test_SEC1_xml_external_entity_not_read(tmpdir):
+def _xxe_file(tmpdir):
     secret = tmpdir.join('secret.txt')
     secret.write('TOPSECRET')
     p = tmpdir.join('xxe.sdb2')
     p.write('<?xml version="1.0"?>\n<!DOCTYPE r [<!ENTITY x SYSTEM "file://%s">]>\n'
             '<scan_data_source><data_sets><data_set>&x;</data_set></data_sets></scan_data_source>'
             % str(secret).replace('\\', '/'))
+    return str(p)
+
+
+def _xxe_outcome(path):
+    """'refused' when the importer says no to the file, 'read' when the secret came out of it
+    (in the name of the scan or in a message)."""
     try:
-        sp = BaseImporter.import_file(str(p))
-        assert 'TOPSECRET' not in repr(getattr(sp, 'name', '')), 'external file was read'
-    except Exception:
-        pass
+        sp = BaseImporter.import_file(path)
+    except ValueError as exc:
+        return 'read' if 'TOPSECRET' in str(exc) else 'refused'
+    return 'read' if 'TOPSECRET' in repr(getattr(sp, 'name', '')) + repr(getattr(sp, '__dict__', '')) else 'accepted'
+
+
+def test_SEC1_xml_external_entity_not_read(tmpdir):
+    """The file with an external entity is refused (ValueError about the DTD) and the secret is not read.
+    17.12.2026 (QA-3): the check was wrapped in `except Exception: pass` and could not fail."""
+    path = _xxe_file(tmpdir)
+    assert _xxe_outcome(path) == 'refused'
+    with pytest.raises(ValueError, match='DTD|entit'):
+        BaseImporter.import_file(path)
+
+
+def test_SEC1_the_check_can_fail(tmpdir, monkeypatch):
+    """A canary: an importer that does read the entity must be told apart from one that refuses."""
+    class Leaky(object):
+        name = 'TOPSECRET'
+    monkeypatch.setattr(BaseImporter, 'import_file', staticmethod(lambda path: Leaky()))
+    assert _xxe_outcome(_xxe_file(tmpdir)) == 'read'
+    monkeypatch.setattr(BaseImporter, 'import_file',
+                        staticmethod(lambda path: (_ for _ in ()).throw(ValueError('refused'))))
+    assert _xxe_outcome(_xxe_file(tmpdir)) == 'refused'
 
 
 def _mutations(data, n, seed):
@@ -78,6 +105,10 @@ def test_SEC2_fuzz_wwb_files(tmpdir, src, ext):
         r = _import(p)
         results[r] = results.get(r, 0) + 1
     assert sum(results.values()) == 200, results
+    # 17.12.2026 (QA-3): every damaged file gives a result or the one clear error (the loop above lets any
+    # other exception through), and the damage does bite: some of the files are refused
+    assert set(results) <= {'ok', 'ValueError'}, results
+    assert results.get('ValueError', 0) > 0, results
 
 
 def test_SEC3_fuzz_csv(tmpdir):

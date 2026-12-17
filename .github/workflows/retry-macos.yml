@@ -4,8 +4,9 @@ name: Retry jobs that got no Mac
 # waits 15 minutes or more and is cancelled without a single step ("The job was not acquired by Runner
 # of type hosted"). From 08.12 to 17.12 that happened to 83 of 122 arm64 jobs and 9 of 122 Intel jobs of
 # this repository; it is why the release V23.2 has no .dmg for Apple silicon. This workflow starts
-# such a run again (only its jobs that did not pass). A run of a published release attaches its file
-# when it passes. A failure of our own is not repeated: without a job that got no runner nothing happens.
+# the jobs that got no runner again, each by its id (not the failed jobs of the run: those may be real
+# failures). A run of a published release attaches its file when it passes. A failure of our own is not
+# repeated: without a job that got no runner nothing happens.
 #
 # workflow_run works only from the default branch (v4-fixes).
 
@@ -35,13 +36,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          missed=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.conclusion == "cancelled" and ((.runner_name // "") == ""))] | length')
+          # the ids of the jobs of the newest attempt that were cancelled without ever getting a runner
+          ids=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "cancelled" and ((.runner_name // "") == "")) | .id')
+          missed=$(printf '%s\n' "$ids" | grep -c . || true)
           echo "jobs that got no runner: $missed"
           if [ "$missed" = 0 ]; then echo "nothing to repeat"; exit 0; fi
           if [ "$RUN_EVENT" = push ]; then
             head=$(gh api "repos/$GH_REPO/commits/v4-fixes" --jq .sha)
             if [ "$head" != "$RUN_SHA" ]; then echo "a newer commit is there, not repeated"; exit 0; fi
           fi
-          sleep 300
-          gh run rerun "$RUN_ID" --failed
+          sleep "${RETRY_WAIT:-300}"
+          # 17.12.2026 (expert review QA-8): only these jobs, by id. "gh run rerun --failed" started every
+          # failed job again, the real failures too, and a test that fails now and then could turn green.
+          for id in $ids; do
+            echo "starting job $id again"
+            if ! gh api -X POST "repos/$GH_REPO/actions/jobs/$id/rerun" --silent; then
+              echo "::warning::job $id could not be started again"
+            fi
+          done

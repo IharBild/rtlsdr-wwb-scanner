@@ -54,6 +54,8 @@ UNUSED_LIB = re.compile(r'Qt6(Quick3D|3D|Graphs|DataVisualization|Location|Multi
                         r'WebEngine|QuickParticles|QuickTimeline|VirtualKeyboard|ShaderTools|Pdf|'
                         r'Core5Compat|LabsStyleKit|SpatialAudio|QuickControls2(Imagine|Material|'
                         r'Universal|FluentWinUI3))', re.I)
+# the Qt texts of the languages of the window that have them (tests check this against i18n._QT_LOCALE)
+KEEP_QT_TEXTS = re.compile(r'^qtbase_(ru|pl|uk)\.qm$')
 UNUSED_QML_RE = re.compile(r'(^|/)qml/(%s)(/|$)' % '|'.join(re.escape(m) for m in UNUSED_QML))
 
 
@@ -74,7 +76,10 @@ def used(entry):
     if UNUSED_LIB.search(name):
         return False
     if '/translations/' in '/' + dest and dest.endswith('.qm'):
-        return False
+        # 17.12.2026 (expert review ARCH-8): the texts of Qt itself that the program loads
+        # (ui/pyside/i18n.py _QT_LOCALE: OK / Cancel / Yes of the standard buttons, file dialogs);
+        # the others (about 290 files) are not read
+        return bool(KEEP_QT_TEXTS.search(name))
     return True
 
 

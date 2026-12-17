@@ -136,7 +136,7 @@ def test_runs_that_got_no_mac_are_started_again():
     for workflow in ('portable.yml', 'v4-fixes.yml'):
         name = _text('.github', 'workflows', workflow).splitlines()[0].split('name: ', 1)[1]
         assert '"%s"' % name in retry, name
-    assert 'run_attempt < 10' in retry and 'runner_name' in retry and '--failed' in retry
+    assert 'run_attempt < 10' in retry and 'runner_name' in retry and '/rerun' in retry
     assert 'actions: write' in retry
 
 
