@@ -26,6 +26,7 @@ import io
 import json
 import logging
 import os
+from wwb_scanner.utils import atomic
 import time
 import zipfile
 
@@ -60,7 +61,7 @@ def save_profile(profile, path=None):
     tmp = path + '.tmp'
     with io.open(tmp, 'w', encoding='utf-8') as fh:
         json.dump(profile, fh, indent=1)
-    os.replace(tmp, path)
+    atomic.commit(tmp, path)
     return path
 
 

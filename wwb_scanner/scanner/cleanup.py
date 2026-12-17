@@ -35,6 +35,7 @@ from __future__ import division
 import json
 import logging
 import os
+from wwb_scanner.utils import atomic
 import shutil
 import time
 
@@ -474,7 +475,7 @@ def save_profile(prof, path):
     np.savez_compressed(tmp, freq=prof['freq'], floor_db=prof['floor_db'],
                         spur_pw=prof['spur_pw'], ripple_db=prof['ripple_db'],
                         info=np.array(json.dumps(info)), **extra)
-    os.replace(tmp, path)
+    atomic.commit(tmp, path)
     return path
 
 
