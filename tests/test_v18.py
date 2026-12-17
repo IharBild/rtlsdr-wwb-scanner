@@ -59,7 +59,7 @@ def _at(code, f):
 
 @pytest.mark.parametrize('code,f,want', [
     ('PL', 500, 'free'), ('PL', 720, 'no'), ('PL', 737, 'limited'), ('PL', 800, 'no'),
-    ('PL', 827, 'allowed'), ('PL', 864, 'free'), ('PL', 1380, 'no'),
+    ('PL', 827, 'free'), ('PL', 864, 'free'), ('PL', 1380, 'no'),
     ('DE', 611, 'no'), ('DE', 620, 'free'), ('DE', 745, 'free'), ('DE', 1500, 'limited'),
     ('LT', 600, 'light'), ('NL', 557, 'no'), ('NL', 610, 'licence'), ('RO', 578, 'licence'),
     ('RO', 600, 'free'), ('UA', 750, 'licence'), ('BY', 600, 'free'), ('ES', 175.5, 'limited'),

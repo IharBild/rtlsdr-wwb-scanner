@@ -255,14 +255,29 @@ _CEPT = 'CEPT ERC/REC 25-10 Annex 4, national implementation (EFIS), 2026-11'
 _EU, _EEA, _OTHER = 'EU', 'Schengen / EEA', 'Other'
 
 _C = [
+    # 17.12.2026 (expert review PRO-21), checked 2026-12-16: Rozporządzenie Ministra Cyfryzacji of 12.11.2026,
+    # Dz.U. 2026 poz. 1500 (in force 17.11.2026; replaces Dz.U. 2022 poz. 567), annex 15: these PMSE ranges need no
+    # radio licence ("bez pozwolenia radiowego"), under the conditions of ERC/REC 70-03, EN 300 422 and Decision
+    # (EU) 2025/105 (it repealed 2014/641/EU on 01.07.2025). The annex gives no power figures itself; the power
+    # limits written below come from the earlier table and were not re-checked against ERC/REC 70-03.
+    # 1350-1400 and 1518-1525 MHz are not in annex 15: kept "not allowed" (the old note "military" was not verified).
     _country('PL', 'Poland', _EU, [
-        _r(A2, 'allowed', 'PMSE in 174-216 MHz'),
-        _r(A3, 'free', 'licence-free up to 50 mW (EN 300 422)'),
-        _r((694, 698), 'limited', '700 MHz centre gap, only 694-698'),
-        _r((736, 738), 'limited', '700 MHz duplex gap, only 736-738'),
-        _r(A5, 'allowed', 'LTE 800 duplex gap (EU decision 2014/641)'),
-        _r(A7, 'no', 'military'), _r(A8, 'no', 'military'),
-    ], regulator='UKE', url='https://www.uke.gov.pl'),
+        _r((29.7, 47.0), 'free', 'annex 15 of Dz.U. 2026 poz. 1500, range a1 (EN 300 422), no radio licence'),
+        _r((40.66, 40.70), 'free', 'shared with ISM equipment: must accept interference from ISM'),
+        _r(A2, 'free', 'annex 15, no radio licence (ERC/REC 70-03 range e)'),
+        _r(A3, 'free', 'annex 15, no radio licence (range f1); up to 50 mW (EN 300 422; not re-checked)'),
+        _r((694, 698), 'limited', '700 MHz centre gap, only 694-698 (annex 15, range f5)'),
+        _r((736, 738), 'limited', '700 MHz duplex gap, only 736-738 (annex 15, range f6)'),
+        _r((821.5, 826), 'free', 'annex 15, Decision (EU) 2025/105 no. 94: 100 mW body-worn / 20 mW other '
+                                 '(power: EU decision, not re-checked)'),
+        _r((826, 832), 'free', 'annex 15, Decision (EU) 2025/105 no. 95: 100 mW (power: EU decision, not re-checked)'),
+        _r(A7, 'no', 'not in annex 15 of Dz.U. 2026 poz. 1500'),
+        _r(A8, 'no', 'not in annex 15 of Dz.U. 2026 poz. 1500'),
+    ], source='UKE; Rozporzadzenie Ministra Cyfryzacji of 12.11.2026, Dz.U. 2026 poz. 1500 (annex 15); '
+              'Decision (EU) 2025/105; ' + _CEPT,
+        regulator='UKE', url='https://eli.gov.pl/api/acts/DU/2026/1500/text/I/D20261500.pdf',
+        note='Checked 2026-12-16 against the text of Dz.U. 2026 poz. 1500 (in force 17.11.2026). '
+             'Power limits are not in the act: see ERC/REC 70-03 and EN 300 422.'),
     _country('DE', 'Germany', _EU, [
         _r((174, 230), 'free', 'general allocation, up to 50 mW'),
         _r((470, 608), 'free', 'general allocation (BNetzA Vfg. 37/2026) until 31.12.2030, '
