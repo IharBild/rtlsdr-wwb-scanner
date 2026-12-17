@@ -359,8 +359,11 @@ class CSVImporter(BaseImporter):
                 if not line:
                     continue
                 try:
-                    if ';' in line:
-                        parts = [x.strip().replace(',', '.') for x in line.split(';')]
+                    # V23.4 (expert review ARCH-17): also a tab between the columns, and quotes round the numbers
+                    if '"' in line:
+                        line = line.replace('"', '')
+                    if ';' in line or '\t' in line:
+                        parts = [x.strip().replace(',', '.') for x in line.split(';' if ';' in line else '\t')]
                         if len(parts) == 3 and not parts[2]:
                             parts = parts[:2]
                     else:
