@@ -656,6 +656,7 @@ Item {
                 }
                 ValueAxis {
                     id: axisX
+                    objectName: 'plotAxisX'
                     min: 100
                     max: 900
                     tickType: ValueAxis.TicksDynamic
@@ -762,12 +763,18 @@ Item {
                 Repeater {
                     model: root.regRegions
                     Item {
+                        objectName: 'regBandItem'
                         property real span: axisX.max - axisX.min
                         property real x0: span > 0 ? (modelData.lo - axisX.min) / span * regStrip.width : 0
                         property real x1: span > 0 ? (modelData.hi - axisX.min) / span * regStrip.width : 0
+                        // 17.12.2026 (expert review GFX-1): only the part that is on the screen is made; a band
+                        // from 0 MHz was 585 000 px wide while the plot started at 0..1 MHz, and its hatching
+                        // was painted over all of that
+                        property real cx0: Math.max(0, x0)
+                        property real cx1: Math.min(regStrip.width, x1)
                         visible: x1 > 0 && x0 < regStrip.width && modelData.status != 'unknown'
-                        x: x0
-                        width: Math.max(1, x1 - x0)
+                        x: cx0
+                        width: Math.max(1, cx1 - cx0)
                         height: regStrip.height
                         Rectangle {
                             id: regBar
@@ -787,12 +794,10 @@ Item {
                             gap: 5
                         }
                         Text {
-                            // in the middle of the part of the band that is on the screen
-                            readonly property real from: Math.max(0, -parent.x0)
-                            readonly property real to: Math.min(parent.width, regStrip.width - parent.x0)
-                            x: (from + to - width) / 2
+                            // in the middle of the part of the band that is on the screen (the item is that part)
+                            x: (parent.width - width) / 2
                             anchors.verticalCenter: regBar.verticalCenter
-                            visible: to - from > implicitWidth + 8
+                            visible: parent.width > implicitWidth + 8
                             text: ruleNames.of(modelData.status, modelData.label)
                             color: root.textOnStrip(modelData.color)
                             font.pointSize: 9
@@ -821,12 +826,13 @@ Item {
                     objectName: 'lossBandRepeater'
                     model: lossMarks.bands
                     Item {
+                        objectName: 'lossBandItem'
                         property real span: axisX.max - axisX.min
                         property real x0: span > 0 ? (modelData.lo - axisX.min) / span * lossMarks.width : 0
                         property real x1: span > 0 ? (modelData.hi - axisX.min) / span * lossMarks.width : 0
                         visible: x1 > 0 && x0 < lossMarks.width
-                        x: x0
-                        width: Math.max(2, x1 - x0)
+                        x: Math.max(0, x0)                  // GFX-1: only the part on the screen
+                        width: Math.max(2, Math.min(lossMarks.width, x1) - Math.max(0, x0))
                         height: lossMarks.height
                         Rectangle {
                             anchors.fill: parent
@@ -860,12 +866,13 @@ Item {
                     objectName: 'unmeasurableRepeater'
                     model: lossMarks.unmeasurable
                     Item {
+                        objectName: 'unmeasurableItem'
                         property real span: axisX.max - axisX.min
                         property real x0: span > 0 ? (modelData.lo - axisX.min) / span * lossMarks.width : 0
                         property real x1: span > 0 ? (modelData.hi - axisX.min) / span * lossMarks.width : 0
                         visible: x1 > 0 && x0 < lossMarks.width
-                        x: x0
-                        width: Math.max(2, x1 - x0)
+                        x: Math.max(0, x0)                  // GFX-1: only the part on the screen
+                        width: Math.max(2, Math.min(lossMarks.width, x1) - Math.max(0, x0))
                         height: lossMarks.height
                         Rectangle {
                             anchors.fill: parent
@@ -1319,6 +1326,20 @@ Item {
                 onClicked: function(mouse) { mouse.accepted = false }
                 onPressed: function(mouse) { mouse.accepted = false }
                 onReleased: function(mouse) { mouse.accepted = false }
+
+                // 17.12.2026 (expert review UX-2a): another scan was chosen (or none): the plate is made again
+                // from it; it kept the level of the scan chosen before until the mouse moved
+                Connections {
+                    target: root
+                    function onActiveSpectrumChanged() {
+                        if (crosshair.dataValue.x <= 0 || !timedMouse.point) return;
+                        if (root.activeSpectrum) timedMouse.setPoint(timedMouse.point);
+                        else {
+                            timedMouse.stop();
+                            crosshair.setData(Qt.point(-1, -1), Qt.point(-1, -1));
+                        }
+                    }
+                }
 
                 Timer {
                     id: timedMouse

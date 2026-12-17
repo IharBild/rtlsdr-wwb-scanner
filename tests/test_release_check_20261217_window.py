@@ -180,3 +180,58 @@ print('child ok', flush=True)
 
 def test_list_of_free_ranges_names_the_rules_in_the_language_of_the_window(tmpdir):
     _child(_FREE, tmpdir)
+
+
+_CLAMP = _TOOLS + r'''
+# 17.12.2026 (expert review GFX-1): a band from 0 MHz (or far outside the axis) was made 585 000 px wide and its
+# hatching painted over all of that
+js("regRegions = [{lo: 0, hi: 600, status: 'no', color: '#d64545', label: 'Mobile network'},"
+   " {lo: 600, hi: 650, status: 'free', color: '#2e9e5b', label: 'Free'},"
+   " {lo: 700, hi: 900000, status: 'no', color: '#d64545', label: 'Far away'}]")
+js('showRegulation = true')
+axis = win.findChildren(QtCore.QObject, 'plotAxisX')[0]
+def axis_to(lo, hi):
+    axis.setProperty('min', lo); axis.setProperty('max', hi)
+    pump(0.5)
+axis_to(0.0, 1.0)
+axis_to(470.0, 700.0)
+strip = [i for i in below(win.contentItem()) if i.objectName() == 'regBandItem']
+assert len(strip) == 3, len(strip)
+parent_width = strip[0].parentItem().width()
+assert parent_width > 100, parent_width
+for item in strip:
+    if item.property('visible'):
+        assert item.x() >= -0.01 and item.x() + item.width() <= parent_width + 0.01, (item.x(), item.width(), parent_width)
+        assert item.width() <= parent_width + 0.01
+print('child ok', flush=True)
+'''
+
+
+def test_bands_wider_than_the_screen_are_cut_to_the_part_that_is_seen(tmpdir):
+    _child(_CLAMP, tmpdir)
+
+
+_PLAQUE = _TOOLS + r'''
+# 17.12.2026 (expert review UX-2a): the plate at the cursor showed the level of the scan that was selected before
+# until the mouse moved
+crosshair = named('crosshairArea')[0]
+timed = [o for o in win.findChildren(QtCore.QObject)
+         if o.metaObject().indexOfProperty('point') >= 0 and o.metaObject().indexOfMethod('setPoint(QVariant)') >= 0]
+assert timed, 'timedMouse not found'
+timed = timed[0]
+timed.setProperty('point', QtCore.QPointF(300, 300))      # where the mouse was last seen
+ev(crosshair, 'setData(Qt.point(50, 50), Qt.point(600, -80))')
+assert ev(crosshair, 'dataValue.y') == -80
+# another scan is chosen: the plate is made again from the new scan (a timer of the readout starts) ...
+js('activeSpectrum = {}')
+assert timed.property('running'), 'the plate is not asked to refresh after the selected scan changed'
+# ... and when no scan is selected any more the old level does not stay
+js('activeSpectrum = null')
+assert not timed.property('running')
+assert ev(crosshair, 'dataValue.x') < 0, ev(crosshair, 'dataValue.x')
+print('child ok', flush=True)
+'''
+
+
+def test_the_plate_at_the_cursor_follows_the_selected_scan(tmpdir):
+    _child(_PLAQUE, tmpdir)
