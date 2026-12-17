@@ -281,6 +281,16 @@ def run(argv=None, selftest=None):
     qt.menus_in_window()                    # macOS; before QApplication
     app = QApplication(argv)
     install_error_hooks()
+    instance_lock = None
+    if selftest is None:
+        # V23.4 (expert review ARCH-9): one copy at a time (the settings, the log and the dongle are shared)
+        from wwb_scanner.ui.pyside import single_instance
+        from wwb_scanner import paths
+        instance_lock = single_instance.acquire(str(paths.data_dir(create=True)))
+        if instance_lock is None:
+            logger.error('The program is already running (look for its window or in the task manager). '
+                         'A second copy would share the settings and the dongle.')
+            return 1
     apply_style()
     app.setOrganizationName(ORG_NAME)
     app.setApplicationName(APP_NAME)
