@@ -34,6 +34,7 @@ import threading
 logger = logging.getLogger(__name__)
 
 STATUS_LOGGER = 'wwb_scanner.status'
+CONSOLE_LOGGER = 'wwb_scanner.console'    # the console lines of the core, for the log file
 STALL_LOGGER = 'wwb_scanner.ui.stall'     # pauses of the window: log only
 
 
@@ -75,7 +76,10 @@ bus = EventBus()
 def console(text):
     """A console line of the core: printed (as before V22.1) and sent."""
     print(text, flush=True)
-    bus.emit('console', text=str(text))
+    text = str(text)
+    # V23.4 (expert review ARCH-3): also in wwb_scanner.log, with the time; the line of every tile is debug only
+    logging.getLogger(CONSOLE_LOGGER).log(logging.DEBUG if text.startswith('scan tile ') else logging.INFO, '%s', text)
+    bus.emit('console', text=text)
 
 
 def status_level(levelno):
@@ -100,6 +104,8 @@ class StatusBridge(logging.Handler):
                     and len(logging.getLogger('wwb_scanner').handlers) == 1:
                 last.handle(record)
             if record.levelno < logging.WARNING and not record.name.startswith(STATUS_LOGGER):
+                return
+            if record.name == CONSOLE_LOGGER:       # a warning of it is not a message for the window
                 return
             # 16.12.2026 (owner): the stall watch (pauses of the window) is for the log, not for the status
             # line; an error of it still reaches the line
