@@ -102,3 +102,45 @@ def test_check_runner_slow_list_gets_the_marker():
     assert r.returncode == 0, r.stdout + r.stderr
     got = {line.strip() for line in r.stdout.splitlines() if '::' in line}
     assert got == set(names)
+
+
+def _check_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('wwb_check_tool', CHECK)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# --- V23.4 (expert review QA-1): "done" includes the window checks ----------------------------------------------
+
+def _fake_ui(tmpdir, lines, code):
+    script = tmpdir.join('fake_ui.py')
+    script.write('import sys\n' + ''.join('print(%r)\n' % l for l in lines) + 'sys.exit(%d)\n' % code)
+    return [sys.executable, str(script)]
+
+
+def test_check_runner_full_run_also_runs_the_window_checks(tmpdir, capsys):
+    check = _check_module()
+    _write(tmpdir, 'def test_a():\n    pass\n')
+    ui = _fake_ui(tmpdir, ['U1 OK  a', 'U2 OK  b'], 0)
+    assert check.main(['--full'], ui_command=ui, tests_dir=str(tmpdir)) == 0
+    assert 'qa_ui: 2 OK, 0 FAIL' in capsys.readouterr().out
+
+
+def test_check_runner_a_failed_window_check_fails_the_run(tmpdir, capsys):
+    check = _check_module()
+    _write(tmpdir, 'def test_a():\n    pass\n')
+    ui = _fake_ui(tmpdir, ['U1 OK  a', 'U2 FAIL  boom'], 1)
+    assert check.main(['--full'], ui_command=ui, tests_dir=str(tmpdir)) != 0
+    out = capsys.readouterr().out
+    assert 'qa_ui: 1 OK, 1 FAIL' in out and 'U2 FAIL' in out
+
+
+def test_check_runner_no_ui_and_fast_and_paths_skip_the_window_checks(tmpdir, capsys):
+    check = _check_module()
+    _write(tmpdir, 'def test_a():\n    pass\n')
+    ui = _fake_ui(tmpdir, ['U1 FAIL  never run'], 1)
+    assert check.main(['--full', '--no-ui'], ui_command=ui, tests_dir=str(tmpdir)) == 0
+    assert check.main(['--fast'], ui_command=ui, tests_dir=str(tmpdir)) == 0
+    assert 'qa_ui' not in capsys.readouterr().out

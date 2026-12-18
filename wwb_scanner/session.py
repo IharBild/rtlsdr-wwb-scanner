@@ -221,6 +221,25 @@ def _extract(z, member, dst, budget):
     return n
 
 
+def _forget(store, eids):
+    """Takes scans that this call added out of the history again (best effort)."""
+    try:
+        table = store.scan_db.table('scans_performed')
+        files = []
+        for eid in eids:
+            rec = table.get(doc_id=eid) if hasattr(table, 'get') else None
+            if rec and rec.get('sample_data_file'):
+                files.append(rec['sample_data_file'])
+        dbstore.remove_ids(table, list(eids))
+        for name in files:
+            try:
+                os.remove(os.path.join(store.scans_dir, name))
+            except OSError:
+                pass
+    except Exception:
+        logger.exception('could not take the scans of a failed session open out of the history')
+
+
 def load(path, store=None):
     """Add the scans of the session file ``path`` to the history as new scans.
     Returns {'venue', 'notes', 'created_utc', 'eids'} (the new numbers, in the order of the
@@ -255,8 +274,13 @@ def load(path, store=None):
         except _DAMAGED as exc:
             raise _damaged(path, exc)
         eids = []
-        for sp in spectra:
-            eids.append(sp.save_to_dbstore(store))
+        try:
+            for sp in spectra:
+                eids.append(sp.save_to_dbstore(store))
+        except Exception:
+            # 17.12.2026 (expert review ARCH-10): all or nothing; the scans added so far go out of the history again
+            _forget(store, eids)
+            raise
         logger.info('session opened: %s (%d scans)', path, len(eids))
         return {'venue': card['venue'], 'notes': card['notes'],
                 'created_utc': card.get('created_utc'), 'eids': eids}

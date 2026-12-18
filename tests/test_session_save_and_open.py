@@ -203,3 +203,24 @@ def test_the_settings_of_a_scan_travel_with_it(tmpdir, tmp_db_store, monkeypatch
     back = Spectrum.from_dbstore(eid=session.load(fn)['eids'][0])
     assert back.scan_config is not None and back.scan_config.device.gain == 41.7
     assert back.scan_config_eid is not None
+
+
+def test_a_failure_while_adding_leaves_nothing_of_the_session_in_the_history(tmpdir, tmp_db_store, monkeypatch):
+    """17.12.2026 (expert review ARCH-10): the second of three scans could not be saved (the disk), the first stayed
+    in the history, and opening again gave a copy of it."""
+    eids = _two(tmp_db_store)
+    fn = str(tmpdir.join('s.wwbsession'))
+    session.save(fn, eids, venue='V')
+    before = dbstore.db_store.get_all_scans()
+    from wwb_scanner.scan_objects.spectrum import Spectrum
+    real, calls = Spectrum.save_to_dbstore, []
+
+    def failing(self, *a, **k):
+        calls.append(1)
+        if len(calls) == 2:
+            raise OSError('disk full')
+        return real(self, *a, **k)
+    monkeypatch.setattr(Spectrum, 'save_to_dbstore', failing)
+    with pytest.raises(OSError):
+        session.load(fn)
+    assert dbstore.db_store.get_all_scans() == before

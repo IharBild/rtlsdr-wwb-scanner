@@ -1,5 +1,5 @@
 """Stitch mockups, stage 4: the colours of the design system "RF Spectrum Precision" in the window:
-tokens, readable traces, the action colours, and comparison trace B drawn dashed in violet."""
+tokens, readable traces, the action colours. 17.12.2026: the comparison trace B (violet, dashed) was removed: it cost 0.6-0.9 s a redraw at 200 %."""
 import os
 import re
 
@@ -28,7 +28,7 @@ def test_tokens_are_the_ones_of_the_design_system():
     assert _token('text')[0] == '#dee3e8' and _token('text')[1] == '#171c20'
     assert _token('accent') == ('#38bdf8', '#00668a')
     assert _token('cta') == ('#2563eb', '#2563eb') and _token('danger') == ('#dc2626', '#dc2626')
-    assert _token('traceCompareA')[0] == '#64748b' and _token('traceCompareB')[0] == '#a78bfa'
+    assert _token('traceCompareA')[0] == '#64748b'
     assert _token('traceSpur')[0] == '#8a939b'
 
 
@@ -42,10 +42,9 @@ def test_the_colours_read_in_both_themes():
     for name in ('cta', 'danger'):                        # white text on the action colours
         assert contrast('#ffffff', _token(name)[0]) >= 4.5, name
     # a trace needs 3:1 against the plot
-    assert contrast('#38bdf8', _token('bg')[0]) >= 3 and contrast('#a78bfa', _token('bg')[0]) >= 3
+    assert contrast('#38bdf8', _token('bg')[0]) >= 3
     assert contrast('#64748b', _token('bg')[0]) >= 3
     assert contrast('#00668a', '#ffffff') >= 3 and contrast('#64748b', '#ffffff') >= 3
-    assert contrast('#6b4bb8', '#ffffff') >= 3
 
 
 def test_no_old_blue_or_red_of_the_actions_is_left():
@@ -64,13 +63,13 @@ def load(name, level):
 load('a.csv', -100); load('b.csv', -95); load('c.csv', -90)
 colours = [js('spectrumGraphs[%d].series.color.toString()' % i) for i in range(3)]
 styles = [js('spectrumGraphs[%d].series.style' % i) for i in range(3)]
-# c is selected; of the other two the first is slate and solid, the second violet and dashed
-assert colours == ['#64748b', '#a78bfa', '#38bdf8'], colours
+# c is selected; all the others are slate and solid (17.12.2026: no violet dashed trace B any more)
+assert colours == ['#64748b', '#64748b', '#38bdf8'], colours
 DASH = 2        # Qt.DashLine
-assert styles[1] == DASH and styles[0] != DASH and styles[2] != DASH, styles
+assert DASH not in styles, styles
 print('child ok', flush=True)
 '''
 
 
-def test_the_second_other_scan_is_violet_and_dashed(tmpdir):
+def test_the_other_scans_are_slate_and_solid(tmpdir):
     _child(_CODE, tmpdir)

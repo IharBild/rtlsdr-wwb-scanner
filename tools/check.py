@@ -2,7 +2,8 @@
 first tracebacks.
 
     python tools/check.py --fast     stop at the first failure, skip slow tests
-    python tools/check.py --full     all tests: only this run means "done"
+    python tools/check.py --full     all tests and then the window checks (tools/qa_ui.py): only this run
+                                     means "done"; add --no-ui to leave the window checks out
     add --verbose                    print everything pytest prints
     add paths                        run these instead of tests/
 
@@ -43,17 +44,31 @@ def summary_line(output):
     return None
 
 
-def main(argv=None):
+def run_ui(command=None, cwd=ROOT):
+    """The window checks (V23.4, expert review QA-1: --full did not run qa_ui, and U39 was red for three
+    days). Returns (ok, failed, exit code, the FAIL lines)."""
+    command = command or [sys.executable, os.path.join(ROOT, 'tools', 'qa_ui.py')]
+    run = subprocess.run(command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         env=dict(os.environ, QT_QPA_PLATFORM=os.environ.get('QT_QPA_PLATFORM', 'offscreen')))
+    lines = run.stdout.decode('utf-8', 'replace').splitlines()
+    ok = sum(1 for l in lines if re.match(r'^\S+\s+OK\s', l))
+    bad = [l for l in lines if re.match(r'^\S+\s+FAIL\s', l)]
+    return ok, len(bad), run.returncode, bad
+
+
+def main(argv=None, ui_command=None, tests_dir=None):
     parser = argparse.ArgumentParser(description='Short test run.')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--fast', action='store_true', help='-x, without slow tests')
     mode.add_argument('--full', action='store_true', help='all tests')
+    parser.add_argument('--no-ui', action='store_true', help='--full without the window checks')
     parser.add_argument('--verbose', action='store_true', help='print the output of pytest')
     parser.add_argument('paths', nargs='*', help='tests to run (default: tests)')
     args = parser.parse_args(argv)
 
-    paths = [os.path.abspath(p) for p in args.paths] or ['tests']
-    command = [sys.executable, '-m', 'pytest', '--tb=short', '-o', 'junit_family=xunit1']
+    paths = [os.path.abspath(p) for p in args.paths] or [tests_dir or 'tests']
+    command = [sys.executable, '-m', 'pytest', '--tb=short', '-o', 'junit_family=xunit1',
+               '-o', 'faulthandler_timeout=900']       # V23.4: a hung test prints the stacks of its threads
     if args.fast:
         command += ['-x', '-m', 'not slow']
     if args.verbose:
@@ -77,7 +92,14 @@ def main(argv=None):
         _print('pytest gave no summary line (exit code %d)' % run.returncode)
     else:
         _print(total)
-    return run.returncode
+    code = run.returncode
+    if args.full and not args.paths and not args.no_ui:
+        ok, failed, ui_code, bad = run_ui(ui_command)
+        for line in bad:
+            _print(line[:200])
+        _print('qa_ui: %d OK, %d FAIL%s' % (ok, failed, '' if ui_code == 0 else ' (exit code %d)' % ui_code))
+        code = code or ui_code or (1 if failed else 0)
+    return code
 
 
 def _print(text):

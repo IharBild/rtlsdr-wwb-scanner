@@ -30,6 +30,7 @@ from wwb_scanner.receivers import as_receiver, receiver_of
 import json
 import logging
 import os
+from wwb_scanner.utils import atomic
 import time
 
 import numpy as np
@@ -96,7 +97,7 @@ def save_table(table, sample_rate):
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as fh:
         json.dump(table, fh, indent=1)
-    os.replace(tmp, path)
+    atomic.commit(tmp, path)
     _cache.pop(path, None)
     return path
 

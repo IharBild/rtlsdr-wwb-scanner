@@ -274,9 +274,23 @@ def run(argv=None, selftest=None):
     # 17.12.2026 (expert review ARCH-2): the stacks of a crash that Python can not report, and a note at the next
     # start when the last run did not end normally
     crash_trace.enable(version=_program_version())
+    from wwb_scanner.ui.pyside import graphics_choice
+    chosen = graphics_choice.apply(argv)    # --graphics=d3d11|opengl|software|warp (V23.4)
+    if chosen:
+        logger.info('graphics back end asked for: %s', chosen)
     qt.menus_in_window()                    # macOS; before QApplication
     app = QApplication(argv)
     install_error_hooks()
+    instance_lock = None
+    if selftest is None:
+        # V23.4 (expert review ARCH-9): one copy at a time (the settings, the log and the dongle are shared)
+        from wwb_scanner.ui.pyside import single_instance
+        from wwb_scanner import paths
+        instance_lock = single_instance.acquire(str(paths.data_dir(create=True)))
+        if instance_lock is None:
+            logger.error('The program is already running (look for its window or in the task manager). '
+                         'A second copy would share the settings and the dongle.')
+            return 1
     apply_style()
     app.setOrganizationName(ORG_NAME)
     app.setApplicationName(APP_NAME)

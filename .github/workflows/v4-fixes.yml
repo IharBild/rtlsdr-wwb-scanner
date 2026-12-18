@@ -98,10 +98,12 @@ jobs:
           python -m pip list
 
       - name: Automatic tests (dongle simulator)
-        run: python -m pytest -q tests -p no:cacheprovider
+        # V23.4 (expert review QA-4, QA-7): the skipped tests with their reasons, the slowest ones, and the stack of a
+        # test that hangs (the bitwise tests were skipped for a CPU reason nobody saw)
+        run: python -m pytest -q tests -p no:cacheprovider -rs --durations=15 -o faulthandler_timeout=900
 
       - name: Program window with the simulator (U1-U41)
-        if: matrix.window
+        if: always() && matrix.window
         run: python tools/qa_ui.py
 
   # V23 stage 9: the dongle library built from our sources on Linux and macOS

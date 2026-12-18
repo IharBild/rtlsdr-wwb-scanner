@@ -708,6 +708,9 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         dt = time.time() - t0
         if dt > 0.5:
             events.console('chart update took %.1f s (%d points)' % (dt, self.xy_data.size))
+        follow = getattr(self, '_follow_cost', None)
+        if follow is not None:
+            follow(dt)
 
     @Slot(QtCore.QUrl, result=bool)
     def load_from_file(self, uri):
@@ -858,6 +861,13 @@ def add_export_extension(filename, name_filter):
     return filename + '.csv'
 
 
+def adaptive_interval(base, cost):
+    """17.12.2026 (expert review GFX-5): the pause between the updates of a live curve. An update costs ``cost``
+    seconds of the window thread; the window gets at least three times that between two of them (never less than
+    ``base``, never more than 1 s), so a slow plot does not eat all the time of the window."""
+    return min(max(float(base), 4.0 * float(cost)), 1.0)
+
+
 class LiveSpectrumGraphData(SpectrumGraphData):
     _n_update_interval = Signal()
     _n_update_timer = Signal()
@@ -886,10 +896,20 @@ class LiveSpectrumGraphData(SpectrumGraphData):
             self._decim_span = float(self._scanner.endFreq - self._scanner.startFreq)
             self._decim_checked = False
             self._scanner.scannerRunState.connect(self.on_scanner_run_state)
-            self.update_interval = .5 if total > 20000 else .1
+            self._base_interval = .5 if total > 20000 else .1
+            self.update_interval = self._base_interval
         else:
             self.update_interval = -1
     scanner = Property(QtCore.QObject, _g_scanner, _s_scanner, notify=_n_scanner)
+
+    def _follow_cost(self, cost):
+        """Slows the updates down when one costs much; a change of less than 25 % does not restart the timer."""
+        base = getattr(self, '_base_interval', None)
+        if not base or not self._update_interval or self._update_interval <= 0:
+            return
+        want = adaptive_interval(base, cost)
+        if abs(want - self._update_interval) > 0.25 * self._update_interval:
+            self.update_interval = want
 
     def on_scanner_run_state(self, state):
         if self.scanner is None:

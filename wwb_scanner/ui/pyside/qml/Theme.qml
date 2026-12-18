@@ -53,7 +53,6 @@ QtObject {
     readonly property color danger: "#dc2626"                   // Stop
     readonly property color traceActive: dark ? "#38bdf8" : "#00668a"
     readonly property color traceCompareA: dark ? "#64748b" : "#64748b"      // slate, solid
-    readonly property color traceCompareB: dark ? "#a78bfa" : "#6b4bb8"      // violet, dashed
     readonly property color traceSpur: "#8a939b"
     // text on a filled status colour
     readonly property color onTone: dark ? "#0a0f12" : "#ffffff"
