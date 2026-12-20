@@ -122,6 +122,28 @@ def clip_ratio(iq, level=None):
     return float(np.count_nonzero(clipped)) / a.size
 
 
+# V23.5 (expert review DSP-9): headroom of the input. Clipping of the output samples is the only overload the
+# scan saw; an input at 70-99 % of full scale does not clip, but the ADC and the mixer make products there.
+# Per tile: RMS in dBFS and the share of samples with I or Q above HEADROOM_LEVEL of full scale. A note, no
+# change of the levels. TODO-HW: the share (1 %) is a first guess, it is not measured with a real transmitter.
+HEADROOM_LEVEL = 0.7
+HEADROOM_RATIO = 0.01
+
+
+def headroom(iq, level=None):
+    """(RMS of the tile in dBFS or None, share of the samples with I or Q at ``level`` of full scale (default
+    HEADROOM_LEVEL) or above)."""
+    a = np.asarray(iq)
+    if a.size == 0:
+        return None, 0.
+    if level is None:
+        level = HEADROOM_LEVEL
+    power = float(np.mean(a.real.astype(np.float64) ** 2 + a.imag.astype(np.float64) ** 2))
+    rms = 10. * np.log10(power) if power > 0 else None
+    high = (np.abs(a.real) >= level) | (np.abs(a.imag) >= level)
+    return rms, float(np.count_nonzero(high)) / a.size
+
+
 def dead_buffer(iq):
     """V22.14 (audit AUD23-03 / DSPC-02): True when every sample is the same
     (all bytes 127, all 0 ...): the dongle sent no signal. Taken as a tile it
@@ -370,6 +392,8 @@ MAX_REOPENS_OTHER = 3
 
 class SampleSet(JSONMixin):
     clip_ratio = 0.
+    rms_dbfs = None             # V23.5 (DSP-9): RMS of the tile and the share of samples above 0.7 FS
+    high_ratio = 0.
     clip_ratio_first = None     # V17: before the re-measurement with lower gain
     gain_drop = 0.              # V17: dB the gain was lowered for this tile (V20.5: real)
     reread = False              # V23: the tile needed a second reading
@@ -566,6 +590,11 @@ class SampleSet(JSONMixin):
         self.clip_ratio = (engine.clip_ratio(iq) if other is None else
                            engine.clip_ratio(iq, other.clip_level))
         self.raw_normal = None
+        try:        # V23.5 (DSP-9): headroom at the gain of the scan, before a re-reading with less gain
+            self.rms_dbfs, self.high_ratio = headroom(
+                iq, HEADROOM_LEVEL * (other.clip_level if other is not None else 1.))
+        except (TypeError, ValueError):
+            self.rms_dbfs, self.high_ratio = None, 0.
         if self.clip_ratio >= OVERLOAD_RATIO and self._auto_gain_enabled():
             if self._holds_lo_leak():
                 self.lo_leak_kept = True          # V23.2: named apart in the report
@@ -2059,13 +2088,43 @@ class SampleCollection(JSONMixin):
         self.overload_note = ''
         self.overload_warn = False
         self.unmeasurable = []
-        if not can_remeasure(getattr(self, 'scanner', None)):
-            self._report_flagged_overload()
-            return
         try:
-            self._report_overload()
+            if not can_remeasure(getattr(self, 'scanner', None)):
+                self._report_flagged_overload()
+                return
+            try:
+                self._report_overload()
+            finally:
+                self._note_sensitivity()
         finally:
-            self._note_sensitivity()
+            self._add_headroom_note()
+
+    def _headroom_note(self):
+        """V23.5 (DSP-9): '' or '<n> tile(s) with little headroom ...': tiles that did not clip (and were not
+        read again with less gain) but have HEADROOM_RATIO of their samples above HEADROOM_LEVEL."""
+        n = 0
+        for s in getattr(self, 'sample_sets', {}).values():
+            if getattr(s, 'neighbour', False) or getattr(s, 'powers_low', None) is not None:
+                continue
+            if getattr(s, 'clip_ratio_first', None) is not None or getattr(s, 'clip_ratio', 0.) >= OVERLOAD_RATIO:
+                continue
+            if (getattr(s, 'high_ratio', 0.) or 0.) >= HEADROOM_RATIO:
+                n += 1
+        if not n:
+            return ''
+        return ('%d tile(s) with little headroom (over %.0f %% of the samples above %.0f %% of full scale, not '
+                'clipped): strong signals there may make products; lower the gain a little if they are not '
+                'wanted' % (n, HEADROOM_RATIO * 100., HEADROOM_LEVEL * 100.))
+
+    def _add_headroom_note(self):
+        try:
+            text = self._headroom_note()
+        except Exception:
+            logger.exception('headroom note failed')
+            return
+        if text:
+            self.overload_note = (self.overload_note + '; ' if self.overload_note else '') + text
+            logger.info('Headroom: %s', text)
 
     def _note_sensitivity(self):
         """V20: one clear line for the status line: which band lost

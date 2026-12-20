@@ -15,6 +15,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   csv / sdb2 / sdb3 / WSM; the screen, the history and the raw values are unchanged, a level is never lowered.
   Switch: `export_spurs_raw` (processing config, default on). Test `test_integration.py::I1` checks the clean
   file, so it now sets this switch off; the default is checked in `test_export_hidden_spurs_raw.py`.
+- Warning about little headroom (expert review DSP-9): until now only clipping of the output samples counted as
+  overload. Every tile now also records its RMS in dBFS and the share of samples above 70 % of full scale; tiles
+  with 1 % or more of such samples (and no clipping, no re-reading with less gain) are named in the last line
+  of the scan and in the log ("N tile(s) with little headroom"). Only a note: no level changes. The 1 % limit is
+  a first guess, not measured on hardware (TODO-HW).
 
 ## V23.4 (in work, branch v23.4-graph-speed)
 
