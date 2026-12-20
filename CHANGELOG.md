@@ -8,13 +8,12 @@ Versions up to V22.14 are described in [README.md](README.md).
   signal seen by one of two tiles reads 3 dB lower; the highest single reading of every point is kept and saved with the
   scan (history, .npz). The scan, the exports to WWB / WSM and the screen are not changed. The log names the points
   where one tile read 6 dB or more above the average. Nothing shows the row in the window yet.
-- Hidden spurs are written to the files for WWB / WSM (expert review DSP-1, owner's choice A of 17.12.2026): the clean
-  scan still hides the dongle's own spurs, lines and comb on the screen, but a quiet microphone on k x 14.4 MHz or
-  480 MHz looks exactly like such a spur, and a file saying "free" there invites a second transmitter. The levels
-  the screen hides (ripple and floor shape still corrected) are kept in the scan's cleanup info and come back in
-  csv / sdb2 / sdb3 / WSM; the screen, the history and the raw values are unchanged, a level is never lowered.
-  Switch: `export_spurs_raw` (processing config, default on). Test `test_integration.py::I1` checks the clean
-  file, so it now sets this switch off; the default is checked in `test_export_hidden_spurs_raw.py`.
+- Hidden spurs in the export files (expert review DSP-1): the clean scan hides the dongle's own spurs, lines and comb
+  on the screen AND in the files for WWB / WSM (decision of the owner, 20.12.2026: otherwise the calibration of the
+  dongle loses its point). Behind the switch `export_spurs_raw` (processing config, default OFF) the files can carry
+  the levels the screen hides (ripple and floor shape still corrected, a level is never lowered): a muted
+  microphone exactly on a spur frequency would otherwise show as free. Tools for telling a spur from a transmitter:
+  `tools/spur_probe.py` (see below).
 - Warning about little headroom (expert review DSP-9): until now only clipping of the output samples counted as
   overload. Every tile now also records its RMS in dBFS and the share of samples above 70 % of full scale; tiles
   with 1 % or more of such samples (and no clipping, no re-reading with less gain) are named in the last line

@@ -10,7 +10,7 @@ import sim
 from wwb_scanner.file_handlers import exporters
 from wwb_scanner.scan_objects import Spectrum
 
-CLEAN = {'clean_ripple': True, 'clean_spurs': True, 'clean_floor': True}
+CLEAN = {'clean_ripple': True, 'clean_spurs': True, 'clean_floor': True, 'export_spurs_raw': True}
 
 
 def _air():
@@ -75,7 +75,7 @@ def test_a_scan_exports_its_own_spur_and_shows_it_hidden(monkeypatch, tmpdir):
         assert yb[i] > np.median(yb) + 6, (ext, yb[i], np.median(yb))   # in the file: there
 
 
-def test_the_switch_gives_back_the_clean_file(monkeypatch, tmpdir):
+def test_the_default_gives_the_clean_file(monkeypatch, tmpdir):
     from wwb_scanner.file_handlers.importers import BaseImporter
     sp = _scan(monkeypatch, tmpdir, {'export_spurs_raw': False})
     assert not sp.cleanup_info.get('unhidden')
@@ -87,7 +87,8 @@ def test_the_switch_gives_back_the_clean_file(monkeypatch, tmpdir):
     assert yb[i] < np.median(yb) + 3
 
 
-def test_the_default_is_on():
+def test_the_default_is_off():
+    # owner, 20.12.2026: the files for WWB / WSM are as clean as the screen
     from wwb_scanner.scanner import config
-    assert config.TESTED['export_spurs_raw'] is True
-    assert config.ProcessingConfig.DEFAULTS['export_spurs_raw'] is True
+    assert config.TESTED['export_spurs_raw'] is False
+    assert config.ProcessingConfig.DEFAULTS['export_spurs_raw'] is False

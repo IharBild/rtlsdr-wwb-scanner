@@ -149,7 +149,7 @@ TESTED = dict(
     clean_spurs=True,
     clean_images=False,
     clean_floor=True,
-    export_spurs_raw=True,  # V23.5 (DSP-1, decision of 17.12.2026): what the clean scan hides comes back in the files for WWB / WSM
+    export_spurs_raw=False,  # V23.5 (DSP-1): off by decision of the owner 20.12.2026: what the clean scan hides (own spurs, lines, comb) stays hidden in the files for WWB / WSM too; True brings it back
 )
 
 
