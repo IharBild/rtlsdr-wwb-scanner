@@ -20,6 +20,10 @@ Versions up to V22.14 are described in [README.md](README.md).
   with 1 % or more of such samples (and no clipping, no re-reading with less gain) are named in the last line
   of the scan and in the log ("N tile(s) with little headroom"). Only a note: no level changes. The 1 % limit is
   a first guess, not measured on hardware (TODO-HW).
+- Hint for sample rates off the 25 kHz grid (expert review DSP-3): at 2.56, 2.048 or 2.88 MS/s the bins of a tile are
+  25.098, 24.98 or 25.04 kHz wide, so neighbouring tiles do not line up bin for bin. The scan settings now say so
+  and name the nearest rate with exact 25 kHz bins (2.55, 2.05, 2.875 MS/s). Only a warning: the scan and the
+  merging of tiles are not changed (merging by bin index is left for later).
 
 ## V23.4 (in work, branch v23.4-graph-speed)
 
