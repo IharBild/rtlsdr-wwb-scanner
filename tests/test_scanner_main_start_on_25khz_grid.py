@@ -3,7 +3,6 @@ was centred on the typed Start. At Start 470.010 every point sat 10 kHz off the 
 carrier on the grid lost up to 1.4 dB (hann between two bins). The first centre is now moved down to the 25 kHz
 grid when the bins of the scan are 25 kHz wide; a Start on the grid (470.000) changes nothing."""
 import numpy as np
-import pytest
 
 import sim
 
