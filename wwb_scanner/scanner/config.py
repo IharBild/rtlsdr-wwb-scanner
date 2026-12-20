@@ -143,6 +143,7 @@ TESTED = dict(
     clean_spurs=True,
     clean_images=False,
     clean_floor=True,
+    export_spurs_raw=True,  # V23.5 (DSP-1, decision of 17.12.2026): what the clean scan hides comes back in the files for WWB / WSM
 )
 
 
@@ -437,6 +438,7 @@ class ProcessingConfig(Config):
         clean_images=TESTED['clean_images'],    # V20.9: replace images of strong carriers by the floor (off: only marked)
         clean_floor=TESTED['clean_floor'],      # V17: level the floor (needs a calibration)
         pipeline=True,                          # V23: process a tile while the next one is received
+        export_spurs_raw=TESTED['export_spurs_raw'],   # V23.5: hidden spurs are written to the export files, the screen stays clean
         mark_overlaps=False,                    # V23.2: mark peaks that only one tile shows (off until tried on transmitters)
     )
 

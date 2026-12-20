@@ -567,6 +567,18 @@ class ScannerBase(JSONMixin):
             info['own_lines'] = own
         if hidden:
             info['own_lines_hidden'] = hidden
+        if pc.get('export_spurs_raw', True) is not False and (
+                info.get('spurs_removed') or info.get('own_lines_hidden') or info.get('comb') or
+                (info.get('hf') or {}).get('hidden')):
+            # V23.5 (DSP-1, decision of 17.12.2026): the files for WWB / WSM keep what the screen hides
+            try:
+                yu, _ = cleanup.clean(f, y, start, period, profile=profile, ripple=want_r, spurs=False,
+                                      flatten=want_f, default_ripple=default, spur_profile=spur_profile)
+                up = np.flatnonzero(np.asarray(yu) - np.asarray(yc) > 0.05)
+                if up.size:
+                    info['unhidden'] = [[round(float(f[i]), 4), round(float(yu[i]), 1)] for i in up[:50000]]
+            except (ValueError, TypeError, IndexError):
+                logger.exception('hidden spurs for the export files: not made')
         with spectrum.data_update_lock:
             spectrum.raw_dbFS = measured_levels(spectrum, f, y)
             spectrum.cleanup_info = info

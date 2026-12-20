@@ -10,7 +10,8 @@ import pytest
 import sim
 from wwb_scanner.scanner import cleanup as C
 
-CLEAN = {'clean_ripple': True, 'clean_spurs': True, 'clean_floor': True}
+CLEAN = {'clean_ripple': True, 'clean_spurs': True, 'clean_floor': True,
+         'export_spurs_raw': False}   # V23.5 (DSP-1): this test checks the clean file; the default (hidden spurs in the file) is in test_export_hidden_spurs_raw.py
 
 
 def _air():
