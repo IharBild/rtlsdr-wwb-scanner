@@ -29,6 +29,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   0.8 x bin x (half main lobe in bins - 0.5), never below 30 kHz: hann at 25 kHz bins stays exactly 30 kHz (no
   change for the factory settings), blackmanharris 70 kHz, flattop 90 kHz, 50 kHz bins 60 kHz. A cut set by hand
   (`tile_center_gap_hz`) is used as it is. The level of the DC spike of the V4 is not measured (TODO-HW).
+- The first tile is centred on the 25 kHz grid (expert review DSP-6): the points of a scan lie at the tile centre
+  plus whole bins, and the first centre was the typed Start. At Start 470.010 every point sat 10 kHz off the grid of
+  WWB (about -1 dB for a narrow carrier on the grid, up to -1.4 dB between two hann bins). When the bins are 25 kHz
+  wide the first centre is moved down to the grid; a Start on the grid (470.000) changes nothing, other bin widths
+  are left alone.
 
 ## V23.4 (in work, branch v23.4-graph-speed)
 
