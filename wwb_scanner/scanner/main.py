@@ -63,6 +63,17 @@ def grid_start_hz(start_hz, bin_hz, grid_hz=25000.):
     return int(start_hz // int(grid_hz) * int(grid_hz))
 
 
+def grid_start_of(scanner, start_hz):
+    """V23.5 (DSP-6): the first tile centre of ``scanner`` on the 25 kHz grid (see grid_start_hz); the start
+    unchanged for an object without settings (test doubles)."""
+    try:
+        rs = float(scanner.config.sampling.get('sample_rate') or 2.4e6)
+        bin_hz = rs / float(scanner.window_size)
+    except (AttributeError, TypeError, ValueError, ZeroDivisionError):
+        return start_hz
+    return grid_start_hz(start_hz, bin_hz)
+
+
 def tile_step(rs, overlap, nfft, keep):
     """(step of the tile centres in MHz, equal spacing) for these settings. One place
     for the scan and for the window, which must know the step of the next scan to say
@@ -267,7 +278,7 @@ class ScannerBase(JSONMixin):
         step_hz = int(round(mhz_to_hz(self.step_size)))
         if step_hz <= 0:
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
-        freq_hz = self._grid_start(int(round(mhz_to_hz(freq))))
+        freq_hz = grid_start_of(self, int(round(mhz_to_hz(freq))))
         end_hz = int(round(mhz_to_hz(end_freq)))
         reach = tile_reach_hz(self)
         while freq_hz <= end_hz or (reach is not None and freq_hz - step_hz + reach < end_hz):
@@ -279,14 +290,6 @@ class ScannerBase(JSONMixin):
                 break
             sample_set = sample_collection.build_sample_set(float(freq_hz))
             freq_hz += step_hz
-    def _grid_start(self, start_hz):
-        """V23.5 (DSP-6): the first tile centre on the 25 kHz grid (see grid_start_hz)."""
-        try:
-            rs = float(self.config.sampling.get('sample_rate') or 2.4e6)
-            bin_hz = rs / float(self.window_size)
-        except (TypeError, ValueError, ZeroDivisionError):
-            return start_hz
-        return grid_start_hz(start_hz, bin_hz)
     def _build_multi_range(self, segs):
         """V18: tiles for several ranges. All tile centres lie on one grid
         that starts at the first range, so the tile ripple has the same
@@ -296,7 +299,7 @@ class ScannerBase(JSONMixin):
         step_hz = int(round(mhz_to_hz(self.step_size)))
         if step_hz <= 0:
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
-        g0 = self._grid_start(int(round(mhz_to_hz(segs[0][0]))))
+        g0 = grid_start_of(self, int(round(mhz_to_hz(segs[0][0]))))
         centres = set()
         for lo, hi in segs:
             k0 = (int(round(mhz_to_hz(lo))) - g0) // step_hz

@@ -34,6 +34,10 @@ Versions up to V22.14 are described in [README.md](README.md).
   WWB (about -1 dB for a narrow carrier on the grid, up to -1.4 dB between two hann bins). When the bins are 25 kHz
   wide the first centre is moved down to the grid; a Start on the grid (470.000) changes nothing, other bin widths
   are left alone.
+- Measurement for the PC, `tools/spur_probe.py` (expert review DSP-1 B, TODO-HW, not run on a dongle): reads a narrow
+  window (293 Hz bins) at given frequencies and prints how many Hz the highest peak stands from the nominal
+  frequency and how far it is above the noise. A spur of the dongle stands exactly on k x 14.4 MHz on the
+  receiver's own scale, a transmitter is shifted by the crystal error. Nothing in the scan uses it yet.
 
 ## V23.4 (in work, branch v23.4-graph-speed)
 
