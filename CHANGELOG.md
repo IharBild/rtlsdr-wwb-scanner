@@ -37,6 +37,10 @@ Versions up to V22.14 are described in [README.md](README.md).
   window (293 Hz bins) at given frequencies and prints how many Hz the highest peak stands from the nominal
   frequency and how far it is above the noise. A spur of the dongle stands exactly on k x 14.4 MHz on the
   receiver's own scale, a transmitter is shifted by the crystal error. Nothing in the scan uses it yet.
+- `tools/qa_v235_pc.py` (TODO-HW partly confirmed on the owner's PC, 21.12.2026): one-run check of V23.5 on a PC with a
+  dongle, terminator first, then antenna, no transmitters needed: 25 kHz grid and floor for Start 470.000 / 470.010,
+  `spur_probe` twice, antenna scan 400-700 MHz exported to WWB csv, WSM csv, sdb2, sdb3 and read back. Writes a report
+  folder next to the script; changes nothing in the program or its data. `--simulate` runs it without a dongle.
 
 ## V23.4 (in work, branch v23.4-graph-speed)
 
