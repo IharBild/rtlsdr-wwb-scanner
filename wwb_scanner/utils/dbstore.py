@@ -446,7 +446,7 @@ class DBStore(object):
             return None
         return name
     def _write_points(self, eid, data, sample_data, name=None, raw_dbFS=None, passes=None, counts=None,
-                      receiver=None):
+                      receiver=None, peak=None):
         if not os.path.isdir(self.scans_dir):
             os.makedirs(self.scans_dir, exist_ok=True)
         own = self._safe_name(name)
@@ -467,6 +467,8 @@ class DBStore(object):
             arrays.update(passes.to_arrays())       # V22.2: every pass of the scan
         if counts is not None:
             arrays['counts'] = np.asarray(counts, dtype=np.float64)   # V22.13 (AUD-21)
+        if peak is not None:
+            arrays['peak_dbFS'] = np.asarray(peak, dtype=np.float64)   # V23.5 (DSP-2): peak per tile
         if receiver:
             from wwb_scanner.scan_objects import receiver_info
             arrays.update(receiver_info.to_arrays(receiver))        # V23
@@ -519,6 +521,7 @@ class DBStore(object):
         sd = data.pop('sample_data', None)
         points = getattr(sd, 'data', sd)
         self._counts = sd.counts_if_weighted() if hasattr(sd, 'counts_if_weighted') else None
+        self._peak = sd.peak_if_recorded() if hasattr(sd, 'peak_if_recorded') else None
         # V22.9 (external audit P3-03): number, points file and record under
         # one lock, with the index as it is on disk now
         with self.scan_db.lock:
@@ -540,6 +543,7 @@ class DBStore(object):
             data['sample_data_file'] = self._write_points(
                 eid, data, points, name, raw_dbFS=getattr(spectrum, 'raw_dbFS', None),
                 passes=getattr(spectrum, 'passes', None), counts=getattr(self, '_counts', None),
+                peak=getattr(self, '_peak', None),
                 receiver=getattr(spectrum, 'named_receiver', None))
             if getattr(spectrum, 'passes', None) is not None:
                 data['passes'] = len(spectrum.passes)
@@ -597,12 +601,14 @@ class DBStore(object):
         try:
             z = load_npz_members(path,
                                  ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels',
-                                  'pass_times', 'counts', 'device_key', 'sample_rate',
+                                  'pass_times', 'counts', 'peak_dbFS', 'device_key', 'sample_rate',
                                   'bits', 'gain'),
                                  what, required=('sample_data',))
             rec['sample_data'] = SampleArray(data=z['sample_data'])
             if 'counts' in z:
                 rec['sample_data'].set_counts(z['counts'])     # V22.13 (AUD-21)
+            if 'peak_dbFS' in z:
+                rec['sample_data'].set_peak_dbFS(z['peak_dbFS'])    # V23.5 (DSP-2)
         except (ValueError, TypeError, KeyError) as exc:
             raise PointsError(str(exc))
         from wwb_scanner.scan_objects import receiver_info

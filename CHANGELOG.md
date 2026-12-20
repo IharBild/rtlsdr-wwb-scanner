@@ -2,6 +2,13 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.5 (in work, branch v23.5-accuracy)
+
+- A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
+  signal seen by one of two tiles reads 3 dB lower; the highest single reading of every point is kept and saved with the
+  scan (history, .npz). The scan, the exports to WWB / WSM and the screen are not changed. The log names the points
+  where one tile read 6 dB or more above the average. Nothing shows the row in the window yet.
+
 ## V23.4 (in work, branch v23.4-graph-speed)
 
 - Removed: the comparison trace B (second of the other scans, violet and dashed). All scans that are not selected are

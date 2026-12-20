@@ -481,6 +481,13 @@ class ScannerBase(JSONMixin):
         measured are kept in spectrum.raw_dbFS (saved with the scan).
         Returns a short note for the status line."""
         spectrum = self.spectrum
+        try:
+            from wwb_scanner.scan_objects.peak import intermittent_note
+            note = intermittent_note(spectrum)          # V23.5 (DSP-2): only the log, nothing changes
+            if note:
+                logger.info(note)
+        except (ValueError, TypeError, AttributeError):
+            logger.exception('peak per tile: note not made')
         if getattr(spectrum, 'image_originals', None) is not None:
             # V22.14 (audit RF-01): hidden images stay in the values as measured,
             # also when no cleaning follows

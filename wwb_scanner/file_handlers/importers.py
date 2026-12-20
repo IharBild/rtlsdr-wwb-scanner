@@ -225,7 +225,7 @@ class NumpyImporter(BaseImporter):
     own .npz export); before only the points were read."""
     _extension = 'npz'
     KEYS = ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels', 'pass_times', 'timestamp_utc',
-            'counts', 'device_key', 'sample_rate', 'bits', 'gain')
+            'counts', 'peak_dbFS', 'device_key', 'sample_rate', 'bits', 'gain')
     def __call__(self):
         from wwb_scanner.utils.numpyjson import load_npz_members
         from wwb_scanner.scan_objects.passes import ScanPasses
@@ -242,6 +242,7 @@ class NumpyImporter(BaseImporter):
         if data.ndim != 1 or data.size > MAX_IMPORT_POINTS:
             raise too_many_points(self.filename, data.size)
         counts, raw = arrays.get('counts'), arrays.get('raw_dbFS')
+        peak = arrays.get('peak_dbFS')
         try:
             f = np.asarray(data['frequency'], dtype=np.float64)
             y = np.asarray(data['dbFS'], dtype=np.float64)
@@ -260,6 +261,8 @@ class NumpyImporter(BaseImporter):
                 counts = counts[good]
             if raw is not None and np.shape(raw) == good.shape:
                 raw = raw[good]
+            if peak is not None and np.shape(peak) == good.shape:
+                peak = peak[good]
         spectrum = self.spectrum
         spectrum.name = name
         spectrum.add_sample_set(data=data)
@@ -271,6 +274,8 @@ class NumpyImporter(BaseImporter):
                 spectrum.timestamp_utc = ts
         if counts is not None:
             spectrum.sample_data.set_counts(counts)
+        if peak is not None:
+            spectrum.sample_data.set_peak_dbFS(peak)      # V23.5 (DSP-2); ignored when the size differs
         from wwb_scanner.scan_objects import receiver_info
         spectrum.receiver_info = receiver_info.from_arrays(arrays)      # V23
         if raw is not None:

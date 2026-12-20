@@ -369,6 +369,9 @@ class NumpyExporter(BaseExporter):
         counts = sp.sample_data.counts_if_weighted() if hasattr(sp.sample_data, 'counts_if_weighted') else None
         if counts is not None:
             arrays['counts'] = counts
+        peak = sp.sample_data.peak_if_recorded() if hasattr(sp.sample_data, 'peak_if_recorded') else None
+        if peak is not None:
+            arrays['peak_dbFS'] = peak                      # V23.5 (DSP-2): peak per tile
         info = getattr(sp, 'named_receiver', None)         # V23
         if info:
             arrays.update(receiver_info.to_arrays(info))
