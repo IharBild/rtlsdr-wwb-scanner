@@ -24,6 +24,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   25.098, 24.98 or 25.04 kHz wide, so neighbouring tiles do not line up bin for bin. The scan settings now say so
   and name the nearest rate with exact 25 kHz bins (2.55, 2.05, 2.875 MS/s). Only a warning: the scan and the
   merging of tiles are not changed (merging by bin index is left for later).
+- The cut around the DC spike of a tile follows the window (expert review DSP-4): it was always 30 kHz, but a window
+  with a wider main lobe or wider bins spreads the spike over more bins (bumps at the tile centres). It is now
+  0.8 x bin x (half main lobe in bins - 0.5), never below 30 kHz: hann at 25 kHz bins stays exactly 30 kHz (no
+  change for the factory settings), blackmanharris 70 kHz, flattop 90 kHz, 50 kHz bins 60 kHz. A cut set by hand
+  (`tile_center_gap_hz`) is used as it is. The level of the DC spike of the V4 is not measured (TODO-HW).
 
 ## V23.4 (in work, branch v23.4-graph-speed)
 

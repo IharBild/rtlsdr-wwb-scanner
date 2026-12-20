@@ -61,6 +61,41 @@ DEFAULT_TILE_KEEP_RATIO = 0.39
 DEFAULT_TILE_CENTER_GAP_HZ = 30000.
 
 
+# V23.5 (expert review DSP-4): half width of the main lobe of the windows in bins (null to null / 2). The
+# cut around the DC spike is 0.8 x bin x (half width - 0.5): exactly 30 kHz for hann at 25 kHz bins (the
+# value of all earlier versions), 70 kHz for blackmanharris, 90 kHz for flattop. It is never below 30 kHz.
+# TODO-HW: the level of the DC spike of the V4 is not measured; the factor 0.8 is the one that gives 30 kHz
+# for the default, not a measured value.
+MAIN_LOBE_HALF_BINS = {'hann': 2., 'blackmanharris': 4., 'flattop': 5.}
+CENTER_GAP_PER_BIN = 0.8
+
+
+def auto_center_gap(sampling_config):
+    """The cut around the DC spike (Hz) for the window of the settings; DEFAULT_TILE_CENTER_GAP_HZ when the
+    window cannot be read from them."""
+    get = getattr(sampling_config, 'get', None)
+    if get is None:
+        return DEFAULT_TILE_CENTER_GAP_HZ
+    try:
+        from wwb_scanner.scanner import config as _cfg
+        rate = _cfg.finite_number(get('sample_rate'))
+        size = _cfg.whole_number(get('window_size'))
+        if rate is None or rate <= 0:
+            return DEFAULT_TILE_CENTER_GAP_HZ
+        if size is None:
+            window = _cfg.window_size_for(rate)
+        else:
+            follows = get('window_follows_rate')
+            window = _cfg.effective_window(size, rate, True if follows is None else bool(follows))
+        if window < 1:
+            return DEFAULT_TILE_CENTER_GAP_HZ
+        lobe = MAIN_LOBE_HALF_BINS[_windows.resolve(get('window_type'))]
+        gap = CENTER_GAP_PER_BIN * (rate / window) * (lobe - 0.5)
+    except (TypeError, ValueError, KeyError, ZeroDivisionError):
+        return DEFAULT_TILE_CENTER_GAP_HZ
+    return max(DEFAULT_TILE_CENTER_GAP_HZ, round(gap, 3))
+
+
 def tile_keep(sampling_config, profile=None):
     """(keep ratio, centre gap Hz) of the tiles: the settings, or the
     defaults above when they are not set (V22.0: one place for both the
@@ -71,8 +106,8 @@ def tile_keep(sampling_config, profile=None):
     gap = get('tile_center_gap_hz') if get else None
     usual = DEFAULT_TILE_KEEP_RATIO if profile is None else profile.usable_bandwidth_ratio / 2
     # -1: nothing is left out at the centre, not even the bin of the tuning frequency
-    usual_gap = (DEFAULT_TILE_CENTER_GAP_HZ if profile is None or profile.has_dc_spike
-                 else -1.0)
+    usual_gap = ((auto_center_gap(sampling_config) if profile is None else DEFAULT_TILE_CENTER_GAP_HZ)
+                 if profile is None or profile.has_dc_spike else -1.0)
     return (usual if half is None else float(half),
             usual_gap if gap is None else float(gap))
 
