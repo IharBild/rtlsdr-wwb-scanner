@@ -54,6 +54,26 @@ def is_equal_spacing(nfft, fs, step_size):
     logger.debug(f'freq spacing diff={diff}')
     return diff.size == 1
 
+def grid_start_hz(start_hz, bin_hz, grid_hz=25000.):
+    """V23.5 (expert review DSP-6): ``start_hz`` moved down to the 25 kHz grid when the bins of the scan are
+    25 kHz wide (the points lie at tile centre + k x bin; a Start such as 470.010 put every point 10 kHz off the
+    grid of WWB, up to -1.4 dB for a narrow carrier). Other bin widths: unchanged."""
+    if not bin_hz or abs(bin_hz - grid_hz) / grid_hz > 1e-4:
+        return start_hz
+    return int(start_hz // int(grid_hz) * int(grid_hz))
+
+
+def grid_start_of(scanner, start_hz):
+    """V23.5 (DSP-6): the first tile centre of ``scanner`` on the 25 kHz grid (see grid_start_hz); the start
+    unchanged for an object without settings (test doubles)."""
+    try:
+        rs = float(scanner.config.sampling.get('sample_rate') or 2.4e6)
+        bin_hz = rs / float(scanner.window_size)
+    except (AttributeError, TypeError, ValueError, ZeroDivisionError):
+        return start_hz
+    return grid_start_hz(start_hz, bin_hz)
+
+
 def tile_step(rs, overlap, nfft, keep):
     """(step of the tile centres in MHz, equal spacing) for these settings. One place
     for the scan and for the window, which must know the step of the next scan to say
@@ -258,7 +278,7 @@ class ScannerBase(JSONMixin):
         step_hz = int(round(mhz_to_hz(self.step_size)))
         if step_hz <= 0:
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
-        freq_hz = int(round(mhz_to_hz(freq)))
+        freq_hz = grid_start_of(self, int(round(mhz_to_hz(freq))))
         end_hz = int(round(mhz_to_hz(end_freq)))
         reach = tile_reach_hz(self)
         while freq_hz <= end_hz or (reach is not None and freq_hz - step_hz + reach < end_hz):
@@ -279,7 +299,7 @@ class ScannerBase(JSONMixin):
         step_hz = int(round(mhz_to_hz(self.step_size)))
         if step_hz <= 0:
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
-        g0 = int(round(mhz_to_hz(segs[0][0])))
+        g0 = grid_start_of(self, int(round(mhz_to_hz(segs[0][0]))))
         centres = set()
         for lo, hi in segs:
             k0 = (int(round(mhz_to_hz(lo))) - g0) // step_hz
@@ -481,6 +501,13 @@ class ScannerBase(JSONMixin):
         measured are kept in spectrum.raw_dbFS (saved with the scan).
         Returns a short note for the status line."""
         spectrum = self.spectrum
+        try:
+            from wwb_scanner.scan_objects.peak import intermittent_note
+            note = intermittent_note(spectrum)          # V23.5 (DSP-2): only the log, nothing changes
+            if note:
+                logger.info(note)
+        except (ValueError, TypeError, AttributeError):
+            logger.exception('peak per tile: note not made')
         if getattr(spectrum, 'image_originals', None) is not None:
             # V22.14 (audit RF-01): hidden images stay in the values as measured,
             # also when no cleaning follows
@@ -560,6 +587,18 @@ class ScannerBase(JSONMixin):
             info['own_lines'] = own
         if hidden:
             info['own_lines_hidden'] = hidden
+        if pc.get('export_spurs_raw', True) is not False and (
+                info.get('spurs_removed') or info.get('own_lines_hidden') or info.get('comb') or
+                (info.get('hf') or {}).get('hidden')):
+            # V23.5 (DSP-1, decision of 17.12.2026): the files for WWB / WSM keep what the screen hides
+            try:
+                yu, _ = cleanup.clean(f, y, start, period, profile=profile, ripple=want_r, spurs=False,
+                                      flatten=want_f, default_ripple=default, spur_profile=spur_profile)
+                up = np.flatnonzero(np.asarray(yu) - np.asarray(yc) > 0.05)
+                if up.size:
+                    info['unhidden'] = [[round(float(f[i]), 4), round(float(yu[i]), 1)] for i in up[:50000]]
+            except (ValueError, TypeError, IndexError):
+                logger.exception('hidden spurs for the export files: not made')
         with spectrum.data_update_lock:
             spectrum.raw_dbFS = measured_levels(spectrum, f, y)
             spectrum.cleanup_info = info

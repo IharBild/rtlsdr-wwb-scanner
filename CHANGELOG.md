@@ -2,6 +2,42 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.5 (in work, branch v23.5-accuracy)
+
+- A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
+  signal seen by one of two tiles reads 3 dB lower; the highest single reading of every point is kept and saved with the
+  scan (history, .npz). The scan, the exports to WWB / WSM and the screen are not changed. The log names the points
+  where one tile read 6 dB or more above the average. Nothing shows the row in the window yet.
+- Hidden spurs in the export files (expert review DSP-1): the clean scan hides the dongle's own spurs, lines and comb
+  on the screen AND in the files for WWB / WSM (decision of the owner, 20.12.2026: otherwise the calibration of the
+  dongle loses its point). Behind the switch `export_spurs_raw` (processing config, default OFF) the files can carry
+  the levels the screen hides (ripple and floor shape still corrected, a level is never lowered): a muted
+  microphone exactly on a spur frequency would otherwise show as free. Tools for telling a spur from a transmitter:
+  `tools/spur_probe.py` (see below).
+- Warning about little headroom (expert review DSP-9): until now only clipping of the output samples counted as
+  overload. Every tile now also records its RMS in dBFS and the share of samples above 70 % of full scale; tiles
+  with 1 % or more of such samples (and no clipping, no re-reading with less gain) are named in the last line
+  of the scan and in the log ("N tile(s) with little headroom"). Only a note: no level changes. The 1 % limit is
+  a first guess, not measured on hardware (TODO-HW).
+- Hint for sample rates off the 25 kHz grid (expert review DSP-3): at 2.56, 2.048 or 2.88 MS/s the bins of a tile are
+  25.098, 24.98 or 25.04 kHz wide, so neighbouring tiles do not line up bin for bin. The scan settings now say so
+  and name the nearest rate with exact 25 kHz bins (2.55, 2.05, 2.875 MS/s). Only a warning: the scan and the
+  merging of tiles are not changed (merging by bin index is left for later).
+- The cut around the DC spike of a tile follows the window (expert review DSP-4): it was always 30 kHz, but a window
+  with a wider main lobe or wider bins spreads the spike over more bins (bumps at the tile centres). It is now
+  0.8 x bin x (half main lobe in bins - 0.5), never below 30 kHz: hann at 25 kHz bins stays exactly 30 kHz (no
+  change for the factory settings), blackmanharris 70 kHz, flattop 90 kHz, 50 kHz bins 60 kHz. A cut set by hand
+  (`tile_center_gap_hz`) is used as it is. The level of the DC spike of the V4 is not measured (TODO-HW).
+- The first tile is centred on the 25 kHz grid (expert review DSP-6): the points of a scan lie at the tile centre
+  plus whole bins, and the first centre was the typed Start. At Start 470.010 every point sat 10 kHz off the grid of
+  WWB (about -1 dB for a narrow carrier on the grid, up to -1.4 dB between two hann bins). When the bins are 25 kHz
+  wide the first centre is moved down to the grid; a Start on the grid (470.000) changes nothing, other bin widths
+  are left alone.
+- Measurement for the PC, `tools/spur_probe.py` (expert review DSP-1 B, TODO-HW, not run on a dongle): reads a narrow
+  window (293 Hz bins) at given frequencies and prints how many Hz the highest peak stands from the nominal
+  frequency and how far it is above the noise. A spur of the dongle stands exactly on k x 14.4 MHz on the
+  receiver's own scale, a transmitter is shifted by the crystal error. Nothing in the scan uses it yet.
+
 ## V23.4 (in work, branch v23.4-graph-speed)
 
 - Removed: the comparison trace B (second of the other scans, violet and dashed). All scans that are not selected are

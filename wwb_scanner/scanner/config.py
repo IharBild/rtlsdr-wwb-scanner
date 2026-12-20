@@ -83,6 +83,12 @@ def window_size_for(sample_rate, bin_hz=POINT_HZ):
     return int(round(sample_rate / bin_hz))
 
 
+def rate_for_25khz_bins(sample_rate, bin_hz=POINT_HZ):
+    """V23.5 (DSP-3): the sample rate nearest to ``sample_rate`` that is a whole number of ``bin_hz`` bins
+    (2.56 MS/s -> 2.55, 2.048 -> 2.05, 2.88 -> 2.875)."""
+    return round(sample_rate / bin_hz) * bin_hz
+
+
 def welch_segments(samples, window):
     """Segments scanner/psd.welch averages (50 % overlap)."""
     overlap = window // 2
@@ -143,6 +149,7 @@ TESTED = dict(
     clean_spurs=True,
     clean_images=False,
     clean_floor=True,
+    export_spurs_raw=False,  # V23.5 (DSP-1): off by decision of the owner 20.12.2026: what the clean scan hides (own spurs, lines, comb) stays hidden in the files for WWB / WSM too; True brings it back
 )
 
 
@@ -346,7 +353,32 @@ class ScanConfig(Config):
             # V22.14 (dng-01): measured on the user's V4, 23.11.2026
             out.append('At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not '
                        'compare them directly.' % (r / 1e6))
+        out += self._grid_hint(r)
         return out
+    def _grid_hint(self, rate):
+        """V23.5 (DSP-3): [text] when the bins of a tile are not 25 kHz wide at this rate (the window
+        follows the rate, or is not set), else []."""
+        s = self.sampling
+        if rate <= 0:
+            return []
+        w = s.get('window_size')
+        follows = s.get('window_follows_rate')
+        follows = True if follows is None else bool(follows)
+        if w is not None and not follows:
+            return []                       # the user set the window: the bin width is theirs
+        try:
+            window = window_size_for(rate) if w is None else effective_window(w, rate, True)
+        except ValueError:
+            return []
+        bin_hz = rate / window if window else 0.
+        if not bin_hz or abs(bin_hz - POINT_HZ) / POINT_HZ < 5e-4:
+            return []
+        better = rate_for_25khz_bins(rate)
+        if better <= 0 or abs(better - rate) < 1.:
+            return []
+        return ['At %g MS/s the bins are %.3f kHz wide, not 25 kHz: the tiles do not line up with the '
+                '25 kHz grid and the overlaps are not averaged bin for bin. %g MS/s gives 25 kHz '
+                'bins.' % (rate / 1e6, bin_hz / 1e3, better / 1e6)]
     def unavailable(self):
         """V23: None, or the text when this kind of scan does not exist for
         the receiver of the settings."""
@@ -437,6 +469,7 @@ class ProcessingConfig(Config):
         clean_images=TESTED['clean_images'],    # V20.9: replace images of strong carriers by the floor (off: only marked)
         clean_floor=TESTED['clean_floor'],      # V17: level the floor (needs a calibration)
         pipeline=True,                          # V23: process a tile while the next one is received
+        export_spurs_raw=TESTED['export_spurs_raw'],   # V23.5: hidden spurs are written to the export files, the screen stays clean
         mark_overlaps=False,                    # V23.2: mark peaks that only one tile shows (off until tried on transmitters)
     )
 

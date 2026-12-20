@@ -114,8 +114,12 @@ class SampleArray(JSONMixin):
             data = self._check_obj_type(other)
             other_counts = other._get_counts() if isinstance(other, SampleArray) else \
                 np.ones(np.size(data), dtype=np.float64)
+            peak = self._get_peak()
+            other_peak = other._get_peak() if isinstance(other, SampleArray) else \
+                np.asarray(data['magnitude'], dtype=np.float64)
             self.data = np.append(self.data, data)
             self._counts = np.concatenate([counts, other_counts])
+            self._peak = np.concatenate([peak, other_peak])
     @staticmethod
     def _freq_keys(freqs):
         """Frequencies (MHz) as integer Hz, so that values which differ only
@@ -127,6 +131,34 @@ class SampleArray(JSONMixin):
         if counts is None or counts.size != self.data.size:
             counts = np.ones(self.data.size, dtype=np.float64)
         return counts
+    def _get_peak(self):
+        """V23.5 (expert review DSP-2): the highest linear power each point was measured with by one
+        tile (the points are the average of the tiles that cover them). Without a record: the points
+        themselves. Never below the point's own power."""
+        peak = self.__dict__.get('_peak')
+        mag = self.data['magnitude']
+        if peak is None or peak.size != self.data.size:
+            return np.array(mag, dtype=np.float64)
+        return np.maximum(peak, mag)
+    def peak_dbFS(self):
+        """The peak per tile of every point, in dB (see ``_get_peak``)."""
+        return dbmath.to_dB(self._get_peak())
+    def peak_if_recorded(self):
+        """The peak row in dB when it says more than the points do (for saving with them), else None."""
+        peak = self.__dict__.get('_peak')
+        if peak is None or peak.size != self.data.size or not peak.size:
+            return None
+        row = self.peak_dbFS()
+        if np.all(row - np.asarray(self.data['dbFS'], dtype=np.float64) < 0.05):
+            return None
+        return row
+    def set_peak_dbFS(self, values):
+        """A peak row read back with the points (ignored when the size differs)."""
+        values = np.asarray(values, dtype=np.float64)
+        if values.ndim == 1 and values.size == self.data.size and np.all(np.isfinite(values)):
+            self._peak = dbmath.from_dB(values)
+            return True
+        return False
     def insert_sorted(self, other, weight=1.0):
         """Add points, keeping the array sorted by frequency.
 
@@ -149,15 +181,19 @@ class SampleArray(JSONMixin):
             split = int(np.searchsorted(old_keys, new_keys.min(), side='left'))
             if split > 0:
                 head, head_counts = self.data[:split], self._get_counts()[:split]
+                all_peak = self._get_peak()
                 tail = SampleArray.__new__(SampleArray)
                 tail.__dict__.update(self.__dict__)
                 tail.data = self.data[split:]
                 tail._counts = self._get_counts()[split:]
+                tail._peak = all_peak[split:]
                 tail.insert_sorted(data, weight)
                 self.data = np.concatenate([head, tail.data])
                 self._counts = np.concatenate([head_counts, tail._get_counts()])
+                self._peak = np.concatenate([all_peak[:split], tail._get_peak()])
                 return
         everything = np.concatenate([self.data, data])
+        peaks = np.concatenate([self._get_peak(), np.asarray(data['magnitude'], dtype=np.float64)])
         # V20: ``weight`` may also be one value per new point
         weights = np.concatenate([self._get_counts(),
                                   np.broadcast_to(np.asarray(weight, dtype=np.float64), (data.size,))])
@@ -167,6 +203,7 @@ class SampleArray(JSONMixin):
             order = np.argsort(keys, kind='stable')
             self.data = everything[order]
             self._counts = weights[order]
+            self._peak = peaks[order]
             return
         n = uniq.size
         wsum = np.bincount(inverse, weights=weights, minlength=n)
@@ -175,17 +212,21 @@ class SampleArray(JSONMixin):
         mag = np.bincount(inverse, weights=weights * everything['magnitude'], minlength=n) / wsum
         out['magnitude'][merged] = mag[merged]
         out['dbFS'][merged] = dbmath.to_dB(mag[merged])
+        peak = np.zeros(n, dtype=np.float64)
+        np.maximum.at(peak, inverse, peaks)       # V23.5 (DSP-2): the highest single reading
         self.data = out
         self._counts = wsum
+        self._peak = peak
     def crop(self, start_freq, end_freq):
         """Keep only points from ``start_freq`` to ``end_freq`` (MHz, inclusive)."""
         keys = self._freq_keys(self.frequency)
         lo = int(round(start_freq * 1e6))
         hi = int(round(end_freq * 1e6))
         ix = np.flatnonzero((keys >= lo) & (keys <= hi))
-        counts = self._get_counts()
+        counts, peak = self._get_counts(), self._get_peak()
         self.data = self.data[ix]
         self._counts = counts[ix]
+        self._peak = peak[ix]
     def keep_ranges(self, ranges):
         """V18: keep only points inside any of ``ranges`` [(lo, hi)] MHz."""
         keys = self._freq_keys(self.frequency)
@@ -193,9 +234,10 @@ class SampleArray(JSONMixin):
         for lo, hi in ranges:
             keep |= (keys >= int(round(lo * 1e6))) & (keys <= int(round(hi * 1e6)))
         ix = np.flatnonzero(keep)
-        counts = self._get_counts()
+        counts, peak = self._get_counts(), self._get_peak()
         self.data = self.data[ix]
         self._counts = counts[ix]
+        self._peak = peak[ix]
     def counts_if_weighted(self):
         """V22.13 (external audit AUD-21): the weights of the points (1.0;
         0.01 for a point measured again; 1e-3 for a product of the dongle)

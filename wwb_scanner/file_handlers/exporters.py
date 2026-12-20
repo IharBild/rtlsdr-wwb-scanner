@@ -202,6 +202,39 @@ def cell_values(grid_khz, freqs_khz, dB, step):
     return out
 
 
+def export_dbFS(spectrum):
+    """V23.5 (expert review DSP-1, decision of the owner 17.12.2026): the levels of the points for the files
+    of WWB and WSM. What the clean scan hides on the screen (the dongle's own spurs, lines, the comb of the
+    kit) is written back at the level it had (``cleanup_info['unhidden']``: [[MHz, dB], ...], with the ripple
+    and floor shape corrected as on the screen). A quiet microphone on such a frequency looks like an own spur;
+    a file that said "free" there would invite a second transmitter. The scan itself is not changed and a
+    level is never lowered."""
+    sd = spectrum.sample_data
+    y = np.array(sd['dbFS'], dtype=np.float64)
+    info = getattr(spectrum, 'cleanup_info', None)
+    pts = info.get('unhidden') if isinstance(info, dict) else None
+    if not pts or y.size == 0:
+        return y
+    f = np.asarray(sd['frequency'], dtype=np.float64)
+    order = np.argsort(f, kind='stable')
+    fs = f[order]
+    try:
+        arr = np.asarray(pts, dtype=np.float64).reshape(-1, 2)
+    except (TypeError, ValueError):
+        return y
+    arr = arr[np.isfinite(arr).all(axis=1)]
+    if not arr.size:
+        return y
+    pos = np.clip(np.searchsorted(fs, arr[:, 0]), 1, max(fs.size - 1, 1))
+    left = np.maximum(pos - 1, 0)
+    right = np.minimum(pos, fs.size - 1)
+    nearest = np.where(np.abs(fs[left] - arr[:, 0]) <= np.abs(fs[right] - arr[:, 0]), left, right)
+    ok = np.abs(fs[nearest] - arr[:, 0]) < 1e-6          # the very point (the scan was cropped since?)
+    idx = order[nearest[ok]]
+    np.maximum.at(y, idx, arr[ok, 1])
+    return y
+
+
 def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=None,
              target='WWB'):
     """Scan values on a whole-kHz grid (``step`` kHz) inside ``lo``..``hi`` kHz,
@@ -211,7 +244,7 @@ def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=N
     NO_DATA_DB; with ``gaps='drop'`` they are left out."""
     freqs_khz = np.asarray(spectrum.sample_data['frequency'], dtype=np.float64) * 1000.
     freqs_khz = np.around(freqs_khz, 3)
-    dB = clean_dB(spectrum.sample_data['dbFS'])
+    dB = clean_dB(export_dbFS(spectrum))
     if freqs_khz.size == 0:
         return np.zeros(0, np.int64), np.zeros(0)
     order = np.argsort(freqs_khz, kind='stable')
@@ -264,7 +297,7 @@ def wwb_points(spectrum, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ):
     25 kHz grid. Always inside the range WWB accepts. Returns
     (freqs_khz int64, dB, step_khz)."""
     freqs_khz = np.rint(np.asarray(spectrum.sample_data['frequency'], dtype=np.float64) * 1000.)
-    dB = clean_dB(np.around(spectrum.sample_data['dbFS'], decimals=1))
+    dB = clean_dB(np.around(export_dbFS(spectrum), decimals=1))
     order = np.argsort(freqs_khz, kind='stable')
     freqs_khz, dB = freqs_khz[order], dB[order]
     inside = (freqs_khz >= lo) & (freqs_khz <= hi)
@@ -369,6 +402,9 @@ class NumpyExporter(BaseExporter):
         counts = sp.sample_data.counts_if_weighted() if hasattr(sp.sample_data, 'counts_if_weighted') else None
         if counts is not None:
             arrays['counts'] = counts
+        peak = sp.sample_data.peak_if_recorded() if hasattr(sp.sample_data, 'peak_if_recorded') else None
+        if peak is not None:
+            arrays['peak_dbFS'] = peak                      # V23.5 (DSP-2): peak per tile
         info = getattr(sp, 'named_receiver', None)         # V23
         if info:
             arrays.update(receiver_info.to_arrays(info))
@@ -437,7 +473,7 @@ class CSVExporter(BaseExporter):
         delim = self.delimiter_char
         lines = []
         freqs = np.around(self.spectrum.sample_data['frequency'], decimals=3)
-        dB = clean_dB(np.around(self.spectrum.sample_data['dbFS'], decimals=1))
+        dB = clean_dB(np.around(export_dbFS(self.spectrum), decimals=1))
         for f, v in zip(freqs, dB):
             lines.append(delim.join([str(f), str(v)]))
         return newline_chars.join(lines)
