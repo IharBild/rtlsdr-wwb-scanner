@@ -25,6 +25,18 @@ Versions up to V22.14 are described in [README.md](README.md).
   a helper thread and its entry is set in the window thread. The limit, 10 s, is a guess: the time of a real
   listing is not measured (`# TODO-HW`). Tests: `tests/test_ui_device_list_timeout.py`.
 
+- Real gain step from the scan itself (expert review K-4), second stage: "Own gain per band" can now measure the
+  step where two bands of different gain touch. Setting `sampling.band_gain_step_check` (config only, no switch in the
+  window yet): `off` (default: nothing is read, scan and levels as before), `log` (at each such border one tile is
+  read at both gains, twice; the measured step is logged next to the table step), `on` (the same, and when the
+  measurement differs from the table by 2 dB or more the levels of the bands are corrected: the band whose gain is
+  nearest to the scan gain keeps its table shift, the others follow along the chain of touching bands). Only
+  signals count (bins 15 dB over the floor at both gains); two readings must agree within 1 dB, otherwise the border
+  is "not measured" and the table is used. A failure while measuring never stops the scan. Cost: about 0.3 s per
+  border. The 2 dB limit is a first guess, not measured on hardware (TODO-HW); on the simulator a real step 40 % under
+  the table is found within 0.1 dB. The floor stitching of V23.2 is unchanged (it follows the corrected shift,
+  so the displayed floor stays even). Tests: `tests/test_gain_plan_boundary_offsets.py`,
+  `tests/test_scanner_band_gain_step_check.py`.
 - Real gain step from the scan itself (expert review K-4), first stage: `gain_cal.overlap_step` takes one stretch
   read at two gains and gives the median level change of the bins that stand 15 dB over the floor in both readings
   (the rule of the calibration) and the number of bins used. The floor is never used: it does not follow the gain 1:1,

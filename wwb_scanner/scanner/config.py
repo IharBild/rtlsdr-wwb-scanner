@@ -456,6 +456,7 @@ class SamplingConfig(Config):
         band_gain=TESTED['band_gain'],          # V22.7: own gain per band (scanner/gain_plan.py)
         tile_keep_ratio=None,                   # None: sample_processing.DEFAULT_TILE_KEEP_RATIO
         tile_center_gap_hz=None,                # None: sample_processing.DEFAULT_TILE_CENTER_GAP_HZ
+        band_gain_step_check=None,              # V23.6 K-4: None / 'off', 'log' or 'on': the real gain step at the border of two bands (scanner/main.py)
     )
 
 

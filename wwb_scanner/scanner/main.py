@@ -1139,6 +1139,8 @@ class Scanner(ScannerBase):
         parts, infos, colls = [], [], []
         timing = None
         self.bands_not_measured = []
+        # K-4 stage 2: the real gain step at the borders of touching bands (off by default)
+        step_bands, step_offsets = self._band_step_check(plan, drop)
         try:
             for gain, ranges in groups:
                 if self.stop_requested:
@@ -1182,6 +1184,8 @@ class Scanner(ScannerBase):
                 raw = getattr(band, 'raw_dbFS', None)
                 raw = y.copy() if raw is None or np.size(raw) != y.size else np.asarray(raw, dtype=np.float64)
                 sh = gain_plan.level_shift(f, gain, g0, drop)
+                step_off = gain_plan.offsets_at(f, step_bands, step_offsets)
+                sh = sh + step_off
                 # V23.2 (decision of the owner, 07.12.2026): the floor of a
                 # raised band is stitched to the floor of the scan gain - the
                 # shown and exported levels go down by the rise of the dongle's
@@ -1198,6 +1202,8 @@ class Scanner(ScannerBase):
                                              [round(float(stitch.min()), 2), round(float(stitch.max()), 2)]))
                 if not_stitched:
                     info['floor_not_stitched'] = not_stitched
+                if step_off.size and np.any(step_off):
+                    info['step_check_offset_db'] = round(float(step_off[np.argmax(np.abs(step_off))]), 2)
                 infos.append(info)
                 self._put_bands(main, parts)
         finally:
@@ -1237,6 +1243,64 @@ class Scanner(ScannerBase):
             (st.warning if warn else st.info)(
                 'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, note,
                 ('; ' + over) if over else '', limit)
+    def _band_step_check(self, plan, drop):
+        """K-4 stage 2: where two bands of different gain touch, read one tile at the border at both gains
+        and compare the step with the calibration table. ``sampling.band_gain_step_check``: 'off' (default:
+        nothing is read), 'log' (measured and logged), 'on' (the levels of the bands are corrected when the
+        measurement differs from the table by gain_plan.THRESHOLD_DB or more).
+        Returns ``(bands, offsets)``: [(lo, hi, gain)] sorted and one offset (dB, added to the level shift)
+        per band. A failure here never stops the scan: the table is used."""
+        from wwb_scanner.scanner import gain_plan, gain_cal
+        bands = sorted((b.lo, b.hi, b.gain) for b in plan.bands)
+        zeros = [0.] * len(bands)
+        try:
+            mode = str(self.sampling_config.get('band_gain_step_check') or 'off').lower()
+        except Exception:
+            mode = 'off'
+        if mode not in ('log', 'on'):
+            return bands, zeros
+        st = logging.getLogger('wwb_scanner.status')
+        g0 = plan.ref_gain
+        measured, table = {}, {}
+        try:
+            for i in range(len(bands) - 1):
+                (lo_a, hi_a, ga), (lo_b, hi_b, gb) = bands[i], bands[i + 1]
+                if abs(hi_a - lo_b) > 1e-6 or abs(ga - gb) < 0.05 or self.stop_requested:
+                    continue
+                rx = self._usable_receiver()
+                if rx is None:
+                    break
+                passes = gain_cal.sweep(rx, hi_a * 1e6, [ga, gb], float(self.sample_rate), passes=2)
+                steps, bins = [], []
+                for rows in passes:
+                    la, lb = gain_cal.to_db(rows[0][1]), gain_cal.to_db(rows[1][1])
+                    stp, n = gain_cal.overlap_step(la, lb, np.percentile(la, 20), np.percentile(lb, 20),
+                                                   rows[0][2], rows[1][2])
+                    steps.append(stp)
+                    bins.append(n)
+                # a signal that changed between the passes (LTE, GSM traffic) gives different steps
+                ok = all(np.isfinite(steps)) and abs(steps[0] - steps[1]) <= gain_cal.PASS_AGREE_DB
+                measured[i] = (float(np.mean(steps)) if ok else float('nan'), min(bins))
+                table[i] = float(gain_plan.level_shift([hi_a], gb, g0, drop)[0] -
+                                 gain_plan.level_shift([hi_a], ga, g0, drop)[0])
+        except Exception:
+            logger.warning('measuring the gain step at the band borders failed, the table is used', exc_info=True)
+            return bands, zeros
+        offsets, notes = gain_plan.boundary_offsets(bands, g0, measured, table)
+        if mode == 'log':
+            offsets = zeros
+        for n in notes:
+            ga, gb = n['gains']
+            head = 'Gain step at %.3f MHz (%.1f -> %.1f dB)' % (n['border_mhz'], ga, gb)
+            if not np.isfinite(n['step']):
+                st.info('%s: not measured (%d usable bins: no steady signal at the border), table %.1f dB used',
+                        head, n['bins'], n['table'])
+            else:
+                st.info('%s: measured %.1f dB (%d bins), table %.1f dB, %s', head, n['step'], n['bins'],
+                        n['table'], ('corrected by %+.1f dB' % n['delta']) if (n['corrected'] and mode == 'on')
+                        else 'not corrected' + (' (log only)' if mode == 'log' and n['corrected'] else ''))
+        return bands, offsets
+
     def _floor_rise(self, gain, g0):
         """V23.2: (dB the dongle's own floor rises from ``g0`` to ``gain``,
         '') from the floor calibrations of both gains, or (None, why) when

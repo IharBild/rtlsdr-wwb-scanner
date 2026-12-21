@@ -423,6 +423,65 @@ def _gain_now(rx, default):
         return float('nan')
 
 
+THRESHOLD_DB = 2.     # K-4: a border whose measured step differs from the table by this much is corrected
+                     # (a first guess, not measured on hardware: TODO-HW)
+
+
+def boundary_offsets(bands, g0, measured, table_diff, threshold=None):
+    """K-4 stage 2: corrections (dB, added to the level shift of a band) from the steps measured at the borders
+    of touching bands.
+
+    ``bands``: [(lo, hi, gain)] sorted by ``lo``; ``measured``: {i: (step_db, bins)} for the border between band
+    i and i + 1, the step B - A of one signal read at both gains (``gain_cal.overlap_step``); ``table_diff``:
+    {i: shift of band i + 1 minus shift of band i at the border, from the calibration table}.
+    A border with a measured step that differs from the table by ``threshold`` or more is corrected: afterwards
+    the difference of the two shifts is the measured step. In a chain of touching bands the band whose gain is
+    nearest to ``g0`` keeps its table shift and the others follow along the chain. Everything else (no
+    measurement, NaN, a small difference, a gap between bands, equal gains) changes nothing.
+    Returns ``(offsets, notes)``: one offset per band and one note per border of two different gains."""
+    threshold = THRESHOLD_DB if threshold is None else threshold
+    n = len(bands)
+    delta = [0.] * max(n - 1, 0)
+    notes = []
+    for i in range(n - 1):
+        if abs(bands[i][1] - bands[i + 1][0]) > 1e-6 or abs(bands[i][2] - bands[i + 1][2]) < 0.05:
+            continue
+        step, bins = measured.get(i, (float('nan'), 0))
+        table = float(table_diff.get(i, float('nan')))
+        d = float(step) - table if np.isfinite(step) and np.isfinite(table) else float('nan')
+        ok = bool(np.isfinite(d) and abs(d) >= threshold)
+        if ok:
+            delta[i] = d
+        notes.append(dict(index=i, border_mhz=bands[i][1], gains=(bands[i][2], bands[i + 1][2]),
+                          step=float(step), table=table, bins=int(bins), corrected=ok,
+                          delta=(d if ok else 0.)))
+    off = [0.] * n
+    i = 0
+    while i < n:
+        j = i
+        while j + 1 < n and abs(bands[j][1] - bands[j + 1][0]) <= 1e-6:
+            j += 1
+        anchor = min(range(i, j + 1), key=lambda k: (abs(bands[k][2] - g0), k))
+        for k in range(anchor + 1, j + 1):
+            off[k] = off[k - 1] + delta[k - 1]
+        for k in range(anchor - 1, i - 1, -1):
+            off[k] = off[k + 1] - delta[k]
+        i = j + 1
+    return off, notes
+
+
+def offsets_at(f_mhz, bands, offsets):
+    """The offset of the band every frequency lies in (the last band for a frequency at its upper edge;
+    outside all bands: 0)."""
+    f = np.asarray(f_mhz, dtype=np.float64)
+    out = np.zeros(f.size)
+    for (lo, hi, _g), o in zip(bands, offsets):
+        out[(f >= lo - 1e-9) & (f < hi - 1e-9)] = o
+    if bands:
+        out[np.isclose(f, bands[-1][1])] = offsets[-1]
+    return out
+
+
 def level_shift(f_mhz, g_band, g0, drop):
     """dB to subtract from levels measured at ``g_band`` to give them at
     ``g0``: the real gain difference at every frequency (evaluated every
