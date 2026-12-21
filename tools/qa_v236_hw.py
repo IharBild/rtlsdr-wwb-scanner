@@ -148,6 +148,50 @@ def _jump(f, y, border, width=0.4):
     return top(hi) - top(lo)
 
 
+def find_muxes(f, y, min_width=5., min_db=18., min_gap=15., most=4):
+    """Centres of wide steady signals (TV multiplexes): runs of the smoothed level at least ``min_db`` over the
+    floor and ``min_width`` MHz wide. A border at the centre of one has the same signal on both sides."""
+    import numpy as np
+    f = np.asarray(f, float)
+    y = np.asarray(y, float)
+    floor = np.percentile(y, 20)
+    k = 16
+    ys = np.array([np.median(y[max(0, i - k):i + k + 1]) for i in range(y.size)])
+    on = ys >= floor + min_db
+    runs, i = [], 0
+    while i < on.size:
+        if on[i]:
+            j = i
+            while j + 1 < on.size and on[j + 1]:
+                j += 1
+            if f[j] - f[i] >= min_width:
+                runs.append(((f[i] + f[j]) / 2., float(ys[i:j + 1].max() - floor)))
+            i = j + 1
+        else:
+            i += 1
+    chosen = []
+    for c, db in sorted(runs, key=lambda r: -r[1]):
+        if all(abs(c - x) >= min_gap for x in chosen):
+            chosen.append(c)
+        if len(chosen) >= most:
+            break
+    return sorted(chosen)
+
+
+def make_bands(lo, hi, borders, gains=(33.8, 42.1, 29.7, 42.1, 33.8)):
+    edges = [lo] + [round(b, 3) for b in borders] + [hi]
+    return [(edges[i], edges[i + 1], gains[i % len(gains)]) for i in range(len(edges) - 1)]
+
+
+def _bands_on_muxes(lab):
+    s = lab.scan('k4_discover', 470, 790, sweeps=20)
+    borders = find_muxes(s['f'], s['y']) if not (s['hung'] or s['error']) else []
+    if len(borders) < 2:
+        print('V3: устойчивых сигналов найдено меньше двух, границы по умолчанию', flush=True)
+        borders = [550., 630., 710.]
+    return make_bands(470., 790., borders)
+
+
 @guard('V3', 'шаг усиления на стыках полос')
 def v3_gain_step(lab, args):
     import numpy as np
@@ -156,7 +200,8 @@ def v3_gain_step(lab, args):
         result('V3', 'SKIP', 'шаг усиления на стыках', 'в установленной программе нет K-4 (нужен v4-fixes 162feab или новее)')
         return
     ref = 33.8
-    bands = [(470., 550., 33.8), (550., 630., 42.1), (630., 710., 29.7), (710., 790., 42.1)]
+    bands = _bands_on_muxes(lab)
+    print('V3: границы полос (центры устойчивых сигналов): %s' % ', '.join('%g' % b[1] for b in bands[:-1]), flush=True)
 
     def plan(self):
         return gain_plan.Plan(ref, [gain_plan.PlanBand(lo, hi, g) for lo, hi, g in bands])
@@ -232,20 +277,27 @@ def v4_settle(lab, args):
         sp.RETUNE_SAMPLES_DISCARDED = None
     ta = np.median([s['time'] for s in runs[None]])
     tb = np.median([s['time'] for s in runs[4096]])
-
-    def diff(a, b):
-        n = min(a['y'].size, b['y'].size)
-        d = np.abs(a['y'][:n] - b['y'][:n])
-        return float(np.median(d)), float(np.percentile(d, 95)), float(d.max())
-    noise = diff(runs[None][0], runs[None][1])
-    ab = diff(runs[None][0], runs[4096][0])
+    n = min(x['y'].size for g in runs.values() for x in g)
+    A = np.array([x['y'][:n] for x in runs[None]])
+    B = np.array([x['y'][:n] for x in runs[4096]])
+    np.savez_compressed(os.path.join(lab.outdir, 'settle_levels.npz'), f=runs[None][0]['f'][:n], A=A, B=B)
+    # points with a signal: on the floor two scans differ by chance whatever the setting
+    am, bm = np.median(A, axis=0), np.median(B, axis=0)
+    sig = am >= np.percentile(am, 20) + 10.
+    ab = bm[sig] - am[sig]
+    # noise of the same kind: one scan against the median of the other two of the same setting
+    nz = np.concatenate([np.abs(A[i][sig] - np.median(np.delete(A, i, axis=0), axis=0)[sig]) for i in range(3)])
+    bias = float(np.median(ab))
+    p95_ab = float(np.percentile(np.abs(ab), 95))
+    p95_nz = float(np.percentile(nz, 95))
     gain_pct = 100. * (ta - tb) / ta
-    ok_levels = ab[1] <= noise[1] + 0.3
+    ok_levels = abs(bias) < 0.3 and p95_ab <= p95_nz + 0.5
     result('V4', 'PASS' if (ok_levels and gain_pct > 3.) else ('WARN' if not ok_levels else 'INFO'),
            'settle 4096 против 16384 (470-560, по 3 скана)',
-           'время %.1f с -> %.1f с (%+.1f %%); разница уровней A-B: медиана %.2f, 95 %% %.2f, макс %.2f дБ; '
-           'шум повтора A-A: медиана %.2f, 95 %% %.2f, макс %.2f дБ; PASS = разница не выше шума + 0,3 дБ и быстрее на 3 %%' % (
-               ta, tb, -gain_pct, ab[0], ab[1], ab[2], noise[0], noise[1], noise[2]))
+           'время %.1f с -> %.1f с (%+.1f %%); по %d точкам с сигналом (медиана трёх сканов): сдвиг уровня %.2f дБ, '
+           '95 %% |разницы| %.2f дБ против %.2f дБ разброса сканов одной настройки; '
+           'PASS = сдвиг меньше 0,3 дБ, разница не выше разброса + 0,5 дБ и быстрее на 3 %%' % (
+               ta, tb, -gain_pct, int(sig.sum()), bias, p95_ab, p95_nz))
 
 
 SPURS_MHZ = (489.6, 518.4, 547.2, 576.0)
