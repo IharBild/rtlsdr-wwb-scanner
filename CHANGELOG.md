@@ -2,6 +2,14 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.6 (in work, branch v23.6-openblas-threads)
+
+- Less committed memory: the package sets `OPENBLAS_NUM_THREADS=1` before numpy is imported (a value the user sets stays).
+  The program never calls BLAS, but numpy's OpenBLAS started one thread per logical CPU at import and reserved 32 MB
+  for each. Measured on the owner's PC (12 logical CPUs, bare `import numpy`, Private Bytes): 370 MB before, 16-17 MB
+  with one thread. This is committed memory, not RAM in use. Scan speed unchanged (qa_perf: 297 tiles 19.53 s against
+  19.50 s). Not measured: the whole window, macOS.
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a

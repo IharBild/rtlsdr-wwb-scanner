@@ -1,3 +1,8 @@
+# 21.12.2026: before anything imports numpy. The program never calls BLAS, but numpy's OpenBLAS starts a thread
+# per logical CPU at import and reserves 32 MB for each (owner's PC, 12 CPUs: 370 MB of Private Bytes for a bare
+# ``import numpy``, 16 MB with one thread). A value the user sets himself stays.
+__import__('os').environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+
 # V21.3: on Windows with Python 3.8+ let pyrtlsdr find rtlsdr.dll in the
 # Scripts folder of this Python (virtual environment); V23: on Linux and
 # macOS our built librtlsdr, when installed; see dllpath.py
