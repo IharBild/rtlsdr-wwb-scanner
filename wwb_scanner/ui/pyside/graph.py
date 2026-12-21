@@ -257,6 +257,28 @@ def group_size_for(num_points):
     n = float(num_points)
     return 1 if n <= MAX_GRAPH_POINTS else n / MAX_GRAPH_POINTS
 
+def tile_peak_gain(sample_data, value, reach=0.02):
+    """V23.6 (expert review DSP-2): (highest single-tile reading in dBFS/Hz, dB it stands above the
+    averaged point) for the point nearest to ``value`` MHz, or None when there is no point within
+    ``reach`` MHz or no data. The scan itself is not touched."""
+    if sample_data is None:
+        return None
+    try:
+        f = np.asarray(sample_data.data['frequency'], dtype=np.float64)
+        if not f.size:
+            return None
+        ix = int(np.argmin(np.abs(f - value)))
+        if abs(f[ix] - value) > reach:
+            return None
+        peak = float(sample_data.peak_dbFS()[ix])
+        mean = float(sample_data.data['dbFS'][ix])
+    except Exception:
+        return None
+    if not (np.isfinite(peak) and np.isfinite(mean)):
+        return None
+    return peak, max(0., peak - mean)
+
+
 def peak_near(xy_data, value, reach):
     """Index of the highest point within ``reach`` of ``value``; the nearest
     point when there is none (or ``reach`` is 0); None for an empty scan.
@@ -575,6 +597,16 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         if ix is None:
             return QtCore.QPointF(-1, -1)
         return QtCore.QPointF(xy_data['x'][ix], xy_data['y'][ix])
+
+    @Slot(float, result=QtCore.QPointF)
+    def tile_peak_gain(self, value):
+        """x: the highest single-tile reading (dBFS/Hz), y: dB above the point; y < 0 when there is nothing."""
+        spectrum = self.spectrum
+        if spectrum is None:
+            return QtCore.QPointF(0, -1)
+        with spectrum.data_update_lock:
+            got = tile_peak_gain(spectrum.sample_data, value)
+        return QtCore.QPointF(0, -1) if got is None else QtCore.QPointF(got[0], got[1])
 
     @Slot(float, result=QtCore.QPointF)
     def get_nearest_by_x(self, value):

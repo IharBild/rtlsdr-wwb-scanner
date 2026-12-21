@@ -276,6 +276,7 @@ CATALOG = {
     'just now': 'przed chwilą',
     'other scans': 'pozostałe skany',
     'selected scan': 'wybrany skan',
+    'peak in one tile': 'szczyt w jednym kafelku',
     '(Max hold: %1 passes)': '(Max hold: %1 przebiegów)',
     '(one continuous scan of the whole span would take %1)': '(ciągły skan całego zakresu zająłby %1)',
     'Back to the scan': 'Wróć do skanu',

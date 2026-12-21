@@ -1211,6 +1211,7 @@ Item {
             }
 
             Rectangle {
+                id: cursorPlaque
                 objectName: 'cursorPlaque'
                 readonly property var rule: {
                     var rr = root.regRegions, f = crosshair.dataValue.x;
@@ -1243,6 +1244,17 @@ Item {
                         color: colours.muted
                     }
                     Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
+                    Label {
+                        objectName: 'tilePeakLine'
+                        // V23.6: one tile read the point this much louder than the average of the tiles
+                        readonly property point tp: root.activeSpectrum && cursorPlaque.visible
+                                                    ? root.activeSpectrum.tile_peak_gain(crosshair.dataValue.x) : Qt.point(0, -1)
+                        visible: tp.y >= 3
+                        text: qsTr("peak in one tile") + ' ' + tp.x.toFixed(1) + ' dBFS/Hz (+' + tp.y.toFixed(1) + ' dB)'
+                        font.family: colours.mono
+                        font.pointSize: 9
+                        color: colours.muted
+                    }
                     Row {
                         readonly property var r: parent.parent.rule
                         visible: !!r
