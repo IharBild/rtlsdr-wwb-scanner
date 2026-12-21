@@ -4,6 +4,12 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- `tools/qa_v236_hw.py`: one command on the PC with the dongle checks what V23.6 changed (memory after import, time
+  of the receiver listing against the 10 s limit, gain step at band borders in off / log / on, settle 4096 against
+  16384 with the repeat noise for comparison) and writes `qa_v236_report_<date>/report.md`; `--record-iq` records IQ
+  tiles at the spur frequencies (terminator, antenna, microphone) for the DSP-1 check. Only reads the air; checked on
+  the simulator only (`--simulate`), not yet run on a dongle.
+
 - Fix (K-4, found on the owner's PC 21.12.2026): the step check at a band border took the noise floor from the border
   tile itself. A signal wider than the tile (a 7.8 MHz TV multiplex, tile 2.4 MHz) filled it, the floor was the signal,
   no bin stood 15 dB over it and the border stayed "not measured". The floor of each gain is now the quietest of the
