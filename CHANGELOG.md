@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- `tools/qa_airspy_hw.py`: one command on the PC with an Airspy Mini checks listing time, scans at 6 and 3 MS/s, repeatability and
+  the own lines after cleaning (A1-A6). Measured 21.12.2026: with a terminator the Airspy has own lines at multiples of 24 and 30 MHz;
+  they are hidden only after a floor calibration (terminator, same gain and rate), as for the own lines of the grid.
+
 - `tools/qa_airspy_hw.py`: the same for the Airspy Mini, no questions: time of the receiver listing, a short scan, 470-790 MHz
   at 6 and 3 MS/s (time, tiles, overload), repeatability of three scans, own lines at multiples of 6 MHz, and
   `tools/airspy_probe.py` with frequencies chosen from the scan. The gain per band (K-4) does not work on the

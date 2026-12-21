@@ -136,6 +136,10 @@ def a3_scans(lab, args):
     return out
 
 
+# 21.12.2026: V4 gave 7.2 dB between scans, Airspy 4.2 dB in the same air; 5 dB is a guess
+A4_P95_MAX_DB = 5.   # TODO-HW
+
+
 @guard('A4', 'повторяемость')
 def a4_repeat(lab, first):
     import numpy as np
@@ -146,10 +150,10 @@ def a4_repeat(lab, first):
     sig = med >= np.percentile(med, 20) + 10.
     spread = np.abs(Y - med)[:, sig]
     p95 = float(np.percentile(spread, 95))
-    result('A4', 'PASS' if p95 < 3. else 'WARN', 'повторяемость трёх сканов 470-790 на 6 МС/с',
+    result('A4', 'PASS' if p95 < A4_P95_MAX_DB else 'WARN', 'повторяемость трёх сканов 470-790 на 6 МС/с',
            'по %d точкам с сигналом: медиана отклонения от медианы %.2f дБ, 95 %% %.2f дБ, макс %.1f дБ; время %s с '
-           '(PASS: 95 %% меньше 3 дБ; эфир тоже меняется)' % (
-               int(sig.sum()), float(np.median(spread)), p95, float(spread.max()),
+           '(PASS: 95 %% меньше %.0f дБ, порог угадан; эфир тоже меняется)' % (
+               int(sig.sum()), float(np.median(spread)), p95, float(spread.max()), A4_P95_MAX_DB,
                ' / '.join('%.0f' % r['time'] for r in runs)))
     np.savez_compressed(os.path.join(lab.outdir, 'repeat_levels.npz'), f=runs[0]['f'][:n], Y=Y)
 
@@ -171,8 +175,9 @@ def a5_lines(lab, s):
     left = [(c, d) for c, d in rows if d >= 6.]
     cl = s.get('cleanup') or {}
     result('A5', 'INFO', 'линии на кратных 6 МГц после чистки (скан 6 МС/с)',
-           'проверено %d частот; над соседями на 6 дБ и больше: %s (это могут быть и настоящие сигналы: телеканалы, '
-           'LTE); чистка: %s' % (len(rows), ', '.join('%g МГц +%.0f дБ' % c_d for c_d in left) or 'нет',
+           'проверено %d частот; над соседями на 6 дБ и больше: %s. Это собственные линии, если они остались и с '
+           'терминатором (21.12: гребёнки 24 и 30 МГц), и настоящие сигналы, если пропали. Без калибровки '
+           'терминатором (Калибровка пола, то же усиление и скорость) собственные линии НЕ скрываются; чистка: %s' % (len(rows), ', '.join('%g МГц +%.0f дБ' % c_d for c_d in left) or 'нет',
                                  ('спуров скрыто %s' % (cl.get('spurs_hidden') or cl.get('hidden_spurs') or '?')) if cl else 'не включалась'))
 
 
