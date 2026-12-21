@@ -130,6 +130,12 @@ Versions up to V22.14 are described in [README.md](README.md).
   makes "WWB Scanner" on the desktop and in the Start menu with the icon of the window. The `.exe` that pip makes
   in `Scripts` keeps the icon of Python. Not run on Windows: the PowerShell text is checked by tests only.
 
+- Measurements for the PC, `tools/qa_v236_pc.py` (expert review DSP-5 and DSP-11, TODO-HW, not run on a dongle):
+  `dsp5` scans 240-260 and 105-120 MHz on the terminator with Start shifted by 100 kHz and names the ranges where the
+  floor differs more than the noise between two repeats (the V4 driver switching its input or notch filters inside a
+  tile); `dsp11` repeats a terminator scan and a narrow-window look at 489.6 MHz every 3 minutes from a cold start and
+  reports the drift of the floor (dB) and of the spur (Hz, ppm). Nothing in the program changes.
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
