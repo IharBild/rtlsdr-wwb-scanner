@@ -4,6 +4,12 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- `tools/qa_v236_hw.py`: one command on the PC with the dongle checks what V23.6 changed (memory after import, time
+  of the receiver listing against the 10 s limit, gain step at band borders in off / log / on, settle 4096 against
+  16384 with the repeat noise for comparison) and writes `qa_v236_report_<date>/report.md`; `--record-iq` records IQ
+  tiles at the spur frequencies (terminator, antenna, microphone) for the DSP-1 check. Only reads the air; checked on
+  the simulator only (`--simulate`), not yet run on a dongle.
+
 - Less committed memory: the package sets `OPENBLAS_NUM_THREADS=1` before numpy is imported (a value the user sets stays).
   The program never calls BLAS, but numpy's OpenBLAS started one thread per logical CPU at import and reserved 32 MB
   for each. Measured on the owner's PC (12 logical CPUs, bare `import numpy`, Private Bytes): 370 MB before, 16-17 MB
