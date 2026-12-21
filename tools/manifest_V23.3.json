@@ -88,7 +88,7 @@
   "ui/pyside/qml/ButtonBox.qml": "5b060957f4a1edea6c16ce4cc67454a6e40c056f43da793e5500d99860c46ee4",
   "ui/pyside/qml/ButtonOutline.qml": "7aec045fdab0df2944375812b108d0ee520c20724a3717bcb613d7fdbfca77cc",
   "ui/pyside/qml/ChartSelect.qml": "f65bc5d65b45d3aef5b5b8800020cc5787081407b813db6b20af955578cfd4d2",
-  "ui/pyside/qml/ChartSelectDelegate.qml": "e40d2033c7e3eeff3b9b937fdec0822e443207671124791b9163bc8582fdd4ac",
+  "ui/pyside/qml/ChartSelectDelegate.qml": "5fae6f648f250dc83b2861b7517d2e61ec5b739a44b8df7dae394488fc017e68",
   "ui/pyside/qml/Crosshair.qml": "641b187c36058d4780f63402240d2fcab9190acee3f22fd27896f2be595b632d",
   "ui/pyside/qml/DeviceConfigPopup.qml": "67a2c15cb4073295b72036e7bb8e25b0ae4c7bbc097e464f8e68e6d834661512",
   "ui/pyside/qml/DialogHeader.qml": "e130b110cede6f0468975e969f545a816caaa01ec6e76e8ea9d0bf8aecc8472f",

@@ -32,12 +32,12 @@ RadioDelegate {
     ToolTip.delay: 900
     ToolTip.text: nameLabel.truncated ? control.itemName + (age !== '' ? '\n' + age : '') : age
 
-    // the card of the mockup: accent bar of the selected scan, box, dot of the curve colour,
+    // the card of the mockup: accent bar of the selected scan, the box in the curve colour (V23.6, UX-14: no separate dot),
     // the name over the range and the date
     contentItem: Item {
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            x: dot.x + dot.width + 8 - control.leftPadding
+            x: visibleCheckBox.x + visibleCheckBox.width + 8 - control.leftPadding
             width: parent.width - x - (control.live ? liveLabel.width + 8 : menuBtn.width)
             spacing: 1
             Label {
@@ -88,6 +88,26 @@ RadioDelegate {
         ToolTip.text: tip
         x: 18
         y: (control.height - height) / 2
+        // V23.6 (UX-14): the box has the colour of the curve; filled = shown on the graph
+        readonly property color curveColour: control.itemColor
+        indicator: Rectangle {
+            objectName: 'scanColorBar'
+            x: visibleCheckBox.leftPadding
+            y: (visibleCheckBox.height - height) / 2
+            implicitWidth: 18; implicitHeight: 18
+            radius: 4
+            color: visibleCheckBox.checked ? visibleCheckBox.curveColour : "transparent"
+            border.width: 2
+            border.color: visibleCheckBox.curveColour
+            Text {
+                anchors.centerIn: parent
+                visible: visibleCheckBox.checked
+                text: '\u2713'
+                font.bold: true
+                font.pointSize: tsz.pt(9)
+                color: tk.dark ? "#10141a" : "#ffffff"
+            }
+        }
         onToggled: {
             control.visibleCheckBoxPressed(control.itemIndex, visibleCheckBox.checked);
         }
@@ -126,15 +146,6 @@ RadioDelegate {
             enabled: control.canDelete
             onTriggered: control.deleteRequested(control.itemIndex)
         }
-    }
-    // the colour of this scan on the graph
-    Rectangle {
-        id: dot
-        objectName: 'scanColorBar'
-        x: visibleCheckBox.x + visibleCheckBox.width + 8
-        y: (control.height - height) / 2
-        width: 10; height: 10; radius: 5
-        color: control.itemColor
     }
     // the selected scan: an accent bar at the left edge
     indicator: Rectangle {

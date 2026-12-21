@@ -14,6 +14,7 @@ Versions up to V22.14 are described in [README.md](README.md).
   number fields are 9 pt now.
 - Buttons that read as text (UX-15): Suggest gain, Check the frequency scale and Reset to tested values have the edge
   and fill of the other buttons.
+- Scan card (UX-14): no separate colour dot; the box with the tick is in the colour of the curve (filled = shown).
 - Empty plot (UX-12): before the first scan the axes show the planned range (Start - End of the toolbar, level
   -110...-40 dBFS/Hz) instead of a bare grid; the first scan replaces them.
 - Scroll line (UX-10): the line that moves the view under the plot is shown only when the view is zoomed.
