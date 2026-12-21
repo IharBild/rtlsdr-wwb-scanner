@@ -2,13 +2,22 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
-## V23.6 (in work, branch v23.6-openblas-threads)
+## V23.6 (in work)
 
 - Less committed memory: the package sets `OPENBLAS_NUM_THREADS=1` before numpy is imported (a value the user sets stays).
   The program never calls BLAS, but numpy's OpenBLAS started one thread per logical CPU at import and reserved 32 MB
   for each. Measured on the owner's PC (12 logical CPUs, bare `import numpy`, Private Bytes): 370 MB before, 16-17 MB
   with one thread. This is committed memory, not RAM in use. Scan speed unchanged (qa_perf: 297 tiles 19.53 s against
   19.50 s). Not measured: the whole window, macOS.
+
+- Portable build: 158 more unused Qt files left out (Qt Quick Shapes and Effects, StateMachine, XmlListModel, Sql,
+  QuickTest, VectorImage, Qt.labs.* except folderlistmodel, QML debugger plugins). A full run of ``tools/qa_ui.py``
+  (57 checks) loaded 27 of the 58 Qt libraries of the build; none of the removed ones. Linux build, measured: folder
+  270 -> 264 MB, tar.xz 71.1 -> 69.7 MB; ``--selftest`` of both builds gives the same lines (its one FAIL, no
+  librtlsdr in the sandbox, is the same in both). Windows and macOS: not measured; the spec filter names the Windows
+  ``Qt6*.dll`` files and the macOS names are not checked, so on macOS the effect may be smaller.
+  ``tests/test_portable_spec_unused_qt.py`` keeps the libraries the window loads and ``Qt.labs.folderlistmodel`` (the
+  file dialog fallback imports it).
 
 ## V23.5 (in work, branch v23.5-accuracy)
 

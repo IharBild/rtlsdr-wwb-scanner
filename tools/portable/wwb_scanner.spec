@@ -48,11 +48,21 @@ UNUSED_QML = ('Qt3D', 'Qt5Compat', 'QtDataVisualization', 'QtGraphs', 'QtLocatio
               'QtQuick/Particles', 'QtQuick/Scene2D', 'QtQuick/Scene3D', 'QtQuick/Timeline',
               'QtQuick/VirtualKeyboard', 'QtQuick/LocalStorage', 'QtQuick/VectorImage',
               'QtQuick/Controls/Imagine', 'QtQuick/Controls/Material', 'QtQuick/Controls/Universal',
-              'QtQuick/Controls/FluentWinUI3', 'QtQuick/Controls/designer')
+              'QtQuick/Controls/FluentWinUI3', 'QtQuick/Controls/designer',
+              # 21.12.2026: not loaded in a full run of tools/qa_ui.py and not imported by any QML file of the program or
+              # of the Qt Quick pieces it uses (Shapes: only Basic/SelectionRectangle.qml, which the program does not
+              # use; Effects: only FluentWinUI3). Qt/labs/folderlistmodel STAYS: the file dialog fallback of
+              # Qt Quick Dialogs imports it (tests/test_portable_spec_unused_qt.py)
+              'QtQuick/Shapes', 'QtQuick/Effects', 'QtQml/StateMachine', 'QtQml/XmlListModel', 'QtQml/DesignSupport',
+              'Qt/labs/animation', 'Qt/labs/assetdownloader', 'Qt/labs/platform', 'Qt/labs/qmlmodels',
+              'Qt/labs/settings', 'Qt/labs/sharedimage', 'Qt/labs/synchronizer', 'Qt/labs/wavefrontmesh',
+              'Qt/labs/StyleKit')
 UNUSED_LIB = re.compile(r'Qt6(Quick3D|3D|Graphs|DataVisualization|Location|Multimedia|Positioning|'
                         r'RemoteObjects|Scxml|Sensors|Test|TextToSpeech|WebChannel|WebSockets|WebView|'
                         r'WebEngine|QuickParticles|QuickTimeline|VirtualKeyboard|ShaderTools|Pdf|'
-                        r'Core5Compat|LabsStyleKit|SpatialAudio|QuickControls2(Imagine|Material|'
+                        r'StateMachine|QuickShapes|QuickEffects|QuickTest|Sql|QuickVectorImage|QmlXmlListModel|QmlDesignSupport|'
+                        r'Labs(?!FolderListModel)|'
+                        r'Core5Compat|SpatialAudio|QuickControls2(Imagine|Material|'
                         r'Universal|FluentWinUI3))', re.I)
 # the Qt texts of the languages of the window that have them (tests check this against i18n._QT_LOCALE)
 KEEP_QT_TEXTS = re.compile(r'^qtbase_(ru|pl|uk)\.qm$')
@@ -69,7 +79,8 @@ UNUSED_FILES = {'opengl32sw.dll', 'libssl-3-x64.dll', 'libcrypto-3-x64.dll'}
 def used(entry):
     dest = entry[0].replace('\\', '/')
     name = dest.rsplit('/', 1)[-1]
-    if name.lower() in UNUSED_FILES or '/plugins/tls/' in '/' + dest:
+    # 21.12.2026: qmltooling = the QML debugger and profiler plugins (not needed in a program that is not debugged)
+    if name.lower() in UNUSED_FILES or '/plugins/tls/' in '/' + dest or '/plugins/qmltooling/' in '/' + dest:
         return False
     if UNUSED_QML_RE.search(dest):
         return False
