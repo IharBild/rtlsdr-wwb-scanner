@@ -17,6 +17,7 @@
   <g clip-path="url(#tile)">
     <rect width="1024" height="1024" fill="url(#bg)"/>
     <rect width="1024" height="1024" fill="url(#glow)"/>
+    <g id="art" transform="translate(512 510) scale(0.92) translate(-512 -452.3)">
     <path d="M 392.76 544.47 A 272.00 272.00 0 0 1 392.76 55.53" fill="none" stroke="#6FD2FF" stroke-width="26" stroke-opacity="0.60" stroke-linecap="round"/>
     <path d="M 631.24 55.53 A 272.00 272.00 0 0 1 631.24 544.47" fill="none" stroke="#6FD2FF" stroke-width="26" stroke-opacity="0.60" stroke-linecap="round"/>
     <path d="M 423.45 481.56 A 202.00 202.00 0 0 1 423.45 118.44" fill="none" stroke="#6FD2FF" stroke-width="30" stroke-opacity="0.82" stroke-linecap="round"/>
@@ -28,6 +29,7 @@
     <circle cx="512" cy="300" r="26" fill="#FFE3A0"/>
     <path d="M 438 790 L 586 790 L 566 850 L 458 850 Z" fill="#C9D6E3"/>
     <rect x="412" y="842" width="200" height="24" rx="12" fill="#9FB1C4"/>
+    </g>
   </g>
   <rect x="3" y="3" width="1018" height="1018" rx="198" ry="198"
         fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="3"/>
