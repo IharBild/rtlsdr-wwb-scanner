@@ -592,6 +592,7 @@ ApplicationWindow {
             onQuickStart: manualDialog.show('quick-start')
             showRegulation: bandSettings.showRegulation
             country: bandSettings.country
+            plannedRange: [scanControls.startFreq, scanControls.endFreq]
             scanRunning: scanControls.scanRunning
             scanProgress: scanner.progress
             scanNote: scanControls.stateText

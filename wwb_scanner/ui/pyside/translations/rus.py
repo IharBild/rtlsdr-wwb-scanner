@@ -144,7 +144,6 @@ CATALOG = {
     'Sweep Overlap Ratio': 'Перекрытие проходов',
     'Window Parameters': 'Параметры окна',
     'Window Size': 'Размер окна',
-    'Resolution: \n%1 MHz': 'Разрешение: \n%1 МГц',
     'Reset to tested values': 'Вернуть проверенные значения',
     'Samples, sweeps, overlap and window go back to the values the program was tested with.': 'Отсчёты, проходы, перекрытие и окно возвращаются к значениям, с которыми программа проверялась.',
     'Clean scan': 'Очистка скана',
@@ -341,6 +340,10 @@ CATALOG = {
     'Larger': 'Очень крупный',
     'Text size': 'Размер текста',
     'The new text size is used after the program is restarted.': 'Новый размер текста вступит в силу после перезапуска программы.',
+    'Remove from the list': 'Убрать из списка',
+    'Gain, dB': 'Усиление, дБ',
+    'Spectrum plot': 'График спектра',
+    'Resolution: %1 kHz': 'Разрешение: %1 кГц',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

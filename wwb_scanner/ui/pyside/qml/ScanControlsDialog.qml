@@ -239,7 +239,7 @@ Dialog {
                     property bool isEvenFreq: freqResolutionLbl.value*1e6 == parseInt(freqResolutionLbl.value*1e6)
                     // not by colour alone: a step that is not a whole number of Hz gets a mark
                     text: (freqResolutionLbl.isEvenFreq ? '' : '\u26a0 ')
-                          + qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString()).replace('\n', '')
+                          + qsTr("Resolution: %1 kHz").arg(parseFloat((freqResolutionLbl.value * 1000).toFixed(3)).toString())
                     font.pointSize: tsz.pt(9)
                     elide: Text.ElideRight
                     states: [

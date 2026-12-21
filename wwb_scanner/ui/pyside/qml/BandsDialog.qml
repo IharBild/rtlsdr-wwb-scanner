@@ -441,6 +441,7 @@ Dialog {
                                 }
                                 ToolButton {
                                     text: '\u2715'
+                                    Accessible.name: qsTr("Remove from the list")
                                     implicitHeight: 24
                                     implicitWidth: 28
                                     onClicked: Qt.callLater(root.setChosen, model.id, false)

@@ -25,6 +25,15 @@ Item {
     readonly property bool selectedHidden: !!activeSpectrum && activeSpectrum.graphVisible === false
     readonly property string levelUnit: 'dBFS/Hz'      // V21.0
     property alias levelAxis: axisY
+    property alias freqAxis: axisX
+    // V23.6 (UX-12): [lo, hi] MHz of the planned scan; with no scan the axes show it instead of a bare grid
+    property var plannedRange: []
+    onPlannedRangeChanged: showPlanned()
+    function showPlanned() {
+        if (chartSelect.count > 0 || plannedRange.length !== 2 || !(plannedRange[1] > plannedRange[0]))
+            return;
+        viewController.setDataExtents(Qt.point(plannedRange[0], -110), Qt.point(plannedRange[1], -40));
+    }
     // own spurs of the RTL-SDR Blog V4 (multiples of its 28.8 MHz crystal),
     // measured without antenna: 3 dB or more above its noise (V10-V15)
     readonly property var spurFreqs: [86.4, 115.2, 144.0, 172.8, 201.6, 230.4, 259.2, 288.0,
@@ -317,6 +326,7 @@ Item {
             }
         }
         if (minValue == null || maxValue == null){
+            root.showPlanned();
             return;
         }
         // a running scan: the whole asked range is in view, the unread part hatched
@@ -561,6 +571,7 @@ Item {
         anchors.right: sidePanel.left
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12            // inside the frame of the plot, as in the mockup
+        visible: !viewController.isDefault   // V23.6 (UX-10): no zoom, no scroll line
         z: 6
         height: implicitHeight
         controller: viewController
@@ -671,6 +682,8 @@ Item {
             }
             ChartView {
                 id: chart
+                Accessible.name: qsTr("Spectrum plot")
+                Accessible.role: Accessible.Graphic
                 anchors.fill: parent
                 antialiasing: true
                 legend.visible: false

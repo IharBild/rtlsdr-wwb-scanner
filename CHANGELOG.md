@@ -4,6 +4,11 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work, branches v23.6-ux-visibility and v23.6-peak-readout)
 
+- Empty plot (UX-12): before the first scan the axes show the planned range (Start - End of the toolbar, level
+  -110...-40 dBFS/Hz) instead of a bare grid; the first scan replaces them.
+- Scroll line (UX-10): the line that moves the view under the plot is shown only when the view is zoomed.
+- Names for screen readers (UX-13): the remove cross in Bands, the gain box and the plot have an Accessible.name.
+- Scan settings (UX-8, part): the resolution is told in kHz ("Resolution: 25 kHz"), not "0.025 MHz".
 - Colour-blind-safe rule colours (UX-5): the six colours of the country rules were changed so that every pair stays
   apart for normal sight and for protan, deutan and tritan (CIEDE2000 >= 12 and >= 9; test `tests/colour_science.py`).
   A segment too narrow for its name shows one mark (tick, R, A, L, !, cross). Free stays green, not allowed stays red.

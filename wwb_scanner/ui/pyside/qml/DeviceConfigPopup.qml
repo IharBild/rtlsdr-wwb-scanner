@@ -405,6 +405,7 @@ Dialog {
             SpinBox {
                 id: gainSelect
                 objectName: 'gainSelect'
+                Accessible.name: qsTr("Gain, dB")
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
                 leftPadding: 44
