@@ -34,7 +34,7 @@ Item {
         anchors.leftMargin: 16
         anchors.rightMargin: 16
         spacing: 8
-        Rectangle { width: 8; height: 8; radius: 4; color: colours.ok }
+        Rectangle { width: 8; height: 8; radius: 4; color: colours.threshold }
         Label {
             id: label
             objectName: 'thresholdText'
@@ -42,7 +42,7 @@ Item {
                   + (root.freeMhz >= 0 ? ' · ' + qsTr("free: %1 MHz").arg(root.widthText(root.freeMhz)) : '')
             font.family: colours.mono
             font.pointSize: 9
-            color: colours.ok
+            color: colours.threshold
             elide: Text.ElideRight
             Layout.fillWidth: true
             Layout.maximumWidth: implicitWidth + 1

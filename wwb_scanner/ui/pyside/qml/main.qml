@@ -111,6 +111,7 @@ ApplicationWindow {
         property bool showLossBands: true
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
+        property bool showMarksLegend: false    // V23.6 (UX-4): View > Legend of marks
         property int passes: 1                  // max hold: scans in a row
         property bool showHiddenSpurMarks: false
         property bool highlightSelected: true
@@ -269,6 +270,12 @@ ApplicationWindow {
                 onTriggered: uiSettings.showProductMarks = checked
             }
             Action {
+                text: qsTr("Legend of &marks")
+                checkable: true
+                checked: uiSettings.showMarksLegend
+                onTriggered: uiSettings.showMarksLegend = checked
+            }
+            Action {
                 text: qsTr("Marks of &hidden spurs")
                 shortcut: "Ctrl+2"
                 checkable: true
@@ -317,6 +324,19 @@ ApplicationWindow {
 
     // Hot keys that are not in a menu: the scan and the view of the graph
     Action { shortcut: "F5"; onTriggered: scanControls.toggleScan() }
+    // UX-3: Ctrl+F shows the free ranges (the threshold and the green bands); again: hides them
+    Action {
+        id: freeShortcut
+        shortcut: "Ctrl+F"
+        onTriggered: {
+            if (freeDialog.shown) {
+                freeDialog.close();
+                freeDialog.hideThreshold();
+            } else {
+                freeDialog.open();
+            }
+        }
+    }
     Action { shortcut: "Ctrl+="; onTriggered: chartWrapper.zoomIn() }
     Action { shortcut: "Ctrl++"; onTriggered: chartWrapper.zoomIn() }
     Action { shortcut: "Ctrl+-"; onTriggered: chartWrapper.zoomOut() }
@@ -540,6 +560,7 @@ ApplicationWindow {
             showLossBands: uiSettings.showLossBands
             showImageMarks: uiSettings.showImageMarks
             showProductMarks: uiSettings.showProductMarks
+            showLegend: uiSettings.showMarksLegend
             regRegions: bandsData.regions(bandSettings.country)
             ownFrequencies: scanAids ? scanAids.ownFrequencies(bandSettings.own) : []
             showThreshold: !!freeDialog && freeDialog.shown

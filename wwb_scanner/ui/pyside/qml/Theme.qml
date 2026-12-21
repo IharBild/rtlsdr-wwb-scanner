@@ -36,6 +36,8 @@ QtObject {
     readonly property color error: dark ? "#ff6b6b" : "#b3261e"
     readonly property color warning: dark ? "#f59e0b" : "#8a5a00"
     readonly property color ok: dark ? "#22c55e" : "#17782f"
+    // the threshold of Bands > Free ranges: not a green (free ranges and own frequencies are green)
+    readonly property color threshold: dark ? "#38d6c9" : "#0b6b66"
     readonly property color muted: dark ? "#bdc8d1" : "#3e484f"
     readonly property color card: dark ? "#171c20" : "#eff4f9"
     readonly property color line: dark ? "#3e484f" : "#bdc8d1"

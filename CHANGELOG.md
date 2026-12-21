@@ -2,6 +2,15 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.6 (in work, branch v23.6-ux-visibility)
+
+- Free ranges are easy to see (expert review UX-3): the green bands are twice as strong (0.12 -> 0.24), a solid track
+  of 6 px runs along the foot of the plot above the strip of the country rules, the threshold has its own colour
+  (teal, `Theme.threshold`) instead of one more green, and Ctrl+F shows the free ranges and hides them again.
+- Legend of marks (UX-4): View > Legend of marks (off by default) lists the colours of the marks that are switched
+  on: lost sensitivity, not measurable, image, dongle product, hidden spur, kept carrier, free range, threshold, own
+  frequency. Texts in Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a

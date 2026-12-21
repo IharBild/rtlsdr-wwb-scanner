@@ -61,6 +61,7 @@ Item {
     property bool showLossBands: true     // V20.3: View > Lost sensitivity bands
     property bool showImageMarks: true    // V20.3: View > Removed image marks
     property bool showProductMarks: true  // V21.2: View > Dongle product marks
+    property bool showLegend: false       // V23.6 (UX-4): View > Legend of marks
     property alias theme: chart.theme
     property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
     property bool showThreshold: false    // while Bands > Free ranges is open, and after it until it is hidden
@@ -1001,14 +1002,28 @@ Item {
                 Repeater {
                     objectName: 'freeSpanRepeater'
                     model: root.showThreshold ? root.freeSpans : []
-                    Rectangle {
+                    Item {
                         property real span: axisX.max - axisX.min
                         visible: span > 0 && modelData[1] > axisX.min && modelData[0] < axisX.max
                         x: span > 0 ? Math.max(0, (modelData[0] - axisX.min) / span * ownMarks.width) : 0
                         width: span > 0 ? Math.max(2, Math.min(ownMarks.width, (modelData[1] - axisX.min) / span * ownMarks.width) - x) : 0
                         height: ownMarks.height
-                        color: root.darkUi ? '#5fd07a' : '#1d8a3a'
-                        opacity: 0.12
+                        Rectangle {
+                            objectName: 'freeBand'
+                            anchors.fill: parent
+                            color: root.darkUi ? '#5fd07a' : '#1d8a3a'
+                            opacity: 0.24                // UX-3: 0.12 was 1.2:1 on the plot
+                        }
+                        // UX-3: a solid track along the foot of the plot, readable where the band is not
+                        Rectangle {
+                            objectName: 'freeTrack'
+                            width: parent.width
+                            height: 6
+                            // above the strip of the country rules (16 px), when it is there
+                            y: parent.height - height - (root.showRegulation && root.regRegions.length > 0 ? 17 : 0)
+                            color: root.darkUi ? '#5fd07a' : '#1d8a3a'
+                            opacity: 0.9
+                        }
                     }
                 }
                 Rectangle {
@@ -1020,7 +1035,7 @@ Item {
                     y: span > 0 ? (axisY.max - root.thresholdLevel) / span * ownMarks.height : 0
                     width: ownMarks.width
                     height: 1
-                    color: colours.ok
+                    color: colours.threshold
                 }
                 Rectangle {
                     objectName: 'thresholdTag'
@@ -1032,12 +1047,12 @@ Item {
                     height: tagLabel.implicitHeight + 2
                     radius: 3
                     color: colours.card
-                    border.color: colours.ok
+                    border.color: colours.threshold
                     Label {
                         id: tagLabel
                         anchors.centerIn: parent
                         text: root.thresholdLevel.toFixed(0)
-                        color: colours.ok
+                        color: colours.threshold
                         font.family: colours.mono
                         font.pointSize: 9
                     }
@@ -1086,6 +1101,58 @@ Item {
                             transformOrigin: Item.TopLeft
                             x: 2
                             y: parent.height - (parent.kept ? 4 : 28)
+                        }
+                    }
+                }
+            }
+
+            // V23.6 (UX-4): what the colours of the marks mean; only the marks that are switched on
+            Rectangle {
+                id: marksLegend
+                objectName: 'marksLegend'
+                visible: root.showLegend && legendModel.length > 0
+                readonly property var legendModel: {
+                    var rows = [];
+                    if (root.showLossBands)
+                        rows.push({key: 'loss', color: root.darkUi ? '#f59e0b' : '#8a5a00', text: qsTr("Lost sensitivity near a strong signal")});
+                    rows.push({key: 'unmeasurable', color: '#d84040', text: qsTr("Not measurable: the dongle clipped")});
+                    if (root.showImageMarks)
+                        rows.push({key: 'image', color: root.darkUi ? '#9a7cd8' : '#6b4bb8', text: qsTr("Possible image of a strong signal")});
+                    if (root.showProductMarks)
+                        rows.push({key: 'product', color: root.darkUi ? '#e0569a' : '#b02a74', text: qsTr("Product of the dongle")});
+                    if (root.showSpurs) {
+                        rows.push({key: 'spur', color: root.darkUi ? '#c8913a' : '#8a5e10', text: qsTr("Spur of the dongle, hidden")});
+                        rows.push({key: 'spurKept', color: root.darkUi ? '#ff9d2e' : '#a85a00', text: qsTr("Strong carrier on the spur grid, kept")});
+                    }
+                    if (root.showThreshold) {
+                        rows.push({key: 'free', color: root.darkUi ? '#5fd07a' : '#1d8a3a', text: qsTr("Free range")});
+                        rows.push({key: 'threshold', color: colours.threshold, text: qsTr("Threshold of the free ranges")});
+                    }
+                    if (root.ownFrequencies.length > 0)
+                        rows.push({key: 'own', color: '#43b05c', text: qsTr("My frequency")});
+                    return rows;
+                }
+                x: chart.plotArea.x + chart.plotArea.width - width - 8      // right: the threshold tag is at the left
+                y: chart.plotArea.y + chart.plotArea.height - height - 28
+                width: legendColumn.implicitWidth + 16
+                height: legendColumn.implicitHeight + 12
+                radius: 4
+                color: colours.card
+                opacity: 0.94
+                border.color: colours.line
+                Column {
+                    id: legendColumn
+                    x: 8
+                    y: 6
+                    spacing: 3
+                    Repeater {
+                        model: marksLegend.legendModel
+                        Row {
+                            objectName: 'legendRow'
+                            property string key: modelData.key
+                            spacing: 8
+                            Rectangle { width: 14; height: 8; radius: 1; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
+                            Label { text: modelData.text; color: colours.muted; font.pointSize: 9 }
                         }
                     }
                 }
