@@ -409,6 +409,7 @@ AppDialog {
                             objectName: 'suggestGainButton'
                             text: qsTr("Suggest gain")
                             onClicked: root.suggestGain()
+                            background: ButtonOutline { control: suggestGainBtn }
                         }
                         InfoTip {
                             anchors.verticalCenter: parent.verticalCenter
@@ -423,6 +424,7 @@ AppDialog {
                             objectName: 'checkScaleButton'
                             text: qsTr("Check the frequency scale")
                             onClicked: root.scanner.checkFrequencyScale()
+                            background: ButtonOutline { control: checkScaleBtn }
                         }
                         InfoTip {
                             anchors.verticalCenter: parent.verticalCenter
@@ -664,6 +666,7 @@ AppDialog {
                     text: qsTr("Reset to tested values")
                     enabled: !!root.scanner
                     onClicked: root.resetToTested()
+                    background: ButtonOutline { control: resetButton }
                 }
                 InfoTip {
                     objectName: 'resetInfoTip'

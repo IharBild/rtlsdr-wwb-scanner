@@ -12,6 +12,8 @@ Versions up to V22.14 are described in [README.md](README.md).
 - Scan profiles (UX-16): Fast, Standard, Precise in Scan settings set the sweeps per scan (10, 20, 40). Standard is the
   tested value, Precise the value of V23.0; Fast (10) was not measured on a dongle (TODO-HW). The 8 pt labels of the
   number fields are 9 pt now.
+- Buttons that read as text (UX-15): Suggest gain, Check the frequency scale and Reset to tested values have the edge
+  and fill of the other buttons.
 - Empty plot (UX-12): before the first scan the axes show the planned range (Start - End of the toolbar, level
   -110...-40 dBFS/Hz) instead of a bare grid; the first scan replaces them.
 - Scroll line (UX-10): the line that moves the view under the plot is shown only when the view is zoomed.
