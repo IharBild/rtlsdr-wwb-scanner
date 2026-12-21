@@ -18,6 +18,19 @@ def airspy_serials():
     return airspy.available_serial_numbers()
 
 
+# 21.12.2026 (ARCH-7): the list of receivers is read in the window thread (when the Receiver window opens, on
+# "refresh", at Start). A driver call that never returns froze the window for good; every call of the listing
+# has this time limit now. TODO-HW: the time of a real listing is not measured (a working one takes well under
+# a second); the scan uses 20 s for opening a dongle (sdrwrapper.OPEN_TIMEOUT_S), a window must not wait that long.
+LIST_TIMEOUT_S = 10.
+
+
+def _limited(func, *args):
+    """``func(*args)`` in a helper thread with the limit LIST_TIMEOUT_S; SdrTimeout when it does not return."""
+    from wwb_scanner.scanner.sample_processing import run_with_timeout
+    return run_with_timeout(func, LIST_TIMEOUT_S, *args)
+
+
 # V23: keys of the Airspy receivers in the device list, after the RTL-SDR dongles
 AIRSPY_KEY = 1000
 
@@ -93,11 +106,21 @@ class DeviceInfo(GenericQObject):
     def _s_model(self, value): self._generic_setter('_model', value)
     model = Property(str, _g_model, _s_model, notify=_n_model)
 
-    def _get_info_from_device(self, sdr):
+    @staticmethod
+    def _read_device(sdr):
+        """Only the driver calls: no Qt property is touched, so this may run in a helper thread."""
         tuner_type = sdr.get_tuner_type()
-        self.tuner_type = TUNER_TYPE(tuner_type).name
-        self.gains = [g / 10 for g in sdr.gain_values]
-        found = scan_dll.identify(sdr)
+        gains = [g / 10 for g in sdr.gain_values]
+        return TUNER_TYPE(tuner_type).name, gains, scan_dll.identify(sdr)
+
+    def _get_info_from_device(self, sdr):
+        self._apply_device(self._read_device(sdr))
+
+    def _apply_device(self, info):
+        """The entry of the list is set in the window thread (the signals of its properties go to QML)."""
+        tuner_name, gains, found = info
+        self.tuner_type = tuner_name
+        self.gains = gains
         if found is not None:
             self.model = found.key
             logger.info('dongle %s: %s (USB strings "%s" / "%s")', self.device_index,
@@ -108,12 +131,15 @@ class DeviceInfo(GenericQObject):
     def get_info_from_device_index(self, device_index):
         self.device_index = device_index
         if self.device_serial is None:
-            self.device_serial = _rtlsdr().get_device_serial_addresses()[device_index]
-        sdr = _rtlsdr()(device_index)
-        try:                       # V18.1 (audit 1.6): always closed
-            self._get_info_from_device(sdr)
-        finally:
-            sdr.close()
+            self.device_serial = _limited(_rtlsdr().get_device_serial_addresses)[device_index]
+
+        def read():
+            sdr = _rtlsdr()(device_index)
+            try:                   # V18.1 (audit 1.6): always closed
+                return self._read_device(sdr)
+            finally:
+                sdr.close()
+        self._apply_device(_limited(read))      # 21.12.2026: read with a time limit, applied here
     def get_info_from_device_serial(self, device_serial):
         self.device_serial = device_serial
         if self.device_index is None:
@@ -167,7 +193,7 @@ class DeviceInfoList(GenericQObject):
 
     def _update_airspy(self):
         try:
-            serials = list(airspy_serials())
+            serials = list(_limited(airspy_serials))
         except Exception as exc:
             logger.warning('Could not list the Airspy receivers: %s', exc)
             return
@@ -199,8 +225,9 @@ class DeviceInfoList(GenericQObject):
         another program, is skipped with a message; dongles no longer
         plugged in leave the list."""
         logger.debug('update_devices')     # V22.9 (audit AUD-28): was print
+        from wwb_scanner.scanner.sample_processing import SdrTimeout
         try:
-            device_serials = list(_rtlsdr().get_device_serial_addresses())
+            device_serials = list(_limited(_rtlsdr().get_device_serial_addresses))
         except Exception as exc:
             logger.warning('Could not list the RTL-SDR dongles: %s', exc)
             return
@@ -223,6 +250,11 @@ class DeviceInfoList(GenericQObject):
                 continue
             try:
                 device = self.add_device(i, device_serial)
+            except SdrTimeout:
+                self._devices_by_index.pop(i, None)
+                logger.warning('Dongle %d (%s) did not answer within %.0f s: unplug it, plug it back in '
+                               'and refresh the list', i, device_serial, LIST_TIMEOUT_S)
+                continue
             except Exception as exc:
                 self._devices_by_index.pop(i, None)
                 logger.warning('Dongle %d (%s) can not be opened - pulled out, or busy in another '

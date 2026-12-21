@@ -2,6 +2,14 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.6 (in work, branch v23.6-driver-timeouts)
+
+- The list of receivers (read in the window thread when the Receiver window opens, on "refresh" and at Start) has a
+  time limit on every driver call (expert review ARCH-7): a dongle or driver that does not answer no longer freezes
+  the window for good; the list stays as it was and the log says which dongle did not answer. The dongle is read in
+  a helper thread and its entry is set in the window thread. The limit, 10 s, is a guess: the time of a real
+  listing is not measured (`# TODO-HW`). Tests: `tests/test_ui_device_list_timeout.py`.
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
