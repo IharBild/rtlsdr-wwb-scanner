@@ -61,6 +61,9 @@ Item {
     property bool showLossBands: true     // V20.3: View > Lost sensitivity bands
     property bool showImageMarks: true    // V20.3: View > Removed image marks
     property bool showProductMarks: true  // V21.2: View > Dongle product marks
+    property bool showIntermittentMarks: false   // V23.6 item 3: View > Intermittent signal marks (off by default)
+    readonly property bool intermittentVisible: showIntermittentMarks && !!activeSpectrum &&
+                                                (activeSpectrum.intermittentMarks || []).length > 0
     property alias theme: chart.theme
     property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
     property bool showThreshold: false    // while Bands > Free ranges is open, and after it until it is hidden
@@ -1044,6 +1047,30 @@ Item {
                 }
             }
 
+            // V23.6 item 3: where one tile read a signal 3 dB or more louder than the average of the tiles (drawn only)
+            Item {
+                id: intermittentMarks
+                x: chart.plotArea.x
+                y: chart.plotArea.y
+                width: chart.plotArea.width
+                height: chart.plotArea.height
+                visible: root.intermittentVisible
+                clip: true
+                Repeater {
+                    objectName: 'intermittentMarkRepeater'
+                    model: root.intermittentVisible ? root.activeSpectrum.intermittentMarks : []
+                    Rectangle {
+                        property real span: axisX.max - axisX.min
+                        visible: span > 0 && modelData.f >= axisX.min && modelData.f <= axisX.max
+                        x: span > 0 ? (modelData.f - axisX.min) / span * intermittentMarks.width - 1 : 0
+                        y: 0
+                        width: 2
+                        height: 12
+                        color: '#2dd4bf'
+                    }
+                }
+            }
+
             // V16: marks of the dongle's own spurs (not in the data, only drawn)
             Item {
                 id: spurMarks
@@ -1397,7 +1424,7 @@ Item {
       // what the colours of the curves mean, on top of the list (mockup); for two scans or more
       Item {
         objectName: 'scanLegend'
-        readonly property bool wanted: root.highlightSelected && chartSelect.count > 1
+        readonly property bool wanted: (root.highlightSelected && chartSelect.count > 1) || root.intermittentVisible
         visible: wanted
         Layout.fillWidth: true
         Layout.preferredHeight: legendFlow.implicitHeight + 8
@@ -1406,11 +1433,20 @@ Item {
           anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 4 }
           spacing: 14
           Repeater {
-            model: [{c: colours.traceActive, t: qsTr("selected scan")},
-                    {c: colours.traceCompareA, t: qsTr("other scans")}]
+            model: {
+              var m = [];
+              if (root.highlightSelected && chartSelect.count > 1) {
+                m.push({c: colours.traceActive, t: qsTr("selected scan")});
+                m.push({c: colours.traceCompareA, t: qsTr("other scans")});
+              }
+              if (root.intermittentVisible)
+                m.push({c: '#2dd4bf', t: qsTr("peak 3 dB or more over the average (intermittent)"), tick: true});
+              return m;
+            }
             Row {
+              objectName: modelData.tick ? 'intermittentLegend' : ''
               spacing: 6
-              Rectangle { width: 14; height: 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
+              Rectangle { width: modelData.tick ? 2 : 14; height: modelData.tick ? 12 : 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
               Label { text: modelData.t; font.pointSize: 9; color: colours.muted }
             }
           }

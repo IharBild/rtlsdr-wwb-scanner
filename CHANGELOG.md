@@ -4,6 +4,9 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- View > "Intermittent signal marks" (off by default): short ticks on the plot where one tile read a signal 3 dB or
+  more louder than the average of the tiles (`scan_objects/peak.py`), with a legend entry. Drawn only, the data and
+  the export do not change. Neighbouring points within 75 kHz make one mark, at most 600 marks (the strongest).
 - `tools/qa_v236_hw.py`: one command on the PC with the dongle checks what V23.6 changed (memory after import, time
   of the receiver listing against the 10 s limit, gain step at band borders in off / log / on, settle 4096 against
   16384 with the repeat noise for comparison) and writes `qa_v236_report_<date>/report.md`; `--record-iq` records IQ
