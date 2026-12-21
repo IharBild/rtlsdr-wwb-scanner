@@ -15,7 +15,7 @@ def _run(code, **env_changes):
     env = dict(os.environ)
     env.pop('OPENBLAS_NUM_THREADS', None)
     env.update(env_changes)
-    out = subprocess.run([sys.executable, '-I', '-c', code], cwd=ROOT, env=dict(env, PYTHONPATH=ROOT),
+    out = subprocess.run([sys.executable, '-c', code], cwd=ROOT, env=dict(env, PYTHONPATH=ROOT),
                          capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr
     return out.stdout.strip()
