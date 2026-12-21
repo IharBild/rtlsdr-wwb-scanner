@@ -361,6 +361,31 @@ def pass_steps(passes, floors):
     return np.where(agree, (a + b) / 2., np.nan)
 
 
+def overlap_step(level_a, level_b, floor_a, floor_b, clipped_a=0., clipped_b=0.):
+    """K-4: the real gain step from one stretch read at two gains.
+
+    ``level_a``, ``level_b``: the same bins (dB) at gain A and at gain B; ``floor_a``, ``floor_b``: the noise
+    floor of each reading (dB); ``clipped_*``: share of clipped samples. Returns ``(step_db, bins)``: the median
+    level change B - A of the bins that stand MIN_SNR_DB over the floor in BOTH readings (the rule of
+    ``anchor_steps``) and how many bins that was. ``step_db`` is NaN when a reading is clipped or fewer than
+    MIN_BINS bins qualify: the floor does not follow the gain 1:1 (quantisation noise), so it is never used for
+    the step, and an unmeasured step is not replaced by a guess. Only real signals count (carriers, TV blocks).
+    The caller compares the result with the nominal / table step; nothing here changes a level.
+    """
+    a = np.asarray(level_a, float)
+    b = np.asarray(level_b, float)
+    if a.shape != b.shape:
+        raise ValueError('readings of different length: %s and %s' % (a.shape, b.shape))
+    if clipped_a >= CLIP_LIMIT or clipped_b >= CLIP_LIMIT:
+        return float('nan'), 0
+    with np.errstate(invalid='ignore'):
+        v = (a >= floor_a + MIN_SNR_DB) & (b >= floor_b + MIN_SNR_DB)
+    n = int(np.count_nonzero(v))
+    if n < MIN_BINS:
+        return float('nan'), n
+    return float(np.median(b[v] - a[v])), n
+
+
 def anchor_steps(rows, floors):
     """Steps (dB) between neighbouring gains measured on one tile; NaN where
     too few bins were usable at both gains."""

@@ -25,6 +25,14 @@ Versions up to V22.14 are described in [README.md](README.md).
   a helper thread and its entry is set in the window thread. The limit, 10 s, is a guess: the time of a real
   listing is not measured (`# TODO-HW`). Tests: `tests/test_ui_device_list_timeout.py`.
 
+- Real gain step from the scan itself (expert review K-4), first stage: `gain_cal.overlap_step` takes one stretch
+  read at two gains and gives the median level change of the bins that stand 15 dB over the floor in both readings
+  (the rule of the calibration) and the number of bins used. The floor is never used: it does not follow the gain 1:1,
+  so on the simulator it is 3-5 dB away from the real step while carriers are within 0.1 dB. NaN when a reading is
+  clipped or fewer than 5 bins qualify. A pure function, not called by the scan yet: no level and no scan time change.
+  `tools/experiment_gain_overlap.py` repeats the check on the simulator (no model of the tuner filter or of the real
+  compression curve: a first answer only, recorded IQ or the dongle is still needed, TODO-HW).
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
