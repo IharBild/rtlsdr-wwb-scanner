@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- `tools/qa_airspy_hw.py`: the same for the Airspy Mini, no questions: time of the receiver listing, a short scan, 470-790 MHz
+  at 6 and 3 MS/s (time, tiles, overload), repeatability of three scans, own lines at multiples of 6 MHz, and
+  `tools/airspy_probe.py` with frequencies chosen from the scan. The gain per band (K-4) does not work on the
+  Airspy and is not checked. Checked on the stand-in of libairspy (`--simulate`), not on an Airspy.
 - `tools/qa_v236_hw.py`: one command on the PC with the dongle checks what V23.6 changed (memory after import, time
   of the receiver listing against the 10 s limit, gain step at band borders in off / log / on, settle 4096 against
   16384 with the repeat noise for comparison) and writes `qa_v236_report_<date>/report.md`; `--record-iq` records IQ
