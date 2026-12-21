@@ -9,10 +9,10 @@ from wwb_scanner.ui import launch
 
 
 def test_script_sets_target_icon_and_both_folders():
-    text = shortcut.powershell_script(r'C:\v\Scripts\wwb_scanner-window.exe', r'C:\v\icons\bars.ico', r'C:\v\Scripts',
+    text = shortcut.powershell_script(r'C:\v\Scripts\wwb_scanner-window.exe', r'C:\v\icons\antenna.ico', r'C:\v\Scripts',
                                       'WWB Scanner')
     assert "$lnk.TargetPath = 'C:\\v\\Scripts\\wwb_scanner-window.exe'" in text
-    assert "$lnk.IconLocation = 'C:\\v\\icons\\bars.ico,0'" in text
+    assert "$lnk.IconLocation = 'C:\\v\\icons\\antenna.ico,0'" in text
     assert "GetFolderPath('Desktop')" in text and "GetFolderPath('Programs')" in text
     assert "'WWB Scanner.lnk'" in text
 

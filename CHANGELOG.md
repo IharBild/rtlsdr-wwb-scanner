@@ -22,6 +22,9 @@ Versions up to V22.14 are described in [README.md](README.md).
   every other visible scan at that frequency. View > Peak table (P): the ten strongest peaks (3 dB over the median,
   one peak per 0.2 MHz), a click on a row puts a marker, "Copy as CSV" copies it (`;` between the columns). Scan and
   files are not changed. Texts in Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+- One program icon everywhere, the antenna, brighter (owner decision 21.12): lighter blue tile, bolder rings, white mast,
+  amber tip; separate bolder drawing for 16-48 px. The window, the portable `.exe`, the shortcut and the macOS app
+  (`AppIcon.icns`) use it; the "bars" icon is gone (it was read as a rude gesture). Sources: `tools/portable/icons/antenna.svg`.
 - A shortcut with the program icon on Windows: `wwb_scanner-ui --make-shortcut` (`--console` keeps a console window)
   makes "WWB Scanner" on the desktop and in the Start menu with the icon of the window. The `.exe` that pip makes
   in `Scripts` keeps the icon of Python. Not run on Windows: the PowerShell text is checked by tests only.

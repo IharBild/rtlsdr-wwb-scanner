@@ -100,7 +100,7 @@ exe = EXE(
     upx=False,
     # V22.14: the program icon, the same file the window uses
     icon=(None if sys.platform == 'darwin' else
-          os.path.join(HERE, '..', '..', 'wwb_scanner', 'ui', 'pyside', 'icons', 'bars.ico')),
+          os.path.join(HERE, '..', '..', 'wwb_scanner', 'ui', 'pyside', 'icons', 'antenna.ico')),
 )
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='WWB-Scanner')
 

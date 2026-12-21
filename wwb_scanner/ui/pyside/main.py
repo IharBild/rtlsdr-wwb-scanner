@@ -77,8 +77,8 @@ def register_qml_types():
     i18n.register_qml_types()
 
 QML_PATH = get_resource_filename('qml')
-# V22.14: the program icon (variant "bars"; the .svg next to it is the source)
-ICON_PATH = get_resource_filename('icons') / 'bars.ico'
+# V22.14: the program icon (the antenna; the .svg next to it is the source; V23.6: brighter, was "bars")
+ICON_PATH = get_resource_filename('icons') / 'antenna.ico'
 APP_ID = 'rtlsdr-wwb-scanner.wwb_scanner'
 
 

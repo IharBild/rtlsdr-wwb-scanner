@@ -2,7 +2,7 @@
 
 The .exe files that pip makes in ``Scripts`` carry the icon of Python and nothing in the package can change that. A
 shortcut can carry any icon: ``wwb_scanner-ui --make-shortcut`` puts one on the desktop and in the Start menu, with the
-icon the window uses (``ui/pyside/icons/bars.ico``). The portable build and the macOS app have the icon in the program.
+icon the window uses (``ui/pyside/icons/antenna.ico``). The portable build and the macOS app have the icon in the program.
 """
 import base64
 import os
@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 NAME = 'WWB Scanner'
-ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui', 'pyside', 'icons', 'bars.ico')
+ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui', 'pyside', 'icons', 'antenna.ico')
 
 
 def _q(text):
