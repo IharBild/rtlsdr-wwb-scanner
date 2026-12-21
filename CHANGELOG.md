@@ -2,6 +2,17 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
+## V23.6 (in work, branch v23.6-trim-qt)
+
+- Portable build: 158 more unused Qt files left out (Qt Quick Shapes and Effects, StateMachine, XmlListModel, Sql,
+  QuickTest, VectorImage, Qt.labs.* except folderlistmodel, QML debugger plugins). A full run of ``tools/qa_ui.py``
+  (57 checks) loaded 27 of the 58 Qt libraries of the build; none of the removed ones. Linux build, measured: folder
+  270 -> 264 MB, tar.xz 71.1 -> 69.7 MB; ``--selftest`` of both builds gives the same lines (its one FAIL, no
+  librtlsdr in the sandbox, is the same in both). Windows and macOS: not measured; the spec filter names the Windows
+  ``Qt6*.dll`` files and the macOS names are not checked, so on macOS the effect may be smaller.
+  ``tests/test_portable_spec_unused_qt.py`` keeps the libraries the window loads and ``Qt.labs.folderlistmodel`` (the
+  file dialog fallback imports it).
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
