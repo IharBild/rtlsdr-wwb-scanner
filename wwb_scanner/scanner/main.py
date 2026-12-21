@@ -741,6 +741,10 @@ def keep_awake(on):
         return False
 
 
+# K-4: tiles beside a band border, read to find the noise floor of each gain (MHz from the border; TODO-HW)
+STEP_FLOOR_OFFSETS_MHZ = (-6., -3., 3., 6.)
+
+
 class Scanner(ScannerBase):
     '''
         params:
@@ -1271,11 +1275,21 @@ class Scanner(ScannerBase):
                 if rx is None:
                     break
                 passes = gain_cal.sweep(rx, hi_a * 1e6, [ga, gb], float(self.sample_rate), passes=2)
+                # The floor of each gain: the quietest of the border tile and of tiles beside it. A signal wider
+                # than the tile (a 7.8 MHz TV multiplex) fills the border tile, whose own floor is then the signal
+                # (found 21.12.2026 on the owner's PC: no bin stood over it, every border stayed "not measured").
+                fl_a = min(float(np.percentile(gain_cal.to_db(r[0][1]), 20)) for r in passes)
+                fl_b = min(float(np.percentile(gain_cal.to_db(r[1][1]), 20)) for r in passes)
+                for off in STEP_FLOOR_OFFSETS_MHZ:
+                    if self.stop_requested:
+                        break
+                    side = gain_cal.sweep(rx, (hi_a + off) * 1e6, [ga, gb], float(self.sample_rate), passes=1)[0]
+                    fl_a = min(fl_a, float(np.percentile(gain_cal.to_db(side[0][1]), 20)))
+                    fl_b = min(fl_b, float(np.percentile(gain_cal.to_db(side[1][1]), 20)))
                 steps, bins = [], []
                 for rows in passes:
                     la, lb = gain_cal.to_db(rows[0][1]), gain_cal.to_db(rows[1][1])
-                    stp, n = gain_cal.overlap_step(la, lb, np.percentile(la, 20), np.percentile(lb, 20),
-                                                   rows[0][2], rows[1][2])
+                    stp, n = gain_cal.overlap_step(la, lb, fl_a, fl_b, rows[0][2], rows[1][2])
                     steps.append(stp)
                     bins.append(n)
                 # a signal that changed between the passes (LTE, GSM traffic) gives different steps

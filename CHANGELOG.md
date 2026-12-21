@@ -4,6 +4,12 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Fix (K-4, found on the owner's PC 21.12.2026): the step check at a band border took the noise floor from the border
+  tile itself. A signal wider than the tile (a 7.8 MHz TV multiplex, tile 2.4 MHz) filled it, the floor was the signal,
+  no bin stood 15 dB over it and the border stayed "not measured". The floor of each gain is now the quietest of the
+  border tile and of four tiles at -6, -3, +3, +6 MHz (`STEP_FLOOR_OFFSETS_MHZ`, TODO-HW): about 1 s more per border,
+  only with `band_gain_step_check` on or log. Test: `test_a_signal_wider_than_the_tile_is_measured` (red before).
+
 - Less committed memory: the package sets `OPENBLAS_NUM_THREADS=1` before numpy is imported (a value the user sets stays).
   The program never calls BLAS, but numpy's OpenBLAS started one thread per logical CPU at import and reserved 32 MB
   for each. Measured on the owner's PC (12 logical CPUs, bare `import numpy`, Private Bytes): 370 MB before, 16-17 MB
