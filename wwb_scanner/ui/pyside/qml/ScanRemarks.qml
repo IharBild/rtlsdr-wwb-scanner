@@ -1,9 +1,11 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
+import GraphUtils 1.0
 
 // what to check in the selected scan, one card a remark, with what to do
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'scanRemarks'
     property var summary: null
@@ -99,7 +101,7 @@ Item {
                         objectName: 'remarksCount'
                         anchors.centerIn: parent
                         text: parent.count
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         font.bold: true
                         color: colours.onTone
                     }
@@ -132,13 +134,13 @@ Item {
                             Layout.fillWidth: true
                             text: root.title(card.remark)
                             font.bold: true
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             wrapMode: Text.Wrap
                         }
                         Label {
                             Layout.fillWidth: true
                             text: root.body(card.remark)
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             opacity: 0.85
                             wrapMode: Text.Wrap
                         }
@@ -153,7 +155,7 @@ Item {
                                       : card.places.length > 1 && card.next > 0
                                         ? qsTr("Show next (%1 of %2)").arg(card.next % card.places.length + 1).arg(card.places.length)
                                         : qsTr("Show on graph")
-                                font.pointSize: 9
+                                font.pointSize: tsz.pt(9)
                                 onClicked: {
                                     if (calibration) {
                                         root.openSettings();
@@ -169,7 +171,7 @@ Item {
                                 objectName: 'remarkGain_' + card.remark.kind
                                 visible: card.remark.kind === 'unmeasurable' || card.remark.kind === 'overload'
                                 text: qsTr("Gain settings")
-                                font.pointSize: 9
+                                font.pointSize: tsz.pt(9)
                                 onClicked: root.openDevice()
                             }
                         }
@@ -191,7 +193,7 @@ Item {
                     Label {
                         text: qsTr("Notes")
                         font.bold: true
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                     }
                     Repeater {
                         model: root.notes
@@ -199,7 +201,7 @@ Item {
                             objectName: 'remarkNote_' + modelData.kind
                             Layout.fillWidth: true
                             text: root.body(modelData)
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             opacity: 0.85
                             wrapMode: Text.Wrap
                         }

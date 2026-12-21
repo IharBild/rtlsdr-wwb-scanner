@@ -2,8 +2,10 @@ import QtQuick 2.0
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 import ScanTools 1.0
+import GraphUtils 1.0
 
 Dialog {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property ScanConfig config
     property ScannerInterface scanner
@@ -238,7 +240,7 @@ Dialog {
                     // not by colour alone: a step that is not a whole number of Hz gets a mark
                     text: (freqResolutionLbl.isEvenFreq ? '' : '\u26a0 ')
                           + qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString()).replace('\n', '')
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     elide: Text.ElideRight
                     states: [
                         State {
@@ -269,7 +271,7 @@ Dialog {
                     id: dongleLbl
                     objectName: 'calDongleLbl'
                     Layout.fillWidth: true
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.8
                     elide: Text.ElideRight
                     visible: text.length > 0
@@ -289,7 +291,7 @@ Dialog {
                         spacing: 0
                         RowLayout {
                             spacing: 4
-                            Label { text: qsTr("Floor calibration"); font.pointSize: 9; font.bold: true }
+                            Label { text: qsTr("Floor calibration"); font.pointSize: tsz.pt(9); font.bold: true }
                             InfoTip {
                                 id: floorTip
                                 text: ''
@@ -307,7 +309,7 @@ Dialog {
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
-                            font.pointSize: 8
+                            font.pointSize: tsz.pt(9)
                             opacity: 0.85
                         }
                     }
@@ -334,7 +336,7 @@ Dialog {
                         spacing: 0
                         RowLayout {
                             spacing: 4
-                            Label { text: qsTr("Gain steps"); font.pointSize: 9; font.bold: true }
+                            Label { text: qsTr("Gain steps"); font.pointSize: tsz.pt(9); font.bold: true }
                             InfoTip {
                                 id: stepsTip
                                 text: ''
@@ -351,7 +353,7 @@ Dialog {
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
-                            font.pointSize: 8
+                            font.pointSize: tsz.pt(9)
                             opacity: 0.85
                         }
                     }
@@ -405,7 +407,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.85
                     text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
                           root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
@@ -418,7 +420,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.85
                     text: root.scanner ? root.scanner.scaleCheckText : ''
                 }
@@ -556,7 +558,7 @@ Dialog {
                         id: note
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                         wrapMode: Text.Wrap
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         color: root.tokens.muted
                         text: qsTr("Peaks that are only marked stay in the scan and in the files.")
                     }

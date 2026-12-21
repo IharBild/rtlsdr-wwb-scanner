@@ -335,6 +335,12 @@ CATALOG = {
     'Click a row to put a marker there.': 'Kliknij wiersz, aby postawić tam marker.',
     'Copy as CSV': 'Kopiuj jako CSV',
     'Copied': 'Skopiowano',
+    '&Text size': '&Rozmiar tekstu',
+    'Normal': 'Zwykły',
+    'Large': 'Duży',
+    'Larger': 'Większy',
+    'Text size': 'Rozmiar tekstu',
+    'The new text size is used after the program is restarted.': 'Nowy rozmiar tekstu będzie użyty po ponownym uruchomieniu programu.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

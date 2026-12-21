@@ -1,11 +1,13 @@
 import QtQuick 2.12
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
+import GraphUtils 1.0
 
 // V18 "Bands": choose your systems (Shure, Sennheiser) and the country;
 // the next scan covers only the bands of these systems, and every band is
 // marked with what the country allows there.
 Dialog {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     title: qsTr("Bands: your systems and the country")
     modal: true
@@ -188,7 +190,7 @@ Dialog {
                 anchors.rightMargin: 8
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
-                font.pointSize: 8
+                font.pointSize: tsz.pt(9)
                 font.family: colours.mono
                 ToolTip.visible: truncated && regulatorMouse.containsMouse
                 ToolTip.text: text
@@ -225,7 +227,7 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Manufacturer and model")
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 font.bold: true
                 color: colours.muted
                 elide: Text.ElideRight
@@ -281,14 +283,14 @@ Dialog {
                 Label {
                     Layout.fillWidth: true
                     text: root.filterText ? '' : root.family
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     font.bold: true
                     elide: Text.ElideRight
                 }
                 Label {
                     objectName: 'bandsCount'
                     text: qsTr("bands: %1").arg(shownModel.count)
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     font.family: colours.mono
                     color: colours.muted
                 }
@@ -362,7 +364,7 @@ Dialog {
                                     text: model.status ? ruleNames.icon(model.status) + ' ' + ruleNames.of(model.status, model.label)
                                                        : model.label || ''
                                     color: colours.onColour(model.color || '#6f7680')
-                                    font.pointSize: 9
+                                    font.pointSize: tsz.pt(9)
                                 }
                             }
                         }
@@ -425,14 +427,14 @@ Dialog {
                                         Layout.fillWidth: true
                                         text: (model.section || '') + ' ' + (model.band || '')
                                         elide: Text.ElideRight
-                                        font.pointSize: 9
+                                        font.pointSize: tsz.pt(9)
                                         font.bold: true
                                     }
                                     Label {
                                         Layout.fillWidth: true
                                         text: (model.ranges || '') + ' ' + qsTr("MHz") + ' \u00b7 ' + ruleNames.of(model.status, model.label)
                                         wrapMode: Text.Wrap
-                                        font.pointSize: 8
+                                        font.pointSize: tsz.pt(9)
                                         font.family: colours.mono
                                         color: colours.muted
                                     }
@@ -451,7 +453,7 @@ Dialog {
                                 Layout.leftMargin: 14
                                 Layout.rightMargin: 6
                                 wrapMode: Text.Wrap
-                                font.pointSize: 8
+                                font.pointSize: tsz.pt(9)
                                 color: colours.warning
                                 text: '\u26a0 ' + qsTr("Not allowed in this country: scan it only to see interference")
                             }
@@ -486,7 +488,7 @@ Dialog {
                                         + (root.info.count > 1 ? ' ' + qsTr("(one continuous scan of the whole span would take %1)").arg(root.timeText(root.info.fullSeconds * root.passes)) : '')
                                       : qsTr("Tick the bands of the systems you bring.")
                                 font.bold: true
-                                font.pointSize: 9
+                                font.pointSize: tsz.pt(9)
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -496,7 +498,7 @@ Dialog {
                                 readOnly: true
                                 selectByMouse: true
                                 wrapMode: Text.Wrap
-                                font.pointSize: 8
+                                font.pointSize: tsz.pt(9)
                                 font.family: colours.mono
                                 color: colours.muted
                                 text: root.info.text || ''
@@ -508,7 +510,7 @@ Dialog {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    font.pointSize: 8
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.8
                     text: qsTr("A guide for planning (data 2026-11), not a legal document: check with the regulator before the show.")
                 }
@@ -525,7 +527,7 @@ Dialog {
                     Rectangle { width: 12; height: 12; radius: 2; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
                     Label {
                         text: ruleNames.of(modelData.status, modelData.label)
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         ToolTip.visible: legendMouse.containsMouse
                         ToolTip.text: modelData.text
                         MouseArea { id: legendMouse; anchors.fill: parent; hoverEnabled: true }

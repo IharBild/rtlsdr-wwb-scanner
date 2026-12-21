@@ -62,6 +62,8 @@ def apply_default_font():
         QtGui.QGuiApplication.setFont(font)
 
 def register_qml_types():
+    from wwb_scanner.ui.pyside import textsize
+    textsize.register_qml_types()
     from wwb_scanner.ui.pyside import status
     status.register_qml_types()
     device_config.register_qml_types()
@@ -296,6 +298,8 @@ def run(argv=None, selftest=None):
     app.setApplicationName(APP_NAME)
     set_app_version(app)
     apply_icon(app)
+    from wwb_scanner.ui.pyside import textsize
+    textsize.install_saved(app)      # V23.6 (UX-7)
     logger.info('window settings: %s', setup_settings())
     app.aboutToQuit.connect(on_app_quit)
     QtCore.qInstallMessageHandler(qt_message_handler)

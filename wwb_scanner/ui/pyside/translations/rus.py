@@ -335,6 +335,12 @@ CATALOG = {
     'Click a row to put a marker there.': 'Щёлкните строку, чтобы поставить там маркер.',
     'Copy as CSV': 'Копировать как CSV',
     'Copied': 'Скопировано',
+    '&Text size': '&Размер текста',
+    'Normal': 'Обычный',
+    'Large': 'Крупный',
+    'Larger': 'Очень крупный',
+    'Text size': 'Размер текста',
+    'The new text size is used after the program is restarted.': 'Новый размер текста вступит в силу после перезапуска программы.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

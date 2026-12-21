@@ -6,6 +6,7 @@ import QtCharts 2.13
 import GraphUtils 1.0
 
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     anchors.fill: parent
 
@@ -98,6 +99,12 @@ Item {
             addMarkerAt(crosshair.dataValue.x, crosshair.dataValue.y);
     }
     function clearMarkers() { markers = [] }
+    // V23.6 (UX-5): a segment of the country rules too narrow for its name carries one mark, so the colour is not
+    // the only sign: a tick for licence-free, a letter for the rest, a cross for not allowed
+    function statusMark(status) {
+        var marks = {free: '\u2713', light: 'R', allowed: 'A', licence: 'L', limited: '!', no: '\u2717'};
+        return marks[status] || '';
+    }
     function markerText(i, m) { return 'M' + (i + 1) + '  ' + m.f.toFixed(3) + ' ' + qsTr("MHz") + '  ' + m.y.toFixed(1) + ' dBFS/Hz' }
     function signed(v, digits) { return (v >= 0 ? '+' : '') + v.toFixed(digits) }
     // the cursor on the point of the scan nearest to f (the highest one within reach MHz)
@@ -611,7 +618,7 @@ Item {
         Label {
             anchors.verticalCenter: parent.verticalCenter
             color: colours.muted
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
             text: '\u00b7  ' + qsTr("waiting for the first scan")
         }
     }
@@ -690,7 +697,7 @@ Item {
                         a.minorGridLineColor = d ? "#151b1f" : "#edf1f5";
                         a.color = d ? "#303539" : "#9aa5ad";
                         a.labelsColor = colours.muted;
-                        a.labelsFont = Qt.font({family: colours.mono, pointSize: 9});
+                        a.labelsFont = Qt.font({family: colours.mono, pointSize: tsz.pt(9)});
                         a.titleBrush = a.labelsColor;
                     }
                 }
@@ -727,7 +734,7 @@ Item {
                     tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(16, Math.floor(chart.plotArea.width / 48))))
                     // the unit once, as the title: on every tick it halved the number of labels
                     titleText: qsTr("MHz")
-                    titleFont.pointSize: 9
+                    titleFont.pointSize: tsz.pt(9)
                     labelFormat: tickInterval >= 1 ? "%.0f" : (tickInterval >= 0.1 ? "%.1f" : "%.2f")
                 }
                 ValueAxis {
@@ -745,7 +752,7 @@ Item {
                     // (they read "-98, -98, -99, -99").
                     labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"
                     titleText: root.levelUnit
-                    titleFont.pointSize: 9
+                    titleFont.pointSize: tsz.pt(9)
                 }
 
                 function addMappedSeries(){
@@ -856,13 +863,24 @@ Item {
                             gap: 5
                         }
                         Text {
+                            id: fullName
                             // in the middle of the part of the band that is on the screen (the item is that part)
                             x: (parent.width - width) / 2
                             anchors.verticalCenter: regBar.verticalCenter
                             visible: parent.width > implicitWidth + 8
                             text: ruleNames.of(modelData.status, modelData.label)
                             color: root.textOnStrip(modelData.color)
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
+                        }
+                        Text {
+                            objectName: 'regShort'
+                            x: (parent.width - width) / 2
+                            anchors.verticalCenter: regBar.verticalCenter
+                            visible: parent.width >= implicitWidth + 2 && parent.width <= fullName.implicitWidth + 8
+                            text: root.statusMark(modelData.status)
+                            color: root.textOnStrip(modelData.color)
+                            font.pointSize: tsz.pt(9)
+                            font.bold: true
                         }
                     }
                 }
@@ -917,7 +935,7 @@ Item {
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("-%1 dB sens.").arg(modelData.db.toFixed(0))
                             color: root.darkUi ? '#f59e0b' : '#8a5a00'
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                         }
@@ -958,7 +976,7 @@ Item {
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("not measurable")
                             color: root.darkUi ? '#e06060' : '#b02525'
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                         }
@@ -985,7 +1003,7 @@ Item {
                             text: (modelData.hidden ? qsTr("image of %1 (hidden)") : qsTr("image? of %1")).arg(modelData.of.toFixed(3))
                             color: root.darkUi ? '#9a7cd8' : '#6b4bb8'
                             opacity: 0.9
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -1017,7 +1035,7 @@ Item {
                             text: qsTr("dongle product (-%1 dB at -%2 dB gain)").arg(modelData.delta.toFixed(0)).arg(modelData.drop.toFixed(0))
                             color: root.darkUi ? '#e0569a' : '#b02a74'
                             opacity: 0.95
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -1049,7 +1067,7 @@ Item {
                         Text {
                             text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
                             color: root.darkUi ? '#43b05c' : '#1d7a35'
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -1115,7 +1133,7 @@ Item {
                         text: root.thresholdLevel.toFixed(0)
                         color: colours.threshold
                         font.family: colours.mono
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                     }
                 }
             }
@@ -1155,7 +1173,7 @@ Item {
                                               : qsTr("spur %1").arg(parent.f.toFixed(1))
                             color: root.darkUi ? (parent.kept ? '#ff9d2e' : '#c8913a') : (parent.kept ? '#a85a00' : '#8a5e10')
                             opacity: parent.kept ? 1.0 : 0.8
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -1213,7 +1231,7 @@ Item {
                             property string key: modelData.key
                             spacing: 8
                             Rectangle { width: 14; height: 8; radius: 1; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
-                            Label { text: modelData.text; color: colours.muted; font.pointSize: 9 }
+                            Label { text: modelData.text; color: colours.muted; font.pointSize: tsz.pt(9) }
                         }
                     }
                 }
@@ -1279,7 +1297,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
                             font.bold: true
-                            font.pixelSize: 18
+                            font.pixelSize: tsz.pt(18)
                             text: qsTr("No scan yet")
                         }
                         Label {
@@ -1361,7 +1379,7 @@ Item {
                             id: flag
                             anchors.centerIn: parent
                             text: 'M' + (index + 1)
-                            font.family: colours.mono; font.pointSize: 9; font.bold: true
+                            font.family: colours.mono; font.pointSize: tsz.pt(9); font.bold: true
                             color: colours.marker
                         }
                     }
@@ -1387,7 +1405,7 @@ Item {
                         Label {
                             objectName: 'markerRow'
                             text: root.markerText(index, modelData)
-                            font.family: colours.mono; font.pointSize: 9
+                            font.family: colours.mono; font.pointSize: tsz.pt(9)
                             color: colours.marker
                         }
                     }
@@ -1398,7 +1416,7 @@ Item {
                         text: n < 2 ? '' : '\u0394 M' + (n - 1) + '\u2192M' + n + '  '
                               + root.signed(root.markers[n - 1].f - root.markers[n - 2].f, 3) + ' ' + qsTr("MHz") + '  '
                               + root.signed(root.markers[n - 1].y - root.markers[n - 2].y, 1) + ' dB'
-                        font.family: colours.mono; font.pointSize: 9; font.bold: true
+                        font.family: colours.mono; font.pointSize: tsz.pt(9); font.bold: true
                     }
                 }
             }
@@ -1427,16 +1445,16 @@ Item {
                 Column {
                     id: plaque
                     anchors.centerIn: parent
-                    Label { text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: 9 }
+                    Label { text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: tsz.pt(9) }
                     Label {
                         readonly property int channel: root.tvChannelAt(crosshair.dataValue.x)
                         visible: channel > 0
                         text: qsTr("TV %1").arg(channel)
                         font.family: colours.mono
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         color: colours.muted
                     }
-                    Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
+                    Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: tsz.pt(9); color: root.accent }
                     Label {
                         objectName: 'floorLine'
                         // the level over the median of the scan chosen
@@ -1445,7 +1463,7 @@ Item {
                         visible: floorDb > -999
                         text: root.signed(crosshair.dataValue.y - floorDb, 1) + ' dB ' + qsTr("over the floor")
                         font.family: colours.mono
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         color: colours.muted
                     }
                     Repeater {
@@ -1454,7 +1472,7 @@ Item {
                             objectName: 'otherLevel'
                             text: modelData.name + '  ' + modelData.y.toFixed(1) + ' dBFS/Hz'
                             font.family: colours.mono
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             color: colours.muted
                         }
                     }
@@ -1466,7 +1484,7 @@ Item {
                         visible: tp.y >= 3
                         text: qsTr("peak in one tile") + ' ' + tp.x.toFixed(1) + ' dBFS/Hz (+' + tp.y.toFixed(1) + ' dB)'
                         font.family: colours.mono
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         color: colours.muted
                     }
                     Row {
@@ -1480,7 +1498,7 @@ Item {
                         }
                         Label {
                             text: parent.r ? root.country + ': ' + ruleNames.of(parent.r.status, parent.r.label) : ''
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                         }
                     }
                     Label {
@@ -1495,7 +1513,7 @@ Item {
                         visible: !!spur
                         text: spur ? qsTr("spur %1").arg(spur.f.toFixed(1)) : ''
                         color: colours.muted
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                     }
                 }
             }
@@ -1637,7 +1655,7 @@ Item {
             Row {
               spacing: 6
               Rectangle { width: 14; height: 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
-              Label { text: modelData.t; font.pointSize: 9; color: colours.muted }
+              Label { text: modelData.t; font.pointSize: tsz.pt(9); color: colours.muted }
             }
           }
         }

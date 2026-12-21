@@ -46,12 +46,12 @@ DONGLE_MAX_MHZ = MAX_FREQ_MHZ
 
 # status -> (short label, explanation, colour)
 STATUS = {
-    'free':    ('Licence-free', 'general authorisation, nothing to apply for', '#2e9e5b'),
-    'light':   ('Registration', 'allowed after a simple registration / light licence', '#5fb35a'),
-    'allowed': ('Allowed', 'allowed for PMSE; ask the regulator for the conditions', '#8cbf3f'),
-    'licence': ('Licence', 'needs a licence / frequency assignment', '#e0a526'),
-    'limited': ('Limited', 'only part of the band, lower power or indoor only', '#e07b26'),
-    'no':      ('Not allowed', 'not for wireless mics here (mobile network, military...)', '#d64545'),
+    'free':    ('Licence-free', 'general authorisation, nothing to apply for', '#3aa169'),
+    'light':   ('Registration', 'allowed after a simple registration / light licence', '#acd982'),
+    'allowed': ('Allowed', 'allowed for PMSE; ask the regulator for the conditions', '#f3f65b'),
+    'licence': ('Licence', 'needs a licence / frequency assignment', '#de9623'),
+    'limited': ('Limited', 'only part of the band, lower power or indoor only', '#bd6600'),
+    'no':      ('Not allowed', 'not for wireless mics here (mobile network, military...)', '#ab2202'),
     'unknown': ('No data', 'no reliable data: check with the regulator', '#6f7680'),
 }
 # for a warning the worst part counts

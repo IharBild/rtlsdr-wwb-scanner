@@ -45,6 +45,8 @@ QtObject {
     readonly property color line: dark ? "#3e484f" : "#bdc8d1"
     // the edge of what must be found to be used (check box, "i", slider): 3:1 and more
     readonly property color outline: dark ? "#87929a" : "#6e7980"
+    // the edge of a button, a field or a pill (V23.6, UX-9): 3:1 against the surface under it in both themes
+    readonly property color controlBorder: dark ? "#87929a" : "#6e7980"
     // the text on a filled colour (rule badges): white or black, whichever reads better
     function onColour(c) {
         var q = Qt.darker(c, 1.0);

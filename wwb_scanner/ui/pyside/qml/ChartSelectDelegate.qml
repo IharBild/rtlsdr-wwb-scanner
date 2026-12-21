@@ -4,6 +4,7 @@ import QtQuick.Controls 2.12
 import GraphUtils 1.0
 
 RadioDelegate {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: control
     property string itemName
     property string age: ''
@@ -12,7 +13,7 @@ RadioDelegate {
     property alias graphVisible: visibleCheckBox.checked
     leftPadding: 4
     rightPadding: 4
-    font.pointSize: 9
+    font.pointSize: tsz.pt(9)
 
     signal colorButtonPressed(int itemIndex)
     signal visibleCheckBoxPressed(int itemIndex, bool state)
@@ -60,7 +61,7 @@ RadioDelegate {
                 TextMetrics { id: wholeMeta; font: metaLabel.font; text: control.meta }
                 id: metaLabel
                 text: wholeMeta.advanceWidth <= width ? control.meta : whenOnly
-                font.pointSize: 8
+                font.pointSize: tsz.pt(9)
                 font.family: tk.mono
                 color: tk.muted
                 elide: Text.ElideRight
@@ -72,7 +73,7 @@ RadioDelegate {
         objectName: 'scanCardLive'
         visible: control.live
         text: qsTr("REC")
-        font.pointSize: 8
+        font.pointSize: tsz.pt(9)
         font.bold: true
         color: tk.accent
         x: control.width - width - 10
@@ -98,7 +99,7 @@ RadioDelegate {
         objectName: 'scanMenuButton'
         text: '\u22ee'
         Accessible.name: qsTr("Colour, rename, delete")
-        font.pointSize: 11
+        font.pointSize: tsz.pt(11)
         padding: 0
         width: 24
         height: 26

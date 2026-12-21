@@ -4,6 +4,15 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work, branches v23.6-ux-visibility and v23.6-peak-readout)
 
+- Colour-blind-safe rule colours (UX-5): the six colours of the country rules were changed so that every pair stays
+  apart for normal sight and for protan, deutan and tritan (CIEDE2000 >= 12 and >= 9; test `tests/colour_science.py`).
+  A segment too narrow for its name shows one mark (tick, R, A, L, !, cross). Free stays green, not allowed stays red.
+- Text size (UX-7): View > Text size (Normal, Large, Larger = 1.0, 1.15, 1.3), used after the next start; no text is
+  smaller than 9 pt now (was 8 pt in 11 places). A Night theme is not planned. Texts in ru/pl/uk/be are not checked
+  by native speakers.
+- Control borders (UX-9): buttons, zoom pills and number fields have a border of their own (`Theme.controlBorder`,
+  at least 3:1 against every background).
+
 - Free ranges are easy to see (expert review UX-3): the green bands are twice as strong (0.12 -> 0.24), a solid track
   of 6 px runs along the foot of the plot above the strip of the country rules, the threshold has its own colour
   (teal, `Theme.threshold`) instead of one more green, and Ctrl+F shows the free ranges and hides them again.

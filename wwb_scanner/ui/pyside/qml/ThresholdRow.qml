@@ -1,11 +1,13 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
+import GraphUtils 1.0
 
 // A line (or the end of the line of the verdict) above the graph for the threshold of Bands > Free ranges: the level, and how
 // much of the range is free under it. It stays while the scan is looked at (Stitch mockups,
 // stage 5); Edit opens the window of the free ranges, the cross takes the threshold off.
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'thresholdRow'
     property real level: 0
@@ -41,7 +43,7 @@ Item {
             text: qsTr("Threshold %1 dBFS/Hz").arg(root.level.toFixed(0))
                   + (root.freeMhz >= 0 ? ' · ' + qsTr("free: %1 MHz").arg(root.widthText(root.freeMhz)) : '')
             font.family: colours.mono
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
             color: colours.threshold
             elide: Text.ElideRight
             Layout.fillWidth: true

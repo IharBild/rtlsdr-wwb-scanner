@@ -1,10 +1,12 @@
 import QtQuick 2.12
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
+import GraphUtils 1.0
 
 // View > Peak table: the strongest points of the scan chosen on the graph, with the level over the floor.
 // A click on a row puts a marker there; "Copy as CSV" puts the table on the clipboard. Not modal.
 Dialog {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property var spectrumGraph          // the scan chosen on the graph
     property bool scanRunning: false
@@ -58,10 +60,10 @@ Dialog {
                 Row {
                     anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                     spacing: 12
-                    Label { width: 22; text: (index + 1); font.family: 'monospace'; font.pointSize: 9; color: palette.mid }
-                    Label { width: 110; text: modelData.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: 9 }
-                    Label { width: 130; text: modelData.y.toFixed(1) + ' dBFS/Hz'; font.family: 'monospace'; font.pointSize: 9 }
-                    Label { text: root.overText(modelData.over); font.family: 'monospace'; font.pointSize: 9 }
+                    Label { width: 22; text: (index + 1); font.family: 'monospace'; font.pointSize: tsz.pt(9); color: palette.mid }
+                    Label { width: 110; text: modelData.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                    Label { width: 130; text: modelData.y.toFixed(1) + ' dBFS/Hz'; font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                    Label { text: root.overText(modelData.over); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
                 }
             }
         }

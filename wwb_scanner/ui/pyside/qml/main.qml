@@ -8,6 +8,7 @@ import ScanTools 1.0
 import StatusTools 1.0
 
 ApplicationWindow {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: window
     // macOS has no family "monospace": Qt warns about it while the window loads.
     // V23.2: Qt 6 says "macos" here (Qt 5 said "osx"); the first CI run on a Mac showed the warning
@@ -316,6 +317,27 @@ ApplicationWindow {
                     }
                 }
             }
+            // V23.6 (UX-7): the size of the text; used after the next start
+            FitMenu {
+                objectName: 'textSizeMenu'
+                title: qsTr("&Text size")
+                Repeater {
+                    model: [{key: 'normal', name: qsTr("Normal")}, {key: 'large', name: qsTr("Large")},
+                            {key: 'larger', name: qsTr("Larger")}]
+                    MenuItem {
+                        objectName: 'textSize_' + modelData.key
+                        text: modelData.name
+                        checkable: true
+                        checked: tsz.pending === modelData.key
+                        onTriggered: {
+                            tsz.select(modelData.key);
+                            checked = Qt.binding(function() { return tsz.pending === modelData.key; });
+                            if (tsz.pending !== tsz.key)
+                                textSizeNote.open();
+                        }
+                    }
+                }
+            }
         }
         // 06.12.2026: the manuals are in the program, in the language of the window
         FitMenu {
@@ -427,7 +449,7 @@ ApplicationWindow {
                       : '--- MHz'
                 Layout.preferredWidth: 110
                 Layout.leftMargin: 16
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 font.family: window.monoFont
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Qt.AlignLeft
@@ -440,7 +462,7 @@ ApplicationWindow {
                       : '--- dBFS/Hz'
                 objectName: 'levelReadout'
                 Layout.preferredWidth: contentWidth
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 font.family: window.monoFont
                 color: window.accent
                 verticalAlignment: Text.AlignVCenter
@@ -473,7 +495,7 @@ ApplicationWindow {
                 visible: false
                 text: r.label !== undefined ? bandSettings.country + ': ' + r.label : ''
                 color: r.color ? r.color : palette.windowText
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 ToolTip.visible: regMouse.containsMouse && visible
                 ToolTip.text: visible ? r.lo.toFixed(1) + '-' + r.hi.toFixed(1) + ' ' + qsTr("MHz") + ': ' + r.label
                                         + (r.note ? '\n' + r.note : '') : ''
@@ -489,7 +511,7 @@ ApplicationWindow {
                 visible: wanted
                 Layout.preferredHeight: tokens.ctl
                 text: qsTr("Full scan report")
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 onClicked: window.showReport()
             }
             Item { Layout.fillWidth: true; visible: reportButton.wanted }
@@ -504,7 +526,7 @@ ApplicationWindow {
                 text: statusHub.text
                 elide: Text.ElideRight
                 maximumLineCount: 1             // the status bar of the mockup is one line; the whole text is in the tip
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 color: statusHub.level == 'error' ? tokens.error
                      : statusHub.level == 'warning' ? tokens.warning : palette.windowText
                 verticalAlignment: Text.AlignVCenter
@@ -525,7 +547,7 @@ ApplicationWindow {
                 text: tokens.keys(qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view"))
                 color: tokens.muted
                 font.family: tokens.mono
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 elide: Text.ElideLeft
                 Layout.maximumWidth: window.width * 0.48       // the Russian text in the smallest window
             }
@@ -595,6 +617,16 @@ ApplicationWindow {
         id: ownDialog
         aids: scanAids
         settings: bandSettings
+    }
+    Dialog {
+        id: textSizeNote
+        objectName: 'textSizeNote'
+        title: qsTr("Text size")
+        modal: true
+        standardButtons: Dialog.Ok
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        Label { text: qsTr("The new text size is used after the program is restarted.") }
     }
     PeakTableDialog {
         id: peakDialog

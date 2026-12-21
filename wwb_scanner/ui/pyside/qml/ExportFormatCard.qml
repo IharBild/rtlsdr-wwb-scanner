@@ -1,9 +1,11 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
+import GraphUtils 1.0
 
 // One format of the export window: a card with a radio mark, the name, the extension, one line about it
 RadioButton {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: card
     property bool darkUi: true
     property string chosen: ''
@@ -43,7 +45,7 @@ RadioButton {
             Label {
                 text: card.fmt.ext
                 font.family: colours.mono
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 color: colours.muted
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -57,7 +59,7 @@ RadioButton {
                     objectName: card.fmt.recommended ? 'exportRecommended' : ''
                     anchors.centerIn: parent
                     text: qsTr("recommended")
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     font.bold: true
                     color: colours.onTone
                 }
@@ -69,7 +71,7 @@ RadioButton {
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
             color: colours.muted
         }
     }
