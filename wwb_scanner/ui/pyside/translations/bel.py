@@ -286,6 +286,7 @@ CATALOG = {
     'just now': 'толькі што',
     'other scans': 'астатнія сканы',
     'selected scan': 'выбраны скан',
+    'peak in one tile': 'пік у адной пліце',
     '(Max hold: %1 passes)': '(Max hold: праходаў %1)',
     '(one continuous scan of the whole span would take %1)': '(суцэльны скан усяго ўчастка заняў бы %1)',
     'Back to the scan': 'Вярнуцца да скана',

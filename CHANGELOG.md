@@ -2,7 +2,7 @@
 
 Versions up to V22.14 are described in [README.md](README.md).
 
-## V23.6 (in work, branch v23.6-ux-visibility)
+## V23.6 (in work, branches v23.6-ux-visibility and v23.6-peak-readout)
 
 - Free ranges are easy to see (expert review UX-3): the green bands are twice as strong (0.12 -> 0.24), a solid track
   of 6 px runs along the foot of the plot above the strip of the country rules, the threshold has its own colour
@@ -10,6 +10,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 - Legend of marks (UX-4): View > Legend of marks (off by default) lists the colours of the marks that are switched
   on: lost sensitivity, not measurable, image, dongle product, hidden spur, kept carrier, free range, threshold, own
   frequency. Texts in Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+- Peak per tile on the screen (expert review DSP-2): the cursor plaque adds a line "peak in one tile -70.0 dBFS/Hz
+  (+3.0 dB)" when one tile read the point 3 dB or more above the average of the tiles. No second line is drawn on the
+  chart (a second trace cost 0.6-0.9 s a redraw at 200 %, V23.4); the scan and the files are not changed. Texts in
+  Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
 
 ## V23.5 (in work, branch v23.5-accuracy)
 

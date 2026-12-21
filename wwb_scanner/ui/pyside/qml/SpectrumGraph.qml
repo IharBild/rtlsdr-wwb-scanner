@@ -147,6 +147,11 @@ Item {
         return graphData.get_peak_near(value, reach);
     }
 
+    // V23.6: the highest single-tile reading of the point under the cursor (x) and its gain over the point (y; < 0: none)
+    function tile_peak_gain(value){
+        return graphData.tile_peak_gain(value);
+    }
+
     GraphTableModel {
         id: tblModel
     }

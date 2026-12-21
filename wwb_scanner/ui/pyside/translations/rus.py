@@ -286,6 +286,7 @@ CATALOG = {
     'just now': 'только что',
     'other scans': 'остальные сканы',
     'selected scan': 'выбранный скан',
+    'peak in one tile': 'пик в одной плитке',
     '(Max hold: %1 passes)': '(Max hold: проходов %1)',
     '(one continuous scan of the whole span would take %1)': '(сплошной скан всего участка занял бы %1)',
     'Back to the scan': 'Вернуться к скану',
