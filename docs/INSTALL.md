@@ -44,6 +44,10 @@ CI only (simulator, library build); no scan with a dongle was made there.**
    loaded; `... install_dll.py rollback` puts the previous one back.
 6. **Check without a scan:** `wwb_scanner-ui --selftest` (first line `all right`),
    then start the program: `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
+7. **A shortcut with the program icon** (the `.exe` files that pip makes in `Scripts` show the icon of
+   Python and that cannot be changed): `wwb_scanner-ui --make-shortcut` puts "WWB Scanner" on the desktop and
+   in the Start menu (add `--console` for one that keeps a console window for the messages). The portable build
+   and the macOS app have the icon in the program.
 
 The portable Windows build needs only step 2 (Zadig); it brings its own Python and DLL.
 

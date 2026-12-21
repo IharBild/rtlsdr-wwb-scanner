@@ -82,6 +82,67 @@ Item {
     property real thresholdLevel: 0
     property var freeSpans: []            // [[lo, hi]] MHz: free ranges of Bands > Free ranges
     property var spectrumGraphs: []
+    // V23.6 (expert review UX-2): markers M1..M4 put with the cursor, "next peak", keys for the cursor
+    property var markers: []            // [{f, y}]: MHz and dBFS/Hz
+    readonly property int maxMarkers: 4
+    readonly property bool cursorKeys: mouseArea.containsMouse
+    function addMarkerAt(f, y) {
+        var list = markers.slice();
+        if (list.length >= maxMarkers)
+            list.shift();                   // the oldest goes
+        list.push({f: f, y: y});
+        markers = list;
+    }
+    function addMarker() {
+        if (crosshair.dataValue.x > 0)
+            addMarkerAt(crosshair.dataValue.x, crosshair.dataValue.y);
+    }
+    function clearMarkers() { markers = [] }
+    function markerText(i, m) { return 'M' + (i + 1) + '  ' + m.f.toFixed(3) + ' ' + qsTr("MHz") + '  ' + m.y.toFixed(1) + ' dBFS/Hz' }
+    function signed(v, digits) { return (v >= 0 ? '+' : '') + v.toFixed(digits) }
+    // the cursor on the point of the scan nearest to f (the highest one within reach MHz)
+    function placeCursor(f, reach) {
+        var series = chart.activeSeries, spectrum = root.activeSpectrum;
+        if (!series || !spectrum)
+            return false;
+        var p = spectrum.get_peak_near(f, reach);
+        if (p.x < 0)
+            return false;
+        var at = chart.mapToPosition(p, series);
+        crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), p);
+        return true;
+    }
+    function pixelMhz() { return chart.plotArea.width > 0 ? (axisX.max - axisX.min) / chart.plotArea.width : 0 }
+    function cursorOrMiddle() { return crosshair.dataValue.x > 0 ? crosshair.dataValue.x : (axisX.min + axisX.max) / 2 }
+    function stepCursor(direction, pixels) {
+        if (!root.activeSpectrum)
+            return;
+        var p = root.activeSpectrum.step_from(cursorOrMiddle(), direction, pixels * pixelMhz());
+        if (p.x >= 0)
+            placeCursor(p.x, 0);
+    }
+    function jumpPeak(direction) {
+        if (!root.activeSpectrum)
+            return;
+        var p = root.activeSpectrum.next_peak_from(cursorOrMiddle(), direction);
+        if (p.x >= 0)
+            placeCursor(p.x, 0);
+    }
+    // the levels of the other visible scans at the cursor: [{name, y}]
+    function cursorOtherLevels() {
+        var f = crosshair.dataValue.x, out = [], all = chartSelect.spectrumGraphs;
+        if (f <= 0 || !all)
+            return out;
+        for (var k in all) {
+            var g = all[k];
+            if (!g || g === root.activeSpectrum || g.graphVisible === false)
+                continue;
+            var p = g.get_peak_near(f, 0);
+            if (p.x >= 0)
+                out.push({name: g.name, y: p.y});
+        }
+        return out;
+    }
     property var activeSpectrum
     property alias activeSeries: chart.activeSeries
     // redesign stage 2: verdict, remarks, first steps
@@ -1277,6 +1338,71 @@ Item {
                 onFgColorChanged: requestPaint()
             }
 
+            // the markers M1..M4: a line over the plot and a flag at its top
+            Repeater {
+                model: root.markers
+                delegate: Item {
+                    objectName: 'markerItem'
+                    readonly property real span: axisX.max - axisX.min
+                    x: chart.plotArea.x + (span > 0 ? (modelData.f - axisX.min) / span * chart.plotArea.width : 0)
+                    y: chart.plotArea.y
+                    width: 1
+                    height: chart.plotArea.height
+                    z: 4
+                    visible: span > 0 && modelData.f >= axisX.min && modelData.f <= axisX.max
+                    Rectangle { objectName: 'markerLine'; anchors.fill: parent; color: colours.marker; opacity: 0.9 }
+                    Rectangle {
+                        x: 3; y: 2 + index * 18
+                        width: flag.implicitWidth + 8; height: flag.implicitHeight + 2
+                        radius: 3
+                        color: colours.raised
+                        border.color: colours.marker
+                        Label {
+                            id: flag
+                            anchors.centerIn: parent
+                            text: 'M' + (index + 1)
+                            font.family: colours.mono; font.pointSize: 9; font.bold: true
+                            color: colours.marker
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                id: markerBox
+                objectName: 'markerBox'
+                visible: root.markers.length > 0
+                z: 5
+                x: chart.plotArea.x + 8
+                y: chart.plotArea.y + 8
+                width: markerColumn.implicitWidth + 14
+                height: markerColumn.implicitHeight + 8
+                radius: 8
+                color: colours.raised
+                border.color: colours.line
+                Column {
+                    id: markerColumn
+                    anchors.centerIn: parent
+                    Repeater {
+                        model: root.markers
+                        Label {
+                            objectName: 'markerRow'
+                            text: root.markerText(index, modelData)
+                            font.family: colours.mono; font.pointSize: 9
+                            color: colours.marker
+                        }
+                    }
+                    Label {
+                        objectName: 'markerDelta'
+                        readonly property int n: root.markers.length
+                        visible: n >= 2
+                        text: n < 2 ? '' : '\u0394 M' + (n - 1) + '\u2192M' + n + '  '
+                              + root.signed(root.markers[n - 1].f - root.markers[n - 2].f, 3) + ' ' + qsTr("MHz") + '  '
+                              + root.signed(root.markers[n - 1].y - root.markers[n - 2].y, 1) + ' dB'
+                        font.family: colours.mono; font.pointSize: 9; font.bold: true
+                    }
+                }
+            }
+
             Rectangle {
                 id: cursorPlaque
                 objectName: 'cursorPlaque'
@@ -1311,6 +1437,27 @@ Item {
                         color: colours.muted
                     }
                     Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
+                    Label {
+                        objectName: 'floorLine'
+                        // the level over the median of the scan chosen
+                        readonly property real floorDb: root.activeSpectrum && crosshair.dataValue.x > 0
+                                                        ? root.activeSpectrum.floor_level() : -1000
+                        visible: floorDb > -999
+                        text: root.signed(crosshair.dataValue.y - floorDb, 1) + ' dB ' + qsTr("over the floor")
+                        font.family: colours.mono
+                        font.pointSize: 9
+                        color: colours.muted
+                    }
+                    Repeater {
+                        model: crosshair.dataValue.x > 0 ? root.cursorOtherLevels() : []
+                        Label {
+                            objectName: 'otherLevel'
+                            text: modelData.name + '  ' + modelData.y.toFixed(1) + ' dBFS/Hz'
+                            font.family: colours.mono
+                            font.pointSize: 9
+                            color: colours.muted
+                        }
+                    }
                     Label {
                         objectName: 'tilePeakLine'
                         // V23.6: one tile read the point this much louder than the average of the tiles

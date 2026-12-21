@@ -19,10 +19,12 @@ NO_QT = NO_QT_EN + (
 )
 
 USAGE = (
-    'usage: wwb_scanner-ui [--version] [--selftest [FILE]] [--help]\n'
+    'usage: wwb_scanner-ui [--version] [--selftest [FILE]] [--make-shortcut [--console]] [--help]\n'
     '  without options      open the program window\n'
     '  --version            print the version and exit\n'
     '  --selftest [FILE]    load the window, check the dongle library, write a report, close\n'
+    '  --make-shortcut      Windows: a shortcut with the program icon on the desktop and in the Start menu\n'
+    '                       (--console: one that opens with a console window for the messages)\n'
     '  -h, --help           this text\n'
 )
 # options of Qt itself that are passed on to it (each takes a value)
@@ -50,7 +52,7 @@ def parse_args(args):
     """The options after the program name. Returns (options, arguments for Qt).
     ValueError for an option that is not known (V22.14, audit ui-01: it
     opened the window)."""
-    opts = dict(help=False, version=False, selftest=None)
+    opts = dict(help=False, version=False, selftest=None, make_shortcut=False, console=False)
     rest = []
     i = 0
     while i < len(args):
@@ -59,6 +61,10 @@ def parse_args(args):
             opts['help'] = True
         elif a == '--version':
             opts['version'] = True
+        elif a == '--make-shortcut':
+            opts['make_shortcut'] = True
+        elif a == '--console':
+            opts['console'] = True
         elif a == '--selftest' or a.startswith('--selftest='):
             if opts['selftest'] is not None:
                 raise ValueError('--selftest is given twice')
@@ -123,6 +129,9 @@ def run(argv=None):
     if opts['version']:
         _say(sys.stdout, 'rtlsdr-wwb-scanner %s\n' % version())
         return 0
+    if opts['make_shortcut']:
+        from wwb_scanner import shortcut
+        return shortcut.make(console=opts['console'])
     why = qt_problem()
     if why is not None:
         info = {'py': '%d.%d' % sys.version_info[:2], 'why': why}

@@ -276,6 +276,16 @@ ApplicationWindow {
                 onTriggered: uiSettings.showMarksLegend = checked
             }
             Action {
+                text: qsTr("&Peak table")
+                shortcut: "P"
+                onTriggered: peakDialog.opened ? peakDialog.close() : peakDialog.open()
+            }
+            Action {
+                text: qsTr("Clear &markers")
+                shortcut: "Shift+M"
+                onTriggered: chartWrapper.clearMarkers()
+            }
+            Action {
                 text: qsTr("Marks of &hidden spurs")
                 shortcut: "Ctrl+2"
                 checkable: true
@@ -337,6 +347,14 @@ ApplicationWindow {
             }
         }
     }
+    // V23.6 (UX-2): keys of the cursor and the markers, while the mouse is over the plot
+    Action { objectName: 'markerKey'; shortcut: "M"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.addMarker() }
+    Action { shortcut: "Left"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(-1, 1) }
+    Action { shortcut: "Right"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(1, 1) }
+    Action { shortcut: "Shift+Left"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(-1, 10) }
+    Action { shortcut: "Shift+Right"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(1, 10) }
+    Action { shortcut: "N"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.jumpPeak(1) }
+    Action { shortcut: "Shift+N"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.jumpPeak(-1) }
     Action { shortcut: "Ctrl+="; onTriggered: chartWrapper.zoomIn() }
     Action { shortcut: "Ctrl++"; onTriggered: chartWrapper.zoomIn() }
     Action { shortcut: "Ctrl+-"; onTriggered: chartWrapper.zoomOut() }
@@ -577,6 +595,13 @@ ApplicationWindow {
         id: ownDialog
         aids: scanAids
         settings: bandSettings
+    }
+    PeakTableDialog {
+        id: peakDialog
+        objectName: 'peakDialog'
+        spectrumGraph: chartWrapper.activeSpectrum
+        scanRunning: scanControls.scanRunning
+        onMarkRequested: function(f, y) { chartWrapper.addMarkerAt(f, y) }
     }
     FreeRangesDialog {
         id: freeDialog

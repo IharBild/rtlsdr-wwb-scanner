@@ -326,6 +326,15 @@ CATALOG = {
     'Wireless Systems Manager': 'Wireless Systems Manager',
     'XML file for WWB': 'XML-файл для WWB',
     'recommended': 'рекомендуется',
+    '&Peak table': '&Таблица пиков',
+    'Peak table': 'Таблица пиков',
+    'Clear &markers': 'Очистить &маркеры',
+    'over the floor': 'над полом шума',
+    'A scan is running: the table comes when it ends.': 'Идёт скан: таблица появится, когда он закончится.',
+    'No peaks over the floor.': 'Пиков выше пола шума нет.',
+    'Click a row to put a marker there.': 'Щёлкните строку, чтобы поставить там маркер.',
+    'Copy as CSV': 'Копировать как CSV',
+    'Copied': 'Скопировано',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

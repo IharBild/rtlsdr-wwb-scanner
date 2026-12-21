@@ -146,6 +146,12 @@ Item {
     }
 
     // V23.6: the highest single-tile reading of the point under the cursor (x) and its gain over the point (y; < 0: none)
+    // V23.6 (UX-2): the peak table, the next peak and the cursor keys read the points of the scan
+    function floor_level(){ return graphData ? graphData.floor_level() : -1000; }
+    function step_from(f, direction, minStep){ return graphData.step_from(f, direction, minStep); }
+    function next_peak_from(f, direction){ return graphData.next_peak_from(f, direction); }
+    function peak_table(count){ return graphData.peak_table(count); }
+    function copy_peaks_csv(count){ return graphData.copy_peaks_csv(count); }
     function tile_peak_gain(value){
         return graphData.tile_peak_gain(value);
     }

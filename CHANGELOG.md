@@ -15,6 +15,17 @@ Versions up to V22.14 are described in [README.md](README.md).
   chart (a second trace cost 0.6-0.9 s a redraw at 200 %, V23.4); the scan and the files are not changed. Texts in
   Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
 
+- Markers and the peak table (expert review UX-2): `M` puts a marker (M1..M4, the fifth takes the place of the oldest)
+  at the point under the cursor, the box in the plot's corner lists them and the delta of the last two (MHz and dB);
+  View > Clear markers (Shift+M). `N` / Shift+N move the cursor to the next / previous peak, the arrows by a pixel
+  (Shift: ten), all while the mouse is over the plot. The cursor plaque adds "N dB over the floor" and the level of
+  every other visible scan at that frequency. View > Peak table (P): the ten strongest peaks (3 dB over the median,
+  one peak per 0.2 MHz), a click on a row puts a marker, "Copy as CSV" copies it (`;` between the columns). Scan and
+  files are not changed. Texts in Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+- A shortcut with the program icon on Windows: `wwb_scanner-ui --make-shortcut` (`--console` keeps a console window)
+  makes "WWB Scanner" on the desktop and in the Start menu with the icon of the window. The `.exe` that pip makes
+  in `Scripts` keeps the icon of Python. Not run on Windows: the PowerShell text is checked by tests only.
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a

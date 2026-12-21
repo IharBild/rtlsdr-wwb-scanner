@@ -326,6 +326,15 @@ CATALOG = {
     'Wireless Systems Manager': 'Wireless Systems Manager',
     'XML file for WWB': 'Plik XML dla WWB',
     'recommended': 'zalecany',
+    '&Peak table': '&Tabela pików',
+    'Peak table': 'Tabela pików',
+    'Clear &markers': 'Wyczyść &markery',
+    'over the floor': 'nad poziomem szumu',
+    'A scan is running: the table comes when it ends.': 'Trwa skan: tabela pojawi się po jego zakończeniu.',
+    'No peaks over the floor.': 'Brak pików ponad poziomem szumu.',
+    'Click a row to put a marker there.': 'Kliknij wiersz, aby postawić tam marker.',
+    'Copy as CSV': 'Kopiuj jako CSV',
+    'Copied': 'Skopiowano',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
