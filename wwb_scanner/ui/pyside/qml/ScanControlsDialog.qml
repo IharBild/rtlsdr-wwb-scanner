@@ -4,7 +4,7 @@ import QtQuick.Controls 2.12
 import ScanTools 1.0
 import GraphUtils 1.0
 
-Dialog {
+AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property ScanConfig config
@@ -143,51 +143,73 @@ Dialog {
 
         SettingsCard {
             objectName: 'sweepCard'
-            title: qsTr("Sweep Parameters")
+            title: qsTr("Sweep parameters")
             Layout.fillWidth: true
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
+                spacing: 8
+                // V23.6 (UX-16): profiles; they change the sweeps per scan only (the time and the noise of a tile)
+                RowLayout {
+                    spacing: 6
+                    Label { text: qsTr("Profile"); color: root.tokens.muted; font.pointSize: tsz.pt(9) }
+                    Repeater {
+                        model: [{key: 'fast', name: qsTr("Fast")}, {key: 'standard', name: qsTr("Standard")},
+                                {key: 'precise', name: qsTr("Precise")}]
+                        Button {
+                            objectName: 'profile' + modelData.key.charAt(0).toUpperCase() + modelData.key.slice(1)
+                            text: modelData.name
+                            checkable: true
+                            autoExclusive: false
+                            checked: sweepsPerScanInput.value === root.scanner.scanProfiles()[modelData.key]
+                            onClicked: sweepsPerScanInput.value = root.scanner.scanProfiles()[modelData.key]
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            RowLayout {
+                Layout.fillWidth: true
                 spacing: 8
                 NumberInput {
                     id: samplesPerSweepInput
-                    name: qsTr("Samples Per Sweep")
+                    name: qsTr("Samples per sweep")
                     isFloat: false
                     // limits of scanner/config.py (samples x sweeps per tile)
                     minimumValue: 8
                     maximumValue: 8388608
-                    labelFontSize: 8
+                    labelFontSize: tsz.pt(9)
                     padding: 0
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
                 NumberInput {
                     id: sweepsPerScanInput
-                    name: qsTr("Sweeps Per Scan")
+                    name: qsTr("Sweeps per scan")
                     isFloat: false
                     minimumValue: 1
                     maximumValue: 100000
-                    labelFontSize: 8
+                    labelFontSize: tsz.pt(9)
                     padding: 0
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
                 NumberInput {
                     id: sweepOverlapRatioInput
-                    name: qsTr("Sweep Overlap Ratio")
+                    name: qsTr("Sweep overlap ratio")
                     minimumValue: 0.01
                     maximumValue: 1
-                    labelFontSize: 8
+                    labelFontSize: tsz.pt(9)
                     padding: 0
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
             }
+            }
         }
 
         SettingsCard {
             objectName: 'windowCard'
-            title: qsTr("Window Parameters")
+            title: qsTr("Window parameters")
             Layout.fillWidth: true
 
             ColumnLayout {
@@ -205,6 +227,14 @@ Dialog {
                         // window of an older version is shown (and used) as hann
                         model: ['hann', 'blackmanharris', 'flattop']
                         onTextValueChanged: { windowCombo.setFromString(windowCombo.textValue) }
+                        // V23.6 (UX-8): the names of the windows start with a capital in the list
+                        function capital(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : '' }
+                        displayText: capital(currentText)
+                        delegate: ItemDelegate {
+                            width: windowCombo.width
+                            text: windowCombo.capital(modelData)
+                            highlighted: windowCombo.highlightedIndex === index
+                        }
                         // V22.14 (uiG2-02): a window chosen in the list was not
                         // saved, the scan went on with the old one
                         onActivated: function(index) {
@@ -221,11 +251,11 @@ Dialog {
                     }
                     NumberInput {
                         id: windowSizeInput
-                        name: qsTr("Window Size")
+                        name: qsTr("Window size")
                         isFloat: false
                         minimumValue: 8
                         maximumValue: 16384
-                        labelFontSize: 8
+                        labelFontSize: tsz.pt(9)
                         padding: 0
                         Layout.fillWidth: true
                         Layout.preferredWidth: 100
@@ -568,7 +598,7 @@ Dialog {
     }
     }   // Flickable (V20.8)
 
-    Dialog {
+    AppDialog {
         id: calibrateGainsConfirm
         objectName: 'calibrateGainsConfirm'
         title: qsTr("Calibrate gain steps")
@@ -591,7 +621,7 @@ Dialog {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: calibrateConfirm
         objectName: 'calibrateConfirm'
         title: qsTr("Calibrate dongle")

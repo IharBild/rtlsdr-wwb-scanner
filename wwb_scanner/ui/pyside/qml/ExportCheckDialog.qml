@@ -5,7 +5,7 @@ import QtQuick.Layouts 1.11
 // UX research 07.12.2026 (R1): a scan with remarks must not leave for WWB or
 // WSM unseen. Asked before the file dialog, only when there is something to
 // say: a part not measured, a remark to check, or a scan older than a day.
-Dialog {
+AppDialog {
     id: root
     objectName: 'exportCheckDialog'
     property var summary: null

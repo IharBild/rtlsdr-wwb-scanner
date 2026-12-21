@@ -32,9 +32,11 @@ Item {
     property bool removing: false        // set by Graph.removeSpectrum before the line leaves the chart
     readonly property bool highlight: !!graphParent && graphParent.highlightSelected === true
         && graphParent.selectedHidden !== true
+    // V23.6 (UX-6): a line that is not selected keeps its own colour, only weaker, so two of them still differ
+    function dimmed(c, dark) { return Qt.rgba(c.r, c.g, c.b, dark ? 0.6 : 0.7) }
     readonly property color drawColor: !highlight || pinnedColor ? color
         : selected ? (graphParent.darkUi ? "#38bdf8" : "#00668a")
-                   : "#64748b"
+                   : dimmed(color, graphParent.darkUi)
     function applyStyle() {
         // only a real change, and never at the end of a scan that is being removed: a line changed after
         // it left the chart was drawn once more without a chart (V22.14, the program closed)

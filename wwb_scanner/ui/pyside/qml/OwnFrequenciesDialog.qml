@@ -3,7 +3,7 @@ import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 
 // Bands > My frequencies: drawn on the graph and checked against the threshold
-Dialog {
+AppDialog {
     id: root
     property var aids
     property var settings

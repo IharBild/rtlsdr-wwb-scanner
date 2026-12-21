@@ -4,7 +4,7 @@ import QtQuick.Controls 2.12
 
 // Bands > Free ranges: a threshold on the graph and what stays under it.
 // Not modal: the line on the graph is looked at while the number is changed.
-Dialog {
+AppDialog {
     id: root
     property var aids
     property var settings

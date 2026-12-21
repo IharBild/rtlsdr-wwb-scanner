@@ -152,6 +152,11 @@ TESTED = dict(
     export_spurs_raw=False,  # V23.5 (DSP-1): off by decision of the owner 20.12.2026: what the clean scan hides (own spurs, lines, comb) stays hidden in the files for WWB / WSM too; True brings it back
 )
 
+# V23.6 (expert review UX-16): scan profiles = sweeps per tile (the time of a tile and its noise go with it; the
+# window, the resolution and the rest stay). Standard is the tested value, Precise is the value of V23.0 (40).
+# TODO-HW: Fast (10) was not measured on a dongle: the time and the noise it gives are an estimate.
+PROFILES = dict(fast=10, standard=TESTED['sweeps_per_scan'], precise=40)
+
 
 class ScanConfig(Config):
     DEFAULTS = dict(

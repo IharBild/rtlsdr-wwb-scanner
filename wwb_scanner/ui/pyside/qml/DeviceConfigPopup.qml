@@ -5,7 +5,7 @@ import WwbCompat 1.0
 import DeviceConfig 1.0
 import GraphUtils 1.0
 
-Dialog {
+AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'deviceConfigPopup'

@@ -6,7 +6,7 @@ import QtQuick.Controls 2.12
 // program, in the language of the window (View > Language). The text is
 // Markdown from wwb_scanner/manual/<language>/; a link to the other page
 // switches the page, a web link opens in the browser.
-Dialog {
+AppDialog {
     id: root
     objectName: 'manualDialog'
     title: qsTr("Manual")

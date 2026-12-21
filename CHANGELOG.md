@@ -4,6 +4,14 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work, branches v23.6-ux-visibility and v23.6-peak-readout)
 
+- Colours of scans (UX-6): a scan that is not selected keeps its own colour, weaker (alpha 0.6 dark, 0.7 light), instead
+  of one grey for all, so two of them can be told apart; the selected one stays the accent colour. The difference view
+  (A minus B) is not made: the cursor plaque shows the levels of all scans and the markers show the delta (UX-2).
+- One frame for every window (UX-8): `AppDialog.qml` (dimmed window behind it, one face and border, Esc closes); titles
+  and labels of Scan settings in sentence case, the window name as "Hann".
+- Scan profiles (UX-16): Fast, Standard, Precise in Scan settings set the sweeps per scan (10, 20, 40). Standard is the
+  tested value, Precise the value of V23.0; Fast (10) was not measured on a dongle (TODO-HW). The 8 pt labels of the
+  number fields are 9 pt now.
 - Empty plot (UX-12): before the first scan the axes show the planned range (Start - End of the toolbar, level
   -110...-40 dBFS/Hz) instead of a bare grid; the first scan replaces them.
 - Scroll line (UX-10): the line that moves the view under the plot is shown only when the view is zoomed.

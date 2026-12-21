@@ -214,7 +214,7 @@ Item {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: renameDialog
         objectName: 'renameScanDialog'
         property int itemIndex: -1
@@ -255,7 +255,7 @@ Item {
         onAccepted: root.renameItem(renameDialog.itemIndex, nameField.text)
     }
 
-    Dialog {
+    AppDialog {
         id: deleteDialog
         objectName: 'deleteScanDialog'
         property int itemIndex: -1

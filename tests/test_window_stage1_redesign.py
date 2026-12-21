@@ -15,7 +15,8 @@ load('a.csv', -90)
 first = js('activeSpectrum.color.toString()')
 load('b.csv', -80)
 shown = "spectrumGraphs[0].series.color.toString() + ' ' + spectrumGraphs[1].series.color.toString()"
-assert js(shown) == '#64748b #38bdf8', js(shown)
+a, b = js(shown).split()
+assert len(a) == 9 and b == '#38bdf8', js(shown)      # V23.6 (UX-6): the other line is dimmed, not grey
 # the colour stored with the scan is not touched
 assert js('spectrumGraphs[0].color.toString()') == first
 js('highlightSelected = false')

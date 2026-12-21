@@ -6,7 +6,7 @@ import GraphUtils 1.0
 // V18 "Bands": choose your systems (Shure, Sennheiser) and the country;
 // the next scan covers only the bands of these systems, and every band is
 // marked with what the country allows there.
-Dialog {
+AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     title: qsTr("Bands: your systems and the country")

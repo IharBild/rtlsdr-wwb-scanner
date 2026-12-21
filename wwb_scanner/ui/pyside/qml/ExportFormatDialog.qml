@@ -9,7 +9,7 @@ import GraphUtils 1.0
 // holds this one format only. Not here, on purpose: "only what the country allows" and "without hidden
 // spurs" (the export has no such option, they would change the data of the file) and a file size
 // (not known).
-Dialog {
+AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'exportFormatDialog'

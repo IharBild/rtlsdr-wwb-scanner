@@ -5,7 +5,7 @@ import GraphUtils 1.0
 
 // View > Peak table: the strongest points of the scan chosen on the graph, with the level over the floor.
 // A click on a row puts a marker there; "Copy as CSV" puts the table on the clipboard. Not modal.
-Dialog {
+AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property var spectrumGraph          // the scan chosen on the graph

@@ -619,7 +619,7 @@ ApplicationWindow {
         aids: scanAids
         settings: bandSettings
     }
-    Dialog {
+    AppDialog {
         id: textSizeNote
         objectName: 'textSizeNote'
         title: qsTr("Text size")
@@ -680,7 +680,7 @@ ApplicationWindow {
     }
 
     // V23.2: a scan with gaps goes to WSM only after this question
-    Dialog {
+    AppDialog {
         id: wsmGapConfirm
         objectName: 'wsmGapConfirm'
         property string target: ''
@@ -802,7 +802,7 @@ ApplicationWindow {
         reportDialog.open();
     }
 
-    Dialog {
+    AppDialog {
         id: reportDialog
         objectName: 'reportDialog'
         title: qsTr("Last message")
@@ -896,7 +896,7 @@ ApplicationWindow {
         return res;
     }
 
-    Dialog {
+    AppDialog {
         id: sessionSaveDialog
         objectName: 'sessionSaveDialog'
         property int count: 0
@@ -968,7 +968,7 @@ ApplicationWindow {
         onRejected: sessionOpenDialog.close()
     }
 
-    Dialog {
+    AppDialog {
         id: sessionNotesDialog
         property string venue: ''
         property string notes: ''
@@ -985,7 +985,7 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: exportUnfinishedDialog
         objectName: 'exportUnfinishedDialog'
         title: qsTr("Scan not finished")
@@ -1016,7 +1016,7 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: errorDialog
         title: qsTr("Problem")
         modal: true
