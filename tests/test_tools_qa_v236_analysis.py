@@ -49,3 +49,18 @@ def test_cold_start_drift_in_db_hz_and_ppm():
     assert abs(s['offset_change_hz'] - 180.0) < 1e-9
     assert abs(s['offset_change_ppm'] - 180.0 / 489.6) < 1e-6          # Hz / MHz = ppm
     assert s['settled_after_min'] == 20.0                                 # last 2 rows within 0.2 dB / 20 Hz
+
+
+class _FailingLab:
+    def scan(self, name, start, end, **kw):
+        return {'name': name, 'hung': False, 'aborted': False, 'f': np.array([]), 'y': np.array([]),
+                'error': "ScanFailed('Error loading librtlsdr')"}
+
+
+def test_failed_scans_are_not_reported_as_a_clean_floor(capsys, tmp_path):
+    del qa.LINES[:]
+    ok = qa.run_dsp5(_FailingLab(), str(tmp_path), True)
+    text = '\n'.join(qa.LINES)
+    assert ok is False
+    assert 'не удался' in text and 'librtlsdr' in text
+    assert 'не отличается' not in text and 'скрипт прошёл' not in text

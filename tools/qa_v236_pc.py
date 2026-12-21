@@ -37,6 +37,8 @@ import numpy as np  # noqa: E402
 LINES = []
 MIN_REGION_POINTS = 4        # a region is this many neighbouring points that differ
 MIN_THRESHOLD_DB = 1.0
+LIB_HINT = (' Библиотека librtlsdr не загрузилась: запустите скрипт в той же консоли и тем же python, '
+            'что и qa_v235_pc.py (окружение wwb-py313 активно), донгл вставлен, программа сканера закрыта.')
 
 
 def say(text=''):
@@ -124,10 +126,14 @@ def run_dsp5(lab, outdir, simulate):
         a = lab.scan('a_%g' % lo, lo, hi, clean=False)
         a2 = lab.scan('a_repeat_%g' % lo, lo, hi, clean=False)
         b = lab.scan('b_%g_shift100k' % lo, lo + 0.1, hi, clean=False)
-        for s in (a, a2, b):
-            if s['hung'] or s['error'] or s['aborted']:
-                ok = False
-                say('FAIL скан %s: ошибка=%r завис=%s прерван=%s' % (s['name'], s['error'], s['hung'], s['aborted']))
+        failed = [s for s in (a, a2, b) if s['hung'] or s['error'] or s['aborted']]
+        for s in failed:
+            say('FAIL скан %s: ошибка=%r завис=%s прерван=%s' % (s['name'], s['error'], s['hung'], s['aborted']))
+        if failed:
+            ok = False
+            say('DSP-5 %g-%g МГц: замер не удался, сравнивать нечего (результат не означает «разницы нет»).%s'
+                % (lo, hi, LIB_HINT if any('librtlsdr' in str(s['error']) for s in failed) else ''))
+            continue
         r = shifted_differences(a['f'], a['y'], b['f'], b['y'], a2['f'], a2['y'])
         say('DSP-5 %g-%g МГц: общих точек %d, порог %.2f дБ (шум между повторами), областей разницы: %d'
             % (lo, hi, r['common'], r['threshold_db'], len(r['regions'])))
@@ -136,6 +142,9 @@ def run_dsp5(lab, outdir, simulate):
         if not r['regions']:
             say('   пол со сдвигом Start не отличается от пола без сдвига: переключения внутри плитки не видно')
     say('')
+    if not ok:
+        say('Итог: ЕСТЬ FAIL, замер не состоялся (см. выше).')
+        return ok
     say('Итог: %s. Области разницы означают, что при другом Start плитки режутся иначе и тракт внутри плитки'
         ' меняется: пришлите папку, решим, нужен ли вес 0 за границей тракта.' % ('скрипт прошёл' if ok else 'ЕСТЬ FAIL'))
     return ok
@@ -147,6 +156,10 @@ def run_dsp11(lab, outdir, simulate, minutes, every):
     k = 0
     while True:
         s = lab.scan('drift_%02d' % k, 470.0, 480.0, clean=False)
+        if s['hung'] or s['error'] or s['aborted']:
+            say('FAIL скан %s: ошибка=%r. Замер не удался.%s' % (s['name'], s['error'],
+                                                               LIB_HINT if 'librtlsdr' in str(s['error']) else ''))
+            return False
         off = probe_offset_hz(489.6, simulate)
         minute = 0. if k == 0 else (time.time() - t0) / 60.
         rows.append((round(minute, 1), floor_db(s['y']), off if off is not None else float('nan')))
