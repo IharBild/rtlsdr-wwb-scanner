@@ -66,7 +66,7 @@
   "ui/pyside/__init__.py": "3139af430bae8283c0868459bb87046abd7066690fccc799d58d292b98629556",
   "ui/pyside/aids.py": "9de58e198ceebfc9bfce17b2fc5257ce12f7e16828169714e8310ead672b3ef4",
   "ui/pyside/bands_qt.py": "b4b5b252c0e0fc9963911da07a03566d2429325fdbc192bf43e43aaa85a18543",
-  "ui/pyside/device_config.py": "58977bfd13dc98b06e27dee343ee456f416388e364f133be3803b386ca643bfb",
+  "ui/pyside/device_config.py": "9aea02ce7761e2db05c7e8b925b0caca2851d0d72960d4ed3d0760757ce71e21",
   "ui/pyside/fonts/Inter-Bold.ttf": "71f2a4f27c37babc6ec6d8e4648ab15f4b052c73b0fc92e24ad3b4842c482a4c",
   "ui/pyside/fonts/Inter-Regular.ttf": "e02a7552f5db01f57548fde5134e650d539dcd7423dcb84af323da0d3987b9aa",
   "ui/pyside/fonts/JetBrainsMono-Bold.ttf": "d22c4f3821d725eb01210d278d95dfcfcaadc34699a06658d47c8a5cc5830ada",
