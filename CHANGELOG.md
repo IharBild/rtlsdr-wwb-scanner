@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- `tools/qa_v236_hw.py --record-iq` finds the own lines itself: with the terminator on it reads a few tiles on every multiple of 14.4 MHz
+  in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
+  records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.
+
 - `tools/qa_v236_hw.py`: one command on the PC with the dongle checks what V23.6 changed (memory after import, time
   of the receiver listing against the 10 s limit, gain step at band borders in off / log / on, settle 4096 against
   16384 with the repeat noise for comparison) and writes `qa_v236_report_<date>/report.md`; `--record-iq` records IQ
