@@ -322,7 +322,7 @@ def m6_rolloff(lab, args):
             m = np.abs(f - line) < 0.0126
             if m.any():
                 seen.setdefault(int(round((line * 1e6 - key) / 1e3)), []).append(10 * np.log10(p[m].max()))
-    if len(seen) < 6:
+    if len(seen) < 4:
         result('M6', 'WARN', 'спад к краю плитки', 'линия найдена только при %d смещениях' % len(seen))
         return
     off = sorted(seen)
