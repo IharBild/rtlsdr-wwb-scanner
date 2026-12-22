@@ -152,10 +152,22 @@ TESTED = dict(
     export_spurs_raw=False,  # V23.5 (DSP-1): off by decision of the owner 20.12.2026: what the clean scan hides (own spurs, lines, comb) stays hidden in the files for WWB / WSM too; True brings it back
 )
 
-# V23.6 (expert review UX-16): scan profiles = sweeps per tile (the time of a tile and its noise go with it; the
-# window, the resolution and the rest stay). Standard is the tested value, Precise is the value of V23.0 (40).
-# TODO-HW: Fast (10) was not measured on a dongle: the time and the noise it gives are an estimate.
-PROFILES = dict(fast=10, standard=TESTED['sweeps_per_scan'], precise=40)
+# V23.6 (expert review UX-16; values of the owner's decision of 22.12.2026): scan profiles. A profile sets these four
+# values and nothing else. Standard is the tested configuration. Fast reads half as long. Precise looks at points half as
+# wide (window 192: 12.5 kHz, a narrow carrier stands higher over the floor) and reads twice as long, so the noise of a
+# point stays that of Standard. The overlap ratio is the same in all three: the file of a floor calibration is named by
+# gain, sample rate and window only, so another tile step would break the levelling.
+# TODO-HW: neither Fast nor Precise (192 x 40 sweeps) was measured on a dongle.
+PROFILE_KEYS = ('samples_per_sweep', 'sweeps_per_scan', 'sweep_overlap_ratio', 'window_size')
+
+
+def _profile(**changes):
+    return dict({k: TESTED[k] for k in PROFILE_KEYS}, **changes)
+
+
+PROFILES = dict(fast=_profile(sweeps_per_scan=10),
+                standard=_profile(),
+                precise=_profile(sweeps_per_scan=40, window_size=192))
 
 
 class ScanConfig(Config):

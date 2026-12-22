@@ -44,6 +44,7 @@ KNOWN_DLL = {
     '279fd1bdc082ea0b5100f5a27c920374833d2c003133dd9e5b2096e4169be605': 'scanner-v6 x64 (19c7b92, tuner restore, read timeout)',
     '7d2a2f11646c90ab1b19748d40acaa1be07d9604ca230d42697bcc9059cdf7de': 'scanner-v7 x64 (5049ecd, dithering + GPIO for pyrtlsdr 0.4+)',
     '762cfed27bcd6da9fd8714416adc5d0c0e42eada6f9aa8794c6c5a4541e0abe8': 'scanner-v8 x64 (5049ecd = v7 code, libusb 1.0.30)',
+    '661bf65fdb6a120e4af08ef85a3fdb7adb9791f927f078ed750a3c18b72d9c90': 'scanner-v9 x64 (068a7cf, trial: LNA/mixer/VGA)',
 }
 
 # qa_hw check -> category of the methodology

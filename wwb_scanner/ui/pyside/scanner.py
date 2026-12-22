@@ -290,6 +290,7 @@ class ScannerInterface(GenericQObject):
     _n_scannerInitialized = Signal()
     _n_calibrating = Signal()
     _n_scaleCheck = Signal()            # V23.2
+    _n_recheck = Signal()               # V23.6: the narrow check
     _n_passes = Signal()
     _n_passNow = Signal()
     scaleCheckChanged = Signal()        # V23.2: for the buttons of the settings window
@@ -311,6 +312,15 @@ class ScannerInterface(GenericQObject):
         self._scale_text = ''
         self._scale_thread = None
         self._scale_scanner = None
+        self._rechecking = False            # V23.6: the narrow re-read of candidates
+        self._recheck_text = ''
+        self._recheck_rows = []
+        self._recheck_thread = None
+        self._recheck_stop = threading.Event()
+        self._watching = False              # V23.6: View > Watch frequencies (uses the thread of the check)
+        self._watch_text = ''
+        self._watch_rows = []
+        self._watch_round = 0.0
         self._passes = 1                    # max hold: scans in a row
         self._passNow = 0                  # 0: not in a scan of several passes
         self._stop_passes = False
@@ -338,6 +348,13 @@ class ScannerInterface(GenericQObject):
             check.join(timeout)
             if check.is_alive():
                 logger.error('the frequency scale check did not end within %.1f s of closing the window', timeout)
+                return False
+        recheck = self._recheck_thread
+        if recheck is not None and recheck.is_alive():      # V23.6: the narrow check
+            self._recheck_stop.set()
+            recheck.join(timeout)
+            if recheck.is_alive():
+                logger.error('the narrow check did not end within %.1f s of closing the window', timeout)
                 return False
         if scanner is None and not threads:
             return True
@@ -475,7 +492,10 @@ class ScannerInterface(GenericQObject):
         shown and nothing is left behind - above all not the calibration flags:
         'Calibrate' pressed without a dongle used to turn the NEXT ordinary
         Start into a calibration scan."""
-        if self.running or self._scale_checking:     # V23.2: the dongle is in use
+        if self.running or self._scale_checking or self._rechecking:     # V23.2: the dongle is in use
+            if self._rechecking:            # V23.6: say why Start does nothing
+                logging.getLogger('wwb_scanner.status').info(      # not the banner: nothing is broken
+                    'The dongle is busy: stop the narrow check or the watch first.')
             return False
         self.calibrating = bool(calibrating)
         self._gain_calibrating = bool(gain_calibrating)
@@ -663,7 +683,7 @@ class ScannerInterface(GenericQObject):
         stations lie on the 100 kHz grid (wwb_scanner/scanner/fm_scale.py).
         Changes no setting and no scan; not while a scan runs."""
         from wwb_scanner.ui.pyside import i18n
-        if self.running or self._scale_checking:
+        if self.running or self._scale_checking or self._rechecking:
             return
         why = self.start_problem()
         if why:
@@ -691,6 +711,120 @@ class ScannerInterface(GenericQObject):
         self._n_scaleCheck.emit()
         self.scaleCheckChanged.emit()
 
+    def _g_recheckRunning(self): return self._rechecking
+    recheckRunning = Property(bool, _g_recheckRunning, notify=_n_recheck)
+    def _g_recheckText(self): return self._recheck_text
+    recheckText = Property(str, _g_recheckText, notify=_n_recheck)
+    def _g_recheckRows(self): return self._recheck_rows
+    recheckRows = Property('QVariantList', _g_recheckRows, notify=_n_recheck)
+    def _g_watchRunning(self): return self._watching
+    watchRunning = Property(bool, _g_watchRunning, notify=_n_recheck)
+    def _g_watchText(self): return self._watch_text
+    watchText = Property(str, _g_watchText, notify=_n_recheck)
+    def _g_watchRows(self): return self._watch_rows
+    watchRows = Property('QVariantList', _g_watchRows, notify=_n_recheck)
+    def _g_watchRound(self): return self._watch_round
+    watchRound = Property(float, _g_watchRound, notify=_n_recheck)     # seconds of the last round
+
+    @Slot('QVariantList')
+    def narrowCheck(self, cands):
+        """V23.6: read the frequencies ``cands`` ([{f, why}], graph.narrow_candidates) again with narrow bins
+        (scanner/recheck.py). Changes no setting and no scan; not while a scan or another check runs."""
+        from wwb_scanner.ui.pyside import i18n
+        if self.running or self._scale_checking or self._rechecking:
+            return
+        cands = [dict(f=float(c['f']), why=str(c['why'])) for c in cands or []]
+        why = self.start_problem()
+        base = None
+        if why:
+            logging.getLogger('wwb_scanner.ui').error(why)
+        else:
+            try:
+                base = self.user_scan_config()
+            except (TypeError, ValueError) as exc:
+                why = 'Narrow check failed: %s' % exc
+        if why:
+            self._set_recheck(i18n.translate_message(why), False, [])
+            return
+        self._recheck_stop.clear()
+        self._set_recheck(i18n.translate_message('Reading %d frequencies again (narrow bins)...' % len(cands)),
+                          True, [])
+
+        def work():
+            from wwb_scanner.scanner import recheck
+            result = recheck.run(base, cands, should_stop=self._recheck_stop.is_set)
+            logging.getLogger('wwb_scanner.status').info('%s', result.text)
+            for row in result.rows:
+                logger.info('narrow check: %s', row)
+            self._set_recheck(i18n.translate_message(result.text), False, result.rows)
+        self._recheck_thread = threading.Thread(target=work, name='narrow-check', daemon=True)
+        self._recheck_thread.start()
+
+    @Slot()
+    def stopNarrowCheck(self):
+        if not self._watching:
+            self._recheck_stop.set()
+
+    @Slot('QVariantList')
+    def watchFrequencies(self, cands):
+        """V23.6: listen to ``cands`` (ScanAids.watchList) round after round until ``stopWatch``
+        (scanner/recheck.py). Changes no setting and no scan; not while a scan or a check runs."""
+        from wwb_scanner.ui.pyside import i18n
+        if self.running or self._scale_checking or self._rechecking:
+            return
+        cands = [dict(f=float(c['f']), name=str(c.get('name') or ''), why=str(c['why']),
+                      raised=bool(c.get('raised'))) for c in cands or []]
+        why = self.start_problem()
+        base = None
+        if why:
+            logging.getLogger('wwb_scanner.ui').error(why)
+        else:
+            try:
+                base = self.user_scan_config()
+            except (TypeError, ValueError) as exc:
+                why = 'Watch failed: %s' % exc
+        if why:
+            self._set_watch(i18n.translate_message(why), False, [])
+            return
+        self._recheck_stop.clear()
+        self._watch_round = 0.0
+        self._set_watch(i18n.translate_message('Watching %d frequencies...' % len(cands)), True, [])
+
+        def work():
+            from wwb_scanner.scanner import recheck
+            busy = {}
+
+            def on_pass(rows, passes, seconds):
+                for row in rows:                # the log keeps when a frequency was taken and freed
+                    if row['busy'] != busy.get(row['f'], False):
+                        busy[row['f']] = row['busy']
+                        logger.info('watch: %s MHz %s %s (round %d)', row['f'], row['name'],
+                                    'signal' if row['busy'] else 'quiet', passes)
+                self._watch_round = seconds
+                self._set_watch(self._watch_text, True, rows)
+            result = recheck.watch(base, cands, should_stop=self._recheck_stop.is_set, on_pass=on_pass)
+            logging.getLogger('wwb_scanner.status').info('%s', result.text)
+            self._set_watch(i18n.translate_message(result.text), False, result.rows or self._watch_rows)
+        self._recheck_thread = threading.Thread(target=work, name='watch', daemon=True)
+        self._recheck_thread.start()
+
+    @Slot()
+    def stopWatch(self):
+        if self._watching:
+            self._recheck_stop.set()
+
+    def _set_watch(self, text, running, rows):
+        self._watch_text = text
+        self._watching = self._rechecking = bool(running)
+        self._watch_rows = [dict(r) for r in rows]
+        self._n_recheck.emit()
+
+    def _set_recheck(self, text, running, rows):
+        self._recheck_text = text
+        self._rechecking = bool(running)
+        self._recheck_rows = list(rows)
+        self._n_recheck.emit()
+
     @Slot()
     def calibrate(self):
         """Scan 0.5-1766 MHz WITHOUT antenna and save the dongle profile."""
@@ -713,8 +847,11 @@ class ScannerInterface(GenericQObject):
 
     @Slot(result='QVariantMap')
     def scanProfiles(self):
-        """V23.6 (UX-16): {'fast': sweeps, 'standard': sweeps, 'precise': sweeps} for the profile buttons."""
-        return dict(config.PROFILES)
+        """V23.6 (UX-16): {'fast': values, 'standard': values, 'precise': values} for the profile buttons, the values
+        under the names of testedSettings() (without the window type, which a profile leaves alone)."""
+        return {name: dict(samplesPerSweep=v['samples_per_sweep'], sweepsPerScan=v['sweeps_per_scan'],
+                           sweepOverlapRatio=v['sweep_overlap_ratio'], windowSize=v['window_size'])
+                for name, v in config.PROFILES.items()}
 
     @Slot(str)
     def statusNote(self, text):

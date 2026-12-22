@@ -157,6 +157,7 @@ Item {
     function step_from(f, direction, minStep){ return graphData.step_from(f, direction, minStep); }
     function next_peak_from(f, direction){ return graphData.next_peak_from(f, direction); }
     function peak_table(count){ return graphData.peak_table(count); }
+    function narrow_candidates(marks){ return graphData.narrow_candidates(marks); }   // V23.6
     function copy_peaks_csv(count){ return graphData.copy_peaks_csv(count); }
     function tile_peak_gain(value){
         return graphData.tile_peak_gain(value);

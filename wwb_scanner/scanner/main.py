@@ -590,6 +590,9 @@ class ScannerBase(JSONMixin):
                 info['calibration_leaks'] = profile['leaks']
         if why and want_f:
             info['floor_skipped'] = why
+        if hide and profile is None:
+            # V23.6: the receiver's own lines are hidden only with a floor calibration - say so
+            info['own_lines_not_hidden'] = why or 'no floor calibration'
         if own:
             info['own_lines'] = own
         if hidden:
@@ -633,6 +636,8 @@ class ScannerBase(JSONMixin):
         note = ' (clean: %s)' % ', '.join(parts) if parts else ''
         if why and want_f:
             note += '; floor not levelled: %s' % why
+        if info.get('own_lines_not_hidden'):
+            note += '; own lines of the receiver not hidden (no floor calibration)'
         logger.info('clean scan: %s', info)
         return note + own_lines_note(own)
     def _own_lines(self, other):

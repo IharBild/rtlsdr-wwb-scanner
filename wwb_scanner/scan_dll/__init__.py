@@ -9,6 +9,8 @@ and the scanner works as before.
 * rtlsdr_get_build_info()      - which library is loaded
 * rtlsdr_get_tuner_pll_lock()  - did the tuner PLL lock after the last
   retune (the stock library reports success even when it did not)
+* rtlsdr_set_tuner_gain_ext() - LNA, mixer and VGA set separately (only the
+  trial build scanner-v9; used by tools/vga_probe.py, not by the scanner)
 """
 from wwb_scanner import events
 import ctypes
@@ -43,6 +45,13 @@ def _lib():
                 h.restype = ctypes.c_int
                 h.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32),
                               ctypes.POINTER(ctypes.c_uint32)]
+            if hasattr(librtlsdr, 'rtlsdr_set_tuner_gain_ext'):  # scanner-v9
+                s = librtlsdr.rtlsdr_set_tuner_gain_ext
+                s.restype = ctypes.c_int
+                s.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+                t = librtlsdr.rtlsdr_get_tuner_gain_ext
+                t.restype = ctypes.c_int
+                t.argtypes = [ctypes.c_void_p] + [ctypes.POINTER(ctypes.c_int)] * 3
             lib = librtlsdr
     except Exception as exc:
         logger.debug('the dongle library could not be loaded: %s', exc)
@@ -165,3 +174,36 @@ def pll_stats(sdr):
     if res is None or res[0] < 0:
         return None
     return res[1], res[2]
+
+
+def _ext(sdr):
+    """(library, device) when the library has the scanner-v9 gain control."""
+    lib = _lib()
+    dev = _dev(sdr)
+    if lib is None or dev is None or not getattr(sdr, 'device_opened', True) \
+            or not hasattr(lib, 'rtlsdr_set_tuner_gain_ext'):
+        return None
+    return lib, dev
+
+
+def get_gain_ext(sdr):
+    """scanner-v9: the (LNA, mixer, VGA) codes of the tuner, or None."""
+    found = _ext(sdr)
+    if found is None:
+        return None
+    lib, dev = found
+    codes = [ctypes.c_int(0) for _ in range(3)]
+    if lib.rtlsdr_get_tuner_gain_ext(dev, *(ctypes.byref(c) for c in codes)) != 0:
+        return None
+    return tuple(c.value for c in codes)
+
+
+def set_gain_ext(sdr, lna, mix, vga=-1):
+    """scanner-v9: set the codes (vga -1 keeps it). True, False when the
+    library refused, None without scanner-v9. Setting sdr.gain afterwards
+    puts the VGA back to the code of the 29 gain steps."""
+    found = _ext(sdr)
+    if found is None:
+        return None
+    lib, dev = found
+    return lib.rtlsdr_set_tuner_gain_ext(dev, lna, mix, vga) == 0

@@ -693,6 +693,17 @@ class SpectrumGraphData(QtQuick.QQuickItem):
     def _on_model_changed(self):
         self._set_series_from_data()
 
+    @Slot('QVariantList', result='QVariantList')
+    def narrow_candidates(self, marks):
+        """V23.6: the frequencies the narrow check reads again (scanner/recheck.py): the markers ``marks``
+        ([{f, y}]), then spurs the clean scan hid or kept, then weak narrow peaks."""
+        spectrum = self.spectrum
+        if spectrum is None:
+            return []
+        from wwb_scanner.scanner.recheck import candidates
+        with spectrum.data_update_lock:
+            return candidates(spectrum, marks=[float(m['f']) for m in marks or []])
+
     @Slot(float, float, result=QtCore.QPointF)
     def get_peak_near(self, value, reach):
         """The point the cursor reads: the highest one within ``reach`` MHz."""

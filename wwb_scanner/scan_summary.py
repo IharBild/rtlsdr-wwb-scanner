@@ -141,6 +141,8 @@ def _remarks_of_cleaning(spectrum):
     out = []
     if info.get('floor_skipped'):
         out.append(_remark('floor', 'warning', text=str(info['floor_skipped'])))
+    if info.get('own_lines_not_hidden'):
+        out.append(_remark('own_not_hidden', 'warning'))
     gains = (info.get('hf') or {}).get('no_calibration')
     if gains:
         out.append(_remark('hf', 'warning', count=len(gains)))

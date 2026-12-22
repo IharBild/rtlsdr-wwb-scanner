@@ -22,6 +22,19 @@ def _points(spectrum):
         return data['frequency'].copy(), data['dbFS'].copy()
 
 
+def _differences(a, b):
+    """What differs between the settings of two scans and changes their levels or spurs."""
+    out = []
+    ia, ib = a.receiver_info, b.receiver_info
+    if ia.get('device_key') != ib.get('device_key'):
+        out.append('The scans are from different receivers.')
+    elif None not in (ia.get('gain'), ib.get('gain')) and ia.get('gain') != ib.get('gain'):
+        out.append('The scans have different gain.')
+    if bool(getattr(a, 'cleanup_info', None)) != bool(getattr(b, 'cleanup_info', None)):
+        out.append('Only one of the two scans is cleaned of own spurs.')
+    return out
+
+
 def _translated(text):
     """A reason in the language of the window; one band of several: '470-480: reason'."""
     m = re.fullmatch(r'([\d.]+-[\d.]+): (.*)', text)
@@ -34,6 +47,34 @@ class ScanAids(QtCore.QObject):
     @Slot(str, result='QVariantList')
     def ownFrequencies(self, text):
         return [{'mhz': f, 'name': n} for f, n in coordination.parse_frequencies(text)[0]]
+
+    @Slot(str, 'QVariantList', 'QVariant', result='QVariantList')
+    def watchList(self, own_text, markers, spectrum):
+        """V23.6: what View > Watch frequencies listens to: My frequencies and the markers."""
+        from wwb_scanner.scanner.recheck import watch_list
+        own = coordination.parse_frequencies(own_text)[0]
+        marks = [float(m['f']) for m in markers or []]
+        spectrum = _scan(spectrum) if spectrum is not None else None
+        if spectrum is None:
+            return watch_list(own, marks)
+        with spectrum.data_update_lock:
+            return watch_list(own, marks, spectrum)
+
+    @Slot('QVariant', 'QVariant', float, result='QVariantMap')
+    def changes(self, reference, now, threshold_db):
+        """V23.6: View > Changes since a scan: what appeared in ``now`` and what is gone (scanner/compare.py).
+        ``warnings``: translated lines about settings that make the two scans less comparable."""
+        from wwb_scanner.scanner import compare
+        reference, now = _scan(reference), _scan(now)
+        if reference is None or now is None:
+            return {}
+        try:
+            out = compare.changes(_points(reference), _points(now), threshold_db)
+        except Exception:
+            logger.exception('changes since a scan')
+            return {}
+        out['warnings'] = [i18n.translate_message(w) for w in _differences(reference, now)]
+        return out
 
     @Slot(str, result=str)
     def badLines(self, text):
