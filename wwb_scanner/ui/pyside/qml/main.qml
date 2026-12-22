@@ -8,6 +8,7 @@ import ScanTools 1.0
 import StatusTools 1.0
 
 ApplicationWindow {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: window
     // macOS has no family "monospace": Qt warns about it while the window loads.
     // V23.2: Qt 6 says "macos" here (Qt 5 said "osx"); the first CI run on a Mac showed the warning
@@ -112,6 +113,7 @@ ApplicationWindow {
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
         property bool showIntermittentMarks: false   // V23.6 item 3: off by default
+        property bool showMarksLegend: false    // V23.6 (UX-4): View > Legend of marks
         property int passes: 1                  // max hold: scans in a row
         property bool showHiddenSpurMarks: false
         property bool highlightSelected: true
@@ -276,6 +278,22 @@ ApplicationWindow {
                 onTriggered: uiSettings.showIntermittentMarks = checked
             }
             Action {
+                text: qsTr("Legend of &marks")
+                checkable: true
+                checked: uiSettings.showMarksLegend
+                onTriggered: uiSettings.showMarksLegend = checked
+            }
+            Action {
+                text: qsTr("&Peak table")
+                shortcut: "P"
+                onTriggered: peakDialog.opened ? peakDialog.close() : peakDialog.open()
+            }
+            Action {
+                text: qsTr("Clear &markers")
+                shortcut: "Shift+M"
+                onTriggered: chartWrapper.clearMarkers()
+            }
+            Action {
                 text: qsTr("Marks of &hidden spurs")
                 shortcut: "Ctrl+2"
                 checkable: true
@@ -306,6 +324,27 @@ ApplicationWindow {
                     }
                 }
             }
+            // V23.6 (UX-7): the size of the text; used after the next start
+            FitMenu {
+                objectName: 'textSizeMenu'
+                title: qsTr("&Text size")
+                Repeater {
+                    model: [{key: 'normal', name: qsTr("Normal")}, {key: 'large', name: qsTr("Large")},
+                            {key: 'larger', name: qsTr("Larger")}]
+                    MenuItem {
+                        objectName: 'textSize_' + modelData.key
+                        text: modelData.name
+                        checkable: true
+                        checked: tsz.pending === modelData.key
+                        onTriggered: {
+                            tsz.select(modelData.key);
+                            checked = Qt.binding(function() { return tsz.pending === modelData.key; });
+                            if (tsz.pending !== tsz.key)
+                                textSizeNote.open();
+                        }
+                    }
+                }
+            }
         }
         // 06.12.2026: the manuals are in the program, in the language of the window
         FitMenu {
@@ -324,6 +363,27 @@ ApplicationWindow {
 
     // Hot keys that are not in a menu: the scan and the view of the graph
     Action { shortcut: "F5"; onTriggered: scanControls.toggleScan() }
+    // UX-3: Ctrl+F shows the free ranges (the threshold and the green bands); again: hides them
+    Action {
+        id: freeShortcut
+        shortcut: "Ctrl+F"
+        onTriggered: {
+            if (freeDialog.shown) {
+                freeDialog.close();
+                freeDialog.hideThreshold();
+            } else {
+                freeDialog.open();
+            }
+        }
+    }
+    // V23.6 (UX-2): keys of the cursor and the markers, while the mouse is over the plot
+    Action { objectName: 'markerKey'; shortcut: "M"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.addMarker() }
+    Action { shortcut: "Left"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(-1, 1) }
+    Action { shortcut: "Right"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(1, 1) }
+    Action { shortcut: "Shift+Left"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(-1, 10) }
+    Action { shortcut: "Shift+Right"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.stepCursor(1, 10) }
+    Action { shortcut: "N"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.jumpPeak(1) }
+    Action { shortcut: "Shift+N"; enabled: chartWrapper.cursorKeys; onTriggered: chartWrapper.jumpPeak(-1) }
     Action { shortcut: "Ctrl+="; onTriggered: chartWrapper.zoomIn() }
     Action { shortcut: "Ctrl++"; onTriggered: chartWrapper.zoomIn() }
     Action { shortcut: "Ctrl+-"; onTriggered: chartWrapper.zoomOut() }
@@ -396,7 +456,7 @@ ApplicationWindow {
                       : '--- MHz'
                 Layout.preferredWidth: 110
                 Layout.leftMargin: 16
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 font.family: window.monoFont
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Qt.AlignLeft
@@ -409,7 +469,7 @@ ApplicationWindow {
                       : '--- dBFS/Hz'
                 objectName: 'levelReadout'
                 Layout.preferredWidth: contentWidth
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 font.family: window.monoFont
                 color: window.accent
                 verticalAlignment: Text.AlignVCenter
@@ -442,7 +502,7 @@ ApplicationWindow {
                 visible: false
                 text: r.label !== undefined ? bandSettings.country + ': ' + r.label : ''
                 color: r.color ? r.color : palette.windowText
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 ToolTip.visible: regMouse.containsMouse && visible
                 ToolTip.text: visible ? r.lo.toFixed(1) + '-' + r.hi.toFixed(1) + ' ' + qsTr("MHz") + ': ' + r.label
                                         + (r.note ? '\n' + r.note : '') : ''
@@ -458,7 +518,7 @@ ApplicationWindow {
                 visible: wanted
                 Layout.preferredHeight: tokens.ctl
                 text: qsTr("Full scan report")
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 onClicked: window.showReport()
             }
             Item { Layout.fillWidth: true; visible: reportButton.wanted }
@@ -473,7 +533,7 @@ ApplicationWindow {
                 text: statusHub.text
                 elide: Text.ElideRight
                 maximumLineCount: 1             // the status bar of the mockup is one line; the whole text is in the tip
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 color: statusHub.level == 'error' ? tokens.error
                      : statusHub.level == 'warning' ? tokens.warning : palette.windowText
                 verticalAlignment: Text.AlignVCenter
@@ -494,7 +554,7 @@ ApplicationWindow {
                 text: tokens.keys(qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view"))
                 color: tokens.muted
                 font.family: tokens.mono
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 elide: Text.ElideLeft
                 Layout.maximumWidth: window.width * 0.48       // the Russian text in the smallest window
             }
@@ -539,6 +599,7 @@ ApplicationWindow {
             onQuickStart: manualDialog.show('quick-start')
             showRegulation: bandSettings.showRegulation
             country: bandSettings.country
+            plannedRange: [scanControls.startFreq, scanControls.endFreq]
             scanRunning: scanControls.scanRunning
             scanProgress: scanner.progress
             scanNote: scanControls.stateText
@@ -548,6 +609,7 @@ ApplicationWindow {
             showImageMarks: uiSettings.showImageMarks
             showProductMarks: uiSettings.showProductMarks
             showIntermittentMarks: uiSettings.showIntermittentMarks
+            showLegend: uiSettings.showMarksLegend
             regRegions: bandsData.regions(bandSettings.country)
             ownFrequencies: scanAids ? scanAids.ownFrequencies(bandSettings.own) : []
             showThreshold: !!freeDialog && freeDialog.shown
@@ -564,6 +626,23 @@ ApplicationWindow {
         id: ownDialog
         aids: scanAids
         settings: bandSettings
+    }
+    AppDialog {
+        id: textSizeNote
+        objectName: 'textSizeNote'
+        title: qsTr("Text size")
+        modal: true
+        standardButtons: Dialog.Ok
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        Label { text: qsTr("The new text size is used after the program is restarted.") }
+    }
+    PeakTableDialog {
+        id: peakDialog
+        objectName: 'peakDialog'
+        spectrumGraph: chartWrapper.activeSpectrum
+        scanRunning: scanControls.scanRunning
+        onMarkRequested: function(f, y) { chartWrapper.addMarkerAt(f, y) }
     }
     FreeRangesDialog {
         id: freeDialog
@@ -609,7 +688,7 @@ ApplicationWindow {
     }
 
     // V23.2: a scan with gaps goes to WSM only after this question
-    Dialog {
+    AppDialog {
         id: wsmGapConfirm
         objectName: 'wsmGapConfirm'
         property string target: ''
@@ -731,7 +810,7 @@ ApplicationWindow {
         reportDialog.open();
     }
 
-    Dialog {
+    AppDialog {
         id: reportDialog
         objectName: 'reportDialog'
         title: qsTr("Last message")
@@ -825,7 +904,7 @@ ApplicationWindow {
         return res;
     }
 
-    Dialog {
+    AppDialog {
         id: sessionSaveDialog
         objectName: 'sessionSaveDialog'
         property int count: 0
@@ -897,7 +976,7 @@ ApplicationWindow {
         onRejected: sessionOpenDialog.close()
     }
 
-    Dialog {
+    AppDialog {
         id: sessionNotesDialog
         property string venue: ''
         property string notes: ''
@@ -914,7 +993,7 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: exportUnfinishedDialog
         objectName: 'exportUnfinishedDialog'
         title: qsTr("Scan not finished")
@@ -945,7 +1024,7 @@ ApplicationWindow {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: errorDialog
         title: qsTr("Problem")
         modal: true

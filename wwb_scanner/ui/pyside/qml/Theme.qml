@@ -36,11 +36,17 @@ QtObject {
     readonly property color error: dark ? "#ff6b6b" : "#b3261e"
     readonly property color warning: dark ? "#f59e0b" : "#8a5a00"
     readonly property color ok: dark ? "#22c55e" : "#17782f"
+    // the threshold of Bands > Free ranges: not a green (free ranges and own frequencies are green)
+    readonly property color threshold: dark ? "#38d6c9" : "#0b6b66"
+    // the markers M1..M4 of the graph (V23.6, UX-2): amber, not one of the greens, the teal or the blue of the cursor
+    readonly property color marker: dark ? "#ffc247" : "#8f5600"
     readonly property color muted: dark ? "#bdc8d1" : "#3e484f"
     readonly property color card: dark ? "#171c20" : "#eff4f9"
     readonly property color line: dark ? "#3e484f" : "#bdc8d1"
     // the edge of what must be found to be used (check box, "i", slider): 3:1 and more
     readonly property color outline: dark ? "#87929a" : "#6e7980"
+    // the edge of a button, a field or a pill (V23.6, UX-9): 3:1 against the surface under it in both themes
+    readonly property color controlBorder: dark ? "#87929a" : "#6e7980"
     // the text on a filled colour (rule badges): white or black, whichever reads better
     function onColour(c) {
         var q = Qt.darker(c, 1.0);

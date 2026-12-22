@@ -711,6 +711,11 @@ class ScannerInterface(GenericQObject):
                     sweepOverlapRatio=t['sweep_overlap_ratio'], windowType=t['window_type'],
                     windowSize=t['window_size'])
 
+    @Slot(result='QVariantMap')
+    def scanProfiles(self):
+        """V23.6 (UX-16): {'fast': sweeps, 'standard': sweeps, 'precise': sweeps} for the profile buttons."""
+        return dict(config.PROFILES)
+
     @Slot(str)
     def statusNote(self, text):
         """V20.8: a line for the status bar and the log from QML."""

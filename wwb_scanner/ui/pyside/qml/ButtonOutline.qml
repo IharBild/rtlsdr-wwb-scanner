@@ -16,5 +16,5 @@ Rectangle {
            : on ? colours.toggleOn : control.hovered ? Qt.lighter(colours.high, 1.12) : colours.high
     border.width: control && control.visualFocus ? 2 : 1
     border.color: !control ? colours.line : control.visualFocus || on ? colours.accent
-                  : control.enabled ? colours.line : Qt.rgba(colours.line.r, colours.line.g, colours.line.b, 0.5)
+                  : control.enabled ? colours.controlBorder : Qt.rgba(colours.line.r, colours.line.g, colours.line.b, 0.5)
 }

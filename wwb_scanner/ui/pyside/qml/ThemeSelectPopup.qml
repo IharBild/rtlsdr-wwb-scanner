@@ -4,7 +4,7 @@ import QtQuick.Controls 2.12
 import WwbCompat 1.0
 
 
-Dialog {
+AppDialog {
     id: root
     title: qsTr("Theme")
     modal: true

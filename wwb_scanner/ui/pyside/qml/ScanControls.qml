@@ -2,8 +2,10 @@ import QtQuick 2.12
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 import WwbCompat 1.0
+import GraphUtils 1.0
 
 RowLayout {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     // the mockup: gaps of 4, controls 26 high, the main button 36, edges 12
     spacing: grid.gap
@@ -368,7 +370,7 @@ RowLayout {
         visible: false
         // the phase after the last tile; "Finishing" for the moment between
         text: root.phase ? root.phase : (root.progress >= 1 ? qsTr("Finishing...") : root.timeLeft)
-        font.pointSize: 9
+        font.pointSize: tsz.pt(9)
         Layout.minimumWidth: 0
         Layout.maximumWidth: 380
         Layout.fillWidth: true

@@ -80,6 +80,56 @@ Versions up to V22.14 are described in [README.md](README.md).
   `tools/experiment_gain_overlap.py` repeats the check on the simulator (no model of the tuner filter or of the real
   compression curve: a first answer only, recorded IQ or the dongle is still needed, TODO-HW).
 
+- Colours of scans (UX-6): a scan that is not selected keeps its own colour, weaker (alpha 0.6 dark, 0.7 light), instead
+  of one grey for all, so two of them can be told apart; the selected one stays the accent colour. The difference view
+  (A minus B) is not made: the cursor plaque shows the levels of all scans and the markers show the delta (UX-2).
+- One frame for every window (UX-8): `AppDialog.qml` (dimmed window behind it, one face and border, Esc closes); titles
+  and labels of Scan settings in sentence case, the window name as "Hann".
+- Scan profiles (UX-16): Fast, Standard, Precise in Scan settings set the sweeps per scan (10, 20, 40). Standard is the
+  tested value, Precise the value of V23.0; Fast (10) was not measured on a dongle (TODO-HW). The 8 pt labels of the
+  number fields are 9 pt now.
+- Buttons that read as text (UX-15): Suggest gain, Check the frequency scale and Reset to tested values have the edge
+  and fill of the other buttons.
+- Scan card (UX-14): no separate colour dot; the box with the tick is in the colour of the curve (filled = shown).
+- Empty plot (UX-12): before the first scan the axes show the planned range (Start - End of the toolbar, level
+  -110...-40 dBFS/Hz) instead of a bare grid; the first scan replaces them.
+- Scroll line (UX-10): the line that moves the view under the plot is shown only when the view is zoomed.
+- Names for screen readers (UX-13): the remove cross in Bands, the gain box and the plot have an Accessible.name.
+- Scan settings (UX-8, part): the resolution is told in kHz ("Resolution: 25 kHz"), not "0.025 MHz".
+- Colour-blind-safe rule colours (UX-5): the six colours of the country rules were changed so that every pair stays
+  apart for normal sight and for protan, deutan and tritan (CIEDE2000 >= 12 and >= 9; test `tests/colour_science.py`).
+  A segment too narrow for its name shows one mark (tick, R, A, L, !, cross). Free stays green, not allowed stays red.
+- Text size (UX-7): View > Text size (Normal, Large, Larger = 1.0, 1.15, 1.3), used after the next start; no text is
+  smaller than 9 pt now (was 8 pt in 11 places). A Night theme is not planned. Texts in ru/pl/uk/be are not checked
+  by native speakers.
+- Control borders (UX-9): buttons, zoom pills and number fields have a border of their own (`Theme.controlBorder`,
+  at least 3:1 against every background).
+
+- Free ranges are easy to see (expert review UX-3): the green bands are twice as strong (0.12 -> 0.24), a solid track
+  of 6 px runs along the foot of the plot above the strip of the country rules, the threshold has its own colour
+  (teal, `Theme.threshold`) instead of one more green, and Ctrl+F shows the free ranges and hides them again.
+- Legend of marks (UX-4): View > Legend of marks (off by default) lists the colours of the marks that are switched
+  on: lost sensitivity, not measurable, image, dongle product, hidden spur, kept carrier, free range, threshold, own
+  frequency. Texts in Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+- Peak per tile on the screen (expert review DSP-2): the cursor plaque adds a line "peak in one tile -70.0 dBFS/Hz
+  (+3.0 dB)" when one tile read the point 3 dB or more above the average of the tiles. No second line is drawn on the
+  chart (a second trace cost 0.6-0.9 s a redraw at 200 %, V23.4); the scan and the files are not changed. Texts in
+  Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+
+- Markers and the peak table (expert review UX-2): `M` puts a marker (M1..M4, the fifth takes the place of the oldest)
+  at the point under the cursor, the box in the plot's corner lists them and the delta of the last two (MHz and dB);
+  View > Clear markers (Shift+M). `N` / Shift+N move the cursor to the next / previous peak, the arrows by a pixel
+  (Shift: ten), all while the mouse is over the plot. The cursor plaque adds "N dB over the floor" and the level of
+  every other visible scan at that frequency. View > Peak table (P): the ten strongest peaks (3 dB over the median,
+  one peak per 0.2 MHz), a click on a row puts a marker, "Copy as CSV" copies it (`;` between the columns). Scan and
+  files are not changed. Texts in Russian, Polish, Ukrainian and Belarusian are not checked by native speakers.
+- One program icon everywhere, the antenna, brighter (owner decision 21.12): lighter blue tile, bolder rings, white mast,
+  amber tip; separate bolder drawing for 16-48 px. The window, the portable `.exe`, the shortcut and the macOS app
+  (`AppIcon.icns`) use it; the "bars" icon is gone (it was read as a rude gesture). Sources: `tools/portable/icons/antenna.svg`.
+- A shortcut with the program icon on Windows: `wwb_scanner-ui --make-shortcut` (`--console` keeps a console window)
+  makes "WWB Scanner" on the desktop and in the Start menu with the icon of the window. The `.exe` that pip makes
+  in `Scripts` keeps the icon of Python. Not run on Windows: the PowerShell text is checked by tests only.
+
 ## V23.5 (in work, branch v23.5-accuracy)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a

@@ -1,7 +1,9 @@
 import QtQuick 2.0
 import QtCharts 2.13
+import GraphUtils 1.0
 
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
 
     property ValueAxis axisX
@@ -97,6 +99,6 @@ Item {
         visible: root.maskedWidth >= lbl.implicitWidth + 6
         text: root.channel.toString()
         color: root.textColor
-        font.pointSize: 8
+        font.pointSize: tsz.pt(9)
     }
 }

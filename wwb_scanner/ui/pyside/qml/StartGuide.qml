@@ -1,9 +1,11 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
+import GraphUtils 1.0
 
 // the empty graph: the first scan in three steps
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'startGuide'
     property bool darkUi: true
@@ -33,7 +35,7 @@ Item {
             Layout.fillWidth: true
             spacing: 2
             Label { Layout.fillWidth: true; text: head; font.bold: true; wrapMode: Text.Wrap }
-            Label { Layout.fillWidth: true; text: line; opacity: 0.75; font.pointSize: 9; wrapMode: Text.Wrap }
+            Label { Layout.fillWidth: true; text: line; opacity: 0.75; font.pointSize: tsz.pt(9); wrapMode: Text.Wrap }
         }
         Row { id: holder; spacing: 6 }
     }
@@ -50,7 +52,7 @@ Item {
             id: body
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
             spacing: 14
-            Label { text: qsTr("The first scan in three steps"); font.bold: true; font.pointSize: 13 }
+            Label { text: qsTr("The first scan in three steps"); font.bold: true; font.pointSize: tsz.pt(13) }
             Step {
                 number: 1
                 head: root.receiver ? qsTr("Receiver connected") : qsTr("Plug the receiver in")

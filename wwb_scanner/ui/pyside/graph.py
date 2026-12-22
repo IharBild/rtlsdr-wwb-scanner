@@ -257,6 +257,28 @@ def group_size_for(num_points):
     n = float(num_points)
     return 1 if n <= MAX_GRAPH_POINTS else n / MAX_GRAPH_POINTS
 
+def tile_peak_gain(sample_data, value, reach=0.02):
+    """V23.6 (expert review DSP-2): (highest single-tile reading in dBFS/Hz, dB it stands above the
+    averaged point) for the point nearest to ``value`` MHz, or None when there is no point within
+    ``reach`` MHz or no data. The scan itself is not touched."""
+    if sample_data is None:
+        return None
+    try:
+        f = np.asarray(sample_data.data['frequency'], dtype=np.float64)
+        if not f.size:
+            return None
+        ix = int(np.argmin(np.abs(f - value)))
+        if abs(f[ix] - value) > reach:
+            return None
+        peak = float(sample_data.peak_dbFS()[ix])
+        mean = float(sample_data.data['dbFS'][ix])
+    except Exception:
+        return None
+    if not (np.isfinite(peak) and np.isfinite(mean)):
+        return None
+    return peak, max(0., peak - mean)
+
+
 def peak_near(xy_data, value, reach):
     """Index of the highest point within ``reach`` of ``value``; the nearest
     point when there is none (or ``reach`` is 0); None for an empty scan.
@@ -274,6 +296,80 @@ def peak_near(xy_data, value, reach):
     if ix > 0 and value - x[ix - 1] < x[ix] - value:
         ix -= 1
     return ix
+
+
+PEAK_OVER_FLOOR_DB = 3.0       # a peak must stand this far above the floor of the scan
+PEAK_MIN_SEP_MHZ = 0.2
+
+
+def floor_of(y):
+    """The floor of a scan as the table of peaks reads it: the median level; None without a finite point."""
+    y = np.asarray(y, dtype=float)
+    y = y[np.isfinite(y)]
+    return float(np.median(y)) if y.size else None
+
+
+def find_peaks(x, y, count=10, min_sep=PEAK_MIN_SEP_MHZ, over_floor=PEAK_OVER_FLOOR_DB):
+    """The strongest points of a scan, strongest first: ``[(f_mhz, level)]``. A point counts when it is
+    ``over_floor`` dB above the median and the strongest within ``min_sep`` MHz; the shoulder of a carrier is not
+    a second peak. The scan is not changed."""
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    floor = floor_of(y)
+    if floor is None or not x.size:
+        return []
+    ok = np.isfinite(y) & (y >= floor + over_floor)
+    cand = np.flatnonzero(ok)
+    cand = cand[np.argsort(-y[cand], kind='stable')]
+    alive = ok.copy()
+    out = []
+    for i in cand:
+        if len(out) >= count:
+            break
+        if not alive[i]:
+            continue
+        out.append((float(x[i]), float(y[i])))
+        lo = np.searchsorted(x, x[i] - min_sep)
+        hi = np.searchsorted(x, x[i] + min_sep, side='right')
+        alive[lo:hi] = False
+    return out
+
+
+def next_peak(x, y, f, direction, min_sep=PEAK_MIN_SEP_MHZ, over_floor=PEAK_OVER_FLOOR_DB):
+    """The nearest peak (see ``find_peaks``) above (+1) or below (-1) ``f``; None when there is none."""
+    peaks = find_peaks(x, y, count=len(x), min_sep=min_sep, over_floor=over_floor)
+    if direction > 0:
+        ahead = [p for p in peaks if p[0] > f + min_sep / 2]
+        return min(ahead, key=lambda p: p[0]) if ahead else None
+    behind = [p for p in peaks if p[0] < f - min_sep / 2]
+    return max(behind, key=lambda p: p[0]) if behind else None
+
+
+def peaks_csv(peaks, floor):
+    """The table of peaks as text for the clipboard: ';' between the columns, '.' in the numbers."""
+    lines = ['f_MHz;level_dBFS_Hz;over_floor_dB']
+    for f, level in peaks:
+        lines.append('%.3f;%.1f;%.1f' % (f, level, level - floor))
+    return '\n'.join(lines) + '\n'
+
+
+def step_point(x, f, direction, min_step):
+    """Index of the point the keyboard cursor moves to from ``f``: ``direction`` (+1/-1) by ``min_step`` MHz (one
+    pixel of the graph) but never by less than one point; None for an empty scan."""
+    x = np.asarray(x, dtype=float)
+    if not x.size:
+        return None
+    here = min(int(np.searchsorted(x, f)), x.size - 1)
+    if here > 0 and f - x[here - 1] < x[here] - f:
+        here -= 1
+    there = min(int(np.searchsorted(x, f + direction * min_step)), x.size - 1)
+    there = max(there, here + 1) if direction > 0 else min(there, here - 1)
+    return int(min(max(there, 0), x.size - 1))
+
+
+def marker_delta(a, b):
+    """``(df_mhz, dlevel_db)`` from marker ``a`` to marker ``b``, each ``(f_mhz, level)``."""
+    return (b[0] - a[0], b[1] - a[1])
 
 
 def decimate_max(d_arr, k=None):
@@ -607,6 +703,16 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         return QtCore.QPointF(xy_data['x'][ix], xy_data['y'][ix])
 
     @Slot(float, result=QtCore.QPointF)
+    def tile_peak_gain(self, value):
+        """x: the highest single-tile reading (dBFS/Hz), y: dB above the point; y < 0 when there is nothing."""
+        spectrum = self.spectrum
+        if spectrum is None:
+            return QtCore.QPointF(0, -1)
+        with spectrum.data_update_lock:
+            got = tile_peak_gain(spectrum.sample_data, value)
+        return QtCore.QPointF(0, -1) if got is None else QtCore.QPointF(got[0], got[1])
+
+    @Slot(float, result=QtCore.QPointF)
     def get_nearest_by_x(self, value):
         xy_data = self.xy_data
         if not xy_data.size:
@@ -619,6 +725,48 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         x = xy_data['x'][ix]
         y = xy_data['y'][ix]
         return QtCore.QPointF(x, y)
+
+    @Slot(result=float)
+    def floor_level(self):
+        """The median level of the scan (the floor of the peak table); -1000 when there is no point."""
+        xy_data = self.xy_data
+        floor = floor_of(xy_data['y']) if xy_data.size else None
+        return -1000.0 if floor is None else floor
+
+    @Slot(float, int, float, result=QtCore.QPointF)
+    def step_from(self, f, direction, min_step):
+        """The point one step (a pixel, at least one point) from ``f`` for the cursor keys."""
+        xy_data = self.xy_data
+        ix = step_point(xy_data['x'], f, direction, min_step) if xy_data.size else None
+        return QtCore.QPointF(-1, -1) if ix is None else QtCore.QPointF(xy_data['x'][ix], xy_data['y'][ix])
+
+    @Slot(float, int, result=QtCore.QPointF)
+    def next_peak_from(self, f, direction):
+        """The next peak above (+1) or below (-1) ``f`` MHz; (-1, -1) when there is none."""
+        xy_data = self.xy_data
+        p = next_peak(xy_data['x'], xy_data['y'], f, direction) if xy_data.size else None
+        return QtCore.QPointF(-1, -1) if p is None else QtCore.QPointF(p[0], p[1])
+
+    @Slot(int, result='QVariantList')
+    def peak_table(self, count):
+        """The ``count`` strongest peaks: ``[{f, y, over}]`` (over = dB above the floor)."""
+        xy_data = self.xy_data
+        if not xy_data.size:
+            return []
+        floor = floor_of(xy_data['y'])
+        return [{'f': f, 'y': y, 'over': y - floor}
+                for f, y in find_peaks(xy_data['x'], xy_data['y'], count=max(1, int(count)))]
+
+    @Slot(int, result=str)
+    def copy_peaks_csv(self, count):
+        """Puts the table of peaks on the clipboard as text (see ``peaks_csv``) and returns it."""
+        xy_data = self.xy_data
+        if not xy_data.size:
+            return ''
+        floor = floor_of(xy_data['y'])
+        text = peaks_csv(find_peaks(xy_data['x'], xy_data['y'], count=max(1, int(count))), floor)
+        QtGui.QGuiApplication.clipboard().setText(text)
+        return text
 
     @Slot()
     def update_spectrum_data(self):

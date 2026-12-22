@@ -1,6 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
+import GraphUtils 1.0
 
 // One banner above the graph for an error of the program (Stitch mockups, 13.12.2026; audit v5, S1:
 // the same error was shown five times and a modal window hid the graph). The graph stays in view; the
@@ -8,6 +9,7 @@ import QtQuick.Layouts 1.11
 // folder), anything else (details only). The text is the message as it is: the cause is the one the
 // program got from the system, it is not guessed here.
 Rectangle {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'errorBanner'
     property string level: 'info'
@@ -46,7 +48,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: '!'
                 font.bold: true
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 color: colours.onTone
             }
         }
@@ -66,7 +68,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
             }
             Flow {
                 Layout.fillWidth: true

@@ -33,9 +33,11 @@ Item {
     property bool removing: false        // set by Graph.removeSpectrum before the line leaves the chart
     readonly property bool highlight: !!graphParent && graphParent.highlightSelected === true
         && graphParent.selectedHidden !== true
+    // V23.6 (UX-6): a line that is not selected keeps its own colour, only weaker, so two of them still differ
+    function dimmed(c, dark) { return Qt.rgba(c.r, c.g, c.b, dark ? 0.6 : 0.7) }
     readonly property color drawColor: !highlight || pinnedColor ? color
         : selected ? (graphParent.darkUi ? "#38bdf8" : "#00668a")
-                   : "#64748b"
+                   : dimmed(color, graphParent.darkUi)
     function applyStyle() {
         // only a real change, and never at the end of a scan that is being removed: a line changed after
         // it left the chart was drawn once more without a chart (V22.14, the program closed)
@@ -146,6 +148,17 @@ Item {
     // the point the cursor reads: the highest one within ``reach`` MHz (Graph.qml, the crosshair)
     function get_peak_near(value, reach){
         return graphData.get_peak_near(value, reach);
+    }
+
+    // V23.6: the highest single-tile reading of the point under the cursor (x) and its gain over the point (y; < 0: none)
+    // V23.6 (UX-2): the peak table, the next peak and the cursor keys read the points of the scan
+    function floor_level(){ return graphData ? graphData.floor_level() : -1000; }
+    function step_from(f, direction, minStep){ return graphData.step_from(f, direction, minStep); }
+    function next_peak_from(f, direction){ return graphData.next_peak_from(f, direction); }
+    function peak_table(count){ return graphData.peak_table(count); }
+    function copy_peaks_csv(count){ return graphData.copy_peaks_csv(count); }
+    function tile_peak_gain(value){
+        return graphData.tile_peak_gain(value);
     }
 
     GraphTableModel {

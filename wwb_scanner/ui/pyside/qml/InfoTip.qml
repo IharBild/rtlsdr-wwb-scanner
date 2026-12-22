@@ -1,9 +1,11 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
+import GraphUtils 1.0
 
 // V20.7: a small "i" in a circle; hover or click shows what the element
 // next to it does
 Control {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property string text
     hoverEnabled: true
@@ -51,7 +53,7 @@ Control {
         Label {
             anchors.centerIn: parent
             text: 'i'
-            font.pointSize: 8
+            font.pointSize: tsz.pt(9)
             font.bold: true
             font.italic: true
             color: circle.border.color
@@ -90,7 +92,7 @@ Control {
             textFormat: Text.StyledText
             wrapMode: Text.Wrap
             width: Math.min(root.tipWidth, implicitWidth)
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
             lineHeight: 1.15
         }
         width: Math.min(root.tipWidth + leftPadding + rightPadding, implicitWidth)

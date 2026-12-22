@@ -57,7 +57,8 @@ def test_export_is_apart_from_start():
 
 def test_graph_text_is_nine_points_or_more():
     src = _text('Graph.qml')
-    small = re.findall(r'(?:font|labelsFont|titleFont)\.pointSize:\s*(\d+)|pointSize:\s*(\d+)\}', src)
+    # V23.6 (UX-7): the sizes go through TextSize.pt(n); the number is what is checked
+    small = re.findall(r'(?:font|labelsFont|titleFont)\.pointSize:\s*(?:(?:TextSize|tsz)\.pt\()?(\d+)|pointSize:\s*(?:(?:TextSize|tsz)\.pt\()?(\d+)\)?\}', src)
     sizes = [int(a or b) for a, b in small]
     assert sizes and min(sizes) >= 9, sorted(set(sizes))
 
@@ -151,6 +152,8 @@ from wwb_scanner.ui.pyside import qt, main as ui_main
 from wwb_scanner.ui.pyside.qt import QtCore, QtQml, QApplication
 app = QApplication(['ui'])
 ui_main.apply_style()
+from wwb_scanner.ui.pyside import textsize
+textsize.register_qml_types()   # V23.6: ScanRemarks.qml uses TextSize
 QML = %(qml)r
 engine = QtQml.QQmlEngine()
 comp = QtQml.QQmlComponent(engine)
