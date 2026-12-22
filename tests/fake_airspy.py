@@ -54,7 +54,7 @@ class FakeAirspyLib(object):
         self._callback = None
         self._thread = None
         self._stop = threading.Event()
-        self._starter = None               # the thread that called airspy_start_rx
+        self._holders = []                 # threads that have a USB transfer of the stream
 
     def _done(self, name, arg=None, ok=0):
         self.calls.append((name, arg))
@@ -112,12 +112,14 @@ class FakeAirspyLib(object):
         if self.streaming and not self._old:
             self._old = [self.fc] * self.stale
         self.fc = float(hz)
+        self._control_transfer()
         return self._done('airspy_set_freq', hz)
 
     def airspy_set_linearity_gain(self, device, value):
         return self._done('airspy_set_linearity_gain', value)
 
     def airspy_set_sensitivity_gain(self, device, value):
+        self._control_transfer()
         return self._done('airspy_set_sensitivity_gain', value)
 
     def airspy_set_rf_bias(self, device, value):
@@ -128,7 +130,7 @@ class FakeAirspyLib(object):
         if rc:
             return rc
         self._callback = callback
-        self._starter = threading.current_thread()
+        self._holders = [threading.current_thread()]
         self._old = []
         self.streaming = True
         self._stop.clear()
@@ -145,9 +147,18 @@ class FakeAirspyLib(object):
         self.streaming = False
         return self._done('airspy_stop_rx')
 
+    def _control_transfer(self):
+        """As on Windows with libusb 1.0.20 (log of 22.12.2026): a synchronous
+        call handles the events of the library while it waits, and may put a
+        buffer of the stream back into the queue from the calling thread. Here
+        it always does."""
+        if self.streaming:
+            self._holders.append(threading.current_thread())
+
     def _starter_ended(self):
-        """True, and the stream is over, when the starting thread has ended."""
-        if self.streaming and not self._starter.is_alive():
+        """True, and the stream is over, when a thread has ended that started
+        the stream or called the library while it ran."""
+        if self.streaming and not all(t.is_alive() for t in self._holders):
             self.streaming = False
         return not self.streaming
 

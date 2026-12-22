@@ -26,6 +26,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   - A second scan a little wider than the first was cut off at the edge of the frequency axis.
   - The list at the cursor names only scans that measured that frequency.
   - File > Quit closes the window as the close button does.
+- Airspy, Windows: the stream could stop right after a retune ("the Airspy stopped sending samples"): a USB
+  transfer put back into the queue by the short-lived thread of the retune was cancelled when that thread ended.
+  Every call that does USB I/O while the stream runs is now made by the thread that holds the stream (seen in a
+  `LIBUSB_DEBUG=4` log of 22.12.2026, 3 of 3 stops). Checked on the stand-in; with the fix the owner saw no
+  stops (23.12.2026, the length of the run was not noted).
 - Trial driver **scanner-v9** (Windows x64, not the default): the LNA, mixer and VGA codes of the tuner can be set
   separately; `tools/vga_probe.py` measures what moving gain from LNA and mixer into the VGA changes (peaks, floor,
   clipping) against the gain step of the scanner. The scanner itself does not change the VGA; the 29 gain steps write
