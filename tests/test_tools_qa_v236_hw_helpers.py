@@ -35,3 +35,11 @@ def test_muxes_are_found_and_borders_make_touching_bands():
     bands = q.make_bands(470., 560., got)
     assert [b[0] for b in bands[1:]] == [b[1] for b in bands[:-1]]
     assert bands[0][2] != bands[1][2]
+
+
+def test_airspy_qa_script_imports_and_declares_its_checks():
+    import qa_airspy_hw as a
+    for name in ('a1_listing', 'a2_smoke', 'a3_scans', 'a4_repeat', 'a5_lines', 'a6_probe', 'main'):
+        assert callable(getattr(a, name))
+    cfg = a.AirspyLab.config(a.AirspyLab.__new__(a.AirspyLab), 470, 480)
+    assert cfg['device']['profile'] == 'airspy_mini' and cfg['sampling']['sample_rate'] == 6.0e6
