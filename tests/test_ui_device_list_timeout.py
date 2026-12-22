@@ -36,6 +36,13 @@ _PRE = """
     DC.RtlSdr = R
     app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 
+    def finish():
+        # let the abandoned helper threads end: one that wakes while Python shuts down can crash the process
+        release.set()
+        for t in threading.enumerate():
+            if t.name == 'wwb-usb-call':
+                t.join(10)
+
     def timed(fn):
         t0 = time.monotonic(); fn(); return time.monotonic() - t0
 """
@@ -50,7 +57,7 @@ def test_a_listing_that_hangs_gives_up_and_keeps_the_list():
     took = timed(lst._on_update_devices)
     assert took < 3, took
     assert sorted(lst._devices) == [0], 'the list must stay as it was'
-    release.set()
+    finish()
     print('ALL_OK')
     """)
 
@@ -62,7 +69,7 @@ def test_a_dongle_that_hangs_while_it_is_read_does_not_hold_the_window():
     took = timed(lst._on_update_devices)
     assert took < 3, took
     assert lst._devices == {}, lst._devices
-    release.set()
+    finish()
     print('ALL_OK')
     """)
 
@@ -76,7 +83,7 @@ def test_an_airspy_listing_that_hangs_gives_up():
     lst = DC.DeviceInfoList()
     took = timed(lst._on_update_devices)
     assert took < 3, took
-    release.set()
+    finish()
     print('ALL_OK')
     """)
 
