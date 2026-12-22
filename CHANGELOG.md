@@ -4,6 +4,38 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Trial driver **scanner-v9** (Windows x64, not the default): the LNA, mixer and VGA codes of the tuner can be set
+  separately; `tools/vga_probe.py` measures what moving gain from LNA and mixer into the VGA changes (peaks, floor,
+  clipping) against the gain step of the scanner. The scanner itself does not change the VGA; the 29 gain steps write
+  the same registers as with v8. Whether it helps is not known. `TODO-HW`: DLL and tool not run on a dongle.
+- Airspy: without a floor calibration for the settings of the scan its own lines (multiples of 6 MHz and others) were
+  left in the scan without a word; the status line and a card under "To check" say it now. `TODO-HW`: not checked on an
+  Airspy.
+- View > **Watch frequencies** (Ctrl+L, asked by the owner 22.12.2026): the dongle listens to Bands > My frequencies and
+  the markers in turn (40 at most, 0.1 s each) until Stop; per frequency: signal now, in how many rounds there was one,
+  when it was seen last. An own spur is not counted as a signal. A signal shorter than a round can be missed; the window
+  shows how long a round takes. Closing the window stops the watch. `TODO-HW`: round time and verdicts not measured.
+- View > **Changes since a scan** (Ctrl+K): the scan chosen on the graph against another one: what appeared and what is
+  gone by 3, 6 or 10 dB. The common shift of the levels is removed and named; what one of the two scans did not measure
+  is counted apart, never as gone. Both scans are only read.
+- Start while the dongle is busy with the narrow check or the watch now says so in the status line (before: nothing).
+- View > **Narrow check** (Ctrl+R, asked by the owner 22.12.2026): the dongle reads again, with bins of at most 300 Hz,
+  the markers, the spurs the clean scan hid or kept and weak narrow peaks of the chosen scan (20 at most, 0.1 s each,
+  the gain of the settings). Each row says: narrow carrier, own spur of the dongle (likely), wide or modulated signal,
+  or nothing over the floor, with the offset from the point or the spur. A hidden spur that reads as a carrier is named
+  as occupied. The scan, the export and the history are not changed; a scan does not start while the check reads.
+  A transmitter exactly on an own spur reads like the spur. `TODO-HW`: limits of the verdicts not measured on a dongle
+  or in air.
+
+- Scan profiles (decision of the owner, 22.12.2026): a profile now sets samples per sweep, sweeps per scan, overlap ratio
+  and window size, not the sweeps only. Fast 2048 x 10, 0.65, window 96; Standard 2048 x 20, 0.65, 96 (the tested values);
+  Precise 2048 x 40, 0.65, window **192** (12.5 kHz points; a narrow carrier stands up to 3 dB higher, the noise of a
+  point as in Standard; wide signals look the same). The floor of a Precise scan is levelled only after a floor
+  calibration at window 192. The button of the profile in use is now visibly filled (before, the mark could not be seen);
+  it is marked when all four values are its own. The window type is not changed.
+  `TODO-HW`: Fast and Precise not measured on a dongle. Changed expected values: `test_ux16_scan_profiles.py`
+  (a profile is four values, not a number of sweeps).
+
 - `tools/qa_v236_hw.py --record-iq` finds the own lines itself: with the terminator on it reads a few tiles on every multiple of 14.4 MHz
   in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
   records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.

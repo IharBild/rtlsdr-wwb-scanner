@@ -77,6 +77,13 @@ Status: built 23.11.2026 in the sandbox; tested on the real dongle 23.11.2026 (q
 standard: 0 FAIL, full scan 31-1766 MHz in 155 s). The default driver since V22.12 (the
 portable build and the installation steps use it).
 
+`rtlsdr-scanner-v9/` (22.12.2026) - a trial build for Windows x64, **not** the default: v8
+plus patch 0010, `rtlsdr_set_tuner_gain_ext()` / `rtlsdr_get_tuner_gain_ext()` (LNA, mixer
+and VGA codes set separately; 53 exports). The 29 gain steps and automatic gain write the
+same registers as in v8 (VGA code 8), checked on the USB model (`T16`), not on a dongle.
+Two builds gave bit-identical DLLs. It is for the measurement `tools/vga_probe.py`; macOS
+and Linux stay on v8. `install_dll.py` keeps `.before-v9` for `rollback`.
+
 ## libairspy (V23: Airspy Mini)
 
 Not part of this repository: no binaries are stored here. The program loads it at run time
