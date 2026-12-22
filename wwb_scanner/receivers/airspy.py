@@ -4,10 +4,12 @@ Written from airspy.h and airspy.c of airspy/airspyone_host (commit fc61ab6)
 and tested on a stand-in for the library (tests/fake_airspy.py). First run
 with an Airspy Mini (Windows, libairspy 1.0.10) on 08.12.2026.
 
-airspy_start_rx submits the first USB transfers from the thread that calls it,
-and on Windows they die when that thread ends. The scan calls the receiver
-from short-lived threads (run_with_timeout), so the stream is started by a
-thread of its own that stays until the stream is stopped.
+On Windows a USB transfer is cancelled when the thread that submitted it ends,
+and the scan calls the receiver from short-lived threads (run_with_timeout).
+airspy_start_rx submits the first transfers from the calling thread; a later
+call (set_freq, gain) handles libusb events while it waits and may submit one
+again (PC, 22.12.2026, LIBUSB_DEBUG=4). So while the stream runs, every call
+that does USB I/O is made by one thread that stays until the stream is stopped.
 
 libairspy calls ``_on_samples`` from its own thread with float32 I/Q for as
 long as the stream runs. The callback only copies the buffer into a ring.
@@ -23,6 +25,7 @@ import collections
 import ctypes
 import logging
 import os
+import queue
 import sys
 import threading
 import time
@@ -130,6 +133,20 @@ def serial_numbers(lib):
     return ['%016X' % buf[i] for i in range(max(n, 0))]
 
 
+def _serve(jobs):
+    """The thread that holds the stream: makes the calls put into ``jobs``."""
+    while True:
+        job = jobs.get()
+        if job is None:
+            return
+        fn, args, result, done = job
+        try:
+            result.append((True, fn(*args)))
+        except BaseException as exc:
+            result.append((False, exc))
+        done.set()
+
+
 def available_serial_numbers():
     """serial_numbers, or [] when the library is not there."""
     try:
@@ -168,8 +185,9 @@ class AirspyReceiver(Receiver):
         self._tuned_hz = None
         self._transfers = 0          # buffers since the stream was started
         self._started_at = self._last_transfer = 0.
-        self._release = None         # set: the thread that started the stream may end
+        self._jobs = None            # calls for the thread that holds the stream
         self._owner = None           # that thread
+        self._usb_lock = threading.Lock()    # guards _jobs and the calls made without it
         self._closing = False
         self._failed = False
         self._handle = None
@@ -280,48 +298,53 @@ class AirspyReceiver(Receiver):
             self._skip = self._profile.settle_samples
             self._dropped = 0
 
+    def _usb(self, fn, *args):
+        """``fn(*args)`` of the library: on the thread that holds the stream
+        while there is one (see the top of the file), else right here."""
+        with self._usb_lock:
+            if self._jobs is None:
+                return fn(*args)
+            result, done = [], threading.Event()
+            self._jobs.put((fn, args, result, done))
+        done.wait()
+        returned, value = result[0]
+        if not returned:
+            raise value
+        return value
+
     def _start(self):
         if not self._streaming:
             self._callback_error = None
             self._transfers = 0
             self._started_at = self._last_transfer = time.monotonic()
-            started, release = threading.Event(), threading.Event()
-            result = []
-
-            def own():
-                try:
-                    result.append(self._lib.airspy_start_rx(self._handle, self._callback, None))
-                except BaseException as exc:
-                    result.append(exc)
-                finally:
-                    started.set()
-                release.wait()
-
-            owner = threading.Thread(target=own, daemon=True, name='wwb-airspy-stream')
+            jobs = queue.Queue()
+            owner = threading.Thread(target=_serve, args=(jobs,), daemon=True,
+                                     name='wwb-airspy-stream')
             owner.start()
-            started.wait()
-            self._release, self._owner = release, owner
+            with self._usb_lock:
+                self._jobs, self._owner = jobs, owner
             try:
-                if isinstance(result[0], BaseException):
-                    raise result[0]
-                self._check('airspy_start_rx', result[0])
+                self._check('airspy_start_rx', self._usb(
+                    self._lib.airspy_start_rx, self._handle, self._callback, None))
             except BaseException:
                 self._end_owner()
                 raise
             self._streaming = True
 
     def _end_owner(self):
-        release, self._release = self._release, None
-        owner, self._owner = self._owner, None
-        if release is not None:
-            release.set()
+        with self._usb_lock:
+            jobs, self._jobs = self._jobs, None
+            owner, self._owner = self._owner, None
+            if jobs is not None:
+                jobs.put(None)       # after the calls already waiting
+        if owner is not None:
             owner.join(5)
 
     def _stop(self):
         if self._streaming:
             self._streaming = False
             try:
-                code = self._lib.airspy_stop_rx(self._handle)
+                code = self._usb(self._lib.airspy_stop_rx, self._handle)
                 if code != 0:
                     logger.warning('airspy_stop_rx failed (%d)', code)
             finally:
@@ -383,7 +406,7 @@ class AirspyReceiver(Receiver):
     def tune(self, freq_hz):
         with gate.call(self):
             self._check('airspy_set_freq',
-                        self._lib.airspy_set_freq(self._handle, int(round(freq_hz))))
+                        self._usb(self._lib.airspy_set_freq, self._handle, int(round(freq_hz))))
             self._tuned_hz = freq_hz
             self._new_generation()
             self._start()
@@ -493,7 +516,7 @@ class AirspyReceiver(Receiver):
         with gate.call(self):
             # profile.gain_mode: more gain before the mixer, less after it
             self._check('airspy_set_sensitivity_gain',
-                        self._lib.airspy_set_sensitivity_gain(self._handle, int(value)))
+                        self._usb(self._lib.airspy_set_sensitivity_gain, self._handle, int(value)))
             self._gain = value
             if self._streaming:
                 self._new_generation()
