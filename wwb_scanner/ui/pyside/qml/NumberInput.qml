@@ -36,6 +36,30 @@ Frame {
     onValueChanged: resync()
     onVisibleChanged: if (visible) resync()
 
+    // What stands in the field is taken: on Enter, on leaving the field, and when a scan is started
+    // while the field is still being edited (audit A-2: F5 scanned the old range). A field nobody
+    // typed in changes nothing: the text shows three decimals and the value may have more.
+    function commit(){
+        if (txtField.text === root.textValue){
+            root.resync();
+            return;
+        }
+        // V22.14 (ui-04): a decimal comma (Polish, Russian layouts) was
+        // cut off: 470,5 became 470
+        var typed = txtField.text.replace(',', '.');
+        var v = root.isFloat ? parseFloat(typed) : parseInt(typed);
+        var limited = isFinite(root.minimumValue) || isFinite(root.maximumValue);
+        if (isNaN(v) && limited){
+            v = root.value;
+        } else if (!isNaN(v)) {
+            v = Math.min(root.maximumValue, Math.max(root.minimumValue, v));
+        }
+        root.value = v;
+        // show the value that was taken, and later changes of it
+        root.resync();
+        root.submit(root.value);
+    }
+
     leftPadding: 12
     rightPadding: 12
     topPadding: 6
@@ -80,22 +104,7 @@ Frame {
             text: root.textValue
             // a field of the top bar: the number (and the placeholder) in the middle, with equal room both sides
             horizontalAlignment: root.fieldHeight > 0 ? Text.AlignHCenter : Text.AlignLeft
-            onEditingFinished: {
-                // V22.14 (ui-04): a decimal comma (Polish, Russian layouts) was
-                // cut off: 470,5 became 470
-                var typed = txtField.text.replace(',', '.');
-                var v = root.isFloat ? parseFloat(typed) : parseInt(typed);
-                var limited = isFinite(root.minimumValue) || isFinite(root.maximumValue);
-                if (isNaN(v) && limited){
-                    v = root.value;
-                } else if (!isNaN(v)) {
-                    v = Math.min(root.maximumValue, Math.max(root.minimumValue, v));
-                }
-                root.value = v;
-                // show the value that was taken, and later changes of it
-                root.resync();
-                root.submit(root.value);
-            }
+            onEditingFinished: root.commit()
         }
         // the unit stands right of the field, outside it
         Label {

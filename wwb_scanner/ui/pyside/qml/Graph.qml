@@ -157,7 +157,8 @@ Item {
             if (!g || g === root.activeSpectrum || g.graphVisible === false)
                 continue;
             var p = g.get_peak_near(f, 0);
-            if (p.x >= 0)
+            // audit A-5: the nearest point of a scan that does not reach f is not a reading at f
+            if (p.x >= 0 && g.measured_at(f))
                 out.push({name: g.name, y: p.y});
         }
         return out;

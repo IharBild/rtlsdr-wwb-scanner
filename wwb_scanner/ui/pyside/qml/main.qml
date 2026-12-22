@@ -213,8 +213,9 @@ ApplicationWindow {
             }
             MenuSeparator { }
             Action {
+                objectName: 'quitAction'
                 text: qsTr("&Quit")
-                onTriggered: Qt.quit()
+                onTriggered: window.close()       // as the close button: Qt.quit() could leave the process hanging
             }
         }
         FitMenu {

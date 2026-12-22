@@ -536,6 +536,9 @@ RowLayout {
         }
         onClicked: {
             if (!root.scanRunning) {
+                // a number typed and not confirmed: F5 and a click leave the focus in the field
+                startFreqInput.commit();
+                endFreqInput.commit();
                 justStarted.restart();
                 root.scannerState(true);
             } else if (!justStarted.running) {

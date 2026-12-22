@@ -149,6 +149,7 @@ Item {
     function get_peak_near(value, reach){
         return graphData.get_peak_near(value, reach);
     }
+    function measured_at(value){ return graphData.measured_at(value); }
 
     // V23.6: the highest single-tile reading of the point under the cursor (x) and its gain over the point (y; < 0: none)
     // V23.6 (UX-2): the peak table, the next peak and the cursor keys read the points of the scan

@@ -4,6 +4,22 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Fixes of the audit of 22.12.2026. Found in the simulator and on the owner's V4 (2.56 MS/s, and a range narrower than one tile
+  step); the fixes are checked in the simulator only.
+  - All tiles of a scan lie on one grid of whole FFT bins (step = whole number of bins, readings put on that grid). When the
+    sample rate is not a whole multiple of the window (2.56 MS/s with 96 bins; 2.4 MS/s with 512) overlaps were not averaged bin
+    for bin: pairs of points 10 Hz apart, more noise, a carrier at Start weak, a hole after a tile read again. The scan of
+    470-500 MHz at 2.56 MS/s has 1196 points instead of 1230. At 2.4 MS/s with 96 or 192 bins and at 2.048 MS/s with 128 the
+    result is bit for bit as before (`tests/reference/bitwise.json`). The bitwise reference of `uhf_rate_2560` is now taken on
+    this code (`tests/bitwise_scenarios.py --write-changed`); it is not measured on Windows yet and is skipped there.
+  - A range narrower than one tile step (under about 0.8 MHz) reads a second tile: its first 50 kHz were the DC gap of the tile.
+  - F5 and Start take a Start / End typed and not confirmed; before the old range was scanned. A field that was not typed in
+    keeps a value finer than it shows.
+  - A zoomed or scrolled graph follows new data: the level axis moves with it, the view moves inside the data.
+  - A second scan a little wider than the first was cut off at the edge of the frequency axis.
+  - The list at the cursor names only scans that measured that frequency.
+  - File > Quit closes the window as the close button does.
+
 - `tools/qa_v236_hw.py --record-iq` finds the own lines itself: with the terminator on it reads a few tiles on every multiple of 14.4 MHz
   in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
   records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.
