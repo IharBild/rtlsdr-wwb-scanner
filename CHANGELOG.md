@@ -13,6 +13,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   The license is written as SPDX `GPL-2.0-only` (setuptools 77+). Not checked on a Windows PC, a Mac or a dongle.
 - Fix for Python 3.15 (UTF-8 mode by default): a file in the code page of Windows (cp1251...) is read as before
   (`file_handlers/importers.code_page`), and `--make-shortcut` does not fail on PowerShell messages in cp866.
+- Airspy, Windows: the stream could stop right after a retune ("the Airspy stopped sending samples"): a USB
+  transfer put back into the queue by the short-lived thread of the retune was cancelled when that thread ended.
+  Every call that does USB I/O while the stream runs is now made by the thread that holds the stream (seen in a
+  `LIBUSB_DEBUG=4` log of 22.12.2026, 3 of 3 stops). Checked on the stand-in; with the fix the owner found the Airspy Mini more stable (23.12.2026, the number of
+  stops was not counted).
 - Trial driver **scanner-v9** (Windows x64, not the default): the LNA, mixer and VGA codes of the tuner can be set
   separately; `tools/vga_probe.py` measures what moving gain from LNA and mixer into the VGA changes (peaks, floor,
   clipping) against the gain step of the scanner. The scanner itself does not change the VGA; the 29 gain steps write

@@ -208,6 +208,28 @@ def test_the_stream_survives_the_thread_that_started_it(opened, first):
     assert lib.names().count('airspy_start_rx') == 1
 
 
+def in_a_thread_that_ends(fn, *args):
+    t = threading.Thread(target=fn, args=args)
+    t.start()
+    t.join()
+
+
+@pytest.mark.parametrize('command', ['tune', 'gain'])
+def test_a_command_from_a_short_thread_does_not_end_the_stream(opened, command):
+    """PC, 22.12.2026: set_freq from a run_with_timeout thread put a buffer back
+    into the queue; the thread ended, Windows cancelled it and the stream stopped."""
+    rx, lib = opened(wait_s=0.5)
+    rx.tune(100e6)
+    rx.read(1000)
+    if command == 'tune':
+        in_a_thread_that_ends(rx.tune, 101e6)
+    else:
+        in_a_thread_that_ends(setattr, rx, 'gain', 10)
+    assert rx.read(4 * BUFFER).size == 4 * BUFFER
+    assert rx.is_open
+    assert lib.names().count('airspy_start_rx') == 1
+
+
 def test_no_thread_is_left_behind(opened):
     def owners():
         return [t for t in threading.enumerate() if t.name == 'wwb-airspy-stream']
