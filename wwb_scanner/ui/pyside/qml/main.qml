@@ -289,6 +289,11 @@ ApplicationWindow {
                 onTriggered: peakDialog.opened ? peakDialog.close() : peakDialog.open()
             }
             Action {
+                text: qsTr("Narrow chec&k...")
+                shortcut: "Ctrl+R"
+                onTriggered: narrowDialog.opened ? narrowDialog.close() : narrowDialog.open()
+            }
+            Action {
                 text: qsTr("Clear &markers")
                 shortcut: "Shift+M"
                 onTriggered: chartWrapper.clearMarkers()
@@ -644,6 +649,15 @@ ApplicationWindow {
         scanRunning: scanControls.scanRunning
         onMarkRequested: function(f, y) { chartWrapper.addMarkerAt(f, y) }
     }
+    NarrowCheckDialog {
+        id: narrowDialog
+        objectName: 'narrowDialog'
+        scanner: scanner
+        spectrumGraph: chartWrapper.activeSpectrum
+        markers: chartWrapper.markers
+        scanRunning: scanControls.scanRunning
+        onMarkRequested: function(f) { chartWrapper.placeCursor(f, 0) }
+    }
     FreeRangesDialog {
         id: freeDialog
         aids: scanAids
@@ -711,7 +725,7 @@ ApplicationWindow {
         id: device_config
         peer: scanControlsDialog
         // scanner.running has no signal a binding can follow: the bar keeps a copy
-        busy: scanControls.scanRunning || scanner.scaleChecking
+        busy: scanControls.scanRunning || scanner.scaleChecking || scanner.recheckRunning
     }
 
     ScanControlsDialog {

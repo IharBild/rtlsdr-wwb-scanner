@@ -4,6 +4,14 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- View > **Narrow check** (Ctrl+R, asked by the owner 22.12.2026): the dongle reads again, with bins of at most 300 Hz,
+  the markers, the spurs the clean scan hid or kept and weak narrow peaks of the chosen scan (20 at most, 0.1 s each,
+  the gain of the settings). Each row says: narrow carrier, own spur of the dongle (likely), wide or modulated signal,
+  or nothing over the floor, with the offset from the point or the spur. A hidden spur that reads as a carrier is named
+  as occupied. The scan, the export and the history are not changed; a scan does not start while the check reads.
+  A transmitter exactly on an own spur reads like the spur. `TODO-HW`: limits of the verdicts not measured on a dongle
+  or in air.
+
 - Scan profiles (decision of the owner, 22.12.2026): a profile now sets samples per sweep, sweeps per scan, overlap ratio
   and window size, not the sweeps only. Fast 2048 x 10, 0.65, window 96; Standard 2048 x 20, 0.65, 96 (the tested values);
   Precise 2048 x 40, 0.65, window **192** (12.5 kHz points; a narrow carrier stands up to 3 dB higher, the noise of a

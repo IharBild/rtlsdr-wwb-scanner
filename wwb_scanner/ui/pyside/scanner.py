@@ -290,6 +290,7 @@ class ScannerInterface(GenericQObject):
     _n_scannerInitialized = Signal()
     _n_calibrating = Signal()
     _n_scaleCheck = Signal()            # V23.2
+    _n_recheck = Signal()               # V23.6: the narrow check
     _n_passes = Signal()
     _n_passNow = Signal()
     scaleCheckChanged = Signal()        # V23.2: for the buttons of the settings window
@@ -311,6 +312,11 @@ class ScannerInterface(GenericQObject):
         self._scale_text = ''
         self._scale_thread = None
         self._scale_scanner = None
+        self._rechecking = False            # V23.6: the narrow re-read of candidates
+        self._recheck_text = ''
+        self._recheck_rows = []
+        self._recheck_thread = None
+        self._recheck_stop = threading.Event()
         self._passes = 1                    # max hold: scans in a row
         self._passNow = 0                  # 0: not in a scan of several passes
         self._stop_passes = False
@@ -338,6 +344,13 @@ class ScannerInterface(GenericQObject):
             check.join(timeout)
             if check.is_alive():
                 logger.error('the frequency scale check did not end within %.1f s of closing the window', timeout)
+                return False
+        recheck = self._recheck_thread
+        if recheck is not None and recheck.is_alive():      # V23.6: the narrow check
+            self._recheck_stop.set()
+            recheck.join(timeout)
+            if recheck.is_alive():
+                logger.error('the narrow check did not end within %.1f s of closing the window', timeout)
                 return False
         if scanner is None and not threads:
             return True
@@ -475,7 +488,7 @@ class ScannerInterface(GenericQObject):
         shown and nothing is left behind - above all not the calibration flags:
         'Calibrate' pressed without a dongle used to turn the NEXT ordinary
         Start into a calibration scan."""
-        if self.running or self._scale_checking:     # V23.2: the dongle is in use
+        if self.running or self._scale_checking or self._rechecking:     # V23.2: the dongle is in use
             return False
         self.calibrating = bool(calibrating)
         self._gain_calibrating = bool(gain_calibrating)
@@ -663,7 +676,7 @@ class ScannerInterface(GenericQObject):
         stations lie on the 100 kHz grid (wwb_scanner/scanner/fm_scale.py).
         Changes no setting and no scan; not while a scan runs."""
         from wwb_scanner.ui.pyside import i18n
-        if self.running or self._scale_checking:
+        if self.running or self._scale_checking or self._rechecking:
             return
         why = self.start_problem()
         if why:
@@ -690,6 +703,57 @@ class ScannerInterface(GenericQObject):
         self._scale_checking = bool(checking)
         self._n_scaleCheck.emit()
         self.scaleCheckChanged.emit()
+
+    def _g_recheckRunning(self): return self._rechecking
+    recheckRunning = Property(bool, _g_recheckRunning, notify=_n_recheck)
+    def _g_recheckText(self): return self._recheck_text
+    recheckText = Property(str, _g_recheckText, notify=_n_recheck)
+    def _g_recheckRows(self): return self._recheck_rows
+    recheckRows = Property('QVariantList', _g_recheckRows, notify=_n_recheck)
+
+    @Slot('QVariantList')
+    def narrowCheck(self, cands):
+        """V23.6: read the frequencies ``cands`` ([{f, why}], graph.narrow_candidates) again with narrow bins
+        (scanner/recheck.py). Changes no setting and no scan; not while a scan or another check runs."""
+        from wwb_scanner.ui.pyside import i18n
+        if self.running or self._scale_checking or self._rechecking:
+            return
+        cands = [dict(f=float(c['f']), why=str(c['why'])) for c in cands or []]
+        why = self.start_problem()
+        base = None
+        if why:
+            logging.getLogger('wwb_scanner.ui').error(why)
+        else:
+            try:
+                base = self.user_scan_config()
+            except (TypeError, ValueError) as exc:
+                why = 'Narrow check failed: %s' % exc
+        if why:
+            self._set_recheck(i18n.translate_message(why), False, [])
+            return
+        self._recheck_stop.clear()
+        self._set_recheck(i18n.translate_message('Reading %d frequencies again (narrow bins)...' % len(cands)),
+                          True, [])
+
+        def work():
+            from wwb_scanner.scanner import recheck
+            result = recheck.run(base, cands, should_stop=self._recheck_stop.is_set)
+            logging.getLogger('wwb_scanner.status').info('%s', result.text)
+            for row in result.rows:
+                logger.info('narrow check: %s', row)
+            self._set_recheck(i18n.translate_message(result.text), False, result.rows)
+        self._recheck_thread = threading.Thread(target=work, name='narrow-check', daemon=True)
+        self._recheck_thread.start()
+
+    @Slot()
+    def stopNarrowCheck(self):
+        self._recheck_stop.set()
+
+    def _set_recheck(self, text, running, rows):
+        self._recheck_text = text
+        self._rechecking = bool(running)
+        self._recheck_rows = list(rows)
+        self._n_recheck.emit()
 
     @Slot()
     def calibrate(self):

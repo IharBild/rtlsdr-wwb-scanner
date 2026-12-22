@@ -1,0 +1,269 @@
+"""V23.6: the narrow re-read of candidates (owner, 22.12.2026), "Narrow check" in the window.
+
+A scan looks at every frequency for some tens of milliseconds in bins of 25 kHz. After it the dongle reads a few
+chosen frequencies again, ``READ_S`` long, in bins of about ``FINE_BIN_HZ``:
+
+- an unmodulated carrier stands out about 19 dB more than in a 25 kHz bin, so one that the scan hardly shows is
+  found (nothing is gained on a wide or modulated signal);
+- the frequency of a line is known to a few hundred Hz, so the dongle's own spur (on its own grid) is told apart
+  from a transmitter a few kHz off, also when the transmitter is beside a stronger spur (expert review DSP-1).
+
+The scan is not changed and nothing is saved. The answer of a line is "likely": a transmitter that is exactly on
+the frequency of an own spur reads like the spur.
+
+# TODO-HW: FOUND_DB, OWN_TOL_HZ, WIDE_HZ and READ_S were chosen on the simulator. Measured on one RTL-SDR Blog V4
+# (21.12.2026): own spurs at -97...-98 Hz from k x 14.4 MHz, a foreign signal at -1994 Hz of 489.6 MHz.
+"""
+import logging
+from collections import namedtuple
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+FINE_BIN_HZ = 300.          # the FFT of the check has bins of this width or finer
+READ_S = 0.1                # time read at every tile
+OFFSET_HZ = 400e3           # the tuner this far below the first frequency of a tile (away from DC)
+GROUP_HZ = 500e3            # frequencies this close behind the first one are read in the same tile
+SEARCH_HZ = 15e3            # a line is looked for this far around the point of the scan
+FLOOR_HZ = 200e3            # the floor is read this far around
+FLOOR_PERCENTILE = 20.      # ... as this percentile, so a wide signal next door does not lift it
+FOUND_DB = 4.               # a line: this much over the floor in a fine bin (noise alone stays under 2 dB)
+WIDE_DB = 3.                # no line, but the median of the search span this much over the floor: wide
+WIDE_HZ = 3e3               # wider than this at -6 dB: not an unmodulated carrier
+BESIDE_HZ = 1e3             # two lines are at least this far apart (the Hann window is +-2 bins wide)
+BESIDE_DB = 25.             # ... and the weaker one within this of the stronger (window side lobes)
+OWN_TOL_HZ = 400.           # an own spur: this close to its frequency on the dongle's grid
+ON_GRID_HZ = 12.5e3         # a point of the scan belongs to a grid frequency within this
+MAX_CANDIDATES = 20
+
+# candidates of a scan
+WEAK_MIN_DB, WEAK_MAX_DB = 1.5, 15.     # over the local floor of the scan
+FLOOR_REACH_MHZ = 1.0
+SAME_MHZ = 0.03
+
+Result = namedtuple('Result', 'status rows text')       # status: 'ok', 'stopped', 'none', 'error'
+
+
+def nfft_for(fs):
+    return 1 << int(np.ceil(np.log2(fs / FINE_BIN_HZ)))
+
+
+def spectrum_of(iq, fs, centre_hz):
+    """(frequencies Hz, power) of a record: Hann, half overlap, averaged."""
+    iq = np.asarray(iq)
+    n = nfft_for(fs)
+    seg = (len(iq) - n // 2) // (n // 2)
+    if seg < 1:
+        raise ValueError('record too short')
+    win = np.hanning(n + 1)[:-1]
+    p = np.zeros(n)
+    for i in range(seg):
+        x = iq[i * (n // 2): i * (n // 2) + n]
+        p += np.abs(np.fft.fft(x * win)) ** 2
+    f = centre_hz + np.fft.fftshift(np.fft.fftfreq(n, 1. / fs))
+    return f, np.fft.fftshift(p) / seg
+
+
+def _peak_hz(f, db, k):
+    """The frequency of the peak at bin ``k``, finer than a bin (parabola on dB)."""
+    if 0 < k < db.size - 1:
+        a, b, c = db[k - 1], db[k], db[k + 1]
+        den = a - 2 * b + c
+        if den != 0:
+            return float(f[k] + 0.5 * (a - c) / den * (f[1] - f[0]))
+    return float(f[k])
+
+
+def _width_hz(f, db, k):
+    lo = k
+    while lo > 0 and db[lo - 1] >= db[k] - 6.:
+        lo -= 1
+    hi = k
+    while hi < db.size - 1 and db[hi + 1] >= db[k] - 6.:
+        hi += 1
+    return float(f[hi] - f[lo] + (f[1] - f[0]))
+
+
+def _scan_over_db(narrow_over_db, fs, scan_window):
+    """The height a line of ``narrow_over_db`` (fine bins) has over the floor in a point of the scan."""
+    p = 10. ** (narrow_over_db / 10.) - 1.
+    return 10. * np.log10(1. + p * scan_window / float(nfft_for(fs)))
+
+
+def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20., ppm=0.):
+    """What is at ``f_hz`` in the record: dict(verdict, offset_hz, over_db, width_hz, own_too).
+
+    verdict: 'nothing', 'carrier' (a narrow line that is not the own spur), 'own' (only the own spur), 'wide'.
+    ``own_grid``: frequencies (MHz) where the dongle makes its own lines; ``own_max_db``: no own line is higher
+    than this over the floor of a scan (``scan_window`` points per tile width)."""
+    f, p = spectrum_of(iq, fs, centre_hz)
+    db = 10. * np.log10(p + 1e-30)
+    around = np.abs(f - f_hz) <= FLOOR_HZ
+    near = np.abs(f - f_hz) <= SEARCH_HZ
+    if not near.any() or not around.any():
+        raise ValueError('the frequency is outside the record')
+    floor = float(np.percentile(db[around], FLOOR_PERCENTILE))
+    # the percentile of averaged noise lies under its mean: the floor is the mean of the bins near the percentile
+    quiet = p[around][db[around] <= floor + 3.]
+    floor = float(10. * np.log10(quiet.mean() + 1e-30))
+    out = dict(verdict='nothing', offset_hz=None, over_db=None, width_hz=None, own_too=False)
+    idx = np.flatnonzero(near)
+    peaks = [k for k in idx if 0 < k < db.size - 1 and db[k] >= db[k - 1] and db[k] > db[k + 1]
+             and db[k] >= floor + FOUND_DB]
+    peaks.sort(key=lambda k: -db[k])
+    lines = []
+    for k in peaks:
+        if db[k] < db[peaks[0]] - BESIDE_DB or any(abs(f[k] - f[j]) < BESIDE_HZ for j in lines):
+            continue
+        lines.append(k)
+    grid = [g * 1e6 for g in own_grid if abs(g * 1e6 - f_hz) <= ON_GRID_HZ]
+    if not lines:
+        if float(np.median(db[near])) >= floor + WIDE_DB:
+            out.update(verdict='wide', over_db=round(float(np.median(db[near])) - floor, 1))
+        return out
+    tol = OWN_TOL_HZ + abs(ppm) * f_hz * 1e-6
+
+    def is_own(k):
+        if not grid or abs(_peak_hz(f, db, k) - grid[0]) > tol:
+            return False
+        return _scan_over_db(db[k] - floor, fs, scan_window) <= own_max_db
+    foreign = [k for k in lines if not is_own(k)]
+    k = foreign[0] if foreign else lines[0]
+    width = _width_hz(f, db, k)
+    nominal = grid[0] if grid else f_hz
+    out.update(offset_hz=round(_peak_hz(f, db, k) - nominal), over_db=round(float(db[k]) - floor, 1),
+               width_hz=round(width))
+    if not foreign:
+        out['verdict'] = 'own'
+    elif width > WIDE_HZ:
+        out['verdict'] = 'wide'
+    else:
+        out.update(verdict='carrier', own_too=len(foreign) < len(lines))
+    return out
+
+
+def plan(freqs_mhz, fs=2.4e6):
+    """[(centre Hz, [MHz, ...])]: frequencies of one tile together, the tuner ``OFFSET_HZ`` below the first."""
+    group = min(GROUP_HZ, 0.39 * fs - OFFSET_HZ)
+    out = []
+    for f in sorted(freqs_mhz):
+        if out and f * 1e6 - (out[-1][0] + OFFSET_HZ) <= group:
+            out[-1][1].append(f)
+        else:
+            out.append((f * 1e6 - OFFSET_HZ, [f]))
+    return out
+
+
+def candidates(spectrum, marks=(), limit=MAX_CANDIDATES):
+    """[dict(f=MHz, why=...)] worth a second look, at most ``limit``: the frequencies of ``marks`` ('marker'),
+    spurs the clean scan hid ('hidden'), lines it kept on the spur grid ('kept'), then weak narrow peaks of the
+    scan ('weak'), the highest first."""
+    sd = getattr(spectrum, 'sample_data', None)
+    if sd is None or sd.size == 0:
+        return []
+    out = []
+
+    def add(mhz, why):
+        if len(out) < limit and all(abs(c['f'] - mhz) > SAME_MHZ for c in out):
+            out.append(dict(f=round(float(mhz), 4), why=why))
+    for mhz in marks:
+        add(mhz, 'marker')
+    info = getattr(spectrum, 'cleanup_info', None) or {}
+    f = np.asarray(sd['frequency'], dtype=np.float64)
+    y = np.asarray(sd['dbFS'], dtype=np.float64)
+    hidden = list(info.get('spurs_removed') or []) + list(info.get('own_lines_hidden') or [])
+    raw = getattr(spectrum, 'raw_dbFS', None)
+    if raw is not None and len(raw) == f.size:
+        # the ones that stood highest before they were hidden first
+        rise = np.asarray(raw, dtype=np.float64) - y
+        hidden.sort(key=lambda m: -rise[int(np.argmin(np.abs(f - m)))])
+    for mhz in hidden:
+        add(mhz, 'hidden')
+    for row in info.get('spurs_kept') or []:
+        add(row[0], 'kept')
+    for mhz in _weak_peaks(f, y):
+        add(mhz, 'weak')
+    return out
+
+
+def _weak_peaks(f, y):
+    """Narrow peaks ``WEAK_MIN_DB``...``WEAK_MAX_DB`` over the floor around them, the highest first."""
+    if f.size < 5:
+        return []
+    step = float(np.median(np.diff(f)))
+    reach = max(2, int(round(FLOOR_REACH_MHZ / step)))
+    found = []
+    for i in range(2, f.size - 2):
+        if not np.isfinite(y[i]) or not (y[i] >= y[i - 1] and y[i] > y[i + 1]):
+            continue
+        around = y[max(0, i - reach):i + reach + 1]
+        over = float(y[i] - np.median(around[np.isfinite(around)]))
+        if not WEAK_MIN_DB <= over <= WEAK_MAX_DB:
+            continue
+        if max(y[i - 2], y[i + 2]) > y[i] - over / 2.:        # wide: a part of a signal, not a line
+            continue
+        found.append((over, float(f[i])))
+    return [mhz for _, mhz in sorted(found, reverse=True)]
+
+
+def _own_grid(receiver, f_mhz):
+    from wwb_scanner.scanner import cleanup
+    profile = getattr(receiver, 'profile', None)
+    if profile is None or profile.has_rtl_artifacts:
+        return cleanup.spur_freqs(f_mhz - 0.1, f_mhz + 0.1)
+    step = profile.own_line_fixed_grid_mhz or profile.own_line_grid_mhz
+    if not step:
+        return []
+    return [round(k * step, 4) for k in range(int(np.ceil((f_mhz - 0.1) / step)),
+                                              int((f_mhz + 0.1) // step) + 1)]
+
+
+def run(base, cands, scanner_class=None, should_stop=lambda: False, progress=None):
+    """Read the candidates again with the receiver and the gain of the settings ``base`` (not changed) and return
+    Result: rows are the candidates with what ``analyse`` found. Never raises; the dongle is closed."""
+    if not cands:
+        return Result('none', [], 'Narrow check: no frequency to look at. Make a scan or put a marker first.')
+    rows = []
+    try:
+        if scanner_class is None:
+            from wwb_scanner.scanner.main import Scanner as scanner_class
+        from wwb_scanner.scanner.config import effective_window
+        from wwb_scanner.scanner.sample_processing import run_with_timeout, READ_TIMEOUT, TUNE_TIMEOUT
+        from wwb_scanner.scanner import cleanup
+        conf = base.copy()
+        conf.sampling.auto_gain = False
+        scanner = scanner_class(config=conf, history=None)
+        wrapper = scanner.sdr_wrapper
+        try:
+            wrapper.open_sdr()
+            rx = wrapper.receiver
+            if rx is None:
+                return Result('error', [], 'Narrow check failed: dongle not found or busy.')
+            fs = float(rx.sample_rate)
+            n = int(fs * READ_S) // 1024 * 1024
+            settle = int(getattr(rx.profile, 'settle_samples', 16384)) if rx.name != 'airspy' else 0
+            window = effective_window(scanner.window_size, fs)
+            ppm = float(scanner.freq_correction or 0.)
+            by_f = dict((c['f'], c) for c in cands)
+            groups = plan(list(by_f), fs)
+            for i, (centre, freqs) in enumerate(groups):
+                if should_stop():
+                    return Result('stopped', rows, 'Narrow check stopped.')
+                run_with_timeout(rx.tune, TUNE_TIMEOUT, centre)
+                if settle:
+                    run_with_timeout(rx.read, READ_TIMEOUT, settle)
+                iq = run_with_timeout(rx.read, READ_TIMEOUT, n)
+                for mhz in freqs:
+                    found = analyse(iq, fs, centre, mhz * 1e6, own_grid=_own_grid(rx, mhz),
+                                    scan_window=window, own_max_db=cleanup.SPUR_HIDE_MAX_DB, ppm=ppm)
+                    rows.append(dict(by_f[mhz], **found))
+                if progress is not None:
+                    progress(i + 1, len(groups))
+        finally:
+            wrapper.close_sdr()
+    except Exception as exc:
+        logger.exception('narrow check')
+        return Result('error', rows, 'Narrow check failed: %s' % exc)
+    rows.sort(key=lambda r: r['f'])
+    return Result('ok', rows, 'Narrow check: %d frequencies read.' % len(rows))
