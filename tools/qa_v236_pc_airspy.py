@@ -21,7 +21,7 @@ DSP-11 (перед замером приёмник должен остыть: в
 в Гц здесь НЕ измеряется: узкого окна для Airspy в наборе нет (spur_probe.py читает только RTL-SDR); у кварца
 Airspy Mini поправка мала, но числа нет (TODO-HW).
 
-Результат: папка qa_v236_airspy_<режим>_<дата-время> рядом со скриптом (report.txt + данные). Пришлите её. Ничего
+Результат: папка qa_v236_airspy_<режим>_<дата-время> рядом со скриптом (report.txt, drift.csv или scan_*.csv по точкам). Пришлите её. Ничего
 не пишет в базу сканов программы и не меняет настройки.
 """
 from __future__ import print_function
@@ -80,6 +80,23 @@ def summarize_levels(rows):
     return out
 
 
+def levels_in(f, y, lo_mhz, hi_mhz):
+    """[(MHz, level), ...] of the scan points from ``lo_mhz`` to ``hi_mhz`` (for the report on a difference region)."""
+    f, y = np.asarray(f, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    m = (f >= lo_mhz - 1e-9) & (f <= hi_mhz + 1e-9)
+    return [(float(a), float(b)) for a, b in zip(f[m], y[m])]
+
+
+def save_scan_csv(outdir, name, f, y):
+    """Writes the scan points (MHz;dBFS_Hz) to ``<outdir>/scan_<name>.csv`` and returns the path."""
+    path = os.path.join(outdir, 'scan_%s.csv' % name)
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write('MHz;dBFS_Hz\n')
+        for a, b in zip(np.asarray(f, dtype=np.float64), np.asarray(y, dtype=np.float64)):
+            fh.write('%.3f;%.3f\n' % (a, b))
+    return path
+
+
 def _failed(s):
     return s['hung'] or s['error'] or s['aborted']
 
@@ -97,11 +114,17 @@ def run_dsp5(lab, outdir):
             ok = False
             say('DSP-5 %g-%g МГц: замер не удался, сравнивать нечего (результат не означает «разницы нет»).' % (lo, hi))
             continue
+        for s in (a, a2, b):
+            save_scan_csv(outdir, s['name'], s['f'], s['y'])
         r = shifted_differences(a['f'], a['y'], b['f'], b['y'], a2['f'], a2['y'])
         say('DSP-5 %g-%g МГц: общих точек %d, порог %.2f дБ (шум между повторами), областей разницы: %d'
             % (lo, hi, r['common'], r['threshold_db'], len(r['regions'])))
         for rlo, rhi, mean, worst in r['regions']:
             say('   %.3f-%.3f МГц: в среднем %+.1f дБ, наибольшая %+.1f дБ' % (rlo, rhi, mean, worst))
+            for (mhz, la), (_, la2), (_, lb) in zip(levels_in(a['f'], a['y'], rlo, rhi),
+                                                    levels_in(a2['f'], a2['y'], rlo, rhi),
+                                                    levels_in(b['f'], b['y'], rlo, rhi)):
+                say('      %.3f МГц: A %.2f, повтор A %.2f, B (Start +100 кГц) %.2f dBFS/Hz' % (mhz, la, la2, lb))
         if not r['regions']:
             say('   пол со сдвигом Start не отличается от пола без сдвига')
     say('')

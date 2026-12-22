@@ -137,6 +137,8 @@ Versions up to V22.14 are described in [README.md](README.md).
   (`--simulate`). Measured 22.12.2026 on an Airspy Mini with a terminator: `dsp5` 105-120 MHz no difference, 240-260 MHz one
   4-point region at 249.675-249.750 MHz (-2 dB, cause unknown); `dsp11` 45 min from a cold start: floor within 0.23 dB, line within
   0.4 dB, no drift, no warm-up needed. Tests: `tests/test_tools_qa_v236_pc_airspy.py`.
+  `dsp5` now also saves every scan as `scan_<name>.csv` (MHz;dBFS/Hz) and prints A, repeat of A and B point by point in each
+  difference region (to find out what the 4 points at 249.7 MHz were).
 - Measurements for the PC, `tools/qa_v236_pc.py` (expert review DSP-5 and DSP-11, TODO-HW, not run on a dongle):
   `dsp5` scans 240-260 and 105-120 MHz on the terminator with Start shifted by 100 kHz and names the ranges where the
   floor differs more than the noise between two repeats (the V4 driver switching its input or notch filters inside a
