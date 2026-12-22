@@ -111,6 +111,7 @@ ApplicationWindow {
         property bool showLossBands: true
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
+        property bool showIntermittentMarks: false   // V23.6 item 3: off by default
         property int passes: 1                  // max hold: scans in a row
         property bool showHiddenSpurMarks: false
         property bool highlightSelected: true
@@ -267,6 +268,12 @@ ApplicationWindow {
                 checkable: true
                 checked: uiSettings.showProductMarks
                 onTriggered: uiSettings.showProductMarks = checked
+            }
+            Action {
+                text: qsTr("&Intermittent signal marks")
+                checkable: true
+                checked: uiSettings.showIntermittentMarks
+                onTriggered: uiSettings.showIntermittentMarks = checked
             }
             Action {
                 text: qsTr("Marks of &hidden spurs")
@@ -540,6 +547,7 @@ ApplicationWindow {
             showLossBands: uiSettings.showLossBands
             showImageMarks: uiSettings.showImageMarks
             showProductMarks: uiSettings.showProductMarks
+            showIntermittentMarks: uiSettings.showIntermittentMarks
             regRegions: bandsData.regions(bandSettings.country)
             ownFrequencies: scanAids ? scanAids.ownFrequencies(bandSettings.own) : []
             showThreshold: !!freeDialog && freeDialog.shown

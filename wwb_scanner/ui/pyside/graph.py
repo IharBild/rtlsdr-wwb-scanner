@@ -351,6 +351,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._product_marks = []      # V21.2: products of the dongle (second-gain check)
         self._unmeasurable = []
         self._spur_marks = []
+        self._intermittent = []       # V23.6 item 3: [{'f': MHz, 'db': peak over the average}]
         self._spurs_cleaned = False
         self._min_value = QtCore.QPointF(0., 0.)
         self._max_value = QtCore.QPointF(0., 0.)
@@ -505,6 +506,32 @@ class SpectrumGraphData(QtQuick.QQuickItem):
     productMarks = Property('QVariantList', _g_product_marks, notify=_n_marks)
     def _g_unmeasurable(self): return self._unmeasurable
     unmeasurableBands = Property('QVariantList', _g_unmeasurable, notify=_n_marks)
+    # V23.6 item 3 (decision of 15.12.2026): where one tile read the signal louder than the average of the tiles
+    def _g_intermittent(self): return self._intermittent
+    intermittentMarks = Property('QVariantList', _g_intermittent, notify=_n_marks)
+    @staticmethod
+    def intermittent_marks_of(spectrum, min_db=3.0, merge_mhz=0.075, most=600):
+        """[{'f': MHz, 'db': dB}] one mark for the points of a signal that lie within ``merge_mhz`` of each other
+        (f of the point with the largest gap, db that gap); at most ``most`` of them, the strongest, in order of
+        frequency. Drawn only: nothing in the data changes (scan_objects/peak.py)."""
+        try:
+            from wwb_scanner.scan_objects.peak import intermittent
+            found = intermittent(spectrum, min_db)
+        except (TypeError, ValueError, AttributeError, IndexError):
+            return []
+        groups = []
+        for fr, gap in found:
+            if groups and fr - groups[-1][-1][0] <= merge_mhz + 1e-9:
+                groups[-1].append((fr, gap))
+            else:
+                groups.append([(fr, gap)])
+        out = []
+        for g in groups:
+            fr, gap = max(g, key=lambda e: e[1])
+            out.append({'f': fr, 'db': round(gap, 1)})
+        if len(out) > most:
+            out = sorted(out, key=lambda m: -m['db'])[:most]
+        return sorted(out, key=lambda m: m['f'])
     # V20.9: own spurs hidden in this scan and strong narrow carriers on the
     # spur grid that were kept: [{'f': MHz, 'db': dB over the floor, 'kept': bool}]
     def _g_spur_marks(self): return self._spur_marks
@@ -548,13 +575,16 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         im = list(getattr(sp, 'image_marks', None) or []) if sp is not None else []
         pm = list(getattr(sp, 'product_marks', None) or []) if sp is not None else []
         sm = self.spur_marks_of(sp)
+        it = self.intermittent_marks_of(sp) if sp is not None else []
         info = getattr(sp, 'cleanup_info', None) if sp is not None else None
         cleaned = bool(isinstance(info, dict) and info.get('spurs'))
         # V23: the known frequencies of the graph are those of the RTL-SDR
         other = getattr(sp, 'receiver_info', {}).get('device_key', 'rtlsdr') != 'rtlsdr'
         cleaned = cleaned or other
         if lb != self._loss_bands or im != self._image_marks or um != self._unmeasurable \
-                or sm != self._spur_marks or cleaned != self._spurs_cleaned or pm != self._product_marks:
+                or sm != self._spur_marks or cleaned != self._spurs_cleaned or pm != self._product_marks \
+                or it != self._intermittent:
+            self._intermittent = it
             self._loss_bands, self._image_marks, self._unmeasurable = lb, im, um
             self._product_marks = pm
             self._spur_marks, self._spurs_cleaned = sm, cleaned

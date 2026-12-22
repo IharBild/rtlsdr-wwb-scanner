@@ -37,6 +37,8 @@ CATALOG = {
     '&Lost sensitivity bands': 'Pasma &utraty czułości',
     '&Image marks': '&Znaczniki odbić lustrzanych',
     '&Dongle product marks': 'Znaczniki &produktów dongla',
+    '&Intermittent signal marks': 'Znaczniki sygnałów &przerywanych',
+    'peak 3 dB or more over the average (intermittent)': 'pik co najmniej 3 dB powyżej średniej (przerywany)',
     '&Help': '&Pomoc',
     'Quick start': 'Szybki start',
     'How and what we measure': 'Jak i co mierzymy',

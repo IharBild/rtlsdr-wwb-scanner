@@ -86,7 +86,7 @@ def scenarios():
     # a clipped ADC: tiles read again with less gain, images, cleaning
     out['overload_images'] = dict(
         start=626, end=640, air=_air_mic, sdr=lambda: {'wide_adc': sim.WideAdc()},
-        cfg=dict(gain=33.8, auto_gain=True, clean=CLEAN_ALL), does='remeasure')
+        cfg=dict(gain=33.8, auto_gain=True, clean=CLEAN_ALL, retune_settle_samples=16384), does='remeasure')   # V23.6 item 7: pinned to the old 16384, the reference was made with it
     # intermodulation of the tuner: peaks next to strong carriers checked
     out['peak_check'] = dict(
         start=596, end=608, air=_air_two_carriers, sdr=lambda: {'lna': sim.Lna(k3=1.0)},

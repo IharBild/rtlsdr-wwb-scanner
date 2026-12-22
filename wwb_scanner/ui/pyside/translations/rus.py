@@ -37,6 +37,8 @@ CATALOG = {
     '&Lost sensitivity bands': '&Зоны потери чувствительности',
     '&Image marks': '&Метки зеркальных копий',
     '&Dongle product marks': 'Метки &продуктов донгла',
+    '&Intermittent signal marks': 'Метки &прерывистых сигналов',
+    'peak 3 dB or more over the average (intermittent)': 'пик на 3 дБ и более выше среднего (прерывистый)',
     '&Help': '&Справка',
     'Quick start': 'Быстрый старт',
     'How and what we measure': 'Как и что измеряем',

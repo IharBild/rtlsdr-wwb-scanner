@@ -36,7 +36,8 @@ def test_off_by_default(monkeypatch, tmpdir):
     assert sp.RETUNE_SAMPLES_DISCARDED is None
     sdr = _reads(monkeypatch, tmpdir)
     tile = max(sdr.reads)
-    assert set(sdr.reads) == {sp.NUM_SAMPLES_DISCARDED, tile}
+    # V23.6 item 7 (owner's decision of 22.12.2026): the default read after a retune is 4096, not 16384
+    assert set(sdr.reads) == {sp.NUM_SAMPLES_DISCARDED, sp.RETUNE_SETTLE_DEFAULT, tile}
 
 
 def test_only_the_read_after_a_retune_changes(monkeypatch, tmpdir, caplog):
@@ -48,7 +49,8 @@ def test_only_the_read_after_a_retune_changes(monkeypatch, tmpdir, caplog):
     # reads after a change of the gain were not measured: they keep the full number
     full = sp.NUM_SAMPLES_DISCARDED
     assert full in sdr.reads
-    assert sdr.reads.count(4096) + sdr.reads.count(full) == plain.reads.count(full)
+    # V23.6 item 7: the plain run already drops 4096 after a retune, so both kinds of read are counted together
+    assert sdr.reads.count(4096) + sdr.reads.count(full) == plain.reads.count(4096) + plain.reads.count(full)
     assert '4096 samples dropped after a retune' in caplog.text
 
 

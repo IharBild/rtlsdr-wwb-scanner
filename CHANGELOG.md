@@ -8,6 +8,25 @@ Versions up to V22.14 are described in [README.md](README.md).
   in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
   records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.
 
+- View > "Intermittent signal marks" (off by default): short ticks on the plot where one tile read a signal 3 dB or
+  more louder than the average of the tiles (`scan_objects/peak.py`), with a legend entry. Drawn only, the data and
+  the export do not change. Neighbouring points within 75 kHz make one mark, at most 600 marks (the strongest).
+- RTL-SDR: after the retune of a scan tile 4096 samples are dropped instead of 16384 (decision of the owner, 22.12.2026). Measured on
+  one RTL-SDR Blog V4 (21.12.2026): 8.3 % faster (7.5 -> 6.9 s on 470-560 MHz), levels differ by 0.13 dB, within the noise between two
+  scans (`TODO-HW`: one receiver). The reads after a change of the gain and the Airspy keep their numbers. The old behaviour:
+  `sampling.retune_settle_samples` = 16384 (config; whole number 1024-16384). Tests: `test_sample_processing_retune_settle_setting.py`;
+  changed expected values: `test_off_by_default` and `test_only_the_read_after_a_retune_changes` in `test_sample_processing_retune_discard.py`,
+  `test_sync_read_gives_a_processed_tile` in `test_tile_processing.py` (the first read is 4096, not 16384); the bitwise scenario
+  `overload_images` is pinned to `retune_settle_samples` = 16384 (its reference was made with it; expected values unchanged).
+
+- `tools/qa_airspy_hw.py`: one command on the PC with an Airspy Mini checks listing time, scans at 6 and 3 MS/s, repeatability and
+  the own lines after cleaning (A1-A6). Measured 21.12.2026: with a terminator the Airspy has own lines at multiples of 24 and 30 MHz;
+  they are hidden only after a floor calibration (terminator, same gain and rate), as for the own lines of the grid.
+
+- `tools/qa_airspy_hw.py`: the same for the Airspy Mini, no questions: time of the receiver listing, a short scan, 470-790 MHz
+  at 6 and 3 MS/s (time, tiles, overload), repeatability of three scans, own lines at multiples of 6 MHz, and
+  `tools/airspy_probe.py` with frequencies chosen from the scan. The gain per band (K-4) does not work on the
+  Airspy and is not checked. Checked on the stand-in of libairspy (`--simulate`), not on an Airspy.
 - `tools/qa_v236_hw.py`: one command on the PC with the dongle checks what V23.6 changed (memory after import, time
   of the receiver listing against the 10 s limit, gain step at band borders in off / log / on, settle 4096 against
   16384 with the repeat noise for comparison) and writes `qa_v236_report_<date>/report.md`; `--record-iq` records IQ
