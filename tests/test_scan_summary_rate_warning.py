@@ -1,10 +1,10 @@
 """PC check, 22.12.2026 (V4 at 2.56 MS/s): the warnings about the sample rate went to the status line only and the
 next message of the same scan replaced them, so nobody could read them. They are a card of "To check" now, made
 from the settings stored with the scan (a scan from the history gets the same card)."""
-import numpy as np
+import os
+
 import pytest
 
-import sim
 from test_scan_summary_remarks import grid, make
 from test_v2215_window import _child, _WINDOW
 from wwb_scanner import scan_summary
@@ -85,7 +85,7 @@ assert any('25.098 kHz apart' in t for t in texts), texts
 button, = drawn('remarkDevice_rate')
 assert button.property('visible')
 print('child ok', flush=True)
-'''.replace('TESTS_DIR', repr(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))
+'''.replace('TESTS_DIR', repr(os.path.dirname(os.path.abspath(__file__))))
 
 
 def test_the_card_is_shown_after_a_scan(tmpdir):
