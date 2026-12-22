@@ -5,6 +5,8 @@
     python tools/qa_upstream_hw.py                всё автоматическое, без вопросов
     python tools/qa_upstream_hw.py --quick        короче: меньше повторов
     python tools/qa_upstream_hw.py --replug       ещё проверка с выдёргиванием донгла (с вопросами)
+    python tools/qa_upstream_hw.py --rates        только опыт с 2,56 и 2,55 МС/с на V4 (~2 мин), сканы сохраняются
+    python tools/qa_upstream_hw.py --airspy       то же для Airspy Mini (~10 мин); V4 можно не подключать
     python tools/qa_upstream_hw.py --simulate     без донгла, на имитаторе (проверка самого скрипта)
 
 Что проверяется:
@@ -17,6 +19,9 @@
   M9  сигнал у самого Start и узкий диапазон (по линии донгла 230,4 МГц): виден ли он в скане
   M8  выход из программы: File > Quit и крестик, много раз - не остаётся ли процесс висеть (окна мелькают сами)
   M7  время перечисления донглов, 20 раз (программа ждёт его в потоке окна)
+
+  M10 (только --airspy) 20 сканов с окном 512: были ли перечитанные плитки и остались ли после них дыры
+  MR  (только --rates) 12 сканов вперемежку: откуда разброс уровня на 2,56 МС/с
 
 Результат: папка qa_upstream_report_<дата-время>. Заархивируйте и пришлите.
 Только чтение эфира: настройки программы, калибровки и история сканов не меняются.
@@ -42,6 +47,11 @@ guard = Q.guard
 
 class Lab3(Q.Lab):
     """The usual lab; on the simulator with other noise in every scan and a line at 230.4 MHz that is visible."""
+    line = 230.4            # MHz: a line of the receiver itself, there with any antenna
+    full = (31, 1766)
+    cases = [(2.4e6, 96), (2.4e6, 192), (2.4e6, 384), (2.4e6, 512), (2.048e6, 96), (2.05e6, 96), (2.56e6, 96),
+             (2.55e6, 96)]
+
     def __init__(self, *a, **kw):
         Q.Lab.__init__(self, *a, **kw)
         if self.simulate:
@@ -62,6 +72,34 @@ class Lab3(Q.Lab):
         if self.simulate:
             self.shift += 1000003
         return Q.Lab.scan(self, *a, **kw)
+
+
+def airspy_lab(outdir, simulate):
+    """The same checks on the Airspy Mini. A window size is the one of the window (at 2.4 MS/s): 96 is 240
+    at 6 MS/s, 512 is 1280."""
+    import qa_airspy_hw as A
+    if simulate:
+        air = A.install_stand_in().air
+        air.bands = [b for b in air.bands if not b[0] <= 480e6 <= b[1]]     # the own line must be seen alone
+        air.tone(480e6, 0.02)
+
+    class Lab4(A.AirspyLab):
+        line = 480.0        # own line, +30 dB with a terminator (21.12.2026)
+        full = (30, 1700)
+        cases = [(6e6, 96), (6e6, 512), (3e6, 96), (3e6, 512)]
+
+        def __init__(self):
+            Q.Lab.__init__(self, outdir, simulate=False)
+            self.simulate = simulate
+
+        def config(self, *a, **kw):
+            window = kw.pop('window', None)
+            self.rate = kw.pop('sample_rate', None) or 6e6
+            c = A.AirspyLab.config(self, *a, **kw)
+            if window:
+                c['sampling']['window_size'] = window
+            return c
+    return Lab4()
 
 
 def grid_stats(f_mhz, counts, bin_hz):
@@ -91,8 +129,7 @@ def m1_rates(lab, args):
     import numpy as np
     repeats = 3 if args.quick else 6
     rows = []
-    cases = [(2.4e6, 96), (2.4e6, 192), (2.4e6, 384), (2.4e6, 512), (2.048e6, 96), (2.05e6, 96), (2.56e6, 96), (2.55e6, 96)]
-    for rate, window in cases:
+    for rate, window in lab.cases:
         scans = [lab.scan('m1_%d_%d_%d' % (rate / 1e3, window, i), 470, 490, sample_rate=rate, sweeps=20, window=window)
                  for i in range(repeats)]
         bad = [s for s in scans if s['error'] or s['hung'] or s['y'].size != scans[0]['y'].size]
@@ -106,12 +143,12 @@ def m1_rates(lab, args):
                   floor=float(np.median([Q.floor_level(s['y']) for s in scans])),
                   time=float(np.median([s['time'] for s in scans])))
         rows.append(st)
-    if not rows or rows[0]['rate'] != 2.4e6:
-        result('M1', 'FAIL', 'частоты дискретизации', 'нет опорного скана на 2,4 МС/с')
+    if not rows or rows[0]['rate'] != lab.cases[0][0]:
+        result('M1', 'FAIL', 'частоты дискретизации', 'нет опорного скана')
         return
     ref = rows[0]
     for r in rows:
-        ok = r['dupes'] == 0 and r['holes'] == 0 and r['tiles_per_point'] > 1.5 and r['first'] < 1.5 * r['bin_hz'] / 1e3
+        ok = r['dupes'] == 0 and r['holes'] == 0 and (r['tiles_per_point'] > 1.5 or args.airspy) and r['first'] < 1.5 * r['bin_hz'] / 1e3
         # the noise of a point grows with the root of the window (fewer averages of a narrower bin)
         want = None if ref['noise'] is None else ref['noise'] * (ref['bin_hz'] / r['bin_hz']) ** 0.5
         result('M1', 'PASS' if ok else 'WARN', '%.3f МС/с, окно %d, 470-490 МГц, %d повторов' % (
@@ -137,8 +174,8 @@ def line_position(f, y, near_mhz, half_mhz=0.06):
 @guard('M2', 'ось частот при разных Start')
 def m2_axis(lab, args):
     import numpy as np
-    line = 230.4
-    starts = (228.0, 228.0125, 228.003, 227.999999, 228.017)
+    line = lab.line
+    starts = [line - 2.4 + d for d in (0., 0.0125, 0.003, -0.000001, 0.017)]
     lev, err, seen = [], [], 0
     for i, st in enumerate(starts):
         s = lab.scan('m2_%d' % i, st, st + 5.0, sweeps=20)
@@ -149,11 +186,11 @@ def m2_axis(lab, args):
         err.append((p[0] - line) * 1e3)
         lev.append(p[1])
     if seen < len(starts):
-        result('M2', 'WARN', 'линия донгла 230,4 МГц при 5 разных Start',
+        result('M2', 'WARN', 'линия приёмника %.1f МГц при 5 разных Start' % line,
                'видна в %d из %d сканов (порог 5 дБ над соседями)' % (seen, len(starts)))
         return
     ok = max(np.abs(err)) <= 12.6 and max(lev) - min(lev) <= 2.
-    result('M2', 'PASS' if ok else 'WARN', 'линия донгла 230,4 МГц при 5 разных Start',
+    result('M2', 'PASS' if ok else 'WARN', 'линия приёмника %.1f МГц при 5 разных Start' % line,
            'смещение ближайшей точки %s кГц (не больше половины шага, 12,5); уровень над соседями %s дБ, размах %.2f '
            '(порог 2)' % (' / '.join('%+.1f' % e for e in err), ' / '.join('%.1f' % v for v in lev),
                           max(lev) - min(lev)))
@@ -254,7 +291,7 @@ def m5_merge_time(lab, args):
             spent[1] += 1
     Spectrum.add_sample_set = timed
     try:
-        lo, hi = (470, 790) if args.quick or lab.simulate else (31, 1766)
+        lo, hi = (470, 790) if args.quick or lab.simulate else lab.full
         s = lab.scan('m5', lo, hi, sweeps=20)
     finally:
         Spectrum.add_sample_set = real
@@ -273,10 +310,11 @@ def m5_merge_time(lab, args):
 @guard('M6', 'спад к краю плитки')
 def m6_rolloff(lab, args):
     import numpy as np
-    line = 230.4
+    line = lab.line
     seen = {}
+    step = 0.5 if args.airspy else 0.1              # the tiles of the Airspy are five times wider
     for i in range(4 if args.quick else 8):
-        s = lab.scan('m6_%d' % i, 228.0 + 0.1 * i, 233.0 + 0.1 * i, sweeps=40)
+        s = lab.scan('m6_%d' % i, line - 2.4 * step * 10 + step * i, line + 2.6 * step * 10 + step * i, sweeps=40)
         for key, t in s['scanner'].sample_collection.sample_sets.items():
             f, p = np.asarray(t.frequencies, float), np.asarray(t.powers, float)
             if f.size != p.size or p.ndim != 1:
@@ -289,10 +327,11 @@ def m6_rolloff(lab, args):
         return
     off = sorted(seen)
     lev = {o: float(np.mean(seen[o])) for o in off}
-    mid = np.median([lev[o] for o in off if abs(o) <= 500])
-    edge = [lev[o] - mid for o in off if abs(o) >= 850]
-    result('M6', 'INFO', 'линия 230,4 МГц в отдельных плитках: уровень от смещения к центру',
-           'к середине плитки, кГц: дБ — %s; на краю (от 850 кГц): %s' % (
+    far = 0.9 * max(abs(o) for o in off)
+    mid = np.median([lev[o] for o in off if abs(o) <= far * 0.6] or list(lev.values()))
+    edge = [lev[o] - mid for o in off if abs(o) >= far]
+    result('M6', 'INFO', 'линия %.1f МГц в отдельных плитках: уровень от смещения к центру' % line,
+           'к середине плитки, кГц: дБ — %s; на краю: %s' % (
                ', '.join('%+d: %+.2f' % (o, lev[o] - mid) for o in off),
                'худший %+.2f дБ' % min(edge) if edge else 'нет точек'))
 
@@ -300,20 +339,21 @@ def m6_rolloff(lab, args):
 @guard('M9', 'сигнал у самого Start')
 def m9_start_edge(lab, args):
     import numpy as np
-    cases = (('Start на линии, 2,4 МС/с, окно 96', 230.4, 235.0, {}),
-             ('Start на линии, 2,4 МС/с, окно 512', 230.4, 235.0, {'window': 512}),
-             ('Start на линии, 2,56 МС/с, окно 96', 230.4, 235.0, {'sample_rate': 2.56e6}),
-             ('диапазон 0,5 МГц, линия в 25 кГц от Start', 230.375, 230.875, {}),
-             ('диапазон 1 МГц, линия в 25 кГц от Start', 230.375, 231.375, {}))
+    line = lab.line
+    cases = [('Start на линии, %g МС/с, окно %d' % (rate / 1e6, window), line, line + 4.6,
+              {'sample_rate': rate, 'window': window})
+             for rate, window in lab.cases if (rate, window) in ((2.4e6, 96), (2.4e6, 512), (2.56e6, 96)) or args.airspy]
+    cases += [('диапазон 0,5 МГц, линия в 25 кГц от Start', line - 0.025, line + 0.475, {}),
+              ('диапазон 1 МГц, линия в 25 кГц от Start', line - 0.025, line + 0.975, {})]
     for i, (title, lo, hi, kw) in enumerate(cases):
         s = lab.scan('m9_%d' % i, lo, hi, sweeps=20, **kw)
         f, y = s['f'], s['y']
-        m = np.abs(f - 230.4) <= 0.013
+        m = np.abs(f - line) <= 0.013
         over = float(y[m].max() - np.median(y)) if m.any() else None
         ok = over is not None and over > 5.
         result('M9', 'PASS' if ok else 'WARN', title,
-               'первая точка %.4f МГц; линия 230,4: %s' % (
-                   f[0] if f.size else float('nan'),
+               'первая точка %.4f МГц; линия %.1f: %s' % (
+                   f[0] if f.size else float('nan'), line,
                    'точки в скане НЕТ' if over is None else '%+.1f дБ над полом' % over))
 
 
@@ -333,6 +373,57 @@ def m7_listing(lab, args):
            'донглов %d, медиана %.2f с, худшее %.2f с (порог 2 с)%s' % (
                len(found), sorted(took)[10], max(took),
                '; ВНИМАНИЕ: одинаковые серийные номера, при обрыве USB скан может перейти на другой донгл' if same else ''))
+
+
+@guard('M10', 'перечитанные плитки')
+def m10_reread(lab, args):
+    """Airspy: a tile that lost samples is read again; with bins that are not a whole number of Hz its points were
+    thrown away (audit 22.12.2026, A-1)."""
+    import numpy as np
+    n, reread, holes, failed, worst = (3 if args.quick else 20), 0, 0, 0, 0.
+    for i in range(n):
+        s = lab.scan('m10_%d' % i, 470, 790, window=512)
+        if s['error'] or s['hung'] or s['f'].size < 2:
+            failed += 1
+            continue
+        d = np.diff(s['f']) * 1e3
+        worst = max(worst, float(d.max()))
+        reread += 'retrying ' in s['console']
+        holes += bool(d.max() > 1.5 * np.median(d))
+    result('M10', 'PASS' if not holes and not failed else 'WARN', 'Airspy, окно 512, 470-790 МГц, %d сканов' % n,
+           'сканов с перечитанными плитками %d, с дырой %d, неудачных %d; самый большой разрыв %.1f кГц' % (
+               reread, holes, failed, worst))
+
+
+@guard('MR', 'разброс уровня на 2,56 МС/с')
+def mr_rates(lab, args):
+    """22.12.2026: 0.98 dB between scans at 2.56 MS/s, 0.14 at 2.55. Interleaved, so that a change of the air
+    hits both; every scan is kept."""
+    import numpy as np
+    keep, tiles = {}, {}
+    for i in range(12):
+        rate = (2.56e6, 2.55e6, 2.4e6)[i % 3]
+        s = lab.scan('mr_%02d_%d' % (i, rate / 1e3), 470, 490, sample_rate=rate, sweeps=20)
+        name = '%02d_%d' % (i, rate / 1e3)
+        keep['f_' + name], keep['y_' + name] = s['f'], s['y']
+        # the floor of every tile by itself, before the tiles are merged
+        lev = [(k / 1e6, float(10 * np.log10(np.percentile(np.asarray(t.powers, float), 20))))
+               for k, t in sorted(s['scanner'].sample_collection.sample_sets.items())
+               if np.asarray(t.powers).ndim == 1 and np.size(t.powers)]
+        keep['tiles_' + name] = np.array(lev)
+        tiles.setdefault(rate, []).append((s, np.array(lev)))
+    np.savez_compressed(os.path.join(lab.outdir, 'rates.npz'), **keep)
+    for rate in sorted(tiles):
+        lev = np.array([t[1][:, 1] for t in tiles[rate]])
+        dev = lev - np.median(lev, axis=0)
+        k = np.unravel_index(np.argmax(np.abs(dev)), dev.shape)
+        noise = repeat_noise([t[0] for t in tiles[rate]])
+        result('MR', 'INFO', '%.2f МС/с, %d сканов' % (rate / 1e6, len(lev)),
+               'шум точки %s дБ; пол целых сканов %s дБ; самый отличный: плитка %.3f МГц в скане %d, %+.2f дБ; '
+               'плиток дальше 1 дБ от медианы %d из %d' % (
+                   '?' if noise is None else '%.3f' % noise,
+                   ' / '.join('%.2f' % v for v in np.median(lev, axis=1)), tiles[rate][k[0]][1][k[1], 0], k[0] + 1,
+                   dev[k], int((np.abs(dev) > 1.).sum()), dev.size))
 
 
 def exit_child(how):
@@ -380,6 +471,8 @@ def main():
     ap = argparse.ArgumentParser(description='Проверка старого кода сканера на железе')
     ap.add_argument('--quick', action='store_true')
     ap.add_argument('--replug', action='store_true')
+    ap.add_argument('--rates', action='store_true')
+    ap.add_argument('--airspy', action='store_true')
     ap.add_argument('--simulate', action='store_true')
     ap.add_argument('--out', default=None)
     ap.add_argument('--exit-child', default=None, help=argparse.SUPPRESS)
@@ -388,7 +481,7 @@ def main():
         return exit_child(args.exit_child)
     args.no_antenna = False
     started = datetime.datetime.now()
-    outdir = args.out or os.path.join(Q.KIT, 'qa_upstream_report_' + started.strftime('%Y%m%d-%H%M%S'))
+    outdir = args.out or os.path.join(Q.KIT, 'qa_upstream_report_' + ('airspy_' if args.airspy else 'rates_' if args.rates else '') + started.strftime('%Y%m%d-%H%M%S'))
     os.makedirs(outdir, exist_ok=True)
     log = io.open(os.path.join(outdir, 'console.txt'), 'w', encoding='utf-8')
     try:
@@ -400,11 +493,12 @@ def main():
     print('Отчёт: %s' % outdir)
     try:
         Q.check_environment(args)
-        lab = Lab3(outdir, simulate=args.simulate)
-        if Q.h1_dongle(lab) is None or any(r[0] == 'H1' and r[1] == 'FAIL' for r in Q.RESULTS):
-            print('Донгл не работает - остальные проверки пропущены.')
-        else:
-            Q.h0_warmup(lab, seconds=90)
+        if args.airspy:
+            import qa_airspy_hw as A
+            lab = airspy_lab(outdir, args.simulate)
+            if not A.a1_listing(args) or not A.a2_smoke(lab):
+                print('Airspy не работает - остальные проверки пропущены.')
+                return
             m1_rates(lab, args)
             m2_axis(lab, args)
             m3_formats(lab, args)
@@ -412,10 +506,27 @@ def main():
             m5_merge_time(lab, args)
             m6_rolloff(lab, args)
             m9_start_edge(lab, args)
-            m7_listing(lab, args)
-            m8_exit(lab, args)
-            if args.replug:
-                Q.h7_unplug(lab)
+            m10_reread(lab, args)
+            return
+        lab = Lab3(outdir, simulate=args.simulate)
+        if Q.h1_dongle(lab) is None or any(r[0] == 'H1' and r[1] == 'FAIL' for r in Q.RESULTS):
+            print('Донгл не работает - остальные проверки пропущены.')
+            return
+        Q.h0_warmup(lab, seconds=90)
+        if args.rates:
+            mr_rates(lab, args)
+            return
+        m1_rates(lab, args)
+        m2_axis(lab, args)
+        m3_formats(lab, args)
+        m4_start_stop(lab, args)
+        m5_merge_time(lab, args)
+        m6_rolloff(lab, args)
+        m9_start_edge(lab, args)
+        m7_listing(lab, args)
+        m8_exit(lab, args)
+        if args.replug:
+            Q.h7_unplug(lab)
     except KeyboardInterrupt:
         result('X', 'WARN', 'прервано пользователем (Ctrl+C)')
     finally:
@@ -424,7 +535,7 @@ def main():
         print('Заархивируйте папку %s и пришлите.' % outdir)
         sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
         log.close()
-    os._exit(0)
+        os._exit(0)
 
 
 if __name__ == '__main__':
