@@ -58,14 +58,21 @@ def line_over_floor(f, y, line_mhz, half_mhz=0.05):
 
 
 def summarize_levels(rows):
-    """``rows``: [(minute, floor dBFS/Hz, line dB over floor), ...]. Change first -> last and the minute after which
-    every row is within SETTLE_DB of the last one in floor and in line level."""
+    """``rows``: [(minute, floor dBFS/Hz, line dB over floor), ...]. Change first -> last, the span (largest minus
+    smallest) of floor and line over the whole run, and the minute after which every row is within SETTLE_DB of the
+    median of the last third of the rows (not of the last row alone: one odd last row made a steady run look unsettled,
+    owner's Airspy run 22.12.2026)."""
     rows = list(rows)
     first, last = rows[0], rows[-1]
-    out = {'floor_change_db': last[1] - first[1], 'line_change_db': last[2] - first[2]}
+    tail = rows[-max(2, len(rows) // 3):]
+    ref_floor = float(np.median([r[1] for r in tail]))
+    ref_line = float(np.median([r[2] for r in tail]))
+    out = {'floor_change_db': last[1] - first[1], 'line_change_db': last[2] - first[2],
+           'floor_span_db': max(r[1] for r in rows) - min(r[1] for r in rows),
+           'line_span_db': max(r[2] for r in rows) - min(r[2] for r in rows)}
     settled = None
     for k in range(len(rows) - 1, -1, -1):
-        if abs(rows[k][1] - last[1]) <= SETTLE_DB and abs(rows[k][2] - last[2]) <= SETTLE_DB:
+        if abs(rows[k][1] - ref_floor) <= SETTLE_DB + 1e-9 and abs(rows[k][2] - ref_line) <= SETTLE_DB + 1e-9:
             settled = rows[k][0]
         else:
             break
@@ -126,8 +133,9 @@ def run_dsp11(lab, outdir, simulate, minutes, every):
     if len(good) >= 2:
         sm = summarize_levels(good)
         say('')
-        say('За %.0f мин: пол %+.2f дБ; линия %+.2f дБ; устоялся после %s мин. Смещение частоты не измерялось.'
-            % (good[-1][0], sm['floor_change_db'], sm['line_change_db'],
+        say('За %.0f мин: пол первый-последний %+.2f дБ, разброс %.2f дБ; линия %+.2f дБ, разброс %.2f дБ; устоялся '
+            'после %s мин. Смещение частоты не измерялось.'
+            % (good[-1][0], sm['floor_change_db'], sm['floor_span_db'], sm['line_change_db'], sm['line_span_db'],
                '?' if sm['settled_after_min'] is None else '%.0f' % sm['settled_after_min']))
     else:
         say('Линия %g МГц в сканах не найдена: дрейф линии не посчитан (пол смотрите в таблице).' % LINE_MHZ)

@@ -45,3 +45,14 @@ def test_it_reuses_the_comparison_of_the_dongle_script():
     f = _grid(240.0, 260.0)
     a = np.full(f.size, -100.0)
     assert qa.shifted_differences(f, a, f, a, f, a)['regions'] == []
+
+
+def test_one_odd_last_row_does_not_make_the_whole_run_unsettled():
+    """Owner's Airspy run 22.12.2026: floor wandered within 0.23 dB, the last row happened to be the lowest;
+    comparing every row with the last one called the run 'settled after 45 min'."""
+    floors = [-128.77, -128.71, -128.75, -128.70, -128.78, -128.72, -128.69, -128.82,
+              -128.82, -128.81, -128.71, -128.71, -128.72, -128.73, -128.67, -128.90]
+    rows = [(3. * k, fl, 26.7 + 0.1 * ((-1) ** k)) for k, fl in enumerate(floors)]
+    s = qa.summarize_levels(rows)
+    assert s['settled_after_min'] == 0
+    assert abs(s['floor_span_db'] - 0.23) < 0.005 and abs(s['line_span_db'] - 0.2) < 1e-9

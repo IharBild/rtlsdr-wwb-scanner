@@ -134,7 +134,9 @@ Versions up to V22.14 are described in [README.md](README.md).
   `dsp5` compares scans with Start shifted by 100 kHz (240-260 and 105-120 MHz); `dsp11` repeats a 470-490 MHz scan every 3 minutes from
   a cold start and reports the drift of the floor and of the own line at 480 MHz. The frequency offset of the line is not measured
   (no narrow-window probe for the Airspy, `TODO-HW`). Nothing in the program changes. Checked on the stand-in of libairspy
-  (`--simulate`), not on an Airspy. Tests: `tests/test_tools_qa_v236_pc_airspy.py`.
+  (`--simulate`). Measured 22.12.2026 on an Airspy Mini with a terminator: `dsp5` 105-120 MHz no difference, 240-260 MHz one
+  4-point region at 249.675-249.750 MHz (-2 dB, cause unknown); `dsp11` 45 min from a cold start: floor within 0.23 dB, line within
+  0.4 dB, no drift, no warm-up needed. Tests: `tests/test_tools_qa_v236_pc_airspy.py`.
 - Measurements for the PC, `tools/qa_v236_pc.py` (expert review DSP-5 and DSP-11, TODO-HW, not run on a dongle):
   `dsp5` scans 240-260 and 105-120 MHz on the terminator with Start shifted by 100 kHz and names the ranges where the
   floor differs more than the noise between two repeats (the V4 driver switching its input or notch filters inside a
