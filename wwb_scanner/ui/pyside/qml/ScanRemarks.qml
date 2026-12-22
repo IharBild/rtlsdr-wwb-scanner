@@ -47,6 +47,7 @@ Item {
         case 'own_not_hidden': return qsTr("Own lines of the receiver stay");
         case 'model': return qsTr("This dongle");
         case 'not_stitched': return qsTr("Floor step");
+        case 'rate': return qsTr("Sample rate");
         }
         return r.kind;
     }
@@ -169,6 +170,14 @@ Item {
                                 }
                             }
                             // the way on for an overload: lower the gain (the receiver's settings)
+                            // the sample rate is set in the same place as the gain
+                            ToolButton {
+                                objectName: 'remarkDevice_' + card.remark.kind
+                                visible: card.remark.kind === 'rate'
+                                text: qsTr("Receiver settings")
+                                font.pointSize: tsz.pt(9)
+                                onClicked: root.openDevice()
+                            }
                             ToolButton {
                                 objectName: 'remarkGain_' + card.remark.kind
                                 visible: card.remark.kind === 'unmeasurable' || card.remark.kind === 'overload'

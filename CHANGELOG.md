@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- The warnings about the sample rate (levels at 2.56 MS/s about 1.4 dB lower, points off the 25 kHz grid, rates above
+  2.56 MS/s) are a card "Sample rate" of "To check", with "Receiver settings". In the status line the next message of the
+  same scan replaced them (PC check of 22.12.2026, V4). The card is made from the settings stored with a scan, so a scan
+  from the history gets it too. RTL-SDR only. Checked in the simulator only.
 - Fixes of the audit of 22.12.2026. Found in the simulator and on the owner's V4 (2.56 MS/s, and a range narrower than one tile
   step); the fixes are checked in the simulator only.
   - All tiles of a scan lie on one grid of whole FFT bins (step = whole number of bins, readings put on that grid). When the
