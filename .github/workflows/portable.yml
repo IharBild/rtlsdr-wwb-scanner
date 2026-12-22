@@ -25,6 +25,8 @@ on:
       - 'drivers/rtlsdr-scanner-v8/x64/**'
       - 'setup.cfg'
       - 'setup.py'
+      - 'constraints.txt'
+      - 'pyproject.toml'
       - '.github/workflows/portable.yml'
   release:
     types: [ published ]
@@ -47,8 +49,8 @@ permissions:
 
 jobs:
   build:
-    name: Windows x64, Python 3.13, PySide6 6.12.1
-    runs-on: windows-2022
+    name: Windows x64, Python 3.15.3, PySide6 6.12.1
+    runs-on: windows-2025
     timeout-minutes: 40
     permissions:
       contents: write          # attach the zip to a published release
@@ -62,14 +64,13 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.15.3'
 
       - name: Install the scanner and PyInstaller
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "PySide6-Essentials==6.12.1" "PySide6-Addons==6.12.1"
-          python -m pip install . pyinstaller
+          python -m pip install -c constraints.txt . pyinstaller
           python -m pip list
 
       - name: Build (selftest with a temporary data folder)
@@ -158,10 +159,10 @@ jobs:
       - name: Python, program and dongle library (install-macos.sh)
         run: bash install-macos.sh
 
-      - name: PyInstaller, and the Qt version of the Windows build
+      - name: PyInstaller (the versions of constraints.txt, as in the Windows build)
         run: |
           "$WWB_HOME/tools/uv" pip install --python "$WWB_HOME/venv/bin/python" \
-              pyinstaller "PySide6-Essentials==6.12.1" "PySide6-Addons==6.12.1"
+              -c constraints.txt pyinstaller PySide6-Essentials PySide6-Addons
 
       - name: Build the app and the .dmg (selftest of the app inside)
         env:

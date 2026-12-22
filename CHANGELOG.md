@@ -4,6 +4,14 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Newest versions, the same on Windows and on the Mac (22.12.2026): Python 3.15.3, numpy 2.5.5, PySide6 6.12.1,
+  pyrtlsdr 0.5.2, PyInstaller 6.22.3, uv 0.14.0. The new `constraints.txt` holds the tested versions; CI, the portable
+  builds and `install-macos.sh` take them, so a later release of a library does not change a build. Exception: macOS 12
+  and 13 have no PySide6 6.12, they get Python 3.13.18 / Qt 6.9.3 and Python 3.14.11 / Qt 6.11.3. Python 3.11 still
+  installs (`setup.cfg` minimum unchanged). CI runs on Ubuntu 24.04 and 26.04, Windows Server 2025, macOS 26.
+  The license is written as SPDX `GPL-2.0-only` (setuptools 77+). Not checked on a Windows PC, a Mac or a dongle.
+- Fix for Python 3.15 (UTF-8 mode by default): a file in the code page of Windows (cp1251...) is read as before
+  (`file_handlers/importers.code_page`), and `--make-shortcut` does not fail on PowerShell messages in cp866.
 - `tools/qa_v236_hw.py --record-iq` finds the own lines itself: with the terminator on it reads a few tiles on every multiple of 14.4 MHz
   in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
   records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.

@@ -8,8 +8,8 @@
 #
 # What it does, all inside ~/WWB-Scanner and ~/Applications (no sudo, no Homebrew):
 #   1. checks the Mac;
-#   2. gets uv (one program, from its GitHub release, checksum checked) and with it Python 3.13
-#      for this Mac's architecture;
+#   2. gets uv (one program, from its GitHub release, checksum checked) and with it the newest
+#      Python this macOS can run (3.15 on macOS 14+, 3.14 on 13, 3.13 on 12) for its architecture;
 #   3. puts in the scanner's librtlsdr (drivers/rtlsdr-scanner-v8): the ready-made one for this
 #      architecture, built by CI with libusb 1.0.30 (the version of the Windows DLL) inside and
 #      checked against its checksum, so that no compiler is needed. If it is missing, or with
@@ -29,7 +29,18 @@ REF=${WWB_REF:-v4-fixes}
 HOME_DIR=${WWB_HOME:-$HOME/WWB-Scanner}
 APP_DIR=${WWB_APP_DIR:-$HOME/Applications}
 APP="$APP_DIR/WWB Scanner.app"
-PYTHON_VERSION=3.13
+# Fixed versions (22.12.2026): the program installs the same way years later. Python packages:
+# constraints.txt of the downloaded source.
+UV_VERSION=0.14.0
+UV_SHA256_ARM64=9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1
+UV_SHA256_X86_64=07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45
+# newest Python and Qt each macOS can run (tests/test_packaging_versions.py runs this function)
+pick_versions() {
+    if [ "$1" -ge 14 ]; then PYTHON_VERSION=3.15.3; QT_VERSION=6.12.1
+    elif [ "$1" -ge 13 ]; then PYTHON_VERSION=3.14.11; QT_VERSION=6.11.3
+    else PYTHON_VERSION=3.13.18; QT_VERSION=6.9.3
+    fi
+}
 LIBUSB_VERSION=1.0.30
 LIBUSB_SHA256=fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf
 LIBUSB_URL=https://github.com/libusb/libusb/releases/download/v$LIBUSB_VERSION/libusb-$LIBUSB_VERSION.tar.bz2
@@ -55,6 +66,7 @@ esac
 OS_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
 # 12: the oldest macOS PySide6 has a build for (6.8-6.9). macOS 12 and 13 get an older Qt than newer ones.
 [ "$OS_MAJOR" -ge 12 ] || fail "macOS 12 or newer is needed (this Mac has $(sw_vers -productVersion))"
+pick_versions "$OS_MAJOR"
 if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proxy_translated 2>/dev/null || echo 0)" = "1" ]; then
     echo "Note: this Terminal runs under Rosetta, so the Intel version is installed."
     echo "      It works; for the native version start Terminal without 'Open using Rosetta'."
@@ -64,14 +76,17 @@ echo "macOS $(sw_vers -productVersion), $ARCH, install folder $HOME_DIR"
 # ---------------------------------------------------------------- 2. uv and Python
 mkdir -p "$HOME_DIR"/{work,tools}
 UV="$HOME_DIR/tools/uv"
-if [ ! -x "$UV" ]; then
-    say "Downloading uv (it installs Python for this Mac)"
-    case "$ARCH" in arm64) UV_TARGET=aarch64-apple-darwin ;; *) UV_TARGET=x86_64-apple-darwin ;; esac
-    UV_BASE=https://github.com/astral-sh/uv/releases/latest/download/uv-$UV_TARGET.tar.gz
-    curl -fsSL -o "$HOME_DIR/work/uv.tar.gz" "$UV_BASE"
-    want=$(curl -fsSL "$UV_BASE.sha256" | cut -d' ' -f1)       # published next to the archive
+# an older uv of an earlier install does not know this Python: replaced
+if [ ! -x "$UV" ] || [ "$("$UV" --version 2>/dev/null | awk '{print $2}')" != "$UV_VERSION" ]; then
+    say "Downloading uv $UV_VERSION (it installs Python for this Mac)"
+    case "$ARCH" in
+        arm64) UV_TARGET=aarch64-apple-darwin; want=$UV_SHA256_ARM64 ;;
+        *) UV_TARGET=x86_64-apple-darwin; want=$UV_SHA256_X86_64 ;;
+    esac
+    curl -fsSL -o "$HOME_DIR/work/uv.tar.gz" \
+        "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-$UV_TARGET.tar.gz"
     got=$(shasum -a 256 "$HOME_DIR/work/uv.tar.gz" | cut -d' ' -f1)
-    [ -n "$want" ] && [ "$got" = "$want" ] || fail "uv download has the wrong checksum ($got), stopped"
+    [ "$got" = "$want" ] || fail "uv download has the wrong checksum ($got), stopped"
     tar -xzf "$HOME_DIR/work/uv.tar.gz" -C "$HOME_DIR/work"
     cp "$HOME_DIR/work/uv-$UV_TARGET/uv" "$UV"
     chmod +x "$UV"
@@ -90,6 +105,13 @@ SRC="$HOME_DIR/work/src"
 rm -rf "$SRC"; mkdir -p "$SRC"
 curl -fsSL "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$SRC" --strip-components=1
 [ -f "$SRC/setup.cfg" ] || fail "the download of $REF does not look like the scanner"
+# the tested versions of the packages; Qt by the version of macOS (a tag without the file: no pins)
+PINS="$HOME_DIR/work/constraints.txt"
+: > "$PINS"
+if [ -f "$SRC/constraints.txt" ]; then
+    grep -v -i -E '^(pyside6|shiboken6)' "$SRC/constraints.txt" > "$PINS"
+    printf 'PySide6-Essentials==%s\nPySide6-Addons==%s\n' "$QT_VERSION" "$QT_VERSION" >> "$PINS"
+fi
 
 # the compiler and git, from the Command Line Tools or from Xcode (xcrun finds either); only the
 # build from source needs them
@@ -133,7 +155,7 @@ build_driver() {
 
     say "Building the dongle library (about a minute)"
     "$UV" venv --clear --python "$PYTHON_VERSION" "$HOME_DIR/work/build-venv" >/dev/null
-    "$UV" pip install --quiet --python "$HOME_DIR/work/build-venv/bin/python" cmake
+    "$UV" pip install --quiet --python "$HOME_DIR/work/build-venv/bin/python" -c "$PINS" cmake
     CMAKE="$HOME_DIR/work/build-venv/bin/cmake"
     BUILD="$HOME_DIR/work/build-driver"
     rm -rf "$BUILD"
@@ -173,7 +195,7 @@ fi
 
 # ---------------------------------------------------------------- 4. the program
 say "Installing the program (downloads the Qt libraries, about 200 MB)"
-"$UV" pip install --quiet --python "$VENV_PY" "$SRC"
+"$UV" pip install --quiet --python "$VENV_PY" -c "$PINS" "$SRC"
 
 say "Self-test (no dongle needed)"
 if ! QT_QPA_PLATFORM=offscreen "$HOME_DIR/venv/bin/wwb_scanner-ui" --selftest; then

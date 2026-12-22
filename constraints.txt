@@ -1,0 +1,35 @@
+# The versions that were tested together (22.12.2026): used by CI, the portable builds and
+# install-macos.sh. setup.cfg keeps the oldest versions that still work; this file says which exact
+# ones to take, so that a new release of a library cannot change a build.
+#   python -m pip install -c constraints.txt .
+# PySide6 6.12 needs Windows 10 1809+, macOS 14+ or Linux with glibc 2.34+ (Ubuntu 22.04+). On an
+# older system install without this file; install-macos.sh picks the Qt version for the Mac itself.
+# Made with: uv pip compile --universal --python-version 3.11 --only-binary :all: (PySide6 held at
+# 6.10.1 for Python 3.11, see setup.cfg).
+altgraph==0.17.5
+cmake==4.5.1
+colorama==0.4.6 ; sys_platform == 'win32'
+iniconfig==2.3.1
+macholib==1.16.4 ; sys_platform == 'darwin'
+numpy==2.4.6 ; python_full_version < '3.12'
+numpy==2.5.5 ; python_full_version >= '3.12'
+packaging==26.4
+pefile==2024.8.26 ; sys_platform == 'win32'
+pluggy==1.7.0
+pyflakes==4.1.0
+pygments==2.21.1
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pyrtlsdr==0.5.2
+pyside6-addons==6.10.1 ; python_full_version < '3.12'
+pyside6-addons==6.12.1 ; python_full_version >= '3.12'
+pyside6-essentials==6.10.1 ; python_full_version < '3.12'
+pyside6-essentials==6.12.1 ; python_full_version >= '3.12'
+pytest==9.2.0
+pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
+scipy==1.17.1 ; python_full_version < '3.12'
+scipy==1.18.1 ; python_full_version >= '3.12'
+setuptools==84.2.1
+shiboken6==6.10.1 ; python_full_version < '3.12'
+shiboken6==6.12.1 ; python_full_version >= '3.12'
+vermin==1.9.3

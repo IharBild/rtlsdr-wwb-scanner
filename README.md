@@ -539,7 +539,7 @@ bandwidth, tile step, default gain). Libraries: [drivers/README.md](drivers/READ
 | System | Windows 11, Python 3.13.17 64-bit |
 | Libraries | numpy 2.5.4, pyrtlsdr 0.5.1, PySide6 6.12.0 |
 | Driver | `rtlsdr-scanner-v8` = v7 on libusb 1.0.30 (checked on the V4 23.11.2026) |
-| Automatic tests | GitHub Actions: Linux, Python 3.11, 3.13 and 3.14; Windows, Python 3.13; simulator instead of the dongle |
+| Automatic tests | GitHub Actions: Linux, Python 3.11, 3.13 and 3.15; Windows, Python 3.13 and 3.15; macOS, Python 3.15; simulator instead of the dongle |
 
 Python 3.11 or newer; the window runs on PySide6. pyrtlsdr 0.4 and newer need the
 `rtlsdr-scanner-v8` driver (or v7: the same driver code on libusb 1.0.29). V22.3 is checked on the V4 (18.11.2026, see the version list
@@ -581,21 +581,20 @@ antenna input is not made for it and can be damaged.
 
 1. **Dongle driver.** Plug in the V4 and install the WinUSB driver with
    [Zadig](https://zadig.akeo.ie/) (standard RTL-SDR step).
-2. **Python.** Install Python 3.13, 64-bit (or any of 3.11–3.15), then create a virtual
+2. **Python.** Install Python 3.15, 64-bit (or any of 3.11–3.15), then create a virtual
    environment:
 
    ```bat
-   py -3.13 -m venv C:\wwb-scanner
+   py -3.15 -m venv C:\wwb-scanner
    C:\wwb-scanner\Scripts\activate
    ```
-
-   The last 3.13 with a Windows installer is 3.13.17 (later 3.13 releases are source only).
 
 3. **The scanner** from the source archive of this branch (no git needed):
 
    ```bat
    python -m pip install --upgrade pip
    python -m pip install ^
+     -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt ^
      https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
    ```
 

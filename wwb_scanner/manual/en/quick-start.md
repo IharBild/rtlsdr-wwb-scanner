@@ -31,10 +31,10 @@ The steps 2–5 are for an installation with Python.
 
 1. **Driver:** plug in the dongle and install WinUSB with [Zadig](https://zadig.akeo.ie/) on
    **Interface 0**.
-2. **Python 3.13, 64-bit** (3.11–3.15 work):
+2. **Python 3.15, 64-bit** (3.11–3.15 work):
 
    ```bat
-   py -3.13 -m venv C:\wwb-scanner
+   py -3.15 -m venv C:\wwb-scanner
    C:\wwb-scanner\Scripts\activate
    ```
 
@@ -42,7 +42,7 @@ The steps 2–5 are for an installation with Python.
 
    ```bat
    python -m pip install --upgrade pip
-   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
+   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
    ```
 
 4. **Dongle library:** unpack [the same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip)
