@@ -149,7 +149,7 @@ AppDialog {
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 8
-                // V23.6 (UX-16): profiles; they change the sweeps per scan only (the time and the noise of a tile)
+                // V23.6 (UX-16): profiles; a profile sets samples, sweeps, overlap ratio and window size
                 RowLayout {
                     spacing: 6
                     Label { text: qsTr("Profile"); color: root.tokens.muted; font.pointSize: tsz.pt(9) }
@@ -157,12 +157,20 @@ AppDialog {
                         model: [{key: 'fast', name: qsTr("Fast")}, {key: 'standard', name: qsTr("Standard")},
                                 {key: 'precise', name: qsTr("Precise")}]
                         Button {
+                            id: profileBtn
                             objectName: 'profile' + modelData.key.charAt(0).toUpperCase() + modelData.key.slice(1)
+                            // the profile in use is filled and has the accent line
+                            background: ButtonOutline { control: profileBtn }
+                            implicitWidth: Math.max(78, implicitContentWidth + leftPadding + rightPadding)
                             text: modelData.name
                             checkable: true
                             autoExclusive: false
-                            checked: sweepsPerScanInput.value === root.scanner.scanProfiles()[modelData.key]
-                            onClicked: sweepsPerScanInput.value = root.scanner.scanProfiles()[modelData.key]
+                            checked: root.profileInUse(modelData.key)
+                            onClicked: {
+                                root.applyProfile(modelData.key);
+                                // a click toggles the check mark: the profile in use stays marked
+                                checked = Qt.binding(function() { return root.profileInUse(modelData.key) });
+                            }
                         }
                     }
                     Item { Layout.fillWidth: true }
@@ -719,6 +727,23 @@ AppDialog {
         } else {
             root.suggestNote = r[1];
         }
+    }
+
+    // V23.6: the values of the profile buttons (scanner/config.py PROFILES)
+    readonly property var profiles: root.scanner ? root.scanner.scanProfiles() : ({})
+    function applyProfile(key){
+        var p = root.profiles[key];
+        if (!p)
+            return;
+        root.samplesPerSweep = p.samplesPerSweep;
+        root.sweepsPerScan = p.sweepsPerScan;
+        root.sweepOverlapRatio = p.sweepOverlapRatio;
+        root.windowSize = p.windowSize;
+    }
+    function profileInUse(key){
+        var p = root.profiles[key];
+        return !!p && root.samplesPerSweep === p.samplesPerSweep && root.sweepsPerScan === p.sweepsPerScan
+               && Math.abs(root.sweepOverlapRatio - p.sweepOverlapRatio) < 1e-6 && root.windowSize === p.windowSize;
     }
 
     function resetToTested(){

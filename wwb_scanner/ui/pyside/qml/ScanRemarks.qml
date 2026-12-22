@@ -44,6 +44,7 @@ Item {
         case 'one_tile': return qsTr("Seen by one tile only");
         case 'floor': return qsTr("Floor not levelled");
         case 'hf': return qsTr("Own lines below 31 MHz stay");
+        case 'own_not_hidden': return qsTr("Own lines of the receiver stay");
         case 'model': return qsTr("This dongle");
         case 'not_stitched': return qsTr("Floor step");
         }
@@ -60,6 +61,7 @@ Item {
         case 'products': return qsTr("%1 MHz may come from the dongle, not from the air.").arg(where(r));
         case 'one_tile': return qsTr("%1 MHz: possibly made by the dongle.").arg(where(r));
         case 'hf': return qsTr("No calibration from 0.5 MHz for this gain.");
+        case 'own_not_hidden': return qsTr("No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.");
         case 'weak': return qsTr("Sensitivity down %1 dB at %2 MHz").arg(Math.round(r.db)).arg(where(r));
         case 'kept': return qsTr("Kept on the dongle's own frequencies, may be transmitters: %1 MHz").arg(where(r));
         case 'hidden': return qsTr("Own lines of the dongle hidden: %1").arg(r.count);
@@ -149,7 +151,7 @@ Item {
                             spacing: 4
                             ToolButton {
                                 objectName: 'remarkAction_' + card.remark.kind
-                                readonly property bool calibration: card.remark.kind === 'floor' || card.remark.kind === 'hf'
+                                readonly property bool calibration: card.remark.kind === 'floor' || card.remark.kind === 'hf' || card.remark.kind === 'own_not_hidden'
                                 visible: calibration || card.places.length > 0
                                 text: calibration ? qsTr("Scan settings")
                                       : card.places.length > 1 && card.next > 0

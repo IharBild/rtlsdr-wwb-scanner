@@ -95,6 +95,7 @@ Item {
     property real thresholdLevel: 0
     property var freeSpans: []            // [[lo, hi]] MHz: free ranges of Bands > Free ranges
     property var spectrumGraphs: []
+    readonly property int scanCount: chartSelect.count      // V23.6: Changes since a scan refills its list
     // V23.6 (expert review UX-2): markers M1..M4 put with the cursor, "next peak", keys for the cursor
     property var markers: []            // [{f, y}]: MHz and dBFS/Hz
     readonly property int maxMarkers: 4

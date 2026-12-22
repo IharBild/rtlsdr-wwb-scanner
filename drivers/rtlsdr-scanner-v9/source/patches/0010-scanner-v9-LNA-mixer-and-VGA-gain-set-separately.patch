@@ -1,0 +1,231 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rtlsdr-wwb-scanner <noreply@example.invalid>
+Date: Tue, 22 Dec 2026 16:00:00 +0100
+Subject: [PATCH] scanner-v9: LNA, mixer and VGA gain set separately
+
+rtlsdr_set_tuner_gain_ext() / rtlsdr_get_tuner_gain_ext() for R820T and
+R828D. The VGA code is kept in r82xx_priv and written again on every
+retune. The 29 gain steps and automatic gain program the registers as
+before (VGA code 8).
+---
+ include/rtl-sdr.h     | 18 +++++++++++
+ include/tuner_r82xx.h |  4 +++
+ src/librtlsdr.c       | 30 +++++++++++++++++++
+ src/tuner_r82xx.c     | 70 ++++++++++++++++++++++++++++++++++++++++++-
+ 4 files changed, 121 insertions(+), 1 deletion(-)
+
+diff --git a/include/rtl-sdr.h b/include/rtl-sdr.h
+index 7ec96f6..4a8b573 100644
+--- a/include/rtl-sdr.h
++++ b/include/rtl-sdr.h
+@@ -259,6 +259,24 @@ RTLSDR_API int rtlsdr_set_tuner_if_gain(rtlsdr_dev_t *dev, int stage, int gain);
+  */
+ RTLSDR_API int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t *dev, int manual);
+ 
++/*!
++ * scanner-v9: set the LNA, mixer and VGA codes of an R820T / R828D tuner by
++ * hand (manual gain). The 29 steps of rtlsdr_set_tuner_gain() set LNA and
++ * mixer only and keep the VGA at code 8 (16.3 dB); any later call of
++ * rtlsdr_set_tuner_gain() or rtlsdr_set_tuner_gain_mode() sets 8 again.
++ * rtlsdr_get_tuner_gain() then returns the nominal LNA + mixer gain.
++ *
++ * \param dev the device handle given by rtlsdr_open()
++ * \param lna_idx LNA code 0..15
++ * \param mix_idx mixer code 0..15
++ * \param vga_idx VGA code 0..15 (about -4.7..40.8 dB), -1 keeps the current one
++ * \return 0 on success, -EINVAL for a code out of range, else < 0
++ */
++RTLSDR_API int rtlsdr_set_tuner_gain_ext(rtlsdr_dev_t *dev, int lna_idx, int mix_idx, int vga_idx);
++
++/*! scanner-v9: the codes the driver last wrote (pointers may be NULL) */
++RTLSDR_API int rtlsdr_get_tuner_gain_ext(rtlsdr_dev_t *dev, int *lna_idx, int *mix_idx, int *vga_idx);
++
+ /*!
+  * Set the sample rate for the device, also selects the baseband filters
+  * according to the requested sample rate for tuners where this is possible.
+diff --git a/include/tuner_r82xx.h b/include/tuner_r82xx.h
+index 1ab31e6..351c7f7 100644
+--- a/include/tuner_r82xx.h
++++ b/include/tuner_r82xx.h
+@@ -99,6 +99,7 @@ struct r82xx_priv {
+ 	int				pll_written;	/* PLL programmed since init */
+ 	int				gone_reported;	/* "device gone" already printed */
+ 	int				disable_dither;	/* scanner-v7: rtlsdr_set_dithering(dev, 0) */
++	uint8_t				vga_idx;	/* scanner-v9: VGA code, 8 (16.3 dB) as before */
+ 
+ 	/* Store current mode */
+ 	uint32_t			delsys;
+@@ -130,6 +131,9 @@ int r82xx_standby(struct r82xx_priv *priv);
+ int r82xx_init(struct r82xx_priv *priv);
+ int r82xx_set_freq(struct r82xx_priv *priv, uint32_t freq);
+ int r82xx_set_gain(struct r82xx_priv *priv, int set_manual_gain, int gain);
++int r82xx_set_gain_ext(struct r82xx_priv *priv, int lna_idx, int mix_idx, int vga_idx);
++int r82xx_get_gain_ext(struct r82xx_priv *priv, int *lna_idx, int *mix_idx, int *vga_idx);
++int r82xx_nominal_gain(int lna_idx, int mix_idx);
+ int r82xx_set_bandwidth(struct r82xx_priv *priv, int bandwidth,  uint32_t rate);
+ int r82xx_toggle_test(struct r82xx_priv *priv, int toggle);
+ int r82xx_set_vga_gain(struct r82xx_priv *priv);
+diff --git a/src/librtlsdr.c b/src/librtlsdr.c
+index 56204a3..476bda8 100644
+--- a/src/librtlsdr.c
++++ b/src/librtlsdr.c
+@@ -1162,6 +1162,36 @@ int rtlsdr_get_tuner_gain(rtlsdr_dev_t *dev)
+ 	return dev->gain;
+ }
+ 
++/* scanner-v9: 1 for a device with an R820T / R828D tuner */
++static int is_r82xx(rtlsdr_dev_t *dev)
++{
++	return dev && (dev->tuner_type == RTLSDR_TUNER_R820T ||
++		       dev->tuner_type == RTLSDR_TUNER_R828D);
++}
++
++int rtlsdr_set_tuner_gain_ext(rtlsdr_dev_t *dev, int lna_idx, int mix_idx, int vga_idx)
++{
++	int r;
++
++	if (!is_r82xx(dev))
++		return -1;
++	if (lna_idx < 0 || lna_idx > 15 || mix_idx < 0 || mix_idx > 15 ||
++	    vga_idx < -1 || vga_idx > 15)
++		return -EINVAL;	/* nothing written, the gain stays */
++
++	rtlsdr_set_i2c_repeater(dev, 1);
++	r = r82xx_set_gain_ext(&dev->r82xx_p, lna_idx, mix_idx, vga_idx);
++	dev->gain = r < 0 ? 0 : r82xx_nominal_gain(lna_idx, mix_idx);
++	return r < 0 ? r : 0;
++}
++
++int rtlsdr_get_tuner_gain_ext(rtlsdr_dev_t *dev, int *lna_idx, int *mix_idx, int *vga_idx)
++{
++	if (!is_r82xx(dev))
++		return -1;
++	return r82xx_get_gain_ext(&dev->r82xx_p, lna_idx, mix_idx, vga_idx);
++}
++
+ int rtlsdr_set_tuner_if_gain(rtlsdr_dev_t *dev, int stage, int gain)
+ {
+ 	int r = 0;
+diff --git a/src/tuner_r82xx.c b/src/tuner_r82xx.c
+index 0e8b1e7..2aaa0c4 100644
+--- a/src/tuner_r82xx.c
++++ b/src/tuner_r82xx.c
+@@ -22,6 +22,7 @@
+  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  */
+ 
++#include <errno.h>
+ #include <stdio.h>
+ #include <stdint.h>
+ #include <string.h>
+@@ -1131,6 +1132,7 @@ static int r82xx_read_gain(struct r82xx_priv *priv)
+  */
+ 
+ #define VGA_BASE_GAIN	-47
++#define VGA_IDX_DEFAULT	8	/* scanner-v9: the fixed VGA code of set_vga_gain */
+ static const int r82xx_vga_gain_steps[]  = {
+ 	0, 26, 26, 30, 42, 35, 24, 13, 14, 32, 36, 34, 35, 37, 35, 36
+ };
+@@ -1152,6 +1154,8 @@ int r82xx_set_gain(struct r82xx_priv *priv, int set_manual_gain, int gain)
+ 		uint8_t mix_index = 0, lna_index = 0;
+ 		uint8_t data[4];
+ 
++		priv->vga_idx = VGA_IDX_DEFAULT;
++
+ 		/* LNA auto off */
+ 		rc = r82xx_write_reg_mask(priv, 0x05, 0x10, 0x10);
+ 		if (rc < 0)
+@@ -1192,6 +1196,8 @@ int r82xx_set_gain(struct r82xx_priv *priv, int set_manual_gain, int gain)
+ 		if (rc < 0)
+ 			return rc;
+ 	} else {
++		priv->vga_idx = VGA_IDX_DEFAULT;
++
+ 		/* LNA */
+ 		rc = r82xx_write_reg_mask(priv, 0x05, 0, 0x10);
+ 		if (rc < 0)
+@@ -1229,11 +1235,72 @@ int r82xx_set_vga_gain(struct r82xx_priv *priv) {
+ 		rc = r82xx_write_reg_mask(priv, 0x0c, 0x08, 0x9f); // 16.3 dB
+ 	}*/
+ 
+-	rc = r82xx_write_reg_mask(priv, 0x0c, 0x08, 0x9f); // 16.3 dB
++	/* scanner-v9: the code chosen with r82xx_set_gain_ext, 8 (16.3 dB)
++	 * after r82xx_set_gain: written again on every retune */
++	rc = r82xx_write_reg_mask(priv, 0x0c, priv->vga_idx, 0x9f);
+ 
+ 	return rc;
+ }
+ 
++/* scanner-v9: manual LNA, mixer and VGA codes, 0..15 each; vga_idx -1
++ * keeps the current VGA code */
++int r82xx_set_gain_ext(struct r82xx_priv *priv, int lna_idx, int mix_idx, int vga_idx)
++{
++	int rc;
++
++	if (lna_idx < 0 || lna_idx > 15 || mix_idx < 0 || mix_idx > 15 ||
++	    vga_idx < -1 || vga_idx > 15)
++		return -EINVAL;
++
++	if (vga_idx >= 0)
++		priv->vga_idx = vga_idx;
++
++	/* LNA auto off */
++	rc = r82xx_write_reg_mask(priv, 0x05, 0x10, 0x10);
++	if (rc < 0)
++		return rc;
++
++	/* Mixer auto off */
++	rc = r82xx_write_reg_mask(priv, 0x07, 0, 0x10);
++	if (rc < 0)
++		return rc;
++
++	rc = r82xx_set_vga_gain(priv);
++	if (rc < 0)
++		return rc;
++
++	rc = r82xx_write_reg_mask(priv, 0x05, lna_idx, 0x0f);
++	if (rc < 0)
++		return rc;
++
++	return r82xx_write_reg_mask(priv, 0x07, mix_idx, 0x0f);
++}
++
++int r82xx_get_gain_ext(struct r82xx_priv *priv, int *lna_idx, int *mix_idx, int *vga_idx)
++{
++	/* the shadow copy: what the driver last wrote */
++	if (lna_idx)
++		*lna_idx = priv->regs[0x05 - REG_SHADOW_START] & 0x0f;
++	if (mix_idx)
++		*mix_idx = priv->regs[0x07 - REG_SHADOW_START] & 0x0f;
++	if (vga_idx)
++		*vga_idx = priv->vga_idx;
++	return 0;
++}
++
++/* scanner-v9: nominal LNA + mixer gain of the codes, tenths of dB (the unit
++ * and the measurements of the 29 steps of rtlsdr_get_tuner_gains) */
++int r82xx_nominal_gain(int lna_idx, int mix_idx)
++{
++	int i, total = 0;
++
++	for (i = 1; i <= lna_idx && i < 16; i++)
++		total += r82xx_lna_gain_steps[i];
++	for (i = 1; i <= mix_idx && i < 16; i++)
++		total += r82xx_mixer_gain_steps[i];
++	return total;
++}
++
+ /* Bandwidth contribution by low-pass filter. */
+ static const int r82xx_if_low_pass_bw_table[] = {
+ 	1700000, 1600000, 1550000, 1450000, 1200000, 900000, 700000, 550000, 450000, 350000
+@@ -1622,6 +1689,7 @@ int r82xx_init(struct r82xx_priv *priv)
+ 	priv->shadow_dirty = 0;
+ 	priv->pll_written = 0;
+ 	priv->restoring = 0;
++	priv->vga_idx = 8;	/* scanner-v9: VGA_IDX_DEFAULT */
+ 	rc = r82xx_write(priv, 0x05,
+ 			 r82xx_init_array, sizeof(r82xx_init_array));
+ 
+-- 
+2.43.0
+
