@@ -8,8 +8,8 @@
 #
 # What it does, all inside ~/WWB-Scanner and ~/Applications (no sudo, no Homebrew):
 #   1. checks the Mac;
-#   2. gets uv (one program, from its GitHub release, checksum checked) and with it the newest
-#      Python this macOS can run (3.15 on macOS 14+, 3.14 on 13, 3.13 on 12) for its architecture;
+#   2. gets uv (one program, from its GitHub release, checksum checked) and with it Python 3.15
+#      for the architecture of this Mac (the same Python and libraries as on Windows);
 #   3. puts in the scanner's librtlsdr (drivers/rtlsdr-scanner-v8): the ready-made one for this
 #      architecture, built by CI with libusb 1.0.30 (the version of the Windows DLL) inside and
 #      checked against its checksum, so that no compiler is needed. If it is missing, or with
@@ -34,12 +34,13 @@ APP="$APP_DIR/WWB Scanner.app"
 UV_VERSION=0.14.0
 UV_SHA256_ARM64=9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1
 UV_SHA256_X86_64=07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129a7f75f45
-# newest Python and Qt each macOS can run (tests/test_packaging_versions.py runs this function)
-pick_versions() {
-    if [ "$1" -ge 14 ]; then PYTHON_VERSION=3.15.3; QT_VERSION=6.12.1
-    elif [ "$1" -ge 13 ]; then PYTHON_VERSION=3.14.11; QT_VERSION=6.11.3
-    else PYTHON_VERSION=3.13.18; QT_VERSION=6.9.3
-    fi
+PYTHON_VERSION=3.15.3
+# macOS 14.4: the Qt libraries of PySide6 6.12 (constraints.txt) are built for it
+# (tests/test_packaging_versions.py runs this function)
+macos_is_new_enough() {
+    local major=${1%%.*} minor=0
+    case "$1" in *.*) minor=${1#*.}; minor=${minor%%.*} ;; esac
+    [ "$major" -gt 14 ] || { [ "$major" -eq 14 ] && [ "$minor" -ge 4 ]; }
 }
 LIBUSB_VERSION=1.0.30
 LIBUSB_SHA256=fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf
@@ -63,10 +64,8 @@ case "$ARCH" in
     arm64|x86_64) ;;
     *) fail "unknown processor type: $ARCH" ;;
 esac
-OS_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
-# 12: the oldest macOS PySide6 has a build for (6.8-6.9). macOS 12 and 13 get an older Qt than newer ones.
-[ "$OS_MAJOR" -ge 12 ] || fail "macOS 12 or newer is needed (this Mac has $(sw_vers -productVersion))"
-pick_versions "$OS_MAJOR"
+MACOS=$(sw_vers -productVersion)
+macos_is_new_enough "$MACOS" || fail "macOS 14.4 or newer is needed (this Mac has $MACOS). Update macOS; for macOS 12 or 13 see docs/INSTALL.md on the project page (version V23.3)"
 if [ "$ARCH" = "x86_64" ] && [ "$(sysctl -n sysctl.proxy_translated 2>/dev/null || echo 0)" = "1" ]; then
     echo "Note: this Terminal runs under Rosetta, so the Intel version is installed."
     echo "      It works; for the native version start Terminal without 'Open using Rosetta'."
@@ -108,9 +107,8 @@ curl -fsSL "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$SRC" --
 # the tested versions of the packages; Qt by the version of macOS (a tag without the file: no pins)
 PINS="$HOME_DIR/work/constraints.txt"
 : > "$PINS"
-if [ -f "$SRC/constraints.txt" ]; then
-    grep -v -i -E '^(pyside6|shiboken6)' "$SRC/constraints.txt" > "$PINS"
-    printf 'PySide6-Essentials==%s\nPySide6-Addons==%s\n' "$QT_VERSION" "$QT_VERSION" >> "$PINS"
+if [ -f "$SRC/constraints.txt" ]; then     # not there in an older version chosen with WWB_REF
+    cp "$SRC/constraints.txt" "$PINS"
 fi
 
 # the compiler and git, from the Command Line Tools or from Xcode (xcrun finds either); only the
@@ -223,7 +221,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSMinimumSystemVersion</key><string>14.4</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 EOF

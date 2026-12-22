@@ -134,7 +134,7 @@ def test_the_readme_in_the_dmg_says_how_to_open_an_unsigned_app():
 @needs_repo
 def test_ci_builds_the_app_on_both_kinds_of_mac_and_keeps_the_dmg():
     wf = _text('.github', 'workflows', 'portable.yml')
-    assert 'macos-latest' in wf and 'macos-15-intel' in wf
+    assert 'macos-latest' in wf and 'macos-26-intel' in wf
     assert 'build_macos.py' in wf
     assert '.dmg' in wf and 'upload-artifact' in wf
 

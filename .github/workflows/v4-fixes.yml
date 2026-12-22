@@ -45,7 +45,7 @@ jobs:
             os: windows-2025
             python: '3.13'
             window: true
-          # the newest Python: the portable builds and the Mac installer (macOS 14+) use it
+          # the newest Python: the portable builds and the Mac installer use it
           - name: Windows, Python 3.15 (PySide6)
             os: windows-2025
             python: '3.15.3'
@@ -58,6 +58,12 @@ jobs:
           # with the macos-26 image)
           - name: macOS arm64, Python 3.15 (PySide6)
             os: macos-latest
+            python: '3.15.3'
+            window: true
+          # PySide6 6.12 marks its binding modules as built for macOS 26: an older
+          # Mac shows whether they load there (GitHub has no macOS 14 any more)
+          - name: macOS 15 arm64, Python 3.15 (PySide6)
+            os: macos-15
             python: '3.15.3'
             window: true
           - name: macOS Intel, Python 3.15 (PySide6)

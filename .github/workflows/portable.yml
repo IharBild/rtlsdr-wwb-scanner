@@ -143,7 +143,7 @@ jobs:
           - name: Apple silicon (arm64)
             os: macos-latest
           - name: Intel (x86_64)
-            os: macos-15-intel
+            os: macos-26-intel
     env:
       WWB_REF: ${{ inputs.release_tag || github.sha }}
     steps:

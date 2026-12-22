@@ -64,7 +64,7 @@ hoc and not notarized, so macOS asks once: see `READ ME FIRST.txt` in the disk i
 Privacy & Security > Open Anyway). Scans and settings are in `~/wwb_scanner_data`, not in the
 app. The app was built and self-tested by CI, **not run on a Mac with a dongle**.
 
-**Or one command**, macOS 12 or newer, in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
+**Or one command**, macOS 14.4 or newer, in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/install-macos.sh | bash
@@ -90,6 +90,12 @@ Then start **WWB Scanner** from the `Applications` folder in your home folder (S
   See `docs/macos-todo.md`.
 - By hand instead (as before, with Homebrew): `brew install cmake pkgconf libusb python@3.15`,
   then the pip and CMake steps of the Linux section below with `~/wwb-scanner` as the environment.
+
+**macOS 12 or 13:** the last version that installs there is V23.3 (not checked on such a Mac):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.3/install-macos.sh | WWB_REF=v23.3 bash
+```
 
 ## Linux (not checked with a dongle)
 

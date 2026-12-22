@@ -1,7 +1,7 @@
 """Versions the builds and installers use (move to the newest versions, 22.12.2026).
 
-constraints.txt pins what was tested; setup.cfg keeps the oldest versions that still work, so that
-macOS 12 and 13 (older Qt) and Python 3.11 stay usable.
+constraints.txt pins what was tested, the same for Windows and the Mac (macOS 14.4 or newer, the
+owner's decision); setup.cfg keeps the oldest versions that still work, so that Python 3.11 stays usable.
 """
 import configparser
 import os
@@ -66,8 +66,8 @@ def test_metadata_names_the_license_as_spdx_and_python_315():
 def test_ci_installs_the_tested_versions_on_current_runners_and_python(workflow):
     text = read('.github', 'workflows', workflow)
     assert 'ubuntu-22.04' not in text and 'windows-2022' not in text
-    # Windows (the workflows) and the Mac (install-macos.sh, macOS 14+) run one exact Python
-    python = re.search(r'PYTHON_VERSION=(3\.15\.\d+);', read('install-macos.sh')).group(1)
+    # Windows (the workflows) and the Mac (install-macos.sh) run one exact Python
+    python = re.search(r'^PYTHON_VERSION=(3\.15\.\d+)$', read('install-macos.sh'), re.M).group(1)
     assert "'%s'" % python in text and "'3.15'" not in text
     installs = [l.strip() for l in text.replace('\\\n', ' ').splitlines()
                 if re.search(r'pip install\b', l) and '--upgrade pip' not in l]
@@ -88,12 +88,20 @@ def test_mac_installer_pins_uv_python_and_the_packages():
 
 
 @pytest.mark.skipif(sys.platform == 'win32' or not shutil.which('bash'), reason='no real bash')
-@pytest.mark.parametrize('macos, python, qt', [(12, '3.13', '6.9.'), (13, '3.14', '6.11.'),
-                                               (14, '3.15', '6.12.'), (26, '3.15', '6.12.')])
-def test_mac_installer_takes_the_newest_python_and_qt_the_mac_can_run(macos, python, qt):
-    function = re.search(r'^pick_versions\(\) \{\n.*?^\}\n', read('install-macos.sh'), re.M | re.S).group(0)
-    out = subprocess.run(['bash', '-euc', function + 'pick_versions %d; echo "$PYTHON_VERSION $QT_VERSION"' % macos],
-                         stdout=subprocess.PIPE, check=True, universal_newlines=True).stdout.split()
-    assert out[0].startswith(python + '.') and out[1].startswith(qt), out
-    if macos >= 14:      # the same Qt as the Windows build and CI
-        assert 'PySide6-Essentials==%s' % out[1] in read('constraints.txt').replace('pyside6-essentials', 'PySide6-Essentials')
+@pytest.mark.parametrize('macos, accepted', [('12.7', False), ('13.6', False), ('14.0', False), ('14.3.1', False),
+                                             ('14.4', True), ('14.8.2', True), ('15.0', True), ('26.1', True)])
+def test_mac_installer_takes_only_a_macos_that_qt_is_built_for(macos, accepted):
+    function = re.search(r'^macos_is_new_enough\(\) \{.*?^\}\n', read('install-macos.sh'), re.M | re.S).group(0)
+    code = subprocess.run(['bash', '-euc', function + 'macos_is_new_enough %s' % macos]).returncode
+    assert (code == 0) == accepted
+
+
+def test_mac_installer_takes_the_qt_of_constraints_txt():
+    script = read('install-macos.sh')
+    assert 'QT_VERSION' not in script and 'cp "$SRC/constraints.txt" "$PINS"' in script
+
+
+def test_ci_installs_on_macos_15_too():
+    """PySide6 6.12 marks its binding modules as built for macOS 26: only an older Mac shows
+    whether they load there."""
+    assert re.search(r'os: macos-15\n', read('.github', 'workflows', 'v4-fixes.yml'))
