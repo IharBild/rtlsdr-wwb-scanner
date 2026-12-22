@@ -54,7 +54,8 @@ win.grabWindow().save('/tmp/out/watch.png')
 del air.tones[:]
 for _ in range(100):
     pump(0.1)
-    if not js('scanner.watchRows[0].busy'):
+    # the rows change in the watch thread before the window has the signal: wait for both
+    if not js('scanner.watchRows[0].busy') and not any(i.property('visible') for i in items('watchAlert')):
         break
 assert js('scanner.watchRows[0].seen') >= 3 and js('scanner.watchRows[0].last_seen') > 0
 assert [i.property('visible') for i in items('watchAlert')] == [False, False]
