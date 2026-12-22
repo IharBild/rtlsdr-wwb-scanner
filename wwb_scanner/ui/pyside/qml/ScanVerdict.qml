@@ -1,9 +1,11 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
+import GraphUtils 1.0
 
 // one line above the graph: can the selected scan be used and how old is it
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'scanVerdict'
     property var summary: null
@@ -63,7 +65,7 @@ Item {
                       : root.kind === 'clean' ? '\u2713' : 'i'
                 color: colours.onTone
                 font.bold: true
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
             }
         }
         Label {
@@ -85,14 +87,14 @@ Item {
             visible: known
             text: known ? qsTr("%1% of the range measured").arg(Math.min(99, Math.floor(root.summary.share * 100))) : ''
             color: root.tone
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
         }
         Label {
             id: whenLabel
             objectName: 'verdictWhen'
             text: root.when
             opacity: 0.75
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
         }
         Item { Layout.fillWidth: true }
     }

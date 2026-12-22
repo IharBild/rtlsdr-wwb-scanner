@@ -3,8 +3,10 @@ import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 import WwbCompat 1.0
 import DeviceConfig 1.0
+import GraphUtils 1.0
 
-Dialog {
+AppDialog {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'deviceConfigPopup'
     title: qsTr("Device Settings")
@@ -284,7 +286,7 @@ Dialog {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            Label { text: qsTr("Device Select"); font.bold: true; font.pointSize: 9 }
+            Label { text: qsTr("Device Select"); font.bold: true; font.pointSize: tsz.pt(9) }
             ComboBox {
                 id: device_select
                 objectName: 'deviceSelect'
@@ -322,7 +324,7 @@ Dialog {
             Layout.alignment: Qt.AlignTop
             spacing: 4
             // V21.1 (audit D2): the value is kHz (the title said Msps)
-            Label { text: qsTr("Sample Rate (kHz)"); font.bold: true; font.pointSize: 9 }
+            Label { text: qsTr("Sample Rate (kHz)"); font.bold: true; font.pointSize: tsz.pt(9) }
                 // V23: the Airspy Mini has fixed sample rates
                 ComboBox {
                     id: sampleRateList
@@ -369,13 +371,13 @@ Dialog {
                     Layout.fillWidth: true
                     visible: !root.airspy && text !== ''
                     color: tk.warning
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     wrapMode: Text.Wrap
                 }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     color: tk.muted
                     text: root.airspy ? qsTr("A higher rate makes the scan faster; a lower one loads USB less.")
                                       : qsTr("2400 kHz is the tested value. Above 2560 kHz the dongle may drop samples.")
@@ -389,7 +391,7 @@ Dialog {
             spacing: 4
             RowLayout {
                 spacing: 6
-                Label { text: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain"); font.bold: true; font.pointSize: 9 }
+                Label { text: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain"); font.bold: true; font.pointSize: tsz.pt(9) }
                 InfoTip {
                     // V20.7
                     text: root.airspy ?
@@ -403,6 +405,7 @@ Dialog {
             SpinBox {
                 id: gainSelect
                 objectName: 'gainSelect'
+                Accessible.name: qsTr("Gain, dB")
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
                 leftPadding: 44
@@ -414,7 +417,7 @@ Dialog {
                     color: gainSelect.down.pressed || gainSelect.down.hovered ? tk.high : tk.raised
                     border.color: tk.line
                     opacity: gainSelect.value > gainSelect.from ? 1 : 0.5
-                    Text { anchors.centerIn: parent; text: '\u2212'; color: tk.text; font.pixelSize: 16 }
+                    Text { anchors.centerIn: parent; text: '\u2212'; color: tk.text; font.pixelSize: tsz.pt(16) }
                 }
                 up.indicator: Rectangle {
                     x: gainSelect.width - width
@@ -422,7 +425,7 @@ Dialog {
                     color: gainSelect.up.pressed || gainSelect.up.hovered ? tk.high : tk.raised
                     border.color: tk.line
                     opacity: gainSelect.value < gainSelect.to ? 1 : 0.5
-                    Text { anchors.centerIn: parent; text: '+'; color: tk.text; font.pixelSize: 16 }
+                    Text { anchors.centerIn: parent; text: '+'; color: tk.text; font.pixelSize: tsz.pt(16) }
                 }
                 property var items: [0]
                 from: 0
@@ -489,7 +492,7 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 color: tk.muted
                 text: qsTr("Higher is more sensitive, but strong signals overload the receiver sooner.")
             }
@@ -509,13 +512,13 @@ Dialog {
                 Label {
                     text: qsTr("About the gain")
                     font.bold: true
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     color: tk.warning
                 }
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     text: root.airspy
                           ? qsTr("The gain index is not dB. If a scan reports overloaded tiles, lower the index and scan again.")
                           : qsTr("If a scan reports overload, lower the gain and scan again. Scan settings > Suggest gain picks a step for the scan range.")

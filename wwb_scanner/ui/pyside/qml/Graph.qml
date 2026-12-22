@@ -6,6 +6,7 @@ import QtCharts 2.13
 import GraphUtils 1.0
 
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     anchors.fill: parent
 
@@ -24,6 +25,15 @@ Item {
     readonly property bool selectedHidden: !!activeSpectrum && activeSpectrum.graphVisible === false
     readonly property string levelUnit: 'dBFS/Hz'      // V21.0
     property alias levelAxis: axisY
+    property alias freqAxis: axisX
+    // V23.6 (UX-12): [lo, hi] MHz of the planned scan; with no scan the axes show it instead of a bare grid
+    property var plannedRange: []
+    onPlannedRangeChanged: showPlanned()
+    function showPlanned() {
+        if (chartSelect.count > 0 || plannedRange.length !== 2 || !(plannedRange[1] > plannedRange[0]))
+            return;
+        viewController.setDataExtents(Qt.point(plannedRange[0], -110), Qt.point(plannedRange[1], -40));
+    }
     // own spurs of the RTL-SDR Blog V4 (multiples of its 28.8 MHz crystal),
     // measured without antenna: 3 dB or more above its noise (V10-V15)
     readonly property var spurFreqs: [86.4, 115.2, 144.0, 172.8, 201.6, 230.4, 259.2, 288.0,
@@ -64,6 +74,7 @@ Item {
     property bool showIntermittentMarks: false   // V23.6 item 3: View > Intermittent signal marks (off by default)
     readonly property bool intermittentVisible: showIntermittentMarks && !!activeSpectrum &&
                                                 (activeSpectrum.intermittentMarks || []).length > 0
+    property bool showLegend: false       // V23.6 (UX-4): View > Legend of marks
     property alias theme: chart.theme
     property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
     property bool showThreshold: false    // while Bands > Free ranges is open, and after it until it is hidden
@@ -84,6 +95,73 @@ Item {
     property real thresholdLevel: 0
     property var freeSpans: []            // [[lo, hi]] MHz: free ranges of Bands > Free ranges
     property var spectrumGraphs: []
+    // V23.6 (expert review UX-2): markers M1..M4 put with the cursor, "next peak", keys for the cursor
+    property var markers: []            // [{f, y}]: MHz and dBFS/Hz
+    readonly property int maxMarkers: 4
+    readonly property bool cursorKeys: mouseArea.containsMouse
+    function addMarkerAt(f, y) {
+        var list = markers.slice();
+        if (list.length >= maxMarkers)
+            list.shift();                   // the oldest goes
+        list.push({f: f, y: y});
+        markers = list;
+    }
+    function addMarker() {
+        if (crosshair.dataValue.x > 0)
+            addMarkerAt(crosshair.dataValue.x, crosshair.dataValue.y);
+    }
+    function clearMarkers() { markers = [] }
+    // V23.6 (UX-5): a segment of the country rules too narrow for its name carries one mark, so the colour is not
+    // the only sign: a tick for licence-free, a letter for the rest, a cross for not allowed
+    function statusMark(status) {
+        var marks = {free: '\u2713', light: 'R', allowed: 'A', licence: 'L', limited: '!', no: '\u2717'};
+        return marks[status] || '';
+    }
+    function markerText(i, m) { return 'M' + (i + 1) + '  ' + m.f.toFixed(3) + ' ' + qsTr("MHz") + '  ' + m.y.toFixed(1) + ' dBFS/Hz' }
+    function signed(v, digits) { return (v >= 0 ? '+' : '') + v.toFixed(digits) }
+    // the cursor on the point of the scan nearest to f (the highest one within reach MHz)
+    function placeCursor(f, reach) {
+        var series = chart.activeSeries, spectrum = root.activeSpectrum;
+        if (!series || !spectrum)
+            return false;
+        var p = spectrum.get_peak_near(f, reach);
+        if (p.x < 0)
+            return false;
+        var at = chart.mapToPosition(p, series);
+        crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), p);
+        return true;
+    }
+    function pixelMhz() { return chart.plotArea.width > 0 ? (axisX.max - axisX.min) / chart.plotArea.width : 0 }
+    function cursorOrMiddle() { return crosshair.dataValue.x > 0 ? crosshair.dataValue.x : (axisX.min + axisX.max) / 2 }
+    function stepCursor(direction, pixels) {
+        if (!root.activeSpectrum)
+            return;
+        var p = root.activeSpectrum.step_from(cursorOrMiddle(), direction, pixels * pixelMhz());
+        if (p.x >= 0)
+            placeCursor(p.x, 0);
+    }
+    function jumpPeak(direction) {
+        if (!root.activeSpectrum)
+            return;
+        var p = root.activeSpectrum.next_peak_from(cursorOrMiddle(), direction);
+        if (p.x >= 0)
+            placeCursor(p.x, 0);
+    }
+    // the levels of the other visible scans at the cursor: [{name, y}]
+    function cursorOtherLevels() {
+        var f = crosshair.dataValue.x, out = [], all = chartSelect.spectrumGraphs;
+        if (f <= 0 || !all)
+            return out;
+        for (var k in all) {
+            var g = all[k];
+            if (!g || g === root.activeSpectrum || g.graphVisible === false)
+                continue;
+            var p = g.get_peak_near(f, 0);
+            if (p.x >= 0)
+                out.push({name: g.name, y: p.y});
+        }
+        return out;
+    }
     property var activeSpectrum
     property alias activeSeries: chart.activeSeries
     // redesign stage 2: verdict, remarks, first steps
@@ -251,6 +329,7 @@ Item {
             }
         }
         if (minValue == null || maxValue == null){
+            root.showPlanned();
             return;
         }
         // a running scan: the whole asked range is in view, the unread part hatched
@@ -495,6 +574,7 @@ Item {
         anchors.right: sidePanel.left
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12            // inside the frame of the plot, as in the mockup
+        visible: !viewController.isDefault   // V23.6 (UX-10): no zoom, no scroll line
         z: 6
         height: implicitHeight
         controller: viewController
@@ -552,7 +632,7 @@ Item {
         Label {
             anchors.verticalCenter: parent.verticalCenter
             color: colours.muted
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
             text: '\u00b7  ' + qsTr("waiting for the first scan")
         }
     }
@@ -605,6 +685,8 @@ Item {
             }
             ChartView {
                 id: chart
+                Accessible.name: qsTr("Spectrum plot")
+                Accessible.role: Accessible.Graphic
                 anchors.fill: parent
                 antialiasing: true
                 legend.visible: false
@@ -631,7 +713,7 @@ Item {
                         a.minorGridLineColor = d ? "#151b1f" : "#edf1f5";
                         a.color = d ? "#303539" : "#9aa5ad";
                         a.labelsColor = colours.muted;
-                        a.labelsFont = Qt.font({family: colours.mono, pointSize: 9});
+                        a.labelsFont = Qt.font({family: colours.mono, pointSize: tsz.pt(9)});
                         a.titleBrush = a.labelsColor;
                     }
                 }
@@ -668,7 +750,7 @@ Item {
                     tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(16, Math.floor(chart.plotArea.width / 48))))
                     // the unit once, as the title: on every tick it halved the number of labels
                     titleText: qsTr("MHz")
-                    titleFont.pointSize: 9
+                    titleFont.pointSize: tsz.pt(9)
                     labelFormat: tickInterval >= 1 ? "%.0f" : (tickInterval >= 0.1 ? "%.1f" : "%.2f")
                 }
                 ValueAxis {
@@ -686,7 +768,7 @@ Item {
                     // (they read "-98, -98, -99, -99").
                     labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"
                     titleText: root.levelUnit
-                    titleFont.pointSize: 9
+                    titleFont.pointSize: tsz.pt(9)
                 }
 
                 function addMappedSeries(){
@@ -797,13 +879,24 @@ Item {
                             gap: 5
                         }
                         Text {
+                            id: fullName
                             // in the middle of the part of the band that is on the screen (the item is that part)
                             x: (parent.width - width) / 2
                             anchors.verticalCenter: regBar.verticalCenter
                             visible: parent.width > implicitWidth + 8
                             text: ruleNames.of(modelData.status, modelData.label)
                             color: root.textOnStrip(modelData.color)
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
+                        }
+                        Text {
+                            objectName: 'regShort'
+                            x: (parent.width - width) / 2
+                            anchors.verticalCenter: regBar.verticalCenter
+                            visible: parent.width >= implicitWidth + 2 && parent.width <= fullName.implicitWidth + 8
+                            text: root.statusMark(modelData.status)
+                            color: root.textOnStrip(modelData.color)
+                            font.pointSize: tsz.pt(9)
+                            font.bold: true
                         }
                     }
                 }
@@ -858,7 +951,7 @@ Item {
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("-%1 dB sens.").arg(modelData.db.toFixed(0))
                             color: root.darkUi ? '#f59e0b' : '#8a5a00'
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                         }
@@ -899,7 +992,7 @@ Item {
                             visible: parent.width > implicitWidth + 4
                             text: qsTr("not measurable")
                             color: root.darkUi ? '#e06060' : '#b02525'
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                         }
@@ -926,7 +1019,7 @@ Item {
                             text: (modelData.hidden ? qsTr("image of %1 (hidden)") : qsTr("image? of %1")).arg(modelData.of.toFixed(3))
                             color: root.darkUi ? '#9a7cd8' : '#6b4bb8'
                             opacity: 0.9
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -958,7 +1051,7 @@ Item {
                             text: qsTr("dongle product (-%1 dB at -%2 dB gain)").arg(modelData.delta.toFixed(0)).arg(modelData.drop.toFixed(0))
                             color: root.darkUi ? '#e0569a' : '#b02a74'
                             opacity: 0.95
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -990,7 +1083,7 @@ Item {
                         Text {
                             text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
                             color: root.darkUi ? '#43b05c' : '#1d7a35'
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
@@ -1004,14 +1097,28 @@ Item {
                 Repeater {
                     objectName: 'freeSpanRepeater'
                     model: root.showThreshold ? root.freeSpans : []
-                    Rectangle {
+                    Item {
                         property real span: axisX.max - axisX.min
                         visible: span > 0 && modelData[1] > axisX.min && modelData[0] < axisX.max
                         x: span > 0 ? Math.max(0, (modelData[0] - axisX.min) / span * ownMarks.width) : 0
                         width: span > 0 ? Math.max(2, Math.min(ownMarks.width, (modelData[1] - axisX.min) / span * ownMarks.width) - x) : 0
                         height: ownMarks.height
-                        color: root.darkUi ? '#5fd07a' : '#1d8a3a'
-                        opacity: 0.12
+                        Rectangle {
+                            objectName: 'freeBand'
+                            anchors.fill: parent
+                            color: root.darkUi ? '#5fd07a' : '#1d8a3a'
+                            opacity: 0.24                // UX-3: 0.12 was 1.2:1 on the plot
+                        }
+                        // UX-3: a solid track along the foot of the plot, readable where the band is not
+                        Rectangle {
+                            objectName: 'freeTrack'
+                            width: parent.width
+                            height: 6
+                            // above the strip of the country rules (16 px), when it is there
+                            y: parent.height - height - (root.showRegulation && root.regRegions.length > 0 ? 17 : 0)
+                            color: root.darkUi ? '#5fd07a' : '#1d8a3a'
+                            opacity: 0.9
+                        }
                     }
                 }
                 Rectangle {
@@ -1023,7 +1130,7 @@ Item {
                     y: span > 0 ? (axisY.max - root.thresholdLevel) / span * ownMarks.height : 0
                     width: ownMarks.width
                     height: 1
-                    color: colours.ok
+                    color: colours.threshold
                 }
                 Rectangle {
                     objectName: 'thresholdTag'
@@ -1035,14 +1142,14 @@ Item {
                     height: tagLabel.implicitHeight + 2
                     radius: 3
                     color: colours.card
-                    border.color: colours.ok
+                    border.color: colours.threshold
                     Label {
                         id: tagLabel
                         anchors.centerIn: parent
                         text: root.thresholdLevel.toFixed(0)
-                        color: colours.ok
+                        color: colours.threshold
                         font.family: colours.mono
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                     }
                 }
             }
@@ -1106,13 +1213,65 @@ Item {
                                               : qsTr("spur %1").arg(parent.f.toFixed(1))
                             color: root.darkUi ? (parent.kept ? '#ff9d2e' : '#c8913a') : (parent.kept ? '#a85a00' : '#8a5e10')
                             opacity: parent.kept ? 1.0 : 0.8
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                             style: Text.Outline
                             styleColor: root.darkUi ? '#cc0e1116' : '#ccffffff'
                             rotation: -90
                             transformOrigin: Item.TopLeft
                             x: 2
                             y: parent.height - (parent.kept ? 4 : 28)
+                        }
+                    }
+                }
+            }
+
+            // V23.6 (UX-4): what the colours of the marks mean; only the marks that are switched on
+            Rectangle {
+                id: marksLegend
+                objectName: 'marksLegend'
+                visible: root.showLegend && legendModel.length > 0
+                readonly property var legendModel: {
+                    var rows = [];
+                    if (root.showLossBands)
+                        rows.push({key: 'loss', color: root.darkUi ? '#f59e0b' : '#8a5a00', text: qsTr("Lost sensitivity near a strong signal")});
+                    rows.push({key: 'unmeasurable', color: '#d84040', text: qsTr("Not measurable: the dongle clipped")});
+                    if (root.showImageMarks)
+                        rows.push({key: 'image', color: root.darkUi ? '#9a7cd8' : '#6b4bb8', text: qsTr("Possible image of a strong signal")});
+                    if (root.showProductMarks)
+                        rows.push({key: 'product', color: root.darkUi ? '#e0569a' : '#b02a74', text: qsTr("Product of the dongle")});
+                    if (root.showSpurs) {
+                        rows.push({key: 'spur', color: root.darkUi ? '#c8913a' : '#8a5e10', text: qsTr("Spur of the dongle, hidden")});
+                        rows.push({key: 'spurKept', color: root.darkUi ? '#ff9d2e' : '#a85a00', text: qsTr("Strong carrier on the spur grid, kept")});
+                    }
+                    if (root.showThreshold) {
+                        rows.push({key: 'free', color: root.darkUi ? '#5fd07a' : '#1d8a3a', text: qsTr("Free range")});
+                        rows.push({key: 'threshold', color: colours.threshold, text: qsTr("Threshold of the free ranges")});
+                    }
+                    if (root.ownFrequencies.length > 0)
+                        rows.push({key: 'own', color: '#43b05c', text: qsTr("My frequency")});
+                    return rows;
+                }
+                x: chart.plotArea.x + chart.plotArea.width - width - 8      // right: the threshold tag is at the left
+                y: chart.plotArea.y + chart.plotArea.height - height - 28
+                width: legendColumn.implicitWidth + 16
+                height: legendColumn.implicitHeight + 12
+                radius: 4
+                color: colours.card
+                opacity: 0.94
+                border.color: colours.line
+                Column {
+                    id: legendColumn
+                    x: 8
+                    y: 6
+                    spacing: 3
+                    Repeater {
+                        model: marksLegend.legendModel
+                        Row {
+                            objectName: 'legendRow'
+                            property string key: modelData.key
+                            spacing: 8
+                            Rectangle { width: 14; height: 8; radius: 1; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
+                            Label { text: modelData.text; color: colours.muted; font.pointSize: tsz.pt(9) }
                         }
                     }
                 }
@@ -1178,7 +1337,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
                             font.bold: true
-                            font.pixelSize: 18
+                            font.pixelSize: tsz.pt(18)
                             text: qsTr("No scan yet")
                         }
                         Label {
@@ -1237,7 +1396,73 @@ Item {
                 onFgColorChanged: requestPaint()
             }
 
+            // the markers M1..M4: a line over the plot and a flag at its top
+            Repeater {
+                model: root.markers
+                delegate: Item {
+                    objectName: 'markerItem'
+                    readonly property real span: axisX.max - axisX.min
+                    x: chart.plotArea.x + (span > 0 ? (modelData.f - axisX.min) / span * chart.plotArea.width : 0)
+                    y: chart.plotArea.y
+                    width: 1
+                    height: chart.plotArea.height
+                    z: 4
+                    visible: span > 0 && modelData.f >= axisX.min && modelData.f <= axisX.max
+                    Rectangle { objectName: 'markerLine'; anchors.fill: parent; color: colours.marker; opacity: 0.9 }
+                    Rectangle {
+                        x: 3; y: 2 + index * 18
+                        width: flag.implicitWidth + 8; height: flag.implicitHeight + 2
+                        radius: 3
+                        color: colours.raised
+                        border.color: colours.marker
+                        Label {
+                            id: flag
+                            anchors.centerIn: parent
+                            text: 'M' + (index + 1)
+                            font.family: colours.mono; font.pointSize: tsz.pt(9); font.bold: true
+                            color: colours.marker
+                        }
+                    }
+                }
+            }
             Rectangle {
+                id: markerBox
+                objectName: 'markerBox'
+                visible: root.markers.length > 0
+                z: 5
+                x: chart.plotArea.x + 8
+                y: chart.plotArea.y + 8
+                width: markerColumn.implicitWidth + 14
+                height: markerColumn.implicitHeight + 8
+                radius: 8
+                color: colours.raised
+                border.color: colours.line
+                Column {
+                    id: markerColumn
+                    anchors.centerIn: parent
+                    Repeater {
+                        model: root.markers
+                        Label {
+                            objectName: 'markerRow'
+                            text: root.markerText(index, modelData)
+                            font.family: colours.mono; font.pointSize: tsz.pt(9)
+                            color: colours.marker
+                        }
+                    }
+                    Label {
+                        objectName: 'markerDelta'
+                        readonly property int n: root.markers.length
+                        visible: n >= 2
+                        text: n < 2 ? '' : '\u0394 M' + (n - 1) + '\u2192M' + n + '  '
+                              + root.signed(root.markers[n - 1].f - root.markers[n - 2].f, 3) + ' ' + qsTr("MHz") + '  '
+                              + root.signed(root.markers[n - 1].y - root.markers[n - 2].y, 1) + ' dB'
+                        font.family: colours.mono; font.pointSize: tsz.pt(9); font.bold: true
+                    }
+                }
+            }
+
+            Rectangle {
+                id: cursorPlaque
                 objectName: 'cursorPlaque'
                 readonly property var rule: {
                     var rr = root.regRegions, f = crosshair.dataValue.x;
@@ -1260,16 +1485,48 @@ Item {
                 Column {
                     id: plaque
                     anchors.centerIn: parent
-                    Label { text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: 9 }
+                    Label { text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: tsz.pt(9) }
                     Label {
                         readonly property int channel: root.tvChannelAt(crosshair.dataValue.x)
                         visible: channel > 0
                         text: qsTr("TV %1").arg(channel)
                         font.family: colours.mono
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         color: colours.muted
                     }
-                    Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: 9; color: root.accent }
+                    Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: tsz.pt(9); color: root.accent }
+                    Label {
+                        objectName: 'floorLine'
+                        // the level over the median of the scan chosen
+                        readonly property real floorDb: root.activeSpectrum && crosshair.dataValue.x > 0
+                                                        ? root.activeSpectrum.floor_level() : -1000
+                        visible: floorDb > -999
+                        text: root.signed(crosshair.dataValue.y - floorDb, 1) + ' dB ' + qsTr("over the floor")
+                        font.family: colours.mono
+                        font.pointSize: tsz.pt(9)
+                        color: colours.muted
+                    }
+                    Repeater {
+                        model: crosshair.dataValue.x > 0 ? root.cursorOtherLevels() : []
+                        Label {
+                            objectName: 'otherLevel'
+                            text: modelData.name + '  ' + modelData.y.toFixed(1) + ' dBFS/Hz'
+                            font.family: colours.mono
+                            font.pointSize: tsz.pt(9)
+                            color: colours.muted
+                        }
+                    }
+                    Label {
+                        objectName: 'tilePeakLine'
+                        // V23.6: one tile read the point this much louder than the average of the tiles
+                        readonly property point tp: root.activeSpectrum && cursorPlaque.visible
+                                                    ? root.activeSpectrum.tile_peak_gain(crosshair.dataValue.x) : Qt.point(0, -1)
+                        visible: tp.y >= 3
+                        text: qsTr("peak in one tile") + ' ' + tp.x.toFixed(1) + ' dBFS/Hz (+' + tp.y.toFixed(1) + ' dB)'
+                        font.family: colours.mono
+                        font.pointSize: tsz.pt(9)
+                        color: colours.muted
+                    }
                     Row {
                         readonly property var r: parent.parent.rule
                         visible: !!r
@@ -1281,7 +1538,7 @@ Item {
                         }
                         Label {
                             text: parent.r ? root.country + ': ' + ruleNames.of(parent.r.status, parent.r.label) : ''
-                            font.pointSize: 9
+                            font.pointSize: tsz.pt(9)
                         }
                     }
                     Label {
@@ -1296,7 +1553,7 @@ Item {
                         visible: !!spur
                         text: spur ? qsTr("spur %1").arg(spur.f.toFixed(1)) : ''
                         color: colours.muted
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                     }
                 }
             }
@@ -1447,7 +1704,7 @@ Item {
               objectName: modelData.tick ? 'intermittentLegend' : ''
               spacing: 6
               Rectangle { width: modelData.tick ? 2 : 14; height: modelData.tick ? 12 : 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
-              Label { text: modelData.t; font.pointSize: 9; color: colours.muted }
+              Label { text: modelData.t; font.pointSize: tsz.pt(9); color: colours.muted }
             }
           }
         }

@@ -7,7 +7,7 @@ ui-06        the message about a missing PySide6 reaches a console without
 ui-05        a window that does not load: a message and code 1.
 (new)        deleting the selected scan that was loaded from a file closed the
              program (V22.13 too).
-Icon         the "bars" icon is in the package, the portable build and the
+Icon         the antenna icon is in the package, the portable build and the
              self-test.
 The QML behaviour (uiG2-02, uiV-01, w3b-004, ui-04, UI-02, uiG2-03, qml-01) is
 checked in the real window by tools/qa_ui.py U49-U55.
@@ -171,9 +171,9 @@ def _ico_sizes(path):
 
 
 def test_icon_is_in_the_package():
-    sizes = _ico_sizes(os.path.join(ICONS, 'bars.ico'))
+    sizes = _ico_sizes(os.path.join(ICONS, 'antenna.ico'))
     assert 16 in sizes and 32 in sizes and 256 in sizes
-    svg = open(os.path.join(ICONS, 'bars.svg'), encoding='utf-8').read()
+    svg = open(os.path.join(ICONS, 'antenna.svg'), encoding='utf-8').read()
     assert '<svg' in svg and '<image' not in svg and '<script' not in svg and 'href="http' not in svg
 
 
@@ -186,7 +186,7 @@ def test_icon_is_packaged_and_used_by_the_portable_build():
     assert 'ui/pyside/icons/*' in read('setup.cfg')
     assert 'wwb_scanner/ui/pyside/icons' in read('MANIFEST.in')
     spec = read('tools', 'portable', 'wwb_scanner.spec')
-    assert 'icon=None' not in spec and "'icons', 'bars.ico'" in spec
+    assert 'icon=None' not in spec and "'icons', 'antenna.ico'" in spec
 
 
 def test_selftest_checks_the_icon(tmpdir):
@@ -194,4 +194,4 @@ def test_selftest_checks_the_icon(tmpdir):
     r = _child('import sys\nfrom wwb_scanner.ui import launch\n'
                'sys.exit(launch.run(["ui", "--selftest", %r]))\n' % out, tmpdir)
     text = open(out, encoding='utf-8').read()
-    assert 'OK   icon: bars.ico' in text, text + r.stderr[-2000:]
+    assert 'OK   icon: antenna.ico' in text, text + r.stderr[-2000:]

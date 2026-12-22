@@ -4,6 +4,7 @@ import QtQuick.Controls 2.12
 
 Frame {
     id: root
+    Theme { id: edgeTheme; dark: root.palette.window.hslLightness < 0.5 }
     property bool isFloat: true
     property bool showFrame: false
     property real floatPrecision: 3
@@ -108,7 +109,7 @@ Frame {
 
     background: Rectangle {
         color: 'transparent'
-        border.color: root.palette.mid
+        border.color: edgeTheme.controlBorder
         border.width: root.showFrame ? 1 : 0
         radius: 3
     }

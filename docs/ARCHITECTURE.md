@@ -35,7 +35,7 @@ Core and service
 - `wwb_scanner/events.py`: event bus of the core.
 - `wwb_scanner/limits.py`: frequency range of the dongle.
 - `wwb_scanner/paths.py`: data folders.
-- `wwb_scanner/portable.py`: the portable program.
+- `wwb_scanner/portable.py`: the portable program; `wwb_scanner/shortcut.py`: the shortcut with the icon (Windows, pip).
 - `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
   librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle and model (`wwb_scanner/models.py`: V3 / V4 / V4L).
@@ -92,7 +92,7 @@ Window (PySide6; QML in `wwb_scanner/ui/pyside/qml`)
 - `wwb_scanner/ui/launch.py`: entry point.
 - `wwb_scanner/ui/selftest.py`: `--selftest` of the portable program.
 - `wwb_scanner/ui/pyside/__init__.py`: resources.
-- `wwb_scanner/ui/pyside/main.py`: application, style, error hooks.
+- `wwb_scanner/ui/pyside/main.py`: application, style, error hooks; `wwb_scanner/ui/pyside/textsize.py`: text size.
 - `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/graphics_choice.py`: --graphics back end; `wwb_scanner/ui/pyside/single_instance.py`: one copy at a time (lock file); `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s) and which frame phase is slow. `wwb_scanner/crash_trace.py`: `logs/crash.txt` (stacks of all threads after a native crash) and the flag `logs/running.flag` (the next start logs a run that did not end normally).
 - `wwb_scanner/ui/pyside/scanner.py`: scan controls and scan thread.
 - `wwb_scanner/ui/pyside/graph.py`: graph model, decimation, export calls.

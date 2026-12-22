@@ -13,8 +13,10 @@ js('loadFromFile(%s)' % json.dumps(QtCore.QUrl.fromLocalFile(os.path.abspath('a.
 pump(1.5)
 title = drawn('scanListTitle')[0]
 assert title.property('visible') and title.property('text') == 'Scans'
+# V23.6 (UX-14): no separate dot; the box of the card is the colour of the curve
 bar = drawn('scanColorBar')[0]
 assert bar.property('color').name() == js('activeSpectrum.drawColor').name()
+assert len(drawn('scanColorBar')) == 1
 box = drawn('scanShowBox')[0]
 assert box.property('checked') and box.property('tip') == 'Show on the graph'
 # the menu belongs to its row, which is only in the drawn tree

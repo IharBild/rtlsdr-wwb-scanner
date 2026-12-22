@@ -5,6 +5,7 @@ import WwbCompat 1.0
 import GraphUtils 1.0
 
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property var activeSpectrum
     property int activeIndex: -1
@@ -143,7 +144,7 @@ Item {
         visible: title.visible
         anchors { right: parent.right; rightMargin: 8; baseline: title.baseline }
         text: qsTr("total: %1").arg(listModel.count)
-        font.pointSize: 9
+        font.pointSize: tsz.pt(9)
         opacity: 0.7
     }
 
@@ -160,7 +161,7 @@ Item {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 16 }
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            font.pointSize: 9
+            font.pointSize: tsz.pt(9)
             opacity: 0.75
             text: qsTr("No scans yet. After the first scan it appears here, for comparison and export.")
         }
@@ -213,7 +214,7 @@ Item {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: renameDialog
         objectName: 'renameScanDialog'
         property int itemIndex: -1
@@ -239,7 +240,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 opacity: 0.85
                 text: qsTr("For example the time, the place or \"mics on\" / \"mics off\".")
             }
@@ -254,7 +255,7 @@ Item {
         onAccepted: root.renameItem(renameDialog.itemIndex, nameField.text)
     }
 
-    Dialog {
+    AppDialog {
         id: deleteDialog
         objectName: 'deleteScanDialog'
         property int itemIndex: -1

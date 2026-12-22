@@ -1,10 +1,12 @@
 import QtQuick 2.12
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
+import GraphUtils 1.0
 
 // Receiver and Scan settings are two tabs of one window: this is the head of
 // both dialogs (Stitch mockups: an icon, the common title, a cross, tabs with an accent line).
 ColumnLayout {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property string title
     property int page: 0
@@ -33,7 +35,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: qsTr("Device and scan settings")
             font.bold: true
-            font.pixelSize: 17
+            font.pixelSize: tsz.pt(17)
             elide: Text.ElideRight
         }
         ToolButton {

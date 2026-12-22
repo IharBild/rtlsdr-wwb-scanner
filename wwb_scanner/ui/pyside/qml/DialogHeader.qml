@@ -1,9 +1,11 @@
 import QtQuick 2.12
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
+import GraphUtils 1.0
 
 // The head of a window of the Stitch mockups: the title and a round cross
 Item {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property string title
     signal dismiss()
@@ -19,7 +21,7 @@ Item {
             Layout.fillWidth: true
             text: root.title
             font.bold: true
-            font.pixelSize: 17
+            font.pixelSize: tsz.pt(17)
             elide: Text.ElideRight
         }
         ToolButton {

@@ -2,8 +2,10 @@ import QtQuick 2.0
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 import ScanTools 1.0
+import GraphUtils 1.0
 
-Dialog {
+AppDialog {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     property ScanConfig config
     property ScannerInterface scanner
@@ -141,51 +143,73 @@ Dialog {
 
         SettingsCard {
             objectName: 'sweepCard'
-            title: qsTr("Sweep Parameters")
+            title: qsTr("Sweep parameters")
             Layout.fillWidth: true
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
+                spacing: 8
+                // V23.6 (UX-16): profiles; they change the sweeps per scan only (the time and the noise of a tile)
+                RowLayout {
+                    spacing: 6
+                    Label { text: qsTr("Profile"); color: root.tokens.muted; font.pointSize: tsz.pt(9) }
+                    Repeater {
+                        model: [{key: 'fast', name: qsTr("Fast")}, {key: 'standard', name: qsTr("Standard")},
+                                {key: 'precise', name: qsTr("Precise")}]
+                        Button {
+                            objectName: 'profile' + modelData.key.charAt(0).toUpperCase() + modelData.key.slice(1)
+                            text: modelData.name
+                            checkable: true
+                            autoExclusive: false
+                            checked: sweepsPerScanInput.value === root.scanner.scanProfiles()[modelData.key]
+                            onClicked: sweepsPerScanInput.value = root.scanner.scanProfiles()[modelData.key]
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+            RowLayout {
+                Layout.fillWidth: true
                 spacing: 8
                 NumberInput {
                     id: samplesPerSweepInput
-                    name: qsTr("Samples Per Sweep")
+                    name: qsTr("Samples per sweep")
                     isFloat: false
                     // limits of scanner/config.py (samples x sweeps per tile)
                     minimumValue: 8
                     maximumValue: 8388608
-                    labelFontSize: 8
+                    labelFontSize: tsz.pt(9)
                     padding: 0
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
                 NumberInput {
                     id: sweepsPerScanInput
-                    name: qsTr("Sweeps Per Scan")
+                    name: qsTr("Sweeps per scan")
                     isFloat: false
                     minimumValue: 1
                     maximumValue: 100000
-                    labelFontSize: 8
+                    labelFontSize: tsz.pt(9)
                     padding: 0
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
                 NumberInput {
                     id: sweepOverlapRatioInput
-                    name: qsTr("Sweep Overlap Ratio")
+                    name: qsTr("Sweep overlap ratio")
                     minimumValue: 0.01
                     maximumValue: 1
-                    labelFontSize: 8
+                    labelFontSize: tsz.pt(9)
                     padding: 0
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
             }
+            }
         }
 
         SettingsCard {
             objectName: 'windowCard'
-            title: qsTr("Window Parameters")
+            title: qsTr("Window parameters")
             Layout.fillWidth: true
 
             ColumnLayout {
@@ -203,6 +227,14 @@ Dialog {
                         // window of an older version is shown (and used) as hann
                         model: ['hann', 'blackmanharris', 'flattop']
                         onTextValueChanged: { windowCombo.setFromString(windowCombo.textValue) }
+                        // V23.6 (UX-8): the names of the windows start with a capital in the list
+                        function capital(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : '' }
+                        displayText: capital(currentText)
+                        delegate: ItemDelegate {
+                            width: windowCombo.width
+                            text: windowCombo.capital(modelData)
+                            highlighted: windowCombo.highlightedIndex === index
+                        }
                         // V22.14 (uiG2-02): a window chosen in the list was not
                         // saved, the scan went on with the old one
                         onActivated: function(index) {
@@ -219,11 +251,11 @@ Dialog {
                     }
                     NumberInput {
                         id: windowSizeInput
-                        name: qsTr("Window Size")
+                        name: qsTr("Window size")
                         isFloat: false
                         minimumValue: 8
                         maximumValue: 16384
-                        labelFontSize: 8
+                        labelFontSize: tsz.pt(9)
                         padding: 0
                         Layout.fillWidth: true
                         Layout.preferredWidth: 100
@@ -237,8 +269,8 @@ Dialog {
                     property bool isEvenFreq: freqResolutionLbl.value*1e6 == parseInt(freqResolutionLbl.value*1e6)
                     // not by colour alone: a step that is not a whole number of Hz gets a mark
                     text: (freqResolutionLbl.isEvenFreq ? '' : '\u26a0 ')
-                          + qsTr("Resolution: \n%1 MHz").arg(freqResolutionLbl.value.toString()).replace('\n', '')
-                    font.pointSize: 9
+                          + qsTr("Resolution: %1 kHz").arg(parseFloat((freqResolutionLbl.value * 1000).toFixed(3)).toString())
+                    font.pointSize: tsz.pt(9)
                     elide: Text.ElideRight
                     states: [
                         State {
@@ -269,7 +301,7 @@ Dialog {
                     id: dongleLbl
                     objectName: 'calDongleLbl'
                     Layout.fillWidth: true
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.8
                     elide: Text.ElideRight
                     visible: text.length > 0
@@ -289,7 +321,7 @@ Dialog {
                         spacing: 0
                         RowLayout {
                             spacing: 4
-                            Label { text: qsTr("Floor calibration"); font.pointSize: 9; font.bold: true }
+                            Label { text: qsTr("Floor calibration"); font.pointSize: tsz.pt(9); font.bold: true }
                             InfoTip {
                                 id: floorTip
                                 text: ''
@@ -307,7 +339,7 @@ Dialog {
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
-                            font.pointSize: 8
+                            font.pointSize: tsz.pt(9)
                             opacity: 0.85
                         }
                     }
@@ -334,7 +366,7 @@ Dialog {
                         spacing: 0
                         RowLayout {
                             spacing: 4
-                            Label { text: qsTr("Gain steps"); font.pointSize: 9; font.bold: true }
+                            Label { text: qsTr("Gain steps"); font.pointSize: tsz.pt(9); font.bold: true }
                             InfoTip {
                                 id: stepsTip
                                 text: ''
@@ -351,7 +383,7 @@ Dialog {
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
-                            font.pointSize: 8
+                            font.pointSize: tsz.pt(9)
                             opacity: 0.85
                         }
                     }
@@ -377,6 +409,7 @@ Dialog {
                             objectName: 'suggestGainButton'
                             text: qsTr("Suggest gain")
                             onClicked: root.suggestGain()
+                            background: ButtonOutline { control: suggestGainBtn }
                         }
                         InfoTip {
                             anchors.verticalCenter: parent.verticalCenter
@@ -391,6 +424,7 @@ Dialog {
                             objectName: 'checkScaleButton'
                             text: qsTr("Check the frequency scale")
                             onClicked: root.scanner.checkFrequencyScale()
+                            background: ButtonOutline { control: checkScaleBtn }
                         }
                         InfoTip {
                             anchors.verticalCenter: parent.verticalCenter
@@ -405,7 +439,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.85
                     text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
                           root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
@@ -418,7 +452,7 @@ Dialog {
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
-                    font.pointSize: 9
+                    font.pointSize: tsz.pt(9)
                     opacity: 0.85
                     text: root.scanner ? root.scanner.scaleCheckText : ''
                 }
@@ -556,7 +590,7 @@ Dialog {
                         id: note
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                         wrapMode: Text.Wrap
-                        font.pointSize: 9
+                        font.pointSize: tsz.pt(9)
                         color: root.tokens.muted
                         text: qsTr("Peaks that are only marked stay in the scan and in the files.")
                     }
@@ -566,7 +600,7 @@ Dialog {
     }
     }   // Flickable (V20.8)
 
-    Dialog {
+    AppDialog {
         id: calibrateGainsConfirm
         objectName: 'calibrateGainsConfirm'
         title: qsTr("Calibrate gain steps")
@@ -589,7 +623,7 @@ Dialog {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: calibrateConfirm
         objectName: 'calibrateConfirm'
         title: qsTr("Calibrate dongle")
@@ -632,6 +666,7 @@ Dialog {
                     text: qsTr("Reset to tested values")
                     enabled: !!root.scanner
                     onClicked: root.resetToTested()
+                    background: ButtonOutline { control: resetButton }
                 }
                 InfoTip {
                     objectName: 'resetInfoTip'

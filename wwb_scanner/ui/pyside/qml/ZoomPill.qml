@@ -17,7 +17,7 @@ Rectangle {
     HoverHandler { id: over }
     readonly property color solid: colours.raised
     color: over.hovered ? solid : Qt.rgba(solid.r, solid.g, solid.b, 0.35)
-    border.color: colours.line
+    border.color: colours.controlBorder
 
     RowLayout {
         id: row

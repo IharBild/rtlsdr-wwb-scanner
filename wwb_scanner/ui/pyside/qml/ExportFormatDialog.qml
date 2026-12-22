@@ -2,13 +2,15 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
 import WwbCompat 1.0
+import GraphUtils 1.0
 
 // The first step of the export (Stitch mockups, 13.12.2026): the format as a card, the recommended
 // one marked, the raw data apart, and what the scan is. The next step is the file dialog, which then
 // holds this one format only. Not here, on purpose: "only what the country allows" and "without hidden
 // spurs" (the export has no such option, they would change the data of the file) and a file size
 // (not known).
-Dialog {
+AppDialog {
+    TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
     objectName: 'exportFormatDialog'
     // {points, lo, hi, stepKhz} of the scan (graph.exportSummary())
@@ -106,7 +108,7 @@ Dialog {
                 anchors.leftMargin: 10
                 verticalAlignment: Text.AlignVCenter
                 font.family: colours.mono
-                font.pointSize: 9
+                font.pointSize: tsz.pt(9)
                 // not "visible": that one is false while the dialog is closed
                 readonly property bool known: !!root.summary && root.summary.points > 0
                 visible: known
