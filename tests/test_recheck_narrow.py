@@ -178,3 +178,36 @@ def test_a_usb_error_is_reported_and_the_dongle_closed(monkeypatch, tmpdir):
 def test_the_check_needs_candidates(monkeypatch, tmpdir):
     result, made = run(monkeypatch, tmpdir, [], [])
     assert result.status == 'none' and made == []
+
+
+# --- occupied must not read as free: a signal wider than the span the floor is read in --------------------------
+
+@pytest.mark.parametrize('width', [600e3, 1.2e6])
+def test_inside_a_signal_wider_than_the_floor_span_is_not_nothing(width):
+    iq, fc = read(air(bands=[(501.3e6 - width / 2, 501.3e6 + width / 2, 0.04)]), 501.3e6)
+    r = recheck.analyse(iq, FS, fc, 501.3e6)
+    assert r['verdict'] == 'wide' and r['over_db'] > 6, r
+
+
+def test_a_multiplex_over_the_whole_record_is_known_from_the_scan():
+    iq, fc = read(air(bands=[(495e6, 507e6, 0.2)]), 501.3e6)
+    assert recheck.analyse(iq, FS, fc, 501.3e6, raised=True)['verdict'] == 'wide'
+
+
+def test_a_multiplex_that_comes_later_is_seen_against_the_earlier_floor():
+    quiet, fc = read(air(), 501.3e6)
+    before = recheck.analyse(quiet, FS, fc, 501.3e6)
+    loud, fc = read(air(bands=[(495e6, 507e6, 0.2)]), 501.3e6)
+    r = recheck.analyse(loud, FS, fc, 501.3e6, ref_floor=before['floor_db'])
+    assert r['verdict'] == 'wide', (before, r)
+
+
+def test_a_scan_marks_the_points_inside_a_broad_signal():
+    f = np.arange(495.0, 525.0, 0.025)
+    y = np.full(f.size, -100.0)
+    y[(f > 500.0) & (f < 508.0)] = -80.0          # a multiplex
+    y[np.argmin(np.abs(f - 515.0))] = -92.0       # a narrow weak peak
+    s = Spectrum()
+    s.sample_data = SampleArray.create(frequency=f, dbFS=y)
+    got = dict((c['f'], c.get('raised', False)) for c in recheck.candidates(s, marks=[504.0, 515.0]))
+    assert got[504.0] is True and got[515.0] is False, got

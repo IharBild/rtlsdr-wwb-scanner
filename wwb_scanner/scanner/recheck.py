@@ -36,6 +36,12 @@ BESIDE_DB = 25.             # ... and the weaker one within this of the stronger
 OWN_TOL_HZ = 400.           # an own spur: this close to its frequency on the dongle's grid
 ON_GRID_HZ = 12.5e3         # a point of the scan belongs to a grid frequency within this
 MAX_CANDIDATES = 20
+# occupied must not read as free: a signal wider than the span of the floor lifts the floor with it
+RAISED_DB = 6.              # the floor around the frequency this far over the quiet floor: inside a broad signal
+TILE_PERCENTILE = 10.       # the quiet floor of the record ...
+TILE_HALF = 0.4             # ... over this part of the sample rate on each side of the tuner
+DC_HZ = 60e3                # ... but not around DC
+SCAN_WIDE_MHZ = 5.0         # in a scan the quiet floor is read this far around
 
 # candidates of a scan
 WEAK_MIN_DB, WEAK_MAX_DB = 1.5, 15.     # over the local floor of the scan
@@ -91,10 +97,21 @@ def _scan_over_db(narrow_over_db, fs, scan_window):
     return 10. * np.log10(1. + p * scan_window / float(nfft_for(fs)))
 
 
-def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20., ppm=0.):
+def _floor_of(db, p, mask, percentile):
+    """The noise floor of the bins of ``mask``: the percentile of averaged noise lies under its mean, so the floor
+    is the mean of the bins near the percentile."""
+    at = float(np.percentile(db[mask], percentile))
+    return float(10. * np.log10(p[mask][db[mask] <= at + 3.].mean() + 1e-30))
+
+
+def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20., ppm=0., raised=False,
+            ref_floor=None):
     """What is at ``f_hz`` in the record: dict(verdict, offset_hz, over_db, width_hz, own_too).
 
     verdict: 'nothing', 'carrier' (a narrow line that is not the own spur), 'own' (only the own spur), 'wide'.
+    A frequency inside a broad signal is never 'nothing': the floor around it is compared with the quiet floor of the
+    record and with ``ref_floor`` (the floor here read earlier); ``raised``: the scan shows it inside one (a signal
+    wider than the whole record is known only so). ``floor_db`` of the answer is the floor around the frequency.
     ``own_grid``: frequencies (MHz) where the dongle makes its own lines; ``own_max_db``: no own line is higher
     than this over the floor of a scan (``scan_window`` points per tile width)."""
     f, p = spectrum_of(iq, fs, centre_hz)
@@ -103,11 +120,14 @@ def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20.
     near = np.abs(f - f_hz) <= SEARCH_HZ
     if not near.any() or not around.any():
         raise ValueError('the frequency is outside the record')
-    floor = float(np.percentile(db[around], FLOOR_PERCENTILE))
-    # the percentile of averaged noise lies under its mean: the floor is the mean of the bins near the percentile
-    quiet = p[around][db[around] <= floor + 3.]
-    floor = float(10. * np.log10(quiet.mean() + 1e-30))
-    out = dict(verdict='nothing', offset_hz=None, over_db=None, width_hz=None, own_too=False)
+    floor = _floor_of(db, p, around, FLOOR_PERCENTILE)
+    tile = (np.abs(f - centre_hz) <= TILE_HALF * fs) & (np.abs(f - centre_hz) >= DC_HZ)
+    ref = _floor_of(db, p, tile, TILE_PERCENTILE)
+    if ref_floor is not None:
+        ref = min(ref, float(ref_floor))
+    lifted = floor - ref >= RAISED_DB
+    out = dict(verdict='nothing', offset_hz=None, over_db=None, width_hz=None, own_too=False,
+               floor_db=round(floor, 2))
     idx = np.flatnonzero(near)
     peaks = [k for k in idx if 0 < k < db.size - 1 and db[k] >= db[k - 1] and db[k] > db[k + 1]
              and db[k] >= floor + FOUND_DB]
@@ -119,8 +139,13 @@ def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20.
         lines.append(k)
     grid = [g * 1e6 for g in own_grid if abs(g * 1e6 - f_hz) <= ON_GRID_HZ]
     if not lines:
-        if float(np.median(db[near])) >= floor + WIDE_DB:
-            out.update(verdict='wide', over_db=round(float(np.median(db[near])) - floor, 1))
+        over = float(np.median(db[near]))
+        if lifted:
+            out.update(verdict='wide', over_db=round(over - ref, 1))
+        elif over >= floor + WIDE_DB:
+            out.update(verdict='wide', over_db=round(over - floor, 1))
+        elif raised:
+            out['verdict'] = 'wide'
         return out
     tol = OWN_TOL_HZ + abs(ppm) * f_hz * 1e-6
 
@@ -135,7 +160,7 @@ def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20.
     out.update(offset_hz=round(_peak_hz(f, db, k) - nominal), over_db=round(float(db[k]) - floor, 1),
                width_hz=round(width))
     if not foreign:
-        out['verdict'] = 'own'
+        out['verdict'] = 'wide' if lifted or raised else 'own'
     elif width > WIDE_HZ:
         out['verdict'] = 'wide'
     else:
@@ -163,15 +188,17 @@ def candidates(spectrum, marks=(), limit=MAX_CANDIDATES):
     if sd is None or sd.size == 0:
         return []
     out = []
+    f = np.asarray(sd['frequency'], dtype=np.float64)
+    y = np.asarray(sd['dbFS'], dtype=np.float64)
 
     def add(mhz, why):
         if len(out) < limit and all(abs(c['f'] - mhz) > SAME_MHZ for c in out):
             out.append(dict(f=round(float(mhz), 4), why=why))
+            if inside_broad(f, y, mhz):
+                out[-1]['raised'] = True
     for mhz in marks:
         add(mhz, 'marker')
     info = getattr(spectrum, 'cleanup_info', None) or {}
-    f = np.asarray(sd['frequency'], dtype=np.float64)
-    y = np.asarray(sd['dbFS'], dtype=np.float64)
     hidden = list(info.get('spurs_removed') or []) + list(info.get('own_lines_hidden') or [])
     raw = getattr(spectrum, 'raw_dbFS', None)
     if raw is not None and len(raw) == f.size:
@@ -185,6 +212,17 @@ def candidates(spectrum, marks=(), limit=MAX_CANDIDATES):
     for mhz in _weak_peaks(f, y):
         add(mhz, 'weak')
     return out
+
+
+def inside_broad(f, y, mhz):
+    """Is ``mhz`` inside a broad raised part of the scan (a TV multiplex, a wide system): the floor right around
+    it ``RAISED_DB`` over the quiet floor ``SCAN_WIDE_MHZ`` around."""
+    ok = np.isfinite(y)
+    near = y[ok & (np.abs(f - mhz) <= FLOOR_HZ / 1e6)]
+    wide = y[ok & (np.abs(f - mhz) <= SCAN_WIDE_MHZ)]
+    if not near.size or not wide.size:
+        return False
+    return bool(np.percentile(near, FLOOR_PERCENTILE) - np.percentile(wide, TILE_PERCENTILE) >= RAISED_DB)
 
 
 def _weak_peaks(f, y):
@@ -256,7 +294,8 @@ def run(base, cands, scanner_class=None, should_stop=lambda: False, progress=Non
                 iq = run_with_timeout(rx.read, READ_TIMEOUT, n)
                 for mhz in freqs:
                     found = analyse(iq, fs, centre, mhz * 1e6, own_grid=_own_grid(rx, mhz),
-                                    scan_window=window, own_max_db=cleanup.SPUR_HIDE_MAX_DB, ppm=ppm)
+                                    scan_window=window, own_max_db=cleanup.SPUR_HIDE_MAX_DB, ppm=ppm,
+                                    raised=bool(by_f[mhz].get('raised')))
                     rows.append(dict(by_f[mhz], **found))
                 if progress is not None:
                     progress(i + 1, len(groups))
