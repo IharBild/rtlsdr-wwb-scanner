@@ -300,11 +300,64 @@ def v4_settle(lab, args):
                ta, tb, -gain_pct, int(sig.sum()), bias, p95_ab, p95_nz))
 
 
-SPURS_MHZ = (489.6, 518.4, 547.2, 576.0)
+SPURS_MHZ = (489.6, 518.4, 547.2, 576.0)     # used when the search below finds no line
+# 22.12.2026: at 33.8 dB gain the terminator showed no own line on these four, the own lines of the V4 are on multiples of
+# 14.4 MHz and were measured at 49.6 dB (cleanup.py): the recording is made there and the frequencies are searched
+# (a few tiles on each multiple of 14.4 MHz in 470-790, the strongest narrow lines win).
+IQ_GAIN_DB = 49.6   # TODO-HW: one receiver
+CANDIDATES_MHZ = tuple(round(14.4 * k, 1) for k in range(33, 55))      # 475.2 ... 777.6
+
+
+def line_excess_db(iq, nfft=2048):
+    """How far the strongest narrow line of a recording stands over the floor next to it (dB): an average of
+    Hann spectra of ``nfft`` points, each bin against the median of the 31 bins around it. The DC spike
+    (+-30 kHz) is left out."""
+    import numpy as np
+    x = np.asarray(iq)
+    m = x.size // nfft
+    if m < 1:
+        return 0.
+    w = np.hanning(nfft)
+    p = (np.abs(np.fft.fft(x[:m * nfft].reshape(m, nfft) * w, axis=1)) ** 2).mean(0)
+    p = 10 * np.log10(np.maximum(np.fft.fftshift(p), 1e-30))
+    pad = np.pad(p, 15, mode='edge')
+    med = np.median(np.lib.stride_tricks.sliding_window_view(pad, 31), axis=1)
+    f = np.fft.fftshift(np.fft.fftfreq(nfft, 1 / 2.4e6))
+    return float(np.max((p - med)[np.abs(f) > 30e3]))
+
+
+def pick_spur_frequencies(excess, min_db=3., most=4, gap_mhz=10.):
+    """MHz of the strongest lines of ``excess`` ({MHz: dB}) that are at least ``min_db`` high and ``gap_mhz`` apart,
+    at most ``most``, in order of frequency."""
+    chosen = []
+    for fr, db in sorted(excess.items(), key=lambda e: -e[1]):
+        if db < min_db or len(chosen) >= most:
+            break
+        if all(abs(fr - c) >= gap_mhz for c in chosen):
+            chosen.append(fr)
+    return sorted(chosen)
+
 STATES = (('terminator', 'ТЕРМИНАТОР 50 Ом на разъём антенны (антенна снята)', False),
           ('antenna', 'ОБЫЧНАЯ АНТЕННА, микрофоны и IEM выключены (как есть)', False),
           ('carrier', 'МИКРОФОН ВКЛЮЧЁН, без звука, рядом (не вплотную) с одной из частот спуров', True),
           ('speech', 'ТОТ ЖЕ МИКРОФОН, в него говорят', True))
+
+
+def find_spurs(sdr, meta, tiles=4, per=81920):
+    """The own lines of the receiver (terminator on): a few tiles on each multiple of 14.4 MHz in 470-790."""
+    excess = {}
+    for fc in CANDIDATES_MHZ:
+        sdr.center_freq = fc * 1e6
+        time.sleep(0.1)
+        sdr.read_samples(16384)
+        excess[fc] = line_excess_db(sdr.read_samples(tiles * per))
+    found = pick_spur_frequencies(excess)
+    meta['spur_search_db'] = {str(k): round(v, 1) for k, v in excess.items()}
+    result('R', 'INFO' if found else 'WARN', 'поиск собственных линий на кратных 14,4 МГц, усиление %.1f дБ' % IQ_GAIN_DB,
+           ('найдены: %s МГц (над полом: %s дБ)' % (', '.join('%.1f' % x for x in found),
+                                                  ', '.join('%.1f' % excess[x] for x in found))) if found else
+           'линий выше 3 дБ нет, беру %s МГц' % ', '.join(map(str, SPURS_MHZ)))
+    return found
 
 
 @guard('R', 'запись IQ')
@@ -314,19 +367,23 @@ def record_iq(outdir, args):
     tiles, per = 40, 81920                       # 40 tiles of 2048 x 40 samples: enough for a long FFT of each
     sdr = RtlSdr()
     sdr.sample_rate = 2.4e6
-    sdr.gain = 33.8
-    meta = dict(date=datetime.datetime.now().isoformat(), sample_rate=2.4e6, gain=33.8, tiles=tiles, tile_samples=per,
+    sdr.gain = IQ_GAIN_DB
+    meta = dict(date=datetime.datetime.now().isoformat(), sample_rate=2.4e6, gain=IQ_GAIN_DB, tiles=tiles, tile_samples=per,
                 format='uint8 interleaved I,Q: x = (u8 - 127.5) / 127.5', files=[])
+    spurs = []
     try:
         for state, text, ask in STATES:
             print('\n>>> %s\n    Enter - записать, s + Enter - пропустить' % text, flush=True)
             if input().strip().lower() == 's':
                 continue
-            freqs = SPURS_MHZ
+            if state == 'terminator':
+                found = find_spurs(sdr, meta)
+                spurs.extend(found or SPURS_MHZ)
+            freqs = tuple(spurs) or SPURS_MHZ
             if ask:
-                print('    Около какой частоты спура микрофон? %s (Enter - все четыре)' % ', '.join(map(str, SPURS_MHZ)))
+                print('    Около какой частоты спура микрофон? %s (Enter - все)' % ', '.join(map(str, spurs)))
                 v = input().strip().replace(',', '.')
-                freqs = (min(SPURS_MHZ, key=lambda x: abs(x - float(v))),) if v else SPURS_MHZ
+                freqs = (min(spurs, key=lambda x: abs(x - float(v))),) if v else tuple(spurs)
             for fc in freqs:
                 sdr.center_freq = fc * 1e6
                 time.sleep(0.2)

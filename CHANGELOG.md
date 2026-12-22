@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- `tools/qa_v236_hw.py --record-iq` finds the own lines itself: with the terminator on it reads a few tiles on every multiple of 14.4 MHz
+  in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
+  records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.
+
 - View > "Intermittent signal marks" (off by default): short ticks on the plot where one tile read a signal 3 dB or
   more louder than the average of the tiles (`scan_objects/peak.py`), with a legend entry. Drawn only, the data and
   the export do not change. Neighbouring points within 75 kHz make one mark, at most 600 marks (the strongest).

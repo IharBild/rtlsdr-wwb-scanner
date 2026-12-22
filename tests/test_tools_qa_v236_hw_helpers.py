@@ -37,6 +37,24 @@ def test_muxes_are_found_and_borders_make_touching_bands():
     assert bands[0][2] != bands[1][2]
 
 
+def test_line_excess_sees_a_narrow_line_and_not_a_flat_floor():
+    rs = np.random.RandomState(3)
+    n = 2048 * 40
+    t = np.arange(n)
+    noise = (rs.randn(n) + 1j * rs.randn(n)) * 0.01
+    tone = 0.02 * np.exp(2j * np.pi * 0.25 * t)           # 0.6 MHz off the centre at 2.4 MS/s, about +6 dB per bin
+    assert q.line_excess_db(noise + tone) > 6.
+    assert q.line_excess_db(noise) < 2.5       # the largest of 2000 noisy bins
+
+
+def test_spur_frequencies_pick_the_strongest_apart_and_nothing_weak():
+    cands = [475.2, 489.6, 504.0, 518.4, 532.8, 547.2]
+    ex = dict(zip(cands, [0.2, 9., 8., 0.4, 2.5, 5.]))
+    assert q.pick_spur_frequencies(ex, most=2) == [489.6, 504.0]
+    assert q.pick_spur_frequencies(ex, most=4) == [489.6, 504.0, 547.2]      # weaker than min_db are left out
+    assert q.pick_spur_frequencies({c: 0.3 for c in cands}) == []
+
+
 def test_airspy_qa_script_imports_and_declares_its_checks():
     import qa_airspy_hw as a
     for name in ('a1_listing', 'a2_smoke', 'a3_scans', 'a4_repeat', 'a5_lines', 'a6_probe', 'main'):
