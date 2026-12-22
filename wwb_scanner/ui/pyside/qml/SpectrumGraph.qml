@@ -20,6 +20,7 @@ Item {
     property alias unmeasurableBands: graphData.unmeasurableBands
     property alias spurMarks: graphData.spurMarks          // V20.9
     property alias spursCleaned: graphData.spursCleaned
+    property alias intermittentMarks: graphData.intermittentMarks   // V23.6 item 3
     property alias graphVisible: graphData.graphVisible
     property int index
     property alias color: graphData.color

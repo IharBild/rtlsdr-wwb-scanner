@@ -4,6 +4,9 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- View > "Intermittent signal marks" (off by default): short ticks on the plot where one tile read a signal 3 dB or
+  more louder than the average of the tiles (`scan_objects/peak.py`), with a legend entry. Drawn only, the data and
+  the export do not change. Neighbouring points within 75 kHz make one mark, at most 600 marks (the strongest).
 - RTL-SDR: after the retune of a scan tile 4096 samples are dropped instead of 16384 (decision of the owner, 22.12.2026). Measured on
   one RTL-SDR Blog V4 (21.12.2026): 8.3 % faster (7.5 -> 6.9 s on 470-560 MHz), levels differ by 0.13 dB, within the noise between two
   scans (`TODO-HW`: one receiver). The reads after a change of the gain and the Airspy keep their numbers. The old behaviour:
