@@ -4,6 +4,15 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Scan profiles (decision of the owner, 22.12.2026): a profile now sets samples per sweep, sweeps per scan, overlap ratio
+  and window size, not the sweeps only. Fast 2048 x 10, 0.65, window 96; Standard 2048 x 20, 0.65, 96 (the tested values);
+  Precise 2048 x 40, 0.65, window **192** (12.5 kHz points; a narrow carrier stands up to 3 dB higher, the noise of a
+  point as in Standard; wide signals look the same). The floor of a Precise scan is levelled only after a floor
+  calibration at window 192. The button of the profile in use is now visibly filled (before, the mark could not be seen);
+  it is marked when all four values are its own. The window type is not changed.
+  `TODO-HW`: Fast and Precise not measured on a dongle. Changed expected values: `test_ux16_scan_profiles.py`
+  (a profile is four values, not a number of sweeps).
+
 - `tools/qa_v236_hw.py --record-iq` finds the own lines itself: with the terminator on it reads a few tiles on every multiple of 14.4 MHz
   in 470-790 at 49.6 dB (where the own lines of the V4 were measured; at 33.8 dB none were seen on 489.6-576 MHz, 21.12.2026) and
   records the long IQ on the strongest ones (3 dB or more over the floor); none found: the four old frequencies.

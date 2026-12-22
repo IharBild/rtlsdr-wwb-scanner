@@ -713,8 +713,11 @@ class ScannerInterface(GenericQObject):
 
     @Slot(result='QVariantMap')
     def scanProfiles(self):
-        """V23.6 (UX-16): {'fast': sweeps, 'standard': sweeps, 'precise': sweeps} for the profile buttons."""
-        return dict(config.PROFILES)
+        """V23.6 (UX-16): {'fast': values, 'standard': values, 'precise': values} for the profile buttons, the values
+        under the names of testedSettings() (without the window type, which a profile leaves alone)."""
+        return {name: dict(samplesPerSweep=v['samples_per_sweep'], sweepsPerScan=v['sweeps_per_scan'],
+                           sweepOverlapRatio=v['sweep_overlap_ratio'], windowSize=v['window_size'])
+                for name, v in config.PROFILES.items()}
 
     @Slot(str)
     def statusNote(self, text):
