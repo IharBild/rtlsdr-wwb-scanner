@@ -294,6 +294,16 @@ ApplicationWindow {
                 onTriggered: narrowDialog.opened ? narrowDialog.close() : narrowDialog.open()
             }
             Action {
+                text: qsTr("&Watch frequencies...")
+                shortcut: "Ctrl+L"
+                onTriggered: watchDialog.opened ? watchDialog.close() : watchDialog.open()
+            }
+            Action {
+                text: qsTr("Chan&ges since a scan...")
+                shortcut: "Ctrl+K"
+                onTriggered: changesDialog.opened ? changesDialog.close() : changesDialog.open()
+            }
+            Action {
                 text: qsTr("Clear &markers")
                 shortcut: "Shift+M"
                 onTriggered: chartWrapper.clearMarkers()
@@ -648,6 +658,27 @@ ApplicationWindow {
         spectrumGraph: chartWrapper.activeSpectrum
         scanRunning: scanControls.scanRunning
         onMarkRequested: function(f, y) { chartWrapper.addMarkerAt(f, y) }
+    }
+    WatchDialog {
+        id: watchDialog
+        objectName: 'watchDialog'
+        scanner: scanner
+        aids: scanAids
+        spectrumGraph: chartWrapper.activeSpectrum
+        markers: chartWrapper.markers
+        ownText: bandSettings.own
+        scanRunning: scanControls.scanRunning
+        onMarkRequested: function(f) { chartWrapper.placeCursor(f, 0) }
+    }
+    ChangesDialog {
+        id: changesDialog
+        objectName: 'changesDialog'
+        aids: scanAids
+        spectrumGraph: chartWrapper.activeSpectrum
+        graphs: function() { return chartWrapper.spectrumGraphs; }
+        scanCount: chartWrapper.scanCount
+        scanRunning: scanControls.scanRunning
+        onMarkRequested: function(f) { chartWrapper.placeCursor(f, 0) }
     }
     NarrowCheckDialog {
         id: narrowDialog

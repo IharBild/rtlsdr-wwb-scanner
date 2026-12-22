@@ -15,6 +15,8 @@ the frequency of an own spur reads like the spur.
 # (21.12.2026): own spurs at -97...-98 Hz from k x 14.4 MHz, a foreign signal at -1994 Hz of 489.6 MHz.
 """
 import logging
+import time
+import contextlib
 from collections import namedtuple
 
 import numpy as np
@@ -36,6 +38,7 @@ BESIDE_DB = 25.             # ... and the weaker one within this of the stronger
 OWN_TOL_HZ = 400.           # an own spur: this close to its frequency on the dongle's grid
 ON_GRID_HZ = 12.5e3         # a point of the scan belongs to a grid frequency within this
 MAX_CANDIDATES = 20
+MAX_WATCH = 40              # View > Watch: frequencies watched at once
 # occupied must not read as free: a signal wider than the span of the floor lifts the floor with it
 RAISED_DB = 6.              # the floor around the frequency this far over the quiet floor: inside a broad signal
 TILE_PERCENTILE = 10.       # the quiet floor of the record ...
@@ -257,6 +260,75 @@ def _own_grid(receiver, f_mhz):
                                               int((f_mhz + 0.1) // step) + 1)]
 
 
+def watch_list(own=(), marks=(), spectrum=None, limit=MAX_WATCH):
+    """The frequencies View > Watch listens to: ``own`` [(MHz, name)] (Bands > My frequencies), then the markers
+    ``marks`` (MHz), ``limit`` at most. ``raised`` as in ``candidates`` when a scan is given."""
+    f = y = None
+    sd = getattr(spectrum, 'sample_data', None)
+    if sd is not None and sd.size:
+        f = np.asarray(sd['frequency'], dtype=np.float64)
+        y = np.asarray(sd['dbFS'], dtype=np.float64)
+    out = []
+    for mhz, name, why in [(m, n, 'own') for m, n in own] + [(m, '', 'marker') for m in marks]:
+        if len(out) >= limit or any(abs(c['f'] - mhz) < 0.001 for c in out):
+            continue
+        out.append(dict(f=round(float(mhz), 4), name=name, why=why))
+        if f is not None and inside_broad(f, y, mhz):
+            out[-1]['raised'] = True
+    return out
+
+
+class _NoDongle(Exception):
+    pass
+
+
+@contextlib.contextmanager
+def _listener(base, scanner_class):
+    """The receiver of the settings ``base`` (not changed), open; yields a function that tunes and reads once:
+    ``(centre Hz, [MHz], {MHz: candidate}, ref floors) -> rows``; and the receiver. The dongle is closed at the end."""
+    if scanner_class is None:
+        from wwb_scanner.scanner.main import Scanner as scanner_class
+    from wwb_scanner.scanner.config import effective_window
+    from wwb_scanner.scanner.sample_processing import run_with_timeout, READ_TIMEOUT, TUNE_TIMEOUT
+    from wwb_scanner.scanner import cleanup
+    conf = base.copy()
+    conf.sampling.auto_gain = False
+    scanner = scanner_class(config=conf, history=None)
+    wrapper = scanner.sdr_wrapper
+    try:
+        wrapper.open_sdr()
+        rx = wrapper.receiver
+        if rx is None:
+            raise _NoDongle()
+        fs = float(rx.sample_rate)
+        n = int(fs * READ_S) // 1024 * 1024
+        settle = int(getattr(rx.profile, 'settle_samples', 16384)) if rx.name != 'airspy' else 0
+        window = effective_window(scanner.window_size, fs)
+        ppm = float(scanner.freq_correction or 0.)
+
+        def read(centre, freqs, by_f, floors):
+            run_with_timeout(rx.tune, TUNE_TIMEOUT, centre)
+            if settle:
+                run_with_timeout(rx.read, READ_TIMEOUT, settle)
+            iq = run_with_timeout(rx.read, READ_TIMEOUT, n)
+            rows = []
+            for mhz in freqs:
+                found = analyse(iq, fs, centre, mhz * 1e6, own_grid=_own_grid(rx, mhz), scan_window=window,
+                                own_max_db=cleanup.SPUR_HIDE_MAX_DB, ppm=ppm,
+                                raised=bool(by_f[mhz].get('raised')), ref_floor=floors.get(mhz))
+                rows.append(dict(by_f[mhz], **found))
+            return rows
+        yield read, rx, fs
+    finally:
+        wrapper.close_sdr()
+
+
+def _in_range(rx, by_f):
+    """The frequencies the receiver can tune to."""
+    lo, hi = rx.profile.freq_min_hz / 1e6, rx.profile.freq_max_hz / 1e6
+    return [mhz for mhz in by_f if lo <= mhz <= hi]
+
+
 def run(base, cands, scanner_class=None, should_stop=lambda: False, progress=None):
     """Read the candidates again with the receiver and the gain of the settings ``base`` (not changed) and return
     Result: rows are the candidates with what ``analyse`` found. Never raises; the dongle is closed."""
@@ -264,45 +336,75 @@ def run(base, cands, scanner_class=None, should_stop=lambda: False, progress=Non
         return Result('none', [], 'Narrow check: no frequency to look at. Make a scan or put a marker first.')
     rows = []
     try:
-        if scanner_class is None:
-            from wwb_scanner.scanner.main import Scanner as scanner_class
-        from wwb_scanner.scanner.config import effective_window
-        from wwb_scanner.scanner.sample_processing import run_with_timeout, READ_TIMEOUT, TUNE_TIMEOUT
-        from wwb_scanner.scanner import cleanup
-        conf = base.copy()
-        conf.sampling.auto_gain = False
-        scanner = scanner_class(config=conf, history=None)
-        wrapper = scanner.sdr_wrapper
-        try:
-            wrapper.open_sdr()
-            rx = wrapper.receiver
-            if rx is None:
-                return Result('error', [], 'Narrow check failed: dongle not found or busy.')
-            fs = float(rx.sample_rate)
-            n = int(fs * READ_S) // 1024 * 1024
-            settle = int(getattr(rx.profile, 'settle_samples', 16384)) if rx.name != 'airspy' else 0
-            window = effective_window(scanner.window_size, fs)
-            ppm = float(scanner.freq_correction or 0.)
+        with _listener(base, scanner_class) as (read, rx, fs):
             by_f = dict((c['f'], c) for c in cands)
-            groups = plan(list(by_f), fs)
+            groups = plan(_in_range(rx, by_f), fs)
             for i, (centre, freqs) in enumerate(groups):
                 if should_stop():
                     return Result('stopped', rows, 'Narrow check stopped.')
-                run_with_timeout(rx.tune, TUNE_TIMEOUT, centre)
-                if settle:
-                    run_with_timeout(rx.read, READ_TIMEOUT, settle)
-                iq = run_with_timeout(rx.read, READ_TIMEOUT, n)
-                for mhz in freqs:
-                    found = analyse(iq, fs, centre, mhz * 1e6, own_grid=_own_grid(rx, mhz),
-                                    scan_window=window, own_max_db=cleanup.SPUR_HIDE_MAX_DB, ppm=ppm,
-                                    raised=bool(by_f[mhz].get('raised')))
-                    rows.append(dict(by_f[mhz], **found))
+                rows += read(centre, freqs, by_f, {})
                 if progress is not None:
                     progress(i + 1, len(groups))
-        finally:
-            wrapper.close_sdr()
+    except _NoDongle:
+        return Result('error', [], 'Narrow check failed: dongle not found or busy.')
     except Exception as exc:
         logger.exception('narrow check')
         return Result('error', rows, 'Narrow check failed: %s' % exc)
     rows.sort(key=lambda r: r['f'])
     return Result('ok', rows, 'Narrow check: %d frequencies read.' % len(rows))
+
+
+BUSY = ('carrier', 'wide')      # an own spur of the dongle is not somebody on the frequency
+
+
+def _count(row, found, when):
+    """The history of one watched frequency after one more reading."""
+    busy = found['verdict'] in BUSY
+    over = found['over_db']
+    best = row.get('max_over_db')
+    row = dict(row, **found)
+    row['passes'] = row.get('passes', 0) + 1
+    row['seen'] = row.get('seen', 0) + int(busy)
+    row['busy'] = busy
+    row['max_over_db'] = best if not busy or over is None else over if best is None else max(best, over)
+    row['last_seen'] = when if busy else row.get('last_seen')
+    return row
+
+
+def watch(base, cands, scanner_class=None, should_stop=lambda: False, on_pass=None, clock=time.time):
+    """Listen to the frequencies of ``watch_list`` in turn until ``should_stop``. After every round ``on_pass(rows,
+    passes, seconds of the round)``; a row: the candidate, the last reading (as ``analyse``), busy, seen (rounds with
+    a signal), passes, max_over_db, last_seen (time or None). Never raises; the dongle is closed. A signal shorter
+    than a round can be missed."""
+    if not cands:
+        return Result('none', [], 'Watch: no frequency to listen to. Write them in Bands > My frequencies or put a '
+                                  'marker.')
+    state, floors, passes = {}, {}, 0
+    rows = []
+    try:
+        with _listener(base, scanner_class) as (read, rx, fs):
+            by_f = dict((c['f'], c) for c in cands)
+            freqs = _in_range(rx, by_f)
+            if not freqs:
+                return Result('none', [], 'Watch: the receiver can not tune to any of the frequencies.')
+            groups = plan(freqs, fs)
+            while not should_stop():
+                started = clock()
+                for centre, part in groups:
+                    if should_stop():
+                        break
+                    for found in read(centre, part, by_f, floors):
+                        mhz = found['f']
+                        floors[mhz] = min(found['floor_db'], floors.get(mhz, found['floor_db']))
+                        state[mhz] = _count(state.get(mhz, {}), found, clock())
+                else:
+                    passes += 1
+                    rows = [state[k] for k in sorted(state)]
+                    if on_pass is not None:
+                        on_pass(rows, passes, clock() - started)
+    except _NoDongle:
+        return Result('error', [], 'Watch failed: dongle not found or busy.')
+    except Exception as exc:
+        logger.exception('watch')
+        return Result('error', rows, 'Watch failed: %s' % exc)
+    return Result('stopped', [state[k] for k in sorted(state)], 'Watch stopped after %d rounds.' % passes)

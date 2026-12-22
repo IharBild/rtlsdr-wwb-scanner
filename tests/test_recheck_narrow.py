@@ -211,3 +211,74 @@ def test_a_scan_marks_the_points_inside_a_broad_signal():
     s.sample_data = SampleArray.create(frequency=f, dbFS=y)
     got = dict((c['f'], c.get('raised', False)) for c in recheck.candidates(s, marks=[504.0, 515.0]))
     assert got[504.0] is True and got[515.0] is False, got
+
+
+# --- View > Watch: the same readings again and again, with a history per frequency ------------------------------
+
+def watched(monkeypatch, tmpdir, cands, dongle, rounds=3, stop_after=None):
+    from wwb_scanner.scanner import sdrwrapper, config
+    from wwb_scanner import scan_dll
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr', lambda **kw: dongle)
+    monkeypatch.setitem(scan_dll._cache, 'lib', None)
+    monkeypatch.setenv('HOME', str(tmpdir))
+    monkeypatch.setenv('USERPROFILE', str(tmpdir))
+    seen = []
+    result = recheck.watch(config.ScanConfig(sim.make_config(470, 600)), cands,
+                           should_stop=lambda: len(seen) >= rounds,
+                           on_pass=lambda rows, n, seconds: seen.append((n, [dict(r) for r in rows])))
+    return result, seen
+
+
+def test_watch_list_is_own_frequencies_then_markers_without_doubles():
+    got = recheck.watch_list(own=[(518.2, 'Vocal 1'), (519.0, '')], marks=[518.2, 520.0])
+    assert [(c['f'], c['why'], c['name']) for c in got] == [(518.2, 'own', 'Vocal 1'), (519.0, 'own', ''),
+                                                           (520.0, 'marker', '')]
+    assert len(recheck.watch_list(own=[(500 + i, '') for i in range(60)])) == recheck.MAX_WATCH
+
+
+def test_watch_counts_the_rounds_with_a_signal(monkeypatch, tmpdir):
+    dongle = sim.FakeRtlSdr(air=air((501.3e6, 0.003)))
+    cands = recheck.watch_list(own=[(501.3, 'Vocal 1'), (560.0, 'Spare')])
+    result, seen = watched(monkeypatch, tmpdir, cands, dongle)
+    assert result.status == 'stopped' and result.text == 'Watch stopped after 3 rounds.'
+    assert [n for n, _ in seen] == [1, 2, 3]
+    on, spare = result.rows
+    assert on['name'] == 'Vocal 1' and on['busy'] and on['seen'] == 3 and on['passes'] == 3
+    assert on['max_over_db'] > 10 and on['last_seen'] is not None
+    assert not spare['busy'] and spare['seen'] == 0 and spare['last_seen'] is None and spare['max_over_db'] is None
+    assert not dongle.device_opened
+
+
+def test_watch_keeps_the_history_when_the_signal_goes(monkeypatch, tmpdir):
+    a = air((501.3e6, 0.003))
+    dongle = sim.FakeRtlSdr(air=a)
+    from wwb_scanner.scanner import sdrwrapper, config
+    from wwb_scanner import scan_dll
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr', lambda **kw: dongle)
+    monkeypatch.setitem(scan_dll._cache, 'lib', None)
+    monkeypatch.setenv('HOME', str(tmpdir))
+    rounds = []
+
+    def on_pass(rows, n, seconds):
+        rounds.append(dict(rows[0]))
+        del a.tones[:]                      # the microphone is switched off after the first round
+    recheck.watch(config.ScanConfig(sim.make_config(470, 600)), [dict(f=501.3, name='', why='own')],
+                  should_stop=lambda: len(rounds) >= 2, on_pass=on_pass)
+    assert rounds[1]['seen'] == 1 and rounds[1]['passes'] == 2 and not rounds[1]['busy']
+    assert rounds[1]['max_over_db'] == rounds[0]['max_over_db']
+    assert rounds[1]['last_seen'] == rounds[0]['last_seen']
+
+
+def test_watch_skips_what_the_receiver_can_not_tune_to(monkeypatch, tmpdir):
+    dongle = sim.FakeRtlSdr(air=air())
+    result, _ = watched(monkeypatch, tmpdir, recheck.watch_list(own=[(501.3, ''), (1920.0, 'DECT')]), dongle, rounds=1)
+    assert [r['f'] for r in result.rows] == [501.3]
+    result, seen = watched(monkeypatch, tmpdir, recheck.watch_list(own=[(1920.0, 'DECT')]),
+                           sim.FakeRtlSdr(air=air()), rounds=1)
+    assert result.status == 'none' and not seen
+
+
+def test_watch_ends_with_a_message_on_a_usb_error(monkeypatch, tmpdir):
+    dongle = sim.FakeRtlSdr(faults=[sim.Fault('read_samples', 'raise', lambda n, f: True)])
+    result, _ = watched(monkeypatch, tmpdir, [dict(f=501.3, name='', why='own')], dongle)
+    assert result.status == 'error' and 'LIBUSB' in result.text and not dongle.device_opened

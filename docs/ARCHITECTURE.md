@@ -61,10 +61,9 @@ Scanning and DSP
 - `wwb_scanner/scanner/dsp.py`: processing engines (`processing.backend`): `reference`
   (default), `opt64` (bit for bit), `f32` (within 0.01 dB); `processing.dsp_threads`.
 - `wwb_scanner/scanner/psd.py`: Welch PSD.
-- `wwb_scanner/scanner/level_cal.py`: the place for a level calibration; not used.
-- `wwb_scanner/scanner/windows.py`: FFT windows.
+- `wwb_scanner/scanner/level_cal.py`: the place for a level calibration; not used. `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.
-- `wwb_scanner/scanner/recheck.py`: View > Narrow check, chosen frequencies read again with narrow bins.
+- `wwb_scanner/scanner/recheck.py`: View > Narrow check and Watch; `wwb_scanner/scanner/compare.py`: Changes since a scan.
 - `wwb_scanner/scanner/gain_cal.py`: calibration of the real gain steps; `wwb_scanner/scanner/fm_scale.py`: "Check the frequency scale" (FM against the 100 kHz grid, V23.2).
 - `wwb_scanner/scanner/gain_plan.py`: own gain per band (A+).
 - `wwb_scanner/scanner/gain_profile.py`: Suggest gain.

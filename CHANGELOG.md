@@ -4,6 +4,14 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- View > **Watch frequencies** (Ctrl+L, asked by the owner 22.12.2026): the dongle listens to Bands > My frequencies and
+  the markers in turn (40 at most, 0.1 s each) until Stop; per frequency: signal now, in how many rounds there was one,
+  when it was seen last. An own spur is not counted as a signal. A signal shorter than a round can be missed; the window
+  shows how long a round takes. Closing the window stops the watch. `TODO-HW`: round time and verdicts not measured.
+- View > **Changes since a scan** (Ctrl+K): the scan chosen on the graph against another one: what appeared and what is
+  gone by 3, 6 or 10 dB. The common shift of the levels is removed and named; what one of the two scans did not measure
+  is counted apart, never as gone. Both scans are only read.
+- Start while the dongle is busy with the narrow check or the watch now says so in the status line (before: nothing).
 - View > **Narrow check** (Ctrl+R, asked by the owner 22.12.2026): the dongle reads again, with bins of at most 300 Hz,
   the markers, the spurs the clean scan hid or kept and weak narrow peaks of the chosen scan (20 at most, 0.1 s each,
   the gain of the settings). Each row says: narrow carrier, own spur of the dongle (likely), wide or modulated signal,
