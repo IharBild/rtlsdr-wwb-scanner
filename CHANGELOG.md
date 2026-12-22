@@ -12,7 +12,7 @@ Versions up to V22.14 are described in [README.md](README.md).
     470-500 MHz at 2.56 MS/s has 1196 points instead of 1230. At 2.4 MS/s with window 96, 192 and 384 and at 2.05 and 2.55 MS/s with 96
     the result is bit for bit as before (compared in the simulator). At 2.048 MS/s (bins of 18.79 kHz with the setting 96 or 128)
     it changes too. The bitwise reference of `uhf_rate_2560` is now taken on
-    this code (`tests/bitwise_scenarios.py --write-changed`); it is not measured on Windows yet and is skipped there.
+    this code (`tests/bitwise_scenarios.py --write-changed`); the Windows one was measured on the owner's PC (22.12.2026).
   - A range narrower than one tile step (under about 0.8 MHz) reads a second tile: its first 50 kHz were the DC gap of the tile.
   - F5 and Start take a Start / End typed and not confirmed; before the old range was scanned. A field that was not typed in
     keeps a value finer than it shows.

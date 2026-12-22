@@ -321,6 +321,13 @@
     "points": 3601,
     "raw_dbFS": "f972ba424e9d2741c6051e5378b248b49c0ce22c1aff0d405d32026baf1f2d23"
    },
+   "uhf_rate_2560": {
+    "dbFS": "c1d7b24a0e5c983ba0555c7d467245a482bf1b00b5fceffc56722367ac12595f",
+    "frequency": "aec70231ef43171ade9c7eaf48a078ef4e773aea0c0d65054a50f8839eada573",
+    "magnitude": "fdb5b7bb0af85e34f0841a9de0a263d1614dab8c521292610aaf0118c32b682a",
+    "points": 1196,
+    "raw_dbFS": "dbe961b5c49c5dbb4498685cff3adc3165ab752a57ed4dddc6ba14235a8534fa"
+   },
    "uhf_raw": {
     "dbFS": "5febcc774886ef4ec069db2a3d1434452dd0d871ec35e63bf3522389a476d9c0",
     "frequency": "69be5228cdca00906e1440face8e9fdc9c930e9dafbbddd9d74e670f8a026345",
