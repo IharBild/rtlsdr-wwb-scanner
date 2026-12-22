@@ -148,7 +148,7 @@ def test_sync_read_gives_a_processed_tile():
     sdr = FakeSdr()
     ss, coll = sync_tile(sdr)
     assert ss.complete.is_set() and coll.done == [ss]
-    assert sdr.reads[0] == sp.NUM_SAMPLES_DISCARDED
+    assert sdr.reads[0] == sp.RETUNE_SETTLE_DEFAULT      # V23.6 item 7 (was NUM_SAMPLES_DISCARDED = 16384)
     assert sdr.reads[1] % 512 == 0 and sdr.reads[1] >= 20 * 8192
     assert np.ptp(10 * np.log10(ss.powers)) < 1.0
 

@@ -534,7 +534,7 @@ class FakeLockLib(object):
 def make_config(start, end, fs=2.4e6, window=96, sweeps=40, per_sweep=2048,
                 overlap=0.65, window_type='hann', gain=33.8, auto_gain=False, clean=None,
                 ranges=None, gain_calibration=False, verify_peaks=False, band_gain=False,
-                band_gain_step_check=None):
+                band_gain_step_check=None, retune_settle_samples=None):
     conf = {
         'scan_range': [float(start), float(end)],
         'device': {'gain': gain},
@@ -551,6 +551,8 @@ def make_config(start, end, fs=2.4e6, window=96, sweeps=40, per_sweep=2048,
     # simulator scans stay exactly as measured unless a test asks for cleaning
     if band_gain_step_check:
         conf['sampling']['band_gain_step_check'] = band_gain_step_check     # V23.6 K-4 stage 2
+    if retune_settle_samples is not None:
+        conf['sampling']['retune_settle_samples'] = retune_settle_samples   # V23.6 item 7
     conf['processing'] = {'clean_ripple': False, 'clean_spurs': False,
                           'clean_images': False, 'clean_floor': False}
     if clean:

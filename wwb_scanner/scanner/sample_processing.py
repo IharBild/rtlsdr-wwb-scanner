@@ -53,6 +53,37 @@ NUM_SAMPLES_DISCARDED = 16384
 # scan tile; None: NUM_SAMPLES_DISCARDED. Reads after a change of the gain keep
 # the full number (their settling was not measured). TODO-HW
 RETUNE_SAMPLES_DISCARDED = None
+# V23.6 item 7 (decision of the owner, 22.12.2026): the RTL-SDR drops this many samples after the retune of a scan tile
+# (the setting ``sampling.retune_settle_samples`` changes it; the reads after a change of the gain keep
+# NUM_SAMPLES_DISCARDED). Measured on one RTL-SDR Blog V4 (21.12.2026, tools/qa_v236_hw.py V4): 4096 is 8.3 % faster and
+# the levels differ by 0.13 dB, within the noise between two scans. TODO-HW: one receiver and one place. Other receivers
+# (Airspy Mini) keep NUM_SAMPLES_DISCARDED here and their own profile.settle_samples.
+RETUNE_SETTLE_DEFAULT = 4096
+RETUNE_SETTLE_RANGE = (1024, NUM_SAMPLES_DISCARDED)
+
+
+def retune_discard(sampling_config=None, other=None):
+    """Samples dropped after the retune of a scan tile: the experiment variable, else the setting, else
+    RETUNE_SETTLE_DEFAULT (the RTL-SDR: ``other`` is None) or NUM_SAMPLES_DISCARDED. A setting out of
+    RETUNE_SETTLE_RANGE (or not a whole number) is ignored and says so."""
+    if RETUNE_SAMPLES_DISCARDED:
+        return RETUNE_SAMPLES_DISCARDED
+    default = RETUNE_SETTLE_DEFAULT if other is None else NUM_SAMPLES_DISCARDED
+    get = getattr(sampling_config, 'get', None)
+    value = get('retune_settle_samples') if get else None
+    if value is None:
+        return default
+    lo, hi = RETUNE_SETTLE_RANGE
+    if isinstance(value, int) and not isinstance(value, bool) and lo <= value <= hi:
+        return value
+    if value not in _bad_settle_seen:
+        _bad_settle_seen.add(value)
+        logger.warning('sampling.retune_settle_samples = %r ignored (a whole number from %d to %d): %d is used',
+                       value, lo, hi, default)
+    return default
+
+
+_bad_settle_seen = set()
 
 # Fraction of the sample rate on each side of the centre that is kept
 # (0.39 -> about +-0.94 MHz of 2.4 MHz). RTL-SDR tile edges roll off by ~3 dB.
@@ -591,7 +622,8 @@ class SampleSet(JSONMixin):
             try:
                 # old data from before retuning
                 run_with_timeout(rx.read, READ_TIMEOUT,
-                                 RETUNE_SAMPLES_DISCARDED or NUM_SAMPLES_DISCARDED)
+                                 retune_discard(getattr(self.scanner, 'sampling_config', None),
+                                                other_profile(self.scanner)))
                 iq = run_with_timeout(rx.read, READ_TIMEOUT, num_samples)
                 self.check_budget()
                 if dead_buffer(iq):
