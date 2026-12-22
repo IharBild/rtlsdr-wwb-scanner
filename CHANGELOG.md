@@ -4,6 +4,10 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Trial driver **scanner-v9** (Windows x64, not the default): the LNA, mixer and VGA codes of the tuner can be set
+  separately; `tools/vga_probe.py` measures what moving gain from LNA and mixer into the VGA changes (peaks, floor,
+  clipping) against the gain step of the scanner. The scanner itself does not change the VGA; the 29 gain steps write
+  the same registers as with v8. Whether it helps is not known. `TODO-HW`: DLL and tool not run on a dongle.
 - Airspy: without a floor calibration for the settings of the scan its own lines (multiples of 6 MHz and others) were
   left in the scan without a word; the status line and a card under "To check" say it now. `TODO-HW`: not checked on an
   Airspy.
