@@ -9,8 +9,9 @@ Versions up to V22.14 are described in [README.md](README.md).
   - All tiles of a scan lie on one grid of whole FFT bins (step = whole number of bins, readings put on that grid). When the
     sample rate is not a whole multiple of the window (2.56 MS/s with 96 bins; 2.4 MS/s with 512) overlaps were not averaged bin
     for bin: pairs of points 10 Hz apart, more noise, a carrier at Start weak, a hole after a tile read again. The scan of
-    470-500 MHz at 2.56 MS/s has 1196 points instead of 1230. At 2.4 MS/s with 96 or 192 bins and at 2.048 MS/s with 128 the
-    result is bit for bit as before (`tests/reference/bitwise.json`). The bitwise reference of `uhf_rate_2560` is now taken on
+    470-500 MHz at 2.56 MS/s has 1196 points instead of 1230. At 2.4 MS/s with window 96, 192 and 384 and at 2.05 and 2.55 MS/s with 96
+    the result is bit for bit as before (compared in the simulator). At 2.048 MS/s (bins of 18.79 kHz with the setting 96 or 128)
+    it changes too. The bitwise reference of `uhf_rate_2560` is now taken on
     this code (`tests/bitwise_scenarios.py --write-changed`); it is not measured on Windows yet and is skipped there.
   - A range narrower than one tile step (under about 0.8 MHz) reads a second tile: its first 50 kHz were the DC gap of the tile.
   - F5 and Start take a Start / End typed and not confirmed; before the old range was scanned. A field that was not typed in
