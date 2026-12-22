@@ -4,6 +4,14 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- RTL-SDR: after the retune of a scan tile 4096 samples are dropped instead of 16384 (decision of the owner, 22.12.2026). Measured on
+  one RTL-SDR Blog V4 (21.12.2026): 8.3 % faster (7.5 -> 6.9 s on 470-560 MHz), levels differ by 0.13 dB, within the noise between two
+  scans (`TODO-HW`: one receiver). The reads after a change of the gain and the Airspy keep their numbers. The old behaviour:
+  `sampling.retune_settle_samples` = 16384 (config; whole number 1024-16384). Tests: `test_sample_processing_retune_settle_setting.py`;
+  changed expected values: `test_off_by_default` and `test_only_the_read_after_a_retune_changes` in `test_sample_processing_retune_discard.py`,
+  `test_sync_read_gives_a_processed_tile` in `test_tile_processing.py` (the first read is 4096, not 16384); the bitwise scenario
+  `overload_images` is pinned to `retune_settle_samples` = 16384 (its reference was made with it; expected values unchanged).
+
 - `tools/qa_airspy_hw.py`: one command on the PC with an Airspy Mini checks listing time, scans at 6 and 3 MS/s, repeatability and
   the own lines after cleaning (A1-A6). Measured 21.12.2026: with a terminator the Airspy has own lines at multiples of 24 and 30 MHz;
   they are hidden only after a floor calibration (terminator, same gain and rate), as for the own lines of the grid.
