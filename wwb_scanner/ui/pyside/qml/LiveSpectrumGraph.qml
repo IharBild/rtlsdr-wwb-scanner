@@ -112,6 +112,7 @@ Item {
             return;
         }
         root.series.visible = root.graphVisible;
+        axisExtentsUpdate();
     }
 
     onMinValueChanged: { axisExtentsUpdate() }

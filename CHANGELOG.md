@@ -16,7 +16,9 @@ Versions up to V22.14 are described in [README.md](README.md).
   - A range narrower than one tile step (under about 0.8 MHz) reads a second tile: its first 50 kHz were the DC gap of the tile.
   - F5 and Start take a Start / End typed and not confirmed; before the old range was scanned. A field that was not typed in
     keeps a value finer than it shows.
-  - A zoomed or scrolled graph follows new data: the level axis moves with it, the view moves inside the data.
+  - A zoomed or scrolled graph follows new data: the level axis moves with it, the view stays inside the data. A new
+    scan wholly outside the view (also one opened from a file or a session) is brought into view. A hidden scan is
+    not part of the range of the graph.
   - A second scan a little wider than the first was cut off at the edge of the frequency axis.
   - The list at the cursor names only scans that measured that frequency.
   - File > Quit closes the window as the close button does.

@@ -62,6 +62,26 @@ Item {
         updateAxes();
     }
 
+    // 22.12.2026 (PC check): the data extents hold the other scans too, so followData() kept the frequencies
+    // in view and a new scan of another range was added out of sight. A scan wholly outside the view: the view
+    // goes to it. One that is in view, even in part, leaves the view where it is.
+    function reveal(lo, hi){
+        var span = viewScale.valueSize.x,
+            dsize = dataExtents.valueSize.x;
+        if (root.isDefault || !(span > 0) || (lo < viewScale.valueMax.x && hi > viewScale.valueMin.x)){
+            return;
+        }
+        if (hi - lo >= dsize * (1 - 1e-9)){
+            root.showAll();
+            return;
+        }
+        viewScale.zoomX((hi - lo) / span);
+        viewScale.translateToX((lo + hi) / 2);
+        keepInData();
+        root.isScrolled = true;
+        updateAxes();
+    }
+
     function showAll(){
         viewScale.setScale(1, 1);
         viewScale.setValueMin(root.dataMin);
