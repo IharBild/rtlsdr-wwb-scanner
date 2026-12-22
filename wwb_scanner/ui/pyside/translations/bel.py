@@ -393,6 +393,8 @@ CATALOG = {
     'Gone': 'Знікла',
     'Gone does not mean free: a transmitter can be silent for a while. Compare scans made with the same antenna, gain and settings.': '«Знікла» не значыць «вольна»: перадатчык можа часова маўчаць. Параўноўвайце сканы з адной антэнай, узмацненнем і наладамі.',
     'Refresh': 'Абнавіць',
+    'Own lines of the receiver stay': 'Уласныя лініі прыёмніка засталіся',
+    'No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.': 'Няма каліброўкі ўзроўню шуму для гэтых наладаў: лініі, якія стварае сам прыёмнік, не схаваны і выглядаюць як перадатчыкі.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):

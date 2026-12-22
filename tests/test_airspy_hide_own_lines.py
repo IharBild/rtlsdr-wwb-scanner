@@ -138,3 +138,31 @@ def test_a_scan_hides_the_line_and_keeps_the_measured_values(monkeypatch, home):
     assert abs(float(np.max(sp.raw_dbFS[np.abs(f - 480.) < 0.03])) - top) < 1.
     sp, f, y = one(False, [[479.975, [top, top, top]]])
     assert y[np.abs(f - 480.) < 0.03].max() > top - 1. and sp.cleanup_info['own_lines']
+
+
+# --- V23.6: hidden silently fails without a floor calibration: the scan must say so ------------------------------
+
+def test_without_a_floor_calibration_the_scan_says_the_own_lines_stay(monkeypatch, home):
+    import sim
+    from fake_airspy import FakeAirspyLib
+    from test_sdrwrapper_airspy_scan import Backend, no_rtl
+    from profile_scan import make
+    from wwb_scanner import scan_summary
+    from wwb_scanner.scanner import main, sdrwrapper
+
+    def one(spurs, flatten):
+        monkeypatch.setattr(sdrwrapper, 'Airspy', Backend(FakeAirspyLib(
+            air=sim.Air(noise=0.002).tone(480.0e6, 0.01))))
+        monkeypatch.setattr(sdrwrapper, 'RtlSdr', no_rtl)
+        sc = main.Scanner(config=make('airspy_mini', 470., 490., sampling={'sample_rate': 6.0e6},
+                                      processing={'clean_spurs': spurs, 'clean_floor': flatten}), history=None)
+        sc.run_scan()
+        assert sc.error is None, sc.error
+        info = getattr(sc.spectrum, 'cleanup_info', None) or {}
+        return info, [r['kind'] for r in scan_summary._remarks_of_cleaning(sc.spectrum)]
+
+    for flatten in (False, True):
+        info, kinds = one(True, flatten)
+        assert info['own_lines_not_hidden'] and 'own_not_hidden' in kinds, (flatten, info)
+    info, kinds = one(False, True)                # hiding switched off: nothing to warn about
+    assert 'own_lines_not_hidden' not in info and 'own_not_hidden' not in kinds

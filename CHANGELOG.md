@@ -4,6 +4,9 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Airspy: without a floor calibration for the settings of the scan its own lines (multiples of 6 MHz and others) were
+  left in the scan without a word; the status line and a card under "To check" say it now. `TODO-HW`: not checked on an
+  Airspy.
 - View > **Watch frequencies** (Ctrl+L, asked by the owner 22.12.2026): the dongle listens to Bands > My frequencies and
   the markers in turn (40 at most, 0.1 s each) until Stop; per frequency: signal now, in how many rounds there was one,
   when it was seen last. An own spur is not counted as a signal. A signal shorter than a round can be missed; the window

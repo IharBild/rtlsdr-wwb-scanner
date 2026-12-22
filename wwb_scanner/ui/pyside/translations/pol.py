@@ -393,6 +393,8 @@ CATALOG = {
     'Gone': 'Zniknęło',
     'Gone does not mean free: a transmitter can be silent for a while. Compare scans made with the same antenna, gain and settings.': '„Zniknęło” nie znaczy „wolne”: nadajnik może chwilowo milczeć. Porównuj skany z tą samą anteną, wzmocnieniem i ustawieniami.',
     'Refresh': 'Odśwież',
+    'Own lines of the receiver stay': 'Własne linie odbiornika pozostały',
+    'No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.': 'Brak kalibracji poziomu szumu dla tych ustawień: linie wytwarzane przez sam odbiornik nie są ukryte i wyglądają jak nadajniki.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
