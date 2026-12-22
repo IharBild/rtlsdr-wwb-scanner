@@ -130,6 +130,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   makes "WWB Scanner" on the desktop and in the Start menu with the icon of the window. The `.exe` that pip makes
   in `Scripts` keeps the icon of Python. Not run on Windows: the PowerShell text is checked by tests only.
 
+- `tools/qa_v236_pc_airspy.py`: the same two measurements for the Airspy Mini (profile `airspy_mini`, 6 MS/s, terminator):
+  `dsp5` compares scans with Start shifted by 100 kHz (240-260 and 105-120 MHz); `dsp11` repeats a 470-490 MHz scan every 3 minutes from
+  a cold start and reports the drift of the floor and of the own line at 480 MHz. The frequency offset of the line is not measured
+  (no narrow-window probe for the Airspy, `TODO-HW`). Nothing in the program changes. Checked on the stand-in of libairspy
+  (`--simulate`), not on an Airspy. Tests: `tests/test_tools_qa_v236_pc_airspy.py`.
 - Measurements for the PC, `tools/qa_v236_pc.py` (expert review DSP-5 and DSP-11, TODO-HW, not run on a dongle):
   `dsp5` scans 240-260 and 105-120 MHz on the terminator with Start shifted by 100 kHz and names the ranges where the
   floor differs more than the noise between two repeats (the V4 driver switching its input or notch filters inside a
