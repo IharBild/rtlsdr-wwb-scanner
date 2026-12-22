@@ -66,7 +66,7 @@ def make(console=False):
     try:
         done = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                                '-EncodedCommand', encode_command(script)],
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, errors='replace', timeout=60)
     except (OSError, subprocess.SubprocessError) as exc:
         sys.stderr.write('could not run PowerShell: %s\n' % exc)
         return 1
