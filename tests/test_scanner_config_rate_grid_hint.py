@@ -1,7 +1,7 @@
 """V23.5 (expert review DSP-3): a sample rate that is not a multiple of 25 kHz makes the tiles' bins 25.098 kHz
-(2.56 MS/s), 24.98 kHz (2.048) or 25.04 kHz (2.88): the grids of neighbouring tiles do not line up, so
-overlaps are not averaged bin for bin. The settings warn and name the nearest rate with 25 kHz bins.
-The scan itself is not changed."""
+(2.56 MS/s), 24.98 kHz (2.048) or 25.04 kHz (2.88): the points of the scan do not fall on the 25 kHz
+channel grid. The settings warn and name the nearest rate with 25 kHz bins. (Since the audit of 22.12.2026
+all tiles share one grid at every rate, so overlaps are averaged bin for bin here too.)"""
 import pytest
 
 import sim

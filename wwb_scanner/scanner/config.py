@@ -381,9 +381,8 @@ class ScanConfig(Config):
         better = rate_for_25khz_bins(rate)
         if better <= 0 or abs(better - rate) < 1.:
             return []
-        return ['At %g MS/s the bins are %.3f kHz wide, not 25 kHz: the tiles do not line up with the '
-                '25 kHz grid and the overlaps are not averaged bin for bin. %g MS/s gives 25 kHz '
-                'bins.' % (rate / 1e6, bin_hz / 1e3, better / 1e6)]
+        return ['At %g MS/s the points are %.3f kHz apart, not 25 kHz: they do not fall on the 25 kHz '
+                'channel grid. %g MS/s gives 25 kHz points.' % (rate / 1e6, bin_hz / 1e3, better / 1e6)]
     def unavailable(self):
         """V23: None, or the text when this kind of scan does not exist for
         the receiver of the settings."""

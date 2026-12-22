@@ -6,7 +6,6 @@ import pytest
 import sim
 
 
-@pytest.mark.xfail(strict=True, reason='QA-1: a range of one tile has the DC gap of that tile at its Start')
 def test_a_microphone_at_the_start_of_a_narrow_range_is_seen(monkeypatch, tmpdir):
     """470.000-470.500 MHz is one tile centred on 470.000; the +-30 kHz in the middle are dropped and no
     neighbour covers them. A carrier 26 dB below full scale at 470.025 MHz must be in the scan."""

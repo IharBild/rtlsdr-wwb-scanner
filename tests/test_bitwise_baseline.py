@@ -26,6 +26,9 @@ def test_bitwise_scenario(name, monkeypatch, tmpdir):
     ref = B.load_reference().get(key)
     if ref is None:
         pytest.skip('no bitwise reference for %s: see tests/bitwise_scenarios.py' % key)
+    if name not in ref['scenarios'] and name in B.CHANGED:
+        pytest.skip('%s was changed on purpose and is not measured on %s yet: '
+                    'python tests/bitwise_scenarios.py --write-changed' % (name, key))
     assert name in ref['scenarios'], 'the reference of %s has no scenario %s' % (key, name)
     arrays = {}
     result = B.run(name, monkeypatch, tmpdir, arrays)

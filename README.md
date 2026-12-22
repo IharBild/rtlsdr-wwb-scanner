@@ -655,9 +655,9 @@ copy the folder from `C:\wwb_backup` back.
 4. Scan, then **File > Export**: `.sdb3` (WWB 7) or *Shure WWB CSV* for WWB (a scan of
    several ranges: `.sdb3` only), *Sennheiser WSM CSV* for WSM.
 
-Sample rates above 2.4 MS/s: 2.56 MS/s gives a point step of 25.098 kHz, so neighbouring tiles
-do not share bins and the scan has near-duplicate points (known, tested as an expected failure
-in `test_qa_correctness`). The program warns above 2.56 MS/s; 2.4 MS/s is the checked default.
+Sample rates above 2.4 MS/s: 2.56 MS/s gives a point step of 25.098 kHz, so the points do not
+fall on the 25 kHz channel grid (all tiles share one grid at every rate). The program warns above
+2.56 MS/s; 2.4 MS/s is the checked default.
 
 The country rules are a guide for planning, **not a legal document**. Rules change;
 check with the national regulator before a show (Poland: UKE, Germany: BNetzA, UK: Ofcom).

@@ -46,11 +46,11 @@
     "raw_dbFS": "453bb5f759e4dc809c4e154ad3d566610736c67cdd15dbac1c087552575d0666"
    },
    "uhf_rate_2560": {
-    "dbFS": "c32cbf91afc9646e46c5a5f495312e5f23ce3aaa6717e51e8337173dd428bf7f",
-    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
-    "magnitude": "c8bf468ff510e1be5cc0422919cbe4b5f0054dbaa7c767e48928e023d83231d2",
-    "points": 1230,
-    "raw_dbFS": "c1f20af5e81c712fa39e2dd87593a305b62a0875b82852e07c23a797fae0f866"
+    "dbFS": "63a957771847e090000ce774926040b41a2f558324bf617db95aa33ff443a2ce",
+    "frequency": "aec70231ef43171ade9c7eaf48a078ef4e773aea0c0d65054a50f8839eada573",
+    "magnitude": "3967bdcd03f965f231c0660b042da2981ae05d54dafaf9c23c9d9cad6026ad03",
+    "points": 1196,
+    "raw_dbFS": "3cf1538b5e429528014d79c23a84c2bf3d527d7088241d472eb3a597443d8e79"
    },
    "uhf_raw": {
     "dbFS": "963c83302169327e4f8b0068d683c33d7ee192c606cc6396689c67b643143d8e",
@@ -115,11 +115,11 @@
     "raw_dbFS": "a220123e98ffc782f188be091e680df8457ec9145b9ee9208d3d6a283f63663b"
    },
    "uhf_rate_2560": {
-    "dbFS": "933e134f7601eee5aac98cd73a1a3208a28e27c8dcda1c37bda888b07a700ced",
-    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
-    "magnitude": "5010fffb062a3ccb83948d13864ca990889bf94b267bcd5bdb34da0adfb6063a",
-    "points": 1230,
-    "raw_dbFS": "1df7a1fe7253bbc7d490b8c86aeb6dafa788900bc02f16907029083ac7b9d3a1"
+    "dbFS": "bd651475de970be4cff5865c6e939e607c9170f8d650f9df423eac12a8b00e09",
+    "frequency": "aec70231ef43171ade9c7eaf48a078ef4e773aea0c0d65054a50f8839eada573",
+    "magnitude": "00963180f7c4041ec80885080075f0f92c003504e67fe93be86ededdac898b95",
+    "points": 1196,
+    "raw_dbFS": "114baa4347a94ad6f34efc556a5c501becf6b720460cf2676d659b758a69a5fd"
    },
    "uhf_raw": {
     "dbFS": "529c5be21b4ec22ccf99d077dc42fc24189015b588b4f85f0a7636a00e8ab588",
@@ -184,11 +184,11 @@
     "raw_dbFS": "453bb5f759e4dc809c4e154ad3d566610736c67cdd15dbac1c087552575d0666"
    },
    "uhf_rate_2560": {
-    "dbFS": "c32cbf91afc9646e46c5a5f495312e5f23ce3aaa6717e51e8337173dd428bf7f",
-    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
-    "magnitude": "c8bf468ff510e1be5cc0422919cbe4b5f0054dbaa7c767e48928e023d83231d2",
-    "points": 1230,
-    "raw_dbFS": "c1f20af5e81c712fa39e2dd87593a305b62a0875b82852e07c23a797fae0f866"
+    "dbFS": "63a957771847e090000ce774926040b41a2f558324bf617db95aa33ff443a2ce",
+    "frequency": "aec70231ef43171ade9c7eaf48a078ef4e773aea0c0d65054a50f8839eada573",
+    "magnitude": "3967bdcd03f965f231c0660b042da2981ae05d54dafaf9c23c9d9cad6026ad03",
+    "points": 1196,
+    "raw_dbFS": "3cf1538b5e429528014d79c23a84c2bf3d527d7088241d472eb3a597443d8e79"
    },
    "uhf_raw": {
     "dbFS": "963c83302169327e4f8b0068d683c33d7ee192c606cc6396689c67b643143d8e",
@@ -253,11 +253,11 @@
     "raw_dbFS": "a220123e98ffc782f188be091e680df8457ec9145b9ee9208d3d6a283f63663b"
    },
    "uhf_rate_2560": {
-    "dbFS": "933e134f7601eee5aac98cd73a1a3208a28e27c8dcda1c37bda888b07a700ced",
-    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
-    "magnitude": "5010fffb062a3ccb83948d13864ca990889bf94b267bcd5bdb34da0adfb6063a",
-    "points": 1230,
-    "raw_dbFS": "1df7a1fe7253bbc7d490b8c86aeb6dafa788900bc02f16907029083ac7b9d3a1"
+    "dbFS": "bd651475de970be4cff5865c6e939e607c9170f8d650f9df423eac12a8b00e09",
+    "frequency": "aec70231ef43171ade9c7eaf48a078ef4e773aea0c0d65054a50f8839eada573",
+    "magnitude": "00963180f7c4041ec80885080075f0f92c003504e67fe93be86ededdac898b95",
+    "points": 1196,
+    "raw_dbFS": "114baa4347a94ad6f34efc556a5c501becf6b720460cf2676d659b758a69a5fd"
    },
    "uhf_raw": {
     "dbFS": "529c5be21b4ec22ccf99d077dc42fc24189015b588b4f85f0a7636a00e8ab588",
@@ -320,13 +320,6 @@
     "magnitude": "308b3804b54dccd4a7e3f23d481a606edf5090574f6704cd4b4316ca14756b90",
     "points": 3601,
     "raw_dbFS": "f972ba424e9d2741c6051e5378b248b49c0ce22c1aff0d405d32026baf1f2d23"
-   },
-   "uhf_rate_2560": {
-    "dbFS": "85007d33de8e3c629ec404d1539c5b11588448de85d07510f83918032f882147",
-    "frequency": "9627daa6940550fe9e99279568dd9180ee8e401f13d85e8bf838f3c5adb4d456",
-    "magnitude": "19ea132d5f40f31d61dd8a027370a6b0a9f5baac25c628857fab1fa15e69686e",
-    "points": 1230,
-    "raw_dbFS": "e152b329203e9618162fcd15174a4fbc98afab7353555ddab8db8f738c729047"
    },
    "uhf_raw": {
     "dbFS": "5febcc774886ef4ec069db2a3d1434452dd0d871ec35e63bf3522389a476d9c0",

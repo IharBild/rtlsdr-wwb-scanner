@@ -231,9 +231,7 @@ def test_K20_low_edge(monkeypatch, tmpdir, rng):
 
 
 # K21: other sample rates
-@pytest.mark.parametrize('fs', [1.024e6, 2.048e6, 2.4e6,
-    pytest.param(2.56e6, marks=pytest.mark.xfail(reason='fs/nfft = 25.098 kHz: tiles do not share bins, near-duplicate points (QA finding)', strict=True)),
-    3.2e6])
+@pytest.mark.parametrize('fs', [1.024e6, 2.048e6, 2.4e6, 2.56e6, 3.2e6])
 def test_K21_sample_rates(monkeypatch, tmpdir, fs):
     # V22.10: the window size of the settings is for 2.4 MS/s (96) and follows
     # the sample rate (config.effective_window): 25 kHz points at every rate
