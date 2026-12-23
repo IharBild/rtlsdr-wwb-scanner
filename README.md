@@ -30,6 +30,7 @@ Windows 10/11; macOS app available.
 - [Limits](#limits)
 - [FAQ](#faq)
 - [Install with Python, update, macOS and Linux](#install-with-python-update-macos-and-linux)
+- [Coming next](#coming-next-not-released-yet)
 - [Manuals](#manuals--руководства)
 - [Help and contributing](#help-and-contributing)
 - [License and credits](#license-and-credits)
@@ -58,7 +59,7 @@ WWB Scanner turns a small USB receiver into a venue scanner:
 | Export to WWB | `.sdb`, `.sdb2`, `.sdb3`, `.csv` (WWB accepts 30–2000 MHz) |
 | Export to WSM | `.csv` |
 | Tested with | Shure WWB 7.9, Sennheiser WSM 4.9 |
-| Platforms | Windows 10/11 (tested with a dongle); macOS 14.4+ and Linux (not tested with a dongle) |
+| Platforms | Windows 10/11 (tested with a dongle on Windows 11); macOS 14.4+ and Linux (not tested with a dongle) |
 | Interface and manuals | English, Polish, Ukrainian, Belarusian, Russian |
 | Price | Free, GPL-2.0 |
 
@@ -97,18 +98,19 @@ For a flat noise floor, calibrate once per gain setting with the antenna removed
 **Find free frequencies**
 - **Bands of your systems:** Shure PSM 200/300/900/1000, QLX-D, ULX-D, SLX-D, Axient Digital,
   UHF-R, BLX, SLX, PGX; Sennheiser ew 100 G3/G4, ew 300 G4.
-- **Country rules** for 36 countries in Europe and the USA, with a TV channel grid. Data of
+- **Country rules** for 35 European countries and the USA, with a TV channel grid. Data of
   November–December 2026, a planning guide and not a legal document.
 - **Free ranges** below a threshold line, checked against **your own frequencies**.
 - **Max hold:** 2–10 passes, for transmitters that are not on all the time.
 
 **Trust the picture**
-- **Own spurs of the dongle** are hidden; a strong carrier on the same frequency is kept and marked.
+- **Own spurs of the dongle** are hidden; a carrier more than 20 dB above the floor on the same
+  frequency is kept and marked.
 - **Overload near your transmitters:** clipped parts are measured again with less gain; bands
   that lost sensitivity are marked.
 - **False peaks** made by the dongle itself are checked and marked.
-- **Unscanned is never "free":** gaps stay gaps in WWB files. WSM has no such mark, so gaps are
-  written as occupied, with a warning.
+- **Gaps stay visible in WWB:** what was not scanned is shown as "not scanned", not as free.
+  Sennheiser WSM has no such mark, see [Limits](#limits).
 
 **Work on site**
 - Portable version: program, scans, calibrations and settings travel on a USB stick.
@@ -148,7 +150,10 @@ Tried a V3 or V4L? [Tell us how it went](https://github.com/IharBild/rtlsdr-wwb-
 - **No intermodulation calculation.** Do the coordination in WWB or WSM.
 - **A scan is a snapshot.** A transmitter that was off is not seen.
 - **2.4 GHz and 1.8 GHz systems** (for example Shure GLX-D, Sennheiser 1G8) are above the range.
-- **Scans with gaps:** use `.sdb3` for WWB. For WSM, scan the whole range you need.
+- **WSM may place a microphone in a part you did not scan.** The program writes gaps as occupied and
+  warns you, but how WSM treats them is not verified: for WSM, scan the whole range you need.
+- **A weak transmitter exactly on an own spur of the dongle can be hidden**, on the graph and in the
+  exported file. To see everything, switch off *Scan settings > Hide dongle's own spurs*.
 
 ## FAQ
 
