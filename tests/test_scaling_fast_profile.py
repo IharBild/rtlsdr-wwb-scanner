@@ -112,5 +112,7 @@ def tile_peak(engine):
 
 
 def test_memory_of_a_tile(fast):
-    assert tile_peak('reference') <= REFERENCE_PEAK_BYTES * 1.1
+    # a loose limit, not a hard one (owner, 22.12.2026): whether numpy reuses a temporary array
+    # depends on the build of Python (52 or 65 MB for the same code); this catches a doubling
+    assert tile_peak('reference') <= 100e6
     assert tile_peak('opt64') <= REFERENCE_PEAK_BYTES

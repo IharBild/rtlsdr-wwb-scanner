@@ -1,8 +1,8 @@
 WWB Scanner for macOS (14.4 or newer; Apple silicon or Intel: use the file made for your Mac)
 ============================================================================================
 
-macOS 12, 13 or 14.0-14.3: this app does not start there. Use the one-command install instead
-(docs/INSTALL.md on the project page); it takes an older Qt that fits your Mac.
+macOS 14.3 or older: this app does not start there. Update macOS. On macOS 12 or 13 the last
+version that installs is V23.3 (docs/INSTALL.md on the project page).
 
 1. Drag "WWB Scanner" onto "Applications" (in this window).
 2. First start: the app is signed only with an "ad hoc" signature, because the project has no

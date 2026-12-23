@@ -32,10 +32,10 @@ macOS и Linux с приёмником не проверялись.
 
 1. **Драйвер:** подключите донгл и поставьте WinUSB программой [Zadig](https://zadig.akeo.ie/)
    на **Interface 0**.
-2. **Python 3.13, 64 бит** (подойдут 3.11–3.15):
+2. **Python 3.15, 64 бит** (подойдут 3.11–3.15):
 
    ```bat
-   py -3.13 -m venv C:\wwb-scanner
+   py -3.15 -m venv C:\wwb-scanner
    C:\wwb-scanner\Scripts\activate
    ```
 
@@ -43,7 +43,7 @@ macOS и Linux с приёмником не проверялись.
 
    ```bat
    python -m pip install --upgrade pip
-   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
+   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
    ```
 
 4. **Библиотека донгла:** распакуйте [тот же архив](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip)

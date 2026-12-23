@@ -29,47 +29,46 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # V22.0: Python 3.11+ only, the window on PySide6 everywhere.
+          # Python 3.11+ only, the window on PySide6 everywhere; the package versions of
+          # constraints.txt everywhere.
           # the oldest supported Python
           - name: Linux, Python 3.11 (PySide6)
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             python: '3.11'
-            pins: ''
-            pytest: 'pytest'
             window: true
           # the stack of the maintainer's PC since 18.11.2026 (wwb-py313)
           - name: Linux, Python 3.13 (PySide6)
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             python: '3.13'
-            pins: ''
-            pytest: 'pytest'
             window: true
           - name: Windows, Python 3.13 like the maintainer's PC (PySide6)
-            os: windows-2022
+            os: windows-2025
             python: '3.13'
-            pins: 'PySide6-Essentials==6.12.1 PySide6-Addons==6.12.1'
-            pytest: 'pytest'
             window: true
-          # the newest Python: what a new user may have
-          - name: Linux, Python 3.14 (PySide6)
-            os: ubuntu-22.04
-            python: '3.14'
-            pins: ''
-            pytest: 'pytest'
+          # the newest Python: the portable builds and the Mac installer use it
+          - name: Windows, Python 3.15 (PySide6)
+            os: windows-2025
+            python: '3.15.3'
+            window: true
+          - name: Linux, Python 3.15 (PySide6)
+            os: ubuntu-26.04
+            python: '3.15.3'
             window: true
           # V23 stage 9: macOS, Apple silicon and Intel (GitHub ends x86_64
-          # with the macos-15 image, autumn 2027)
-          - name: macOS arm64, Python 3.13 (PySide6)
+          # with the macos-26 image)
+          - name: macOS arm64, Python 3.15 (PySide6)
             os: macos-latest
-            python: '3.13'
-            pins: ''
-            pytest: 'pytest'
+            python: '3.15.3'
             window: true
-          - name: macOS Intel, Python 3.13 (PySide6)
-            os: macos-15-intel
-            python: '3.13'
-            pins: ''
-            pytest: 'pytest'
+          # PySide6 6.12 marks its binding modules as built for macOS 26: an older
+          # Mac shows whether they load there (GitHub has no macOS 14 any more)
+          - name: macOS 15 arm64, Python 3.15 (PySide6)
+            os: macos-15
+            python: '3.15.3'
+            window: true
+          - name: macOS Intel, Python 3.15 (PySide6)
+            os: macos-26-intel
+            python: '3.15.3'
             window: true
     env:
       QT_QPA_PLATFORM: offscreen
@@ -92,9 +91,8 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          if [ -n "${{ matrix.pins }}" ]; then python -m pip install ${{ matrix.pins }}; fi
           # V22.6: scipy is no longer needed by the scanner, only by the tests
-          python -m pip install . "${{ matrix.pytest }}" scipy
+          python -m pip install -c constraints.txt . pytest scipy
           python -m pip list
 
       - name: Automatic tests (dongle simulator)
@@ -114,7 +112,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-22.04, macos-latest, macos-15-intel ]
+        os: [ ubuntu-24.04, macos-latest, macos-26-intel ]
     env:
       PYTHONIOENCODING: utf-8
     steps:
@@ -122,7 +120,7 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: '3.13'
+          python-version: '3.15.3'
 
       - name: Build tools and libusb (Linux)
         if: runner.os == 'Linux'
@@ -148,7 +146,7 @@ jobs:
 
       - name: Install the scanner
         shell: bash
-        run: python -m pip install . pytest
+        run: python -m pip install -c constraints.txt . pytest
 
       - name: The installed program loads this library
         shell: bash
@@ -179,7 +177,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-latest, macos-15-intel ]
+        os: [ macos-latest, macos-26-intel ]
     env:
       WWB_REF: ${{ github.sha }}
     steps:

@@ -1,5 +1,6 @@
 # V21.3: PEP 517 build (current pip installs the package without the legacy
 # "setup.py install" path). All metadata stays in setup.cfg.
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+# 77: first setuptools that reads "license = GPL-2.0-only" (SPDX) from setup.cfg
+requires = ["setuptools>=77,<85", "wheel"]
 build-backend = "setuptools.build_meta"

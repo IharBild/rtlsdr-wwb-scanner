@@ -20,10 +20,10 @@ CI only (simulator, library build); no scan with a dongle was made there.**
    - If Windows reports the WinUSB driver as incompatible right after the installation,
      see the "Troubleshooting" part of the RTL-SDR Blog quick start guide
      (<https://www.rtl-sdr.com/qsg>): it names the Memory Integrity setting.
-3. **Python 3.13, 64-bit** (3.11 to 3.15 work), then an environment:
+3. **Python 3.15, 64-bit** (3.11 to 3.15 work), then an environment:
 
    ```bat
-   py -3.13 -m venv C:\wwb-scanner
+   py -3.15 -m venv C:\wwb-scanner
    C:\wwb-scanner\Scripts\activate
    ```
 
@@ -31,8 +31,11 @@ CI only (simulator, library build); no scan with a dongle was made there.**
 
    ```bat
    python -m pip install --upgrade pip
-   python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
+   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
    ```
+
+   `-c …/constraints.txt` takes the tested package versions: the same on Windows, on the Mac
+   (macOS 14 and newer) and in the ready-made builds.
 
 5. **The scanner's `rtlsdr.dll`.** Unpack the same archive and run, with the environment active:
 
@@ -61,7 +64,7 @@ hoc and not notarized, so macOS asks once: see `READ ME FIRST.txt` in the disk i
 Privacy & Security > Open Anyway). Scans and settings are in `~/wwb_scanner_data`, not in the
 app. The app was built and self-tested by CI, **not run on a Mac with a dongle**.
 
-**Or one command**, macOS 12 or newer, in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
+**Or one command**, macOS 14.4 or newer, in Terminal (no Homebrew, no administrator password; the same command on both kinds of Mac):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/install-macos.sh | bash
@@ -85,8 +88,14 @@ Then start **WWB Scanner** from the `Applications` folder in your home folder (S
   closing the lid still sleeps it.
 - Not verified on a Mac with a dongle: the Retina window, two dongles, sleep during a scan.
   See `docs/macos-todo.md`.
-- By hand instead (as before, with Homebrew): `brew install cmake pkgconf libusb python@3.13`,
+- By hand instead (as before, with Homebrew): `brew install cmake pkgconf libusb python@3.15`,
   then the pip and CMake steps of the Linux section below with `~/wwb-scanner` as the environment.
+
+**macOS 12 or 13:** the last version that installs there is V23.3 (not checked on such a Mac):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.3/install-macos.sh | WWB_REF=v23.3 bash
+```
 
 ## Linux (not checked with a dongle)
 

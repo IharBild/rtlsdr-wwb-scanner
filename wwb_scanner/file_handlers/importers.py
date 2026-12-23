@@ -67,6 +67,18 @@ def check_file_size(filename):
     return size
 
 
+def code_page():
+    """The code page of the system (cp1251, cp1250... on Windows), for files that are not UTF-8.
+
+    Python 3.15 starts in UTF-8 mode (PEP 686), where getpreferredencoding() says utf-8 on every
+    Windows; getencoding() (3.11+) still names the code page."""
+    import locale
+    name = locale.getpreferredencoding(False)
+    if (name or '').lower().replace('-', '') == 'utf8' and hasattr(locale, 'getencoding'):
+        name = locale.getencoding()
+    return name or 'latin-1'
+
+
 def decode_text(raw):
     """V20.8: the text of a scan file whatever program wrote it. UTF-8 first
     (with or without the byte order mark), then the code page of this
@@ -74,14 +86,13 @@ def decode_text(raw):
     umlauts), then Latin-1, which reads any byte. Before this a file was read
     in the code page of Windows only: a UTF-8 file failed or was not
     recognised. Line ends become '\n' as in text mode."""
-    import locale
     text = None
     if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):       # V22.14 (AUD23-10): UTF-16
         try:
             return raw.decode('utf-16').replace('\r\n', '\n').replace('\r', '\n')
         except UnicodeDecodeError:
             pass
-    for enc in ('utf-8-sig', locale.getpreferredencoding(False) or 'latin-1'):
+    for enc in ('utf-8-sig', code_page()):
         try:
             text = raw.decode(enc)
             break
@@ -95,10 +106,9 @@ def decode_text(raw):
 def text_encoding(head):
     """The encoding of a text file from its first bytes (as decode_text)."""
     import codecs
-    import locale
     if head[:2] in (b'\xff\xfe', b'\xfe\xff'):
         return 'utf-16'
-    for enc in ('utf-8-sig', locale.getpreferredencoding(False) or 'latin-1'):
+    for enc in ('utf-8-sig', code_page()):
         try:
             codecs.getincrementaldecoder(enc)().decode(head, final=False)
             return enc

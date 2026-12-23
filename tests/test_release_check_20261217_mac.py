@@ -124,8 +124,8 @@ def test_every_text_names_the_same_oldest_macos(build_macos):
     assert '(%s or newer' % need in _text('tools', 'portable', 'README_MACOS.txt')
     assert 'macOS %s or newer' % need in _text('docs', 'INSTALL.md')
     script = _text('install-macos.sh')
-    assert '-ge 12 ]' in script and 'macOS 12 or newer is needed' in script
-    assert '<key>LSMinimumSystemVersion</key><string>12.0</string>' in script
+    assert 'macOS %s or newer is needed' % need in script
+    assert '<key>LSMinimumSystemVersion</key><string>%s</string>' % need in script
 
 
 # ---------------------------------------------------------------- a release without a Mac

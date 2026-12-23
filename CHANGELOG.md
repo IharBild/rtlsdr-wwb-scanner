@@ -4,6 +4,15 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- Newest versions, the same on Windows and on the Mac (22.12.2026): Python 3.15.3, numpy 2.5.5, PySide6 6.12.1,
+  pyrtlsdr 0.5.2, PyInstaller 6.22.3, uv 0.14.0. The new `constraints.txt` holds the tested versions; CI, the portable
+  builds and `install-macos.sh` take them, so a later release of a library does not change a build. **macOS 14.4 or newer
+  is needed now** (it was 12): Qt 6.12 is built for it; on macOS 12 and 13 the last version is V23.3. Python 3.11
+  still installs (`setup.cfg` minimum unchanged). CI runs on Ubuntu 24.04 and 26.04, Windows Server 2025, macOS 15
+  and 26; the Intel `.dmg` is built on `macos-26-intel` (GitHub ends `macos-15-intel` in 2027).
+  The license is written as SPDX `GPL-2.0-only` (setuptools 77+). Not checked on a Windows PC, a Mac or a dongle.
+- Fix for Python 3.15 (UTF-8 mode by default): a file in the code page of Windows (cp1251...) is read as before
+  (`file_handlers/importers.code_page`), and `--make-shortcut` does not fail on PowerShell messages in cp866.
 - The warnings about the sample rate (levels at 2.56 MS/s about 1.4 dB lower, points off the 25 kHz grid, rates above
   2.56 MS/s) are a card "Sample rate" of "To check", with "Receiver settings". In the status line the next message of the
   same scan replaced them (PC check of 22.12.2026, V4). The card is made from the settings stored with a scan, so a scan
