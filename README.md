@@ -25,6 +25,7 @@ the top come after V23.3.*
 ## Contents
 
 - [What it solves](#what-it-solves)
+- [Why a cheap receiver](#why-a-cheap-receiver)
 - [At a glance](#at-a-glance)
 - [Quick start (Windows)](#quick-start-windows)
 - [What you get](#what-you-get)
@@ -49,6 +50,28 @@ WWB Scanner turns a small USB receiver into a venue scanner:
 2. it shows what is occupied, what is free and what your country allows;
 3. it exports the scan to **Shure Wireless Workbench (WWB)** or
    **Sennheiser Wireless Systems Manager (WSM)**, where you coordinate frequencies.
+
+## Why a cheap receiver
+
+Professional RF scanning tools are priced for large productions. Small venues, rental companies and
+freelancers often work without a scan at all.
+
+| Tool | Price (USA, December 2026) |
+|---|---|
+| Shure AD600 spectrum manager | [about $6,050](https://www.gothamsound.com/product/ad600-axient-spectrum-manager) |
+| RF Venue RF Explorer Pro | [about $1,600](https://www.gothamsound.com/product/rf-explorer-pro) |
+| Airspy Mini + WWB Scanner | [$99](https://itead.cc/product/airspy-mini-the-high-performance-miniature-sdr-dongle-us/) + free |
+| RTL-SDR Blog V3 or V4L + WWB Scanner | [$35–50](https://www.rtl-sdr.com/store/) + free |
+
+**The goal of this project: get everything possible out of a cheap receiver, and bring its scan as close
+as we can to that of professional tools.** The hardware is simple, so the software does the work:
+calibration of each dongle, removal of its own spurs, repeated measurement of overloaded parts and
+checks for false peaks.
+
+**How close is it?** Next to a Sennheiser EM 300 G3 receiver (626–668 MHz, November 2026, RTL-SDR Blog V4)
+the shape of the scan matched well: correlation 0.92–0.99. It has not been compared side by side with an
+AD600 or a laboratory analyzer. The professional tools also do more: real-time monitoring, frequency
+coordination, better handling of strong signals. See [Limits](#limits).
 
 ## At a glance
 
@@ -290,6 +313,9 @@ affiliated with them.
 донглом RTL-SDR, показывает занятые и свободные частоты и экспортирует скан в Shure Wireless
 Workbench или Sennheiser WSM для расчёта частот.
 
+Профессиональные сканеры стоят примерно от 1600 до 6000 долларов и больше. Цель проекта — выжать максимум из
+приёмника за 35–99 долларов и подойти к качеству их сканов как можно ближе ([цены и сравнение](#why-a-cheap-receiver)).
+
 - [Скачать](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest) (Windows без установки Python, macOS 14.4+).
 - [Быстрый старт](wwb_scanner/manual/ru/quick-start.md) · [Как и что измеряем](wwb_scanner/manual/ru/measurement.md).
 - Проверен на RTL-SDR Blog V4, который больше не выпускается: [что купить](#receivers-v23).
@@ -301,6 +327,9 @@ Workbench или Sennheiser WSM для расчёта частот.
 Dla realizatorów dźwięku, techników obiektów i koordynatorów RF: skanuje pasmo na miejscu przy
 pomocy taniego odbiornika RTL-SDR, pokazuje zajęte i wolne częstotliwości i eksportuje skan do
 Shure Wireless Workbench lub Sennheiser WSM.
+
+Profesjonalne skanery kosztują od około 1600 do ponad 6000 dolarów. Cel projektu: wycisnąć maksimum z odbiornika
+za 35–99 dolarów i zbliżyć się do jakości ich skanów ([ceny i porównanie](#why-a-cheap-receiver)).
 
 - [Pobierz](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest) (Windows bez instalowania Pythona, macOS 14.4+).
 - [Szybki start](wwb_scanner/manual/pl/quick-start.md) · [Jak i co mierzymy](wwb_scanner/manual/pl/measurement.md).
