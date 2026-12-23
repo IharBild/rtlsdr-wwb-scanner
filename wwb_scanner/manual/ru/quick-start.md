@@ -1,6 +1,6 @@
 # Быстрый старт
 
-Версия программы: **23.3.0** (17.12.2026). Приёмники **RTL-SDR Blog V4** и **Airspy Mini** опробованы под
+Версия программы: **23.6.0** (23.12.2026). Приёмники **RTL-SDR Blog V4** и **Airspy Mini** опробованы под
 Windows 11, по одному экземпляру. Blog V3 и V4L программа распознаёт, но на железе они не проверялись.
 macOS и Linux с приёмником не проверялись.
 
@@ -43,10 +43,10 @@ macOS и Linux с приёмником не проверялись.
 
    ```bat
    python -m pip install --upgrade pip
-   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
+   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.6/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip
    ```
 
-4. **Библиотека донгла:** распакуйте [тот же архив](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip)
+4. **Библиотека донгла:** распакуйте [тот же архив](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip)
    и в активном окружении выполните в его папке:
 
    ```bat

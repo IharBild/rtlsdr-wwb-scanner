@@ -6,12 +6,14 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - No change in behaviour: unused imports, variables, functions, classes, commented-out lines and the old Eric IDE
   project file `Rtl WWB Scanner.e4p` are removed; in the QML files unused properties, functions and imports.
 
-## Unreleased (Airspy: reopens and pickup, 23.12.2026)
+## V23.6 (23.12.2026)
+
+Everything since V23.3; V23.5 was not released on its own and is part of it (below). The owner tried the new functions
+(watch, changes, narrow check, profiles) with the RTL-SDR Blog V4 and reported on 23.12.2026 that they work; no numbers
+were taken, so the `TODO-HW` limits named below stay.
+
 - Airspy: the limit of 3 reopens after a USB stop counts the stops in a row (no tile measured between), not all stops of the scan. Four stops with good tiles between them ended a scan with the false "unplug and replug". The status line of a scan says "USB reopened N time(s)" when it happened. RTL-SDR as before.
 - A line on the receiver's own grid that stays in the scan because it is louder than in the calibration is marked "own frequency, N dB louder than without antenna: pickup?" (with the antenna 480, 600 and 630 MHz read 13-21 dB over the terminator values: they come in through the antenna, they are not made in the dongle).
-
-## V23.6 (in work)
-
 - Newest versions, the same on Windows and on the Mac (22.12.2026): Python 3.15.3, numpy 2.5.5, PySide6 6.12.1,
   pyrtlsdr 0.5.2, PyInstaller 6.22.3, uv 0.14.0. The new `constraints.txt` holds the tested versions; CI, the portable
   builds and `install-macos.sh` take them, so a later release of a library does not change a build. **macOS 14.4 or newer
@@ -230,7 +232,7 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
   tile); `dsp11` repeats a terminator scan and a narrow-window look at 489.6 MHz every 3 minutes from a cold start and
   reports the drift of the floor (dB) and of the spur (Hz, ppm). Nothing in the program changes.
 
-## V23.5 (in work, branch v23.5-accuracy)
+## V23.5 (20.12.2026, not released on its own, part of V23.6)
 
 - A second row of the scan, "peak per tile" (expert review DSP-2): tiles that cover one frequency are averaged, so a
   signal seen by one of two tiles reads 3 dB lower; the highest single reading of every point is kept and saved with the
@@ -270,7 +272,7 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
   `spur_probe` twice, antenna scan 400-700 MHz exported to WWB csv, WSM csv, sdb2, sdb3 and read back. Writes a report
   folder next to the script; changes nothing in the program or its data. `--simulate` runs it without a dongle.
 
-## V23.4 (in work, branch v23.4-graph-speed)
+## V23.4 (18.12.2026, not released on its own, part of the release V23.3)
 
 - Removed: the comparison trace B (second of the other scans, violet and dashed). All scans that are not selected are
   slate and solid; a colour can still be chosen for each scan. The dashed line cost 0.6-0.9 s a redraw at 200 %.
@@ -289,7 +291,7 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
   tests and the slowest ones, stops a hung test with a stack and runs the window checks after a red pytest; the test of
   a stopped scan no longer races the scan; a test checks that the manifest is the tree.
 
-## V23.3 (17.12.2026, not published yet)
+## V23.3 (17.12.2026, published 18.12.2026)
 
 Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, the fixes of 14.-17.12 (the
 "Unreleased" parts below), and the checks before this release:

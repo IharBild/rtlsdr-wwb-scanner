@@ -1,6 +1,6 @@
 # Jak i co mierzymy
 
-Wersja programu: **23.3.0**. Liczby dotyczą ustawień domyślnych (tabela na końcu) i dongla
+Wersja programu: **23.6.0**. Liczby dotyczą ustawień domyślnych (tabela na końcu) i dongla
 RTL-SDR Blog V4. Zobacz też [Szybki start](quick-start.md).
 
 ## W skrócie
