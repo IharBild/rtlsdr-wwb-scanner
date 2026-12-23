@@ -1,6 +1,6 @@
 # How and what we measure
 
-Program version: **23.3.0**. Numbers refer to the default settings (table at the end) and the
+Program version: **23.6.0**. Numbers refer to the default settings (table at the end) and the
 RTL-SDR Blog V4. See also [Quick start](quick-start.md).
 
 ## In short

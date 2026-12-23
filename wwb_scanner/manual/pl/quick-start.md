@@ -1,6 +1,6 @@
 # Szybki start
 
-Wersja programu: **23.3.0** (17.12.2026). Odbiorniki **RTL-SDR Blog V4** i **Airspy Mini** wypróbowano w
+Wersja programu: **23.6.0** (23.12.2026). Odbiorniki **RTL-SDR Blog V4** i **Airspy Mini** wypróbowano w
 Windows 11, po jednym egzemplarzu. Program rozpoznaje Blog V3 i V4L, ale nie były one sprawdzane na
 sprzęcie. macOS i Linux z odbiornikiem nie były sprawdzane.
 
@@ -43,10 +43,10 @@ Kroki 2–5 dotyczą instalacji z Pythonem.
 
    ```bat
    python -m pip install --upgrade pip
-   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
+   python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.6/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip
    ```
 
-4. **Biblioteka dongla:** rozpakuj [to samo archiwum](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip)
+4. **Biblioteka dongla:** rozpakuj [to samo archiwum](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip)
    i przy aktywnym środowisku uruchom w jego folderze:
 
    ```bat

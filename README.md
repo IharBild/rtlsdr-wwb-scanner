@@ -19,8 +19,7 @@ Windows 10/11; macOS app available.
 ![WWB Scanner: RF scan of 470-700 MHz with occupied TV channels, free frequency ranges, a threshold line and Polish wireless microphone rules](docs/images/scanner-window.png)
 
 *A 470–700 MHz scan on an RTL-SDR Blog V4: free ranges in green, occupied TV channels between them, the
-Polish rules along the bottom. Screenshot of the current branch; the legend of marks and the short ticks at
-the top come after V23.3.*
+Polish rules along the bottom.*
 
 ## Contents
 
@@ -33,7 +32,7 @@ the top come after V23.3.*
 - [Limits](#limits)
 - [FAQ](#faq)
 - [Install with Python, update, macOS and Linux](#install-with-python-update-macos-and-linux)
-- [Coming next](#coming-next-not-released-yet)
+- [Development version](#development-version)
 - [Manuals](#manuals--руководства)
 - [Help and contributing](#help-and-contributing)
 - [License and credits](#license-and-credits)
@@ -80,7 +79,7 @@ coordination, better handling of strong signals. See [Limits](#limits).
 | Purpose | RF scan for wireless microphone and in-ear monitor frequency coordination |
 | Frequency range | 0.5–1766 MHz (RTL-SDR Blog V4), 24–1700 MHz (Airspy Mini) |
 | Speed (V4, one PC) | 470–800 MHz in about 30 s, the whole range in about 3 min |
-| Point spacing | 25 kHz (default) |
+| Point spacing | 25 kHz (default), 12.5 kHz (profile Precise) |
 | Export to WWB | `.sdb`, `.sdb2`, `.sdb3`, `.csv` (WWB accepts 30–2000 MHz) |
 | Export to WSM | `.csv` |
 | Tested with | Shure WWB 7.9, Sennheiser WSM 4.9 |
@@ -88,9 +87,9 @@ coordination, better handling of strong signals. See [Limits](#limits).
 | Interface and manuals | English, Polish, Ukrainian, Belarusian, Russian |
 | Price | Free, GPL-2.0 |
 
-Current version: **V23.3** (17.12.2026) in the branch `v4-fixes`, published as the
-[latest release](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest). The branch also
-holds newer [unreleased changes](#coming-next-not-released-yet).
+Current version: **V23.6** (23.12.2026) in the branch `v4-fixes`, published as the
+[latest release](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest). What changed:
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Quick start (Windows)
 
@@ -141,7 +140,12 @@ For a flat noise floor, calibrate once per gain setting with the antenna removed
 - **Gaps stay visible in WWB:** what was not scanned is shown as "not scanned", not as free.
   Sennheiser WSM has no such mark, see [Limits](#limits).
 
+- **Narrow check:** reads doubtful peaks again in fine detail and says what each one looks like.
+
 **Work on site**
+- **Watch frequencies:** listens to your frequencies in turn and shows where a signal appears.
+- **Changes since a scan:** what appeared and what is gone since the soundcheck.
+- **Markers and a peak table** on the graph; scan profiles **Fast**, **Standard** and **Precise**.
 - Portable version: program, scans, calibrations and settings travel on a USB stick.
 - Session files (`.wwbsession`) with venue name and notes; import of WWB and WSM scans to compare.
 
@@ -218,13 +222,13 @@ a receiver.
 **Windows with Python** (3.11 or newer), released version:
 
 ```bat
-py -3.13 -m venv C:\wwb-scanner
+py -3.15 -m venv C:\wwb-scanner
 C:\wwb-scanner\Scripts\activate
 python -m pip install --upgrade pip
-python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
+python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.6/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip
 ```
 
-Then download the [same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip),
+Then download the [same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip),
 unpack it, open the unpacked folder in the same console and install the scanner's `rtlsdr.dll`:
 
 ```bat
@@ -247,24 +251,17 @@ xcopy /E /I /Y "<that folder>" "C:\wwb_backup\wwb_scanner"
 python -m pip freeze > C:\wwb_backup\pip_freeze.txt
 python -m pip uninstall -y rtlsdr-wwb-scanner
 rmdir /S /Q "<that folder>"
-python -m pip install https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.3.zip
+python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.6/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip
 ```
 
 Your data folder is not touched. To go back, uninstall and copy the folder from `C:\wwb_backup`.
 
 </details>
 
-## Coming next (not released yet)
+## Development version
 
-In the branch `v4-fixes` for V23.6, not yet tested as a release:
-
-- **Watch frequencies:** listens to your frequencies in turn and shows when a signal appears.
-- **Changes since a scan:** what appeared and what disappeared.
-- **Narrow check:** reads suspicious peaks again with fine resolution.
-- Markers, a peak table, and Fast / Standard / Precise scan profiles.
-- A fix for the Airspy Mini stream stopping on Windows.
-
-Details: [CHANGELOG.md](CHANGELOG.md). To try it (Python 3.15):
+The branch `v4-fixes` can hold changes that are not released yet, see [CHANGELOG.md](CHANGELOG.md).
+To try it (Python 3.15):
 
 ```bat
 python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v4-fixes/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/heads/v4-fixes.zip
