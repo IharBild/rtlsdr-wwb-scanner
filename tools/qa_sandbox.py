@@ -829,10 +829,9 @@ def main():
         print('\n=== SANITY', flush=True)
         sanity(args)
         cases, tot, dt = run_pytest(out, args, cov_src)
-        ui = None
         if not args.no_ui and not args.quick:
             print('\n=== FUNCTIONAL: window', flush=True)
-            ui = run_ui(out, cov_src)
+            run_ui(out, cov_src)
         perf = {}
         if not args.quick:
             print('\n=== SYSTEM', flush=True)

@@ -16,7 +16,6 @@ Item {
     property bool darkUi: true
     onPlanChanged: { rebuildChannels() }
 
-    property real freqScalar: 1 / freqRangeSize
     property real freqRangeSize: max - min
     signal geometryUpdate()
     signal rangeUpdate()
@@ -39,7 +38,6 @@ Item {
 
     onMinChanged: { Qt.callLater(rangeUpdate) }
     onMaxChanged: { Qt.callLater(rangeUpdate) }
-    onFreqScalarChanged: { Qt.callLater(rangeUpdate) }
     onFreqRangeSizeChanged: { Qt.callLater(rangeUpdate) }
 
     function buildComponent(prnt, uri, props, callback){

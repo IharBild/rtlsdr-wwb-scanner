@@ -4,7 +4,7 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Unreleased (dead code removed, 23.12.2026)
 - No change in behaviour: unused imports, variables, functions, classes, commented-out lines and the old Eric IDE
-  project file `Rtl WWB Scanner.e4p` are removed.
+  project file `Rtl WWB Scanner.e4p` are removed; in the QML files unused properties, functions and imports.
 
 ## Unreleased (Airspy: reopens and pickup, 23.12.2026)
 - Airspy: the limit of 3 reopens after a USB stop counts the stops in a row (no tile measured between), not all stops of the scan. Four stops with good tiles between them ended a scan with the false "unplug and replug". The status line of a scan says "USB reopened N time(s)" when it happened. RTL-SDR as before.

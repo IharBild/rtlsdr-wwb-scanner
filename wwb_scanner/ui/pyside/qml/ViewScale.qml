@@ -29,13 +29,6 @@ Item {
         zoom(offsetFactor);
     }
 
-    function translate(offset){
-        var vmin = root.valueMin + offset,
-            vmax = root.valueMax + offset;
-        root.valueMin = vmin;
-        root.valueMax = vmax;
-    }
-
     function translateTo(pos){
         var size = root.valueSize,
             vmin = pos - size/2,

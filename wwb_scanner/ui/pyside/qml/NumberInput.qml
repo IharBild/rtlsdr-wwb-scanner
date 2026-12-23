@@ -10,7 +10,6 @@ Frame {
     property real floatPrecision: 3
     property alias name: lbl.text
     property alias labelFontSize: lbl.font.pointSize
-    property alias inputFontSize: txtField.font.pointSize
     // the height of the field and the gap to its label; 0 = as the font needs it
     property int fieldHeight: 0
     property int labelGap: 1
@@ -127,9 +126,5 @@ Frame {
         id: txtMetrics
         font: txtField.font
         property real maxWidth: txtMetrics.averageCharacterWidth * txtField.maximumLength
-    }
-    FontMetrics {
-        id: lblMetrics
-        font: lbl.font
     }
 }

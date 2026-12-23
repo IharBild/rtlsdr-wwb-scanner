@@ -530,7 +530,7 @@ def tv_edges(f, y, lo=470., hi=790.):
     return float(np.median(rise)), float(np.median(fall)), len(rise), len(fall)
 
 
-def csv_format(path, lo_khz=None, hi_khz=None):
+def csv_format(path):
     import numpy as np
     b = open(path, 'rb').read()
     lines = b.split(b'\n')

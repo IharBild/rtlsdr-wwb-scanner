@@ -356,7 +356,6 @@ class DBStore(object):
     # (tools/migrate_scan_db.py moves its scans to the new layout).
     SCAN_DB_PATH = None
     LEGACY_SCAN_DB_PATH = None
-    TABLES = ['scan_configs', 'scans_performed', 'scans_imported']
     def __init__(self):
         self._db = None
         self._scan_db = None

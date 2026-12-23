@@ -12,7 +12,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 STAGES = ('start', 'tuned', 'got_data', 'processed', 'inserted', 'returned')
-REPORT_FILENAME = 'wwb_scan_timing.txt'
 
 
 class ScanTiming(object):

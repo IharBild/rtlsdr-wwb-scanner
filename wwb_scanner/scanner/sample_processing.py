@@ -154,16 +154,7 @@ def can_remeasure(scanner):
     p = other_profile(scanner)
     return p is None or p.supports_gain_remeasure
 
-def next_2_to_pow(val):
-    val -= 1
-    val |= val >> 1
-    val |= val >> 2
-    val |= val >> 4
-    val |= val >> 8
-    val |= val >> 16
-    return val + 1
-
-def sort_psd(f, Pxx, onesided=False):
+def sort_psd(f, Pxx):
     return np.fft.fftshift(f), np.fft.fftshift(Pxx)
 
 # ADC overload (V16): share of samples at the 8-bit limit (0 or 255 ->

@@ -15,7 +15,6 @@ RowLayout {
     property alias endFreq: endFreqInput.value
     property bool configReady: false
     property bool scanRunning: false
-    property bool scanReady: !root.scanRunning
     property alias progress: progressBar.value
     // V23.1: what the program does after the last tile (empty while it reads tiles)
     property string phase: ''

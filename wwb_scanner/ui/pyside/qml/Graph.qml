@@ -1424,7 +1424,6 @@ Item {
                 enabled: false
                 // 4.5:1 and more on the plot in both themes; the old blue was 2.2:1 on the dark one
                 fgColor: Qt.rgba(colours.accent.r, colours.accent.g, colours.accent.b, 0.85)
-                onFgColorChanged: requestPaint()
             }
 
             // the markers M1..M4: a line over the plot and a flag at its top

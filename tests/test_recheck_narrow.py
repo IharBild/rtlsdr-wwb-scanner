@@ -215,7 +215,7 @@ def test_a_scan_marks_the_points_inside_a_broad_signal():
 
 # --- View > Watch: the same readings again and again, with a history per frequency ------------------------------
 
-def watched(monkeypatch, tmpdir, cands, dongle, rounds=3, stop_after=None):
+def watched(monkeypatch, tmpdir, cands, dongle, rounds=3):
     from wwb_scanner.scanner import sdrwrapper, config
     from wwb_scanner import scan_dll
     monkeypatch.setattr(sdrwrapper, 'RtlSdr', lambda **kw: dongle)

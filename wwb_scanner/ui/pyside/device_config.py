@@ -40,6 +40,7 @@ logger = logging.getLogger(__name__)
 
 from wwb_scanner.ui.pyside.utils import GenericQObject
 
+
 class TUNER_TYPE(enum.Enum):
     UNKNOWN     = 0
     E4000       = 1

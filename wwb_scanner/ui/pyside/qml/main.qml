@@ -2,7 +2,6 @@ import QtQuick 2.0
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
 import WwbCompat 1.0
-import QtCharts 2.13
 import GraphUtils 1.0
 import ScanTools 1.0
 import StatusTools 1.0
