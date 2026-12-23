@@ -26,6 +26,11 @@ Versions up to V22.14 are described in [README.md](README.md).
   - A second scan a little wider than the first was cut off at the edge of the frequency axis.
   - The list at the cursor names only scans that measured that frequency.
   - File > Quit closes the window as the close button does.
+- `tools/qa_rate_bench.py`: one command on the PC with an RTL-SDR compares the sample rates whose points lie exactly
+  25 kHz apart (2400, 2550 and 2875 kHz; 2560 for contrast) on 470-560 MHz: scan time, point step, floor, lost tiles and
+  the spread of two scans, order A B C D D C B A. Samples lost on USB can not be measured directly: a raised floor or lost
+  tiles point at them. Checked on the simulator only (`--simulate`), not yet on a dongle; the limits are `TODO-HW`.
+  No program setting changes: a rate can already be typed in Receiver settings and the window follows it.
 - Airspy, Windows: the stream could stop right after a retune ("the Airspy stopped sending samples"): a USB
   transfer put back into the queue by the short-lived thread of the retune was cancelled when that thread ended.
   Every call that does USB I/O while the stream runs is now made by the thread that holds the stream (seen in a
