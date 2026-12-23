@@ -43,7 +43,51 @@ Item {
             viewScale.setValueMin(root.dataMin);
             viewScale.setValueMax(root.dataMax);
             updateAxes();
+        } else {
+            root.followData();
         }
+    }
+
+    // 22.12.2026 (audit A-3): zoomed or scrolled, the view did not follow the data at all: a stronger peak
+    // left the level axis and a scan of another range stayed out of sight. The levels are never zoomed by
+    // the user and follow the data; the frequencies in view stay, moved inside the data; a view that would
+    // be as wide as the data or wider shows the whole of it.
+    function followData(){
+        if (!viewScale.isZoomed || viewScale.valueSize.x >= dataExtents.valueSize.x * (1 - 1e-9)){
+            root.showAll();
+            return;
+        }
+        viewScale.setYExtents(root.dataMin.y, root.dataMax.y);
+        keepInData();
+        updateAxes();
+    }
+
+    // 22.12.2026 (PC check): the data extents hold the other scans too, so followData() kept the frequencies
+    // in view and a new scan of another range was added out of sight. A scan wholly outside the view: the view
+    // goes to it. One that is in view, even in part, leaves the view where it is.
+    function reveal(lo, hi){
+        var span = viewScale.valueSize.x,
+            dsize = dataExtents.valueSize.x;
+        if (root.isDefault || !(span > 0) || (lo < viewScale.valueMax.x && hi > viewScale.valueMin.x)){
+            return;
+        }
+        if (hi - lo >= dsize * (1 - 1e-9)){
+            root.showAll();
+            return;
+        }
+        viewScale.zoomX((hi - lo) / span);
+        viewScale.translateToX((lo + hi) / 2);
+        keepInData();
+        root.isScrolled = true;
+        updateAxes();
+    }
+
+    function showAll(){
+        viewScale.setScale(1, 1);
+        viewScale.setValueMin(root.dataMin);
+        viewScale.setValueMax(root.dataMax);
+        root.isScrolled = false;
+        updateAxes();
     }
 
     onAxisXChanged: {
@@ -93,9 +137,12 @@ Item {
     // Set by Graph.qml: the Python helper that moves both ends of an axis in one change.
     property var rangeSetter: null
 
-    function axisPair(axis, lo, hi, span){
-        var moveLo = Math.abs(axis.min - lo) > span * root.axisTolerance,
-            moveHi = Math.abs(axis.max - hi) > span * root.axisTolerance;
+    // 22.12.2026 (audit A-4): the tolerance may leave a frequency axis wider than the view, never narrower
+    // (``whole``): the end of a scan a little wider than the one before was cut off, and Reset did not help.
+    function axisPair(axis, lo, hi, span, whole){
+        var cuts = !!whole && (axis.min - lo > 1e-9 || hi - axis.max > 1e-9),
+            moveLo = cuts || Math.abs(axis.min - lo) > span * root.axisTolerance,
+            moveHi = cuts || Math.abs(axis.max - hi) > span * root.axisTolerance;
         if (moveLo && moveHi && root.rangeSetter && root.rangeSetter.setAxisRange(axis, lo, hi)){
             return;
         }
@@ -111,7 +158,7 @@ Item {
         if (root.axisX && root.axisY){
             var sx = Math.abs(root.viewMax.x - root.viewMin.x),
                 sy = Math.abs(root.viewMax.y - root.viewMin.y);
-            root.axisPair(root.axisX, root.viewMin.x, root.viewMax.x, sx);
+            root.axisPair(root.axisX, root.viewMin.x, root.viewMax.x, sx, true);
             root.axisPair(root.axisY, root.viewMin.y, root.viewMax.y, sy);
         }
     }
@@ -205,9 +252,7 @@ Item {
 
     function reset(){
         dataExtents.setValueExtents(root.origDataMin, root.origDataMax);
-        viewScale.translateTo(root.dataCenter.x, root.dataCenter.y);
-        viewScale.setScale(1, 1);
-        root.isScrolled = false;
+        root.showAll();         // the size of the data of now, not the one zoomed from
     }
 
     ViewXYScale {

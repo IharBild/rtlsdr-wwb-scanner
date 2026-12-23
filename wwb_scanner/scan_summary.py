@@ -134,6 +134,14 @@ def _remarks_of_marks(spectrum):
     return out
 
 
+def _remarks_of_settings(spectrum):
+    """What the settings stored with the scan say about all of its points: the warnings of a sample rate that
+    scans, but not well (PC check 22.12.2026: in the status line the next message replaced them)."""
+    warnings = getattr(getattr(spectrum, 'scan_config', None), 'warnings', None)
+    lines = warnings() if warnings is not None else []
+    return [_remark('rate', 'warning', text='\n'.join(lines))] if lines else []
+
+
 def _remarks_of_cleaning(spectrum):
     info = getattr(spectrum, 'cleanup_info', None)
     if not isinstance(info, dict):
@@ -188,7 +196,7 @@ def summarize(spectrum):
     requested = requested_ranges(spectrum)
     holes = not_measured(data['frequency'], data['dbFS'], requested)
     remarks = [_remark('not_measured', 'error', spans=holes)] if holes else []
-    remarks += _remarks_of_marks(spectrum) + _remarks_of_cleaning(spectrum)
+    remarks += _remarks_of_settings(spectrum) + _remarks_of_marks(spectrum) + _remarks_of_cleaning(spectrum)
     order = {'error': 0, 'warning': 1, 'info': 2}
     remarks.sort(key=lambda r: order[r['level']])
     levels = set(r['level'] for r in remarks)
