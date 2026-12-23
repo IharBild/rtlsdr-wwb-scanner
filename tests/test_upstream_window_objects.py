@@ -123,6 +123,8 @@ def test_an_error_in_the_worker_reaches_the_window_and_the_thread_ends(app):
     thread.error.connect(got.append)
     thread.complete.connect(lambda: done.append(1))
     thread.start()
-    assert run_until(lambda: got and done)
+    # The end of the thread comes through the event loop too (`shutdown` -> QThread.quit in this thread). join() without
+    # the loop waited for ever when the loop stopped between `complete` and `shutdown` (CI, macOS Intel, 23.12.2026).
+    assert run_until(lambda: got and done and thread._thread.isFinished())
     thread.join()
-    assert got == [boom] and thread._thread.isFinished()
+    assert got == [boom]
