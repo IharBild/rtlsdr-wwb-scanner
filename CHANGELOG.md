@@ -2,6 +2,10 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (Airspy: reopens and pickup, 23.12.2026)
+- Airspy: the limit of 3 reopens after a USB stop counts the stops in a row (no tile measured between), not all stops of the scan. Four stops with good tiles between them ended a scan with the false "unplug and replug". The status line of a scan says "USB reopened N time(s)" when it happened. RTL-SDR as before.
+- A line on the receiver's own grid that stays in the scan because it is louder than in the calibration is marked "own frequency, N dB louder than without antenna: pickup?" (with the antenna 480, 600 and 630 MHz read 13-21 dB over the terminator values: they come in through the antenna, they are not made in the dongle).
+
 ## V23.6 (in work)
 
 - Newest versions, the same on Windows and on the Mac (22.12.2026): Python 3.15.3, numpy 2.5.5, PySide6 6.12.1,

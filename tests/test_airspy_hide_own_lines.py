@@ -2,6 +2,7 @@
 (08.12.2026: with the antenna and nothing else there they read within -2...0 dB
 of the terminator; with a signal there 5...26 dB higher)."""
 import numpy as np
+import pytest
 
 from profile_scan import home_fixture
 
@@ -166,3 +167,57 @@ def test_without_a_floor_calibration_the_scan_says_the_own_lines_stay(monkeypatc
         assert info['own_lines_not_hidden'] and 'own_not_hidden' in kinds, (flatten, info)
     info, kinds = one(False, True)                # hiding switched off: nothing to warn about
     assert 'own_lines_not_hidden' not in info and 'own_not_hidden' not in kinds
+
+
+def test_a_line_left_because_it_is_louder_says_by_how_much():
+    """17.12.2026: with the antenna 480 MHz read 21 dB over its calibration and stayed; the mark says it."""
+    f = np.arange(470., 500.0001, 0.025)
+    y = -118. + np.random.RandomState(2).randn(f.size) * 0.3
+    i = int(np.argmin(np.abs(f - 480.)))
+    cal = y.copy()
+    cal[i - 1:i + 2] = (-96., -90., -96.)
+    known = [e for e in C.find_own_lines(f, cal, 6.) if abs(e[0] + 0.0125 * (len(e[1]) - 1) - 480.) < 0.1]
+    y[i - 1:i + 2] = (-75., -69., -75.)
+    excess = {}
+    _, hidden, left = C.hide_own_lines(f, y, [], known, 6., excess)
+    assert not hidden and len(left) == 1 and left[0][0] == 480.0
+    assert excess[480.0] == pytest.approx(21., abs=0.6)
+
+
+def test_a_line_the_calibration_does_not_know_has_no_excess():
+    f = np.arange(470., 500.0001, 0.025)
+    y = -118. + np.random.RandomState(2).randn(f.size) * 0.3
+    i = int(np.argmin(np.abs(f - 480.)))
+    y[i - 1:i + 2] = (-96., -90., -96.)
+    excess = {}
+    _, _, left = C.hide_own_lines(f, y, [[480.0, 28.]], [[490.0, [-100., -100., -100.]]], 6., excess)
+    assert left == [[480.0, 28.]] and excess == {}
+
+
+
+def test_the_scan_keeps_the_excess_with_the_line(monkeypatch, home):
+    """A line 20 dB over its calibration stays, and its entry carries the 20 dB (the mark names it)."""
+    import sim
+    from fake_airspy import FakeAirspyLib
+    from test_sdrwrapper_airspy_scan import Backend, no_rtl
+    from profile_scan import make
+    from wwb_scanner.scanner import main, sdrwrapper
+
+    def one(known):
+        monkeypatch.setattr(sdrwrapper, 'Airspy', Backend(FakeAirspyLib(
+            air=sim.Air(noise=0.002).tone(480.0e6, 0.01))))
+        monkeypatch.setattr(sdrwrapper, 'RtlSdr', no_rtl)
+        monkeypatch.setattr(C, 'find_profile', lambda *a, **k: (
+            None if known is None else {'meta': {'own_lines_cal': known}}, ''))
+        sc = main.Scanner(config=make('airspy_mini', 470., 490., sampling={'sample_rate': 6.0e6},
+                                      processing={'clean_spurs': True}), history=None)
+        sc.run_scan()
+        assert sc.error is None, sc.error
+        f, y = sim.spectrum_arrays(sc)
+        return sc.spectrum, f, y
+
+    sp, f, y = one([[479.975, [-100., -100., -100.]]])
+    top = float(y[np.abs(f - 480.) < 0.03].max())
+    sp, f, y = one([[479.975, [top - 20., top - 20., top - 20.]]])
+    kept = sp.cleanup_info['own_lines']
+    assert [m for m, *_ in kept] == [480.0] and len(kept[0]) == 3 and 18. < kept[0][2] < 22.

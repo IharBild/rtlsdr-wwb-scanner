@@ -570,11 +570,13 @@ class ScannerBase(JSONMixin):
             default = cleanup.DEFAULT_RIPPLE_DB
         start = float(self.config.scan_range[0])
         self.set_phase('Cleaning the scan...')
-        y_in, hidden = y, []
+        y_in, hidden, excess = y, [], {}
         if hide and profile is not None:
             y_in, hidden, own = cleanup.hide_own_lines(
                 f, y, own, profile.get('meta', {}).get('own_lines_cal'),
-                other.own_line_fixed_grid_mhz)
+                other.own_line_fixed_grid_mhz, excess)
+            # 17.12.2026: a line louder than it was in the calibration is pickup of the antenna
+            own = [e + [excess[e[0]]] if e[0] in excess else e for e in own]
         yc, info = cleanup.clean(f, y_in, start, period, profile=profile, ripple=want_r,
                                  spurs=want_s, flatten=want_f, default_ripple=default,
                                  spur_profile=spur_profile)

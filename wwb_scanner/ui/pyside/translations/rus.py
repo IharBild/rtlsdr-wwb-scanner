@@ -120,6 +120,7 @@ CATALOG = {
     'image of %1 (hidden)': 'зеркало %1 (скрыто)',
     'image? of %1': 'зеркало? %1',
     'dongle product (-%1 dB at -%2 dB gain)': 'продукт донгла (-%1 дБ при снижении усиления на %2 дБ)',
+    'own frequency, %1 dB louder than without antenna: pickup?': 'своя частота, на %1 дБ громче, чем без антенны: наводка?',
     'on spur grid +%1 dB: kept': 'на сетке спуров +%1 дБ: оставлен',
     'spur %1': 'спур %1',
     'Reset': 'Сброс',

@@ -95,3 +95,12 @@ def test_the_graph_does_not_draw_rtl_spurs_on_an_airspy_scan():
     g._spectrum = sp_
     g._update_marks()
     assert g.spursCleaned and len(g.spurMarks) == 1
+
+
+def test_a_mark_of_a_louder_line_carries_the_excess():
+    import types
+    from wwb_scanner.ui.pyside import graph
+    sp_ = types.SimpleNamespace(cleanup_info={'own_lines': [[480.0, 20.0, 21.2], [600.0, 18.0]]})
+    cls = [v for v in vars(graph).values() if isinstance(v, type) and 'spur_marks_of' in vars(v)][0]
+    assert cls.spur_marks_of(sp_) == [{'f': 480.0, 'db': 20.0, 'kept': True, 'louder': 21.2},
+                                      {'f': 600.0, 'db': 18.0, 'kept': True}]

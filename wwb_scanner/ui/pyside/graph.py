@@ -648,7 +648,10 @@ class SpectrumGraphData(QtQuick.QQuickItem):
                 out.append({'f': float(fr), 'db': 0., 'kept': False})
             # V23: lines on the receiver's own grid (Airspy), left in the data
             for item in info.get('own_lines') or []:
-                out.append({'f': float(item[0]), 'db': float(item[1]), 'kept': True})
+                mark = {'f': float(item[0]), 'db': float(item[1]), 'kept': True}
+                if len(item) > 2:
+                    mark['louder'] = float(item[2])     # dB over the calibration: pickup
+                out.append(mark)
             for fr in info.get('spurs_removed') or []:
                 out.append({'f': float(fr), 'db': 0., 'kept': False})
             for item in info.get('spurs_kept') or []:

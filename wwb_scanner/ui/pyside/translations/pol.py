@@ -120,6 +120,7 @@ CATALOG = {
     'image of %1 (hidden)': 'odbicie %1 (ukryte)',
     'image? of %1': 'odbicie? %1',
     'dongle product (-%1 dB at -%2 dB gain)': 'produkt dongla (-%1 dB przy obniżeniu wzmocnienia o %2 dB)',
+    'own frequency, %1 dB louder than without antenna: pickup?': 'własna częstotliwość, o %1 dB głośniej niż bez anteny: zakłócenie z otoczenia?',
     'on spur grid +%1 dB: kept': 'na siatce zakłóceń +%1 dB: zostawiony',
     'spur %1': 'zakłócenie %1',
     'Reset': 'Reset',

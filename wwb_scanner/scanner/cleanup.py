@@ -731,13 +731,14 @@ def find_own_lines(f_mhz, y_db, grid_mhz=0.):
     return sorted(out, key=lambda e: e[0])
 
 
-def hide_own_lines(f_mhz, y_db, found, known, grid_mhz=0.):
+def hide_own_lines(f_mhz, y_db, found, known, grid_mhz=0., excess=None):
     """(new values, hidden MHz, lines left). Each line of ``known``
     (find_own_lines of the calibration) that is nowhere more than
     OWN_LINE_MARGIN_DB above its level (OWN_LINE_GRID_MARGIN_DB for a line at a
     multiple of ``grid_mhz``) is replaced by the floor around it. A
     stronger one stays: it can be a transmitter. A weaker transmitter exactly
-    there is hidden with the line. ``found`` (own_grid_lines of this scan):
+    there is hidden with the line. ``excess``, a dict when given, gets {MHz of a line
+    that stays: dB over its calibrated level}. ``found`` (own_grid_lines of this scan):
     those the calibration does not know are left too."""
     f = np.asarray(f_mhz, dtype=np.float64)
     y = np.asarray(y_db, dtype=np.float64)
@@ -772,7 +773,12 @@ def hide_own_lines(f_mhz, y_db, found, known, grid_mhz=0.):
             signal = signal or np.any(y[beside] > levels.max() + margin)
         if signal:
             if over >= OWN_LINE_MIN_DB:
+                # the third number: how far the line is over what the calibration saw there.
+                # With the antenna 480 MHz read 21 dB over it (17.12.2026): pickup, not the dongle.
+                louder = float(np.max(y[at] - levels))
                 left.append([round(float(f[i]), 4), round(over, 1)])
+                if louder > 0 and excess is not None:
+                    excess[left[-1][0]] = round(louder, 1)
             continue
         if over < OWN_LINE_SHOW_DB:
             continue

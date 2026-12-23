@@ -51,7 +51,8 @@ Item {
                 // a kept line is still in the data: always marked
                 if (!marks[i].kept && !root.showHiddenSpurs)
                     continue;
-                out.push({'f': marks[i].f, 'db': marks[i].db, 'kept': marks[i].kept});
+                out.push({'f': marks[i].f, 'db': marks[i].db, 'kept': marks[i].kept,
+                          'louder': marks[i].louder === undefined ? 0 : marks[i].louder});
             }
             return out;
         }
@@ -1236,8 +1237,11 @@ Item {
                         Text {
                             visible: parent.kept && parent.span < 600
                             // V20.9: a strong narrow carrier on the spur grid is not hidden
-                            text: parent.kept ? qsTr("on spur grid +%1 dB: kept").arg(modelData.db.toFixed(0))
-                                              : qsTr("spur %1").arg(parent.f.toFixed(1))
+                            text: parent.kept
+                                  ? (modelData.louder >= 3
+                                     ? qsTr("own frequency, %1 dB louder than without antenna: pickup?").arg(modelData.louder.toFixed(0))
+                                     : qsTr("on spur grid +%1 dB: kept").arg(modelData.db.toFixed(0)))
+                                  : qsTr("spur %1").arg(parent.f.toFixed(1))
                             color: root.darkUi ? (parent.kept ? '#ff9d2e' : '#c8913a') : (parent.kept ? '#a85a00' : '#8a5e10')
                             opacity: parent.kept ? 1.0 : 0.8
                             font.pointSize: tsz.pt(9)
