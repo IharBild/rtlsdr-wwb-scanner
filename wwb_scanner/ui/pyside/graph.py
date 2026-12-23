@@ -713,6 +713,15 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             return QtCore.QPointF(-1, -1)
         return QtCore.QPointF(xy_data['x'][ix], xy_data['y'][ix])
 
+    @Slot(float, result=bool)
+    def measured_at(self, value):
+        """True where the scan has a point at ``value`` MHz: within one and a half of its usual spacing."""
+        x = self.xy_data['x']
+        if not x.size:
+            return False
+        step = float(np.median(np.diff(x))) if x.size > 1 else 0.025
+        return bool(np.abs(x - value).min() <= 1.5 * step)
+
     @Slot(float, result=QtCore.QPointF)
     def tile_peak_gain(self, value):
         """x: the highest single-tile reading (dBFS/Hz), y: dB above the point; y < 0 when there is nothing."""

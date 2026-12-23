@@ -158,7 +158,8 @@ Item {
             if (!g || g === root.activeSpectrum || g.graphVisible === false)
                 continue;
             var p = g.get_peak_near(f, 0);
-            if (p.x >= 0)
+            // audit A-5: the nearest point of a scan that does not reach f is not a reading at f
+            if (p.x >= 0 && g.measured_at(f))
                 out.push({name: g.name, y: p.y});
         }
         return out;
@@ -280,6 +281,8 @@ Item {
         if (root.spectrumGraphs[index] !== spectrum)
             return false;
         spectrum.removing = true;
+        if (root.newScan === spectrum)
+            root.newScan = null;
         root.spectrumGraphs[index] = null;
         chartSelect.removeItem(index);
         if (root.activeSpectrum === spectrum) {
@@ -305,7 +308,11 @@ Item {
         var spectrum, minValue = null, maxValue = null;
         for (var i=0;i<root.spectrumGraphs.length;i++){
             spectrum = root.spectrumGraphs[i];
-            if (!spectrum || (spectrum.minValue.x == 0 && spectrum.minValue.y == 0)){
+            // a hidden scan is not drawn: it is not part of the range. A scan whose points are still being
+            // taken in has one end set and the other not.
+            if (!spectrum || spectrum.graphVisible === false
+                    || (spectrum.minValue.x == 0 && spectrum.minValue.y == 0)
+                    || (spectrum.maxValue.x == 0 && spectrum.maxValue.y == 0)){
                 continue;
             }
             if (minValue == null){
@@ -334,7 +341,7 @@ Item {
             return;
         }
         // a running scan: the whole asked range is in view, the unread part hatched
-        if (root.liveSelected) {
+        if (root.liveSelected && root.activeSpectrum.graphVisible !== false) {
             var asked = aids.asked(root.activeSpectrum.spectrum);
             if (asked.length === 2) {
                 minValue.x = Math.min(minValue.x, asked[0]);
@@ -344,6 +351,24 @@ Item {
         root.dataLevels = [minValue.y, maxValue.y];
         root.addHeadroom(minValue, maxValue);
         viewController.setDataExtents(minValue, maxValue);
+        root.revealNewScan();
+    }
+
+    // the scan just added, until its points are there: then it is brought into view once
+    property var newScan: null
+    function revealNewScan(){
+        var g = root.newScan;
+        if (!g || !(g.maxValue.x > g.minValue.x))
+            return;
+        root.newScan = null;
+        if (g.graphVisible === false)
+            return;
+        // the range that was asked for: the first tile of a running scan reaches a little past Start
+        var asked = g.spectrum ? aids.asked(g.spectrum) : [];
+        if (asked.length === 2)
+            viewController.reveal(asked[0], asked[1]);
+        else
+            viewController.reveal(g.minValue.x, g.maxValue.x);
     }
 
     // Audit 09.12.2026: the rule strip (16 px) and the TV channel numbers (18 px)
@@ -521,6 +546,7 @@ Item {
             root.spectrumGraphs.push(obj);
             root.activeSpectrum = obj;
             obj.setView(Math.round(chart.plotArea.width), 0, 0);
+            root.newScan = obj;
             updateAxisExtents();
             obj.axisExtentsUpdate.connect(updateAxisExtents);
             obj.seriesClicked.connect(root.seriesClicked);

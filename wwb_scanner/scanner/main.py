@@ -44,16 +44,6 @@ def get_freq_resolution(nfft, fs):
         return r.mean()
     return r[0]
 
-def is_equal_spacing(nfft, fs, step_size):
-    freqs = np.fft.fftfreq(nfft, 1/fs)
-    freqs = np.fft.fftshift(freqs)
-
-    freqs2 = freqs + step_size
-    all_freqs = np.unique(np.around(np.append(freqs, freqs2)))
-    diff = np.unique(np.diff(np.around(all_freqs)))
-    logger.debug(f'freq spacing diff={diff}')
-    return diff.size == 1
-
 def grid_start_hz(start_hz, bin_hz, grid_hz=25000.):
     """V23.5 (expert review DSP-6): ``start_hz`` moved down to the 25 kHz grid when the bins of the scan are
     25 kHz wide (the points lie at tile centre + k x bin; a Start such as 470.010 put every point 10 kHz off the
@@ -78,7 +68,9 @@ def tile_step(rs, overlap, nfft, keep):
     """(step of the tile centres in MHz, equal spacing) for these settings. One place
     for the scan and for the window, which must know the step of the next scan to say
     whether a floor calibration fits it."""
-    resolution = get_freq_resolution(nfft, rs)
+    # the exact bin width, also when it is not a whole number of Hz (window 512 at 2.4 MS/s,
+    # 2.56 MS/s): the points of all tiles lie on one grid (SampleSet.on_grid)
+    resolution = rs / nfft
     keep_ratio, center_gap = keep
     # V23: a gap below 0 says there is no DC spike: no tile has to cover the centre of its
     # neighbour, and the Overlap Ratio is of the whole sample rate, not of half of it
@@ -99,14 +91,18 @@ def tile_step(rs, overlap, nfft, keep):
         logger.warning('Overlap Ratio %s is too small; step set to %.4f MHz',
                        overlap, resolution / 1e6)
         step_size = resolution
-    equal = is_equal_spacing(nfft, rs, step_size)
-    if not equal:
-        step_size -= step_size % resolution
-        step_size = round(step_size)
-        if step_size <= 0:
-            step_size += resolution
-        equal = is_equal_spacing(nfft, rs, step_size)
-    return hz_to_mhz(step_size), equal
+    # whole bins, so that every tile falls on the grid of the first one (audit 22.12.2026, A-1:
+    # with "not equal spacing" the overlaps were thrown away instead of averaged)
+    step_size = max(1, int(step_size / resolution + 1e-9)) * resolution
+    return hz_to_mhz(step_size), True
+
+
+def _bin_hz(scanner):
+    """Width of one point of the scan; 0 without settings (test doubles)."""
+    try:
+        return float(scanner.sample_rate) / scanner.window_size
+    except (AttributeError, TypeError, ValueError, ZeroDivisionError):
+        return 0.
 
 
 def tile_reach_hz(scanner):
@@ -278,7 +274,9 @@ class ScannerBase(JSONMixin):
         step_hz = int(round(mhz_to_hz(self.step_size)))
         if step_hz <= 0:
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
-        freq_hz = grid_start_of(self, int(round(mhz_to_hz(freq))))
+        freq_hz = g0 = self.grid_origin_hz = grid_start_of(self, int(round(mhz_to_hz(freq))))
+        step_exact = mhz_to_hz(self.step_size)      # not always a whole number of Hz
+        n = 0
         end_hz = int(round(mhz_to_hz(end_freq)))
         reach = tile_reach_hz(self)
         while freq_hz <= end_hz or (reach is not None and freq_hz - step_hz + reach < end_hz):
@@ -289,7 +287,13 @@ class ScannerBase(JSONMixin):
                                    MAX_TUNER_FREQ_HZ / 1e6)
                 break
             sample_set = sample_collection.build_sample_set(float(freq_hz))
-            freq_hz += step_hz
+            n += 1
+            freq_hz = g0 + int(round(n * step_exact))
+        if n == 1 and reach is None and end_hz - int(round(mhz_to_hz(freq))) >= _bin_hz(self):
+            # audit 22.12.2026, B-1: a range of one tile has the DC gap of that tile at its Start;
+            # a neighbour covers it (a range narrower than a bin stays an error)
+            other = freq_hz if freq_hz <= MAX_TUNER_FREQ_HZ else g0 - int(round(step_exact))
+            sample_collection.build_sample_set(float(other))
     def _build_multi_range(self, segs):
         """V18: tiles for several ranges. All tile centres lie on one grid
         that starts at the first range, so the tile ripple has the same
@@ -299,7 +303,8 @@ class ScannerBase(JSONMixin):
         step_hz = int(round(mhz_to_hz(self.step_size)))
         if step_hz <= 0:
             raise ValueError('tile step must be above 0 (check Overlap Ratio)')
-        g0 = grid_start_of(self, int(round(mhz_to_hz(segs[0][0]))))
+        g0 = self.grid_origin_hz = grid_start_of(self, int(round(mhz_to_hz(segs[0][0]))))
+        step_exact = mhz_to_hz(self.step_size)
         centres = set()
         for lo, hi in segs:
             k0 = (int(round(mhz_to_hz(lo))) - g0) // step_hz
@@ -307,8 +312,10 @@ class ScannerBase(JSONMixin):
             reach = tile_reach_hz(self)
             if reach is not None and g0 + k1 * step_hz + reach < int(round(mhz_to_hz(hi))):
                 k1 += 1
+            elif reach is None and k0 == k1:
+                k1 += 1                    # audit 22.12.2026, B-1: the neighbour of a single tile
             for k in range(k0, k1 + 1):
-                centres.add(g0 + k * step_hz)
+                centres.add(g0 + int(round(k * step_exact)))
         for c in sorted(centres):
             if c > MAX_TUNER_FREQ_HZ:
                 logger.warning('The dongle reaches only %.0f MHz: scan ends there',

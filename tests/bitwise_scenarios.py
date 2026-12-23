@@ -11,6 +11,11 @@ Add the reference of this computer (run it on the code of v22.14):
 
     git worktree add ../wwb-v22.14 v22.14
     python tests/bitwise_scenarios.py --write --src ../wwb-v22.14
+
+A scenario listed in CHANGED was changed on purpose since then. Its reference is
+taken on the code as it is now, after the full one:
+
+    python tests/bitwise_scenarios.py --write-changed
 """
 import argparse
 import hashlib
@@ -27,6 +32,9 @@ REFERENCE_PATH = os.path.join(HERE, 'reference', 'bitwise.json')
 ARRAYS = ('frequency', 'dbFS', 'magnitude', 'raw_dbFS')
 
 RX_NOISE = 0.01                  # noise of the simulated dongle (as tests/test_v227.py)
+# scenarios whose result was changed on purpose after v22.14: why
+CHANGED = {'uhf_rate_2560': '22.12.2026, audit A-1: one frequency grid for all tiles'}
+
 CLEAN_ALL = {'clean_ripple': True, 'clean_spurs': True, 'clean_floor': True,
              'clean_images': True}
 
@@ -178,7 +186,7 @@ def load_reference(path=REFERENCE_PATH):
         return json.load(fh)
 
 
-def _write(src, repeats):
+def _write(src, repeats, changed=False):
     src = os.path.abspath(src)
     sys.path[:0] = [src, HERE]
     import conftest  # noqa: F401  (rtlsdr stub)
@@ -192,10 +200,13 @@ def _write(src, repeats):
     head = subprocess.check_output(git + ['rev-parse', 'HEAD'], text=True).strip()
     dirty = subprocess.check_output(git + ['status', '--porcelain', '--', 'wwb_scanner'], text=True)
     tag = subprocess.check_output(git + ['rev-parse', 'v22.14^{commit}'], text=True).strip()
-    if head != tag or dirty.strip():
+    if not changed and (head != tag or dirty.strip()):
         raise SystemExit('the reference is taken on a clean checkout of v22.14')
+    ref = load_reference()
+    if changed and platform_key() not in ref:
+        raise SystemExit('no reference of %s yet: write the full one first' % platform_key())
     results = {}
-    for name in sorted(scenarios()):
+    for name in sorted(CHANGED if changed else set(scenarios()) - set(CHANGED)):
         runs = []
         for _ in range(repeats):
             mp = pytest.MonkeyPatch()
@@ -209,9 +220,11 @@ def _write(src, repeats):
                              % (name, repeats))
         results[name] = runs[0]
         print('%-20s %6d points  dbFS %s' % (name, runs[0]['points'], runs[0]['dbFS'][:16]))
-    ref = load_reference()
-    ref[platform_key()] = {'commit': head, 'python': platform.python_version(),
-                           'scenarios': results}
+    if changed:
+        ref[platform_key()]['scenarios'].update(results)
+    else:
+        ref[platform_key()] = {'commit': head, 'python': platform.python_version(),
+                               'scenarios': results}
     with open(REFERENCE_PATH, 'w', encoding='utf-8', newline='\n') as fh:
         json.dump(ref, fh, indent=1, sort_keys=True)
         fh.write('\n')
@@ -220,8 +233,12 @@ def _write(src, repeats):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument('--write', action='store_true', required=True)
-    p.add_argument('--src', required=True, help='clean checkout of tag v22.14')
+    what = p.add_mutually_exclusive_group(required=True)
+    what.add_argument('--write', action='store_true')
+    what.add_argument('--write-changed', action='store_true', help='the scenarios of CHANGED, on this tree')
+    p.add_argument('--src', help='clean checkout of tag v22.14 (with --write)')
     p.add_argument('--repeats', type=int, default=2)
     a = p.parse_args()
-    _write(a.src, max(2, a.repeats))
+    if a.write and not a.src:
+        p.error('--write needs --src')
+    _write(os.path.dirname(HERE) if a.write_changed else a.src, max(2, a.repeats), a.write_changed)

@@ -953,7 +953,6 @@ class SampleSet(JSONMixin):
         """PSD of the tile, then into the spectrum. ``deferred`` (V23): this
         runs in the worker thread, beside the reading of the next tile."""
         self._tick('process_start' if deferred else 'got_data')
-        fc = self.center_frequency
 
         offs, Pfull, keep = self.tile_psd(self.raw)
         freqs = offs[keep]
@@ -968,7 +967,7 @@ class SampleSet(JSONMixin):
             if Pn_full.shape == Pfull.shape:
                 Pxx = self.merge_readings(Pn_full[keep], Pxx)
 
-        freqs = freqs + fc
+        freqs = self.on_grid(freqs)
         freqs /= 1e6
 
         self.powers = Pxx
@@ -987,7 +986,6 @@ class SampleSet(JSONMixin):
         a = np.abs(offsets_hz)
         return (a <= half * rs) & (a > gap)
     def calc_expected_freqs(self):
-        freq = self.center_frequency
         scanner = self.scanner
         rs = scanner.sample_rate
         win_size = self.window_size
@@ -998,9 +996,21 @@ class SampleSet(JSONMixin):
         f_expected = np.around(f_expected)
         f_expected = f_expected[self.good_bins_mask(f_expected, rs)]
 
-        f_expected += freq
+        f_expected = self.on_grid(f_expected)
         f_expected /= 1e6
         return f_expected
+    def on_grid(self, offsets_hz):
+        """Frequencies (Hz) of the bins at ``offsets_hz`` from the centre of this tile, on the one grid of
+        the scan (first tile centre + k x bin), so that two tiles name the same bin alike also when a bin is
+        not a whole number of Hz. Whole-Hz bins: centre + offset, as before."""
+        fc = self.center_frequency
+        origin = getattr(self.scanner, 'grid_origin_hz', None)
+        rs, n = float(self.scanner.sample_rate), self.window_size
+        if origin is None or rs % n == 0:
+            return offsets_hz + fc
+        bin_hz = rs / n
+        k = round((fc - origin) / bin_hz) + np.around(offsets_hz / bin_hz)
+        return origin + np.around(k * bin_hz)
     def _serialize(self):
         return {k:getattr(self, k) for k in self._serialize_attrs}
 

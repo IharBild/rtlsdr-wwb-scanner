@@ -4,6 +4,32 @@ Versions up to V22.14 are described in [README.md](README.md).
 
 ## V23.6 (in work)
 
+- The warnings about the sample rate (levels at 2.56 MS/s about 1.4 dB lower, points off the 25 kHz grid, rates above
+  2.56 MS/s) are a card "Sample rate" of "To check", with "Receiver settings". In the status line the next message of the
+  same scan replaced them (PC check of 22.12.2026, V4). The card is made from the settings stored with a scan, so a scan
+  from the history gets it too. RTL-SDR only. Checked in the simulator; on the owner's V4 at 2.56 MS/s (23.12.2026) the card
+  is shown and its button opens the receiver settings.
+- The hint about the 25 kHz grid named a rate that did not help when Window Size was not 96: with 240 it promised 25 kHz
+  points at 2.55 MS/s, where they are 10 kHz apart too (seen on the owner's V4, 23.12.2026). A rate is named only when
+  the points fall on the 25 kHz grid there and do not at the chosen one; with Window Size 240 or 256 there is no hint.
+- Fixes of the audit of 22.12.2026. Found in the simulator and on the owner's V4 (2.56 MS/s, and a range narrower than one tile
+  step); the fixes are checked in the simulator only.
+  - All tiles of a scan lie on one grid of whole FFT bins (step = whole number of bins, readings put on that grid). When the
+    sample rate is not a whole multiple of the window (2.56 MS/s with 96 bins; 2.4 MS/s with 512) overlaps were not averaged bin
+    for bin: pairs of points 10 Hz apart, more noise, a carrier at Start weak, a hole after a tile read again. The scan of
+    470-500 MHz at 2.56 MS/s has 1196 points instead of 1230. At 2.4 MS/s with window 96, 192 and 384 and at 2.05 and 2.55 MS/s with 96
+    the result is bit for bit as before (compared in the simulator). At 2.048 MS/s (bins of 18.79 kHz with the setting 96 or 128)
+    it changes too. The bitwise reference of `uhf_rate_2560` is now taken on
+    this code (`tests/bitwise_scenarios.py --write-changed`); the Windows one was measured on the owner's PC (22.12.2026).
+  - A range narrower than one tile step (under about 0.8 MHz) reads a second tile: its first 50 kHz were the DC gap of the tile.
+  - F5 and Start take a Start / End typed and not confirmed; before the old range was scanned. A field that was not typed in
+    keeps a value finer than it shows.
+  - A zoomed or scrolled graph follows new data: the level axis moves with it, the view stays inside the data. A new
+    scan wholly outside the view (also one opened from a file or a session) is brought into view. A hidden scan is
+    not part of the range of the graph.
+  - A second scan a little wider than the first was cut off at the edge of the frequency axis.
+  - The list at the cursor names only scans that measured that frequency.
+  - File > Quit closes the window as the close button does.
 - `tools/qa_rate_bench.py`: one command on the PC with an RTL-SDR compares the sample rates whose points lie exactly
   25 kHz apart (2400, 2550 and 2875 kHz; 2560 for contrast) on 470-560 MHz: scan time, point step, floor, lost tiles and
   the spread of two scans, order A B C D D C B A. Samples lost on USB can not be measured directly: a raised floor or lost
@@ -12,8 +38,8 @@ Versions up to V22.14 are described in [README.md](README.md).
 - Airspy, Windows: the stream could stop right after a retune ("the Airspy stopped sending samples"): a USB
   transfer put back into the queue by the short-lived thread of the retune was cancelled when that thread ended.
   Every call that does USB I/O while the stream runs is now made by the thread that holds the stream (seen in a
-  `LIBUSB_DEBUG=4` log of 22.12.2026, 3 of 3 stops). Checked on the stand-in; with the fix the owner found the Airspy Mini more stable (23.12.2026, the number of
-  stops was not counted).
+  `LIBUSB_DEBUG=4` log of 22.12.2026, 3 of 3 stops). Checked on the stand-in; with the fix the owner saw no
+  stops (23.12.2026, the length of the run was not noted).
 - Trial driver **scanner-v9** (Windows x64, not the default): the LNA, mixer and VGA codes of the tuner can be set
   separately; `tools/vga_probe.py` measures what moving gain from LNA and mixer into the VGA changes (peaks, floor,
   clipping) against the gain step of the scanner. The scanner itself does not change the VGA; the 29 gain steps write
