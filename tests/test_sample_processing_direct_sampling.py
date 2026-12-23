@@ -2,11 +2,13 @@
 not in the signal path. A second reading "with less gain" reads the same signal, and scaling it back by the gain
 step raised the levels (simulator, tone at 5 MHz: up to 13 dB). Simulator only, not a V3 dongle (TODO-HW)."""
 import logging
+import os
 
 import numpy as np
 import pytest
 
 import sim
+from test_v2215_window import _child, _WINDOW
 from wwb_scanner import models, scan_dll, scan_summary
 from wwb_scanner.ui.pyside import i18n
 
@@ -115,3 +117,51 @@ def test_a_v4_still_reads_a_clipped_tile_again(monkeypatch, tmpdir, tuner, maker
     _, sdr, _ = sim.run_scan(monkeypatch, tmpdir, 3.0, 8.0, auto_gain=True,
                              sdr_kwargs={'air': sim.Air(noise=0.01).tone(5e6, 1.5), 'gain_affects': True})
     assert min(sdr.read_gains) < GAIN
+
+
+_CARD = _WINDOW + r'''
+sys.path.insert(0, TESTS_DIR)
+import sim
+from test_v2215_window import _child, _WINDOW
+from wwb_scanner import models, scan_dll
+from wwb_scanner.scanner import sdrwrapper
+from wwb_scanner.ui.pyside import scanner as ui
+sdrwrapper.RtlSdr = lambda **kw: sim.FakeRtlSdr(air=sim.Air(noise=0.01).tone(5e6, 1.5), read_delay=0.01)
+scan_dll._cache['lib'] = None    # the simulator's handle must not reach librtlsdr
+scan_dll.identify = lambda sdr: models.classify(models.TUNER_R820T, 'Realtek', 'RTL2838UHIDIR')
+ui.ScannerInterface.start_problem = lambda self: ''
+controls = [o for o in win.findChildren(QtCore.QObject)
+            if o.metaObject().indexOfProperty('rangeCount') >= 0
+            and o.metaObject().indexOfSignal('openBands()') >= 0][0]
+def ev(obj, code):
+    expr = QtQml.QQmlExpression(QtQml.QQmlEngine.contextForObject(obj), obj, code)
+    value = qt.js_value(expr.evaluate())
+    assert not expr.hasError(), expr.error().toString()
+    return value
+def below(item):
+    for child in item.childItems():
+        yield child
+        yield from below(child)
+def drawn(name):
+    return [i for i in below(win.contentItem()) if i.objectName() == name]
+ev(controls, "config.scanRanges = ''; config.startFreq = 3.0; config.endFreq = 8.0")
+pump(0.3)
+ev(controls, 'toggleScan()')
+for _ in range(900):
+    pump(0.1)
+    if drawn('remarkCard_overload_direct') and not js('hasRunningScan()'):
+        break
+pump(1.0)
+card, = drawn('remarkCard_overload_direct')
+texts = [i.property('text') for i in below(card) if i.property('text')]
+assert any('direct sampling' in t and '%' not in t for t in texts), texts
+assert not [b for b in drawn('remarkGain_overload_direct') if b.property('visible')]
+assert not drawn('remarkCard_overload') and not drawn('remarkCard_unmeasurable')
+if os.environ.get('SHOT'):
+    win.grabWindow().save(os.environ['SHOT'])
+print('child ok', flush=True)
+'''.replace('TESTS_DIR', repr(os.path.dirname(os.path.abspath(__file__))))
+
+
+def test_the_window_shows_the_card_without_a_gain_button(tmpdir):
+    _child(_CARD, tmpdir)
