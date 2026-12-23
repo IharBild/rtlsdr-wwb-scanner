@@ -13,7 +13,6 @@ graph stay as they were; a strong real signal in the same tile cannot be told
 apart and the text says so)."""
 import logging
 
-import pytest
 
 import sim
 from wwb_scanner.scanner import cleanup

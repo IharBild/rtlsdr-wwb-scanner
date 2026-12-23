@@ -47,11 +47,6 @@ Item {
         queueValueChange();
     }
 
-    function zoomY(factor){
-        yScale.zoom(factor);
-        queueValueChange();
-    }
-
     function zoom(xFactor, yFactor){
         xScale.zoom(xFactor);
         yScale.zoom(yFactor);
@@ -64,23 +59,8 @@ Item {
         queueValueChange();
     }
 
-    function translateX(offset){
-        xScale.translate(offset);
-        queueValueChange();
-    }
-
-    function translateY(offset){
-        yScale.translate(offset);
-        queueValueChange();
-    }
-
     function translateToX(pos){
         xScale.translateTo(pos);
-        queueValueChange();
-    }
-
-    function translateToY(pos){
-        yScale.translateTo(pos);
         queueValueChange();
     }
 

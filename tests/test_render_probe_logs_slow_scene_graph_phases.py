@@ -4,7 +4,6 @@ thread waits for it), the rendering, or the swap, and which graphics API is used
 import logging
 import time
 
-import pytest
 
 from wwb_scanner.ui.pyside.qt import QtCore, QtQuick, QApplication
 

@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 
 from wwb_scanner.scan_objects import Spectrum, SampleArray
-from wwb_scanner.utils import dbmath
 
 
 def mag_from_db(db):

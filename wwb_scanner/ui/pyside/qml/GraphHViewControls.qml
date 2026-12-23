@@ -1,5 +1,4 @@
 import QtQuick 2.0
-import QtQuick.Controls 2.12
 
 // The line that moves the view, under the plot. It stands on the edges of the plot of the graph
 // (trackX / trackWidth, Graph.qml): as wide as the plot.

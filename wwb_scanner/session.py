@@ -32,7 +32,6 @@ from wwb_scanner.utils import dbstore, numpyjson
 logger = logging.getLogger(__name__)
 
 FORMAT = 1
-EXTENSION = '.wwbsession'
 CARD = 'session.json'
 MAX_CARD_BYTES = 4 * 1024 * 1024
 MAX_SCANS = 200

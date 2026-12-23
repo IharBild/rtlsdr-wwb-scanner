@@ -2,7 +2,6 @@
 import numpy as np
 import pytest
 
-import sim
 from test_v221 import store, Recorder, _raw  # noqa: F401  (fixture)
 
 

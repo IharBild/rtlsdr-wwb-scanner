@@ -11,7 +11,7 @@ import pytest
 
 import sim                                  # noqa: F401  (the tests dir on the path)
 from wwb_scanner.scanner import cleanup as C
-from tests.test_v2214_hf import cal_scan, grid, noise, add_line
+from tests.test_v2214_hf import cal_scan, add_line
 
 
 def prof(**kw):

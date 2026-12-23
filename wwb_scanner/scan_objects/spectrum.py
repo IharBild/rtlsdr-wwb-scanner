@@ -270,13 +270,6 @@ class Spectrum(JSONMixin):
     def save_to_dbstore(self, store=None):
         """The number (eid) of the scan in the history (V22.9, audit P3-20: was None)."""
         return (store or _db_store()).add_scan(self)
-    def update_dbstore(self, *attrs):
-        if self.eid is None:
-            return
-        if not len(attrs):
-            attrs = self._serialize_attrs
-        d = {attr:getattr(self, attr) for attr in attrs}
-        _db_store().update_scan(self.eid, **d)
     @classmethod
     def from_dbstore(cls, dbdata=None, eid=None):
         """A scan of the history, by its record or its number (eid).

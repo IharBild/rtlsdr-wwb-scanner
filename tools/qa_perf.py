@@ -14,7 +14,6 @@ import os
 import platform
 import pstats
 import sys
-import threading
 import time
 import tracemalloc
 

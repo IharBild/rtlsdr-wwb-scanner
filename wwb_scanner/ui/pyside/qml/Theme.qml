@@ -21,7 +21,6 @@ QtObject {
     readonly property color panel: dark ? "#0f1418" : "#f5faff"
     readonly property color high: dark ? "#252b2e" : "#e4e9ee"      // surface-container-high: buttons, the selected card
     readonly property color toggleOn: dark ? "#214b61" : "#bde5ff"  // secondary-container: a switch that is on
-    readonly property color onToggle: dark ? "#8ed5ff" : "#004965"
     readonly property color raised: dark ? "#1b2024" : "#e4e9ee"
     readonly property color text: dark ? "#dee3e8" : "#171c20"
     readonly property color accent: dark ? "#38bdf8" : "#00668a"

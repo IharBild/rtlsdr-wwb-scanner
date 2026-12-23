@@ -518,8 +518,6 @@ def vhf_gain_error(fc_hz, gain):
 class FakeLockLib(object):
     """Stands in for the scanner-v4 DLL extras (scan_dll._lib())."""
     def __init__(self):
-        import ctypes
-        self._ct = ctypes
         def pll(dev, late_p, unl_p):
             sdr = FakeRtlSdr.instances[-1] if FakeRtlSdr.instances else None
             if sdr is None:

@@ -40,9 +40,6 @@ logger = logging.getLogger(__name__)
 
 from wwb_scanner.ui.pyside.utils import GenericQObject
 
-# def get_devices():
-#     serials = RtlSdr.get_device_serial_addresses()
-
 
 class TUNER_TYPE(enum.Enum):
     UNKNOWN     = 0
@@ -113,9 +110,6 @@ class DeviceInfo(GenericQObject):
         gains = [g / 10 for g in sdr.gain_values]
         return TUNER_TYPE(tuner_type).name, gains, scan_dll.identify(sdr)
 
-    def _get_info_from_device(self, sdr):
-        self._apply_device(self._read_device(sdr))
-
     def _apply_device(self, info):
         """The entry of the list is set in the window thread (the signals of its properties go to QML)."""
         tuner_name, gains, found = info
@@ -140,15 +134,6 @@ class DeviceInfo(GenericQObject):
             finally:
                 sdr.close()
         self._apply_device(_limited(read))      # 21.12.2026: read with a time limit, applied here
-    def get_info_from_device_serial(self, device_serial):
-        self.device_serial = device_serial
-        if self.device_index is None:
-            self.device_index = _rtlsdr().get_device_index_by_serial(device_serial)
-        sdr = _rtlsdr()(device_serial=device_serial)
-        try:
-            self._get_info_from_device(sdr)
-        finally:
-            sdr.close()
     def __repr__(self):
         return f'<{self.__class__}: {self}>'
     def __str__(self):
@@ -161,7 +146,6 @@ class DeviceInfoList(GenericQObject):
     def __init__(self, *args):
         self._devices = {}
         self._devices_by_index = {}
-        self._devices_by_serial = {}
         super().__init__(*args)
         self.update_devices.connect(self._on_update_devices)
 

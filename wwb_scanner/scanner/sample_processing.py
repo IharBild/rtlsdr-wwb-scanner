@@ -11,7 +11,7 @@ from wwb_scanner.scanner import psd as _psd
 from wwb_scanner.scanner import dsp as _dsp
 # V22.6: own windows (hann, blackmanharris, flattop): scipy is not needed
 from wwb_scanner.scanner import windows as _windows
-from wwb_scanner.scanner.windows import WINDOW_TYPES
+from wwb_scanner.scanner.windows import WINDOW_TYPES  # noqa: F401  (re-export: the tests take it here)
 # V23: pure functions of the V20 - V21.2 handling of strong signals; the old names stay
 # here (a test that replaces one of the constants does it in rtl_heuristics)
 from wwb_scanner.scanner.rtl_heuristics import (
@@ -154,19 +154,7 @@ def can_remeasure(scanner):
     p = other_profile(scanner)
     return p is None or p.supports_gain_remeasure
 
-def next_2_to_pow(val):
-    val -= 1
-    val |= val >> 1
-    val |= val >> 2
-    val |= val >> 4
-    val |= val >> 8
-    val |= val >> 16
-    return val + 1
-
-def calc_num_samples(num_samples):
-    return next_2_to_pow(int(num_samples))
-
-def sort_psd(f, Pxx, onesided=False):
+def sort_psd(f, Pxx):
     return np.fft.fftshift(f), np.fft.fftshift(Pxx)
 
 # ADC overload (V16): share of samples at the 8-bit limit (0 or 255 ->

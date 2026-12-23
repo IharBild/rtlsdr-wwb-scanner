@@ -1,6 +1,4 @@
 import QtQuick 2.0
-import QtQuick.Controls 2.12
-import QtQuick.Layouts 1.11
 
 Item {
     id: root
@@ -14,12 +12,9 @@ Item {
     property alias dataMax: dataExtents.valueMax
     property point origDataMin: Qt.point(0, 1)
     property point origDataMax: Qt.point(0, 1)
-    property alias dataCenter: dataExtents.valueCenter
-    property alias dataZoomFactor: dataExtents.scaleFactor
     property alias viewMin: viewScale.valueMin
     property alias viewMax: viewScale.valueMax
     property alias viewCenter: viewScale.valueCenter
-    property alias viewZoomFactor: viewScale.scaleFactor
     property real defaultZoomIncr: 0.125
     property real scrollIncrFactor: 0.125
     property point scrollIncr: Qt.point(1, 1)

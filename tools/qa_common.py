@@ -22,7 +22,6 @@ CATEGORIES = [
     ('SECURITY', 'Безопасность (Security)'),
     ('ACCEPTANCE', 'Приёмочное (Acceptance)'),
 ]
-CAT_NAMES = dict(CATEGORIES)
 BAD = ('FAIL',)
 STATUS_ORDER = ['FAIL', 'FINDING', 'WARN', 'PARTIAL', 'MANUAL', 'INFO', 'SKIP', 'PASS']
 

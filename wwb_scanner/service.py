@@ -404,9 +404,6 @@ class ScanService(object):
             return self.scanner
         self.result = run_passes(first, passes, view, new_scanner, lambda: self._stop_all,
                                  history=self.history, bus=self.bus)
-    def stop_after_pass(self):
-        """Finish the pass that is running, then stop (multi-pass scans)."""
-        self._stop_all = True
     def stop(self, wait_start=10.):
         """Ask the running scan to end and return at once. V22.8: a scan that
         is still opening the dongle keeps the request itself (audit A6);

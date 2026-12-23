@@ -9,13 +9,13 @@ def is_pathlike(s):
     if '/' in s or '\\' in s:
         try:
             p = pathlib.PurePosixPath(s)
-            uri = p.as_uri()
+            p.as_uri()              # ValueError: not an absolute path
             return True, p
         except ValueError:
             pass
         try:
             p = pathlib.PureWindowsPath(s)
-            uri = p.as_uri()
+            p.as_uri()
             return True, p
         except ValueError:
             pass
@@ -115,7 +115,6 @@ class QObjectThread(QtCore.QObject):
         self.shutdown.emit()
         self.join()
     def join(self):
-        # self.shutdown.emit()
         self._thread.wait()
     def _run(self):
         self.print_debug('starting')

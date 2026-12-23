@@ -20,7 +20,6 @@ import io
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -132,7 +131,6 @@ def pc_environment():
     R.add('PC1', 'SMOKE', 'PASS' if sys.version_info[:2] >= (3, 7) else 'FAIL', 'Python и система',
           'Python %s %d-bit, %s' % (sys.version.split()[0], bits, platform.platform()))
     try:
-        import wwb_scanner
         root = Q.wwb_root()
     except Exception as exc:
         R.add('PC2', 'SMOKE', 'FAIL', 'программа установлена', repr(exc))
@@ -195,7 +193,6 @@ def pc_dll():
 def pc_smoke_scan(out):
     """Real dongle: 10 MHz scan, all export formats, import back."""
     log = os.path.join(out, 'smoke_scan.txt')
-    t0 = time.time()
     txt = run_live([PY, '-u', os.path.abspath(__file__), '--child', 'smoke-scan', '--out', out], log, timeout=300)
     m = re.search(r'SMOKE (\{.*\})', txt)
     if not m:

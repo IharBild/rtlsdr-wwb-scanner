@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from colour_science import de2000, hex2rgb, lin, min_pair, sim
+from colour_science import hex2rgb, lin, min_pair
 from wwb_scanner import bands
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')

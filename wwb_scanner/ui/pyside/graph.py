@@ -136,15 +136,6 @@ GRAPH_DTYPE = np.dtype([
     ('y', np.float64),
 ])
 
-class GraphPoint(QtCore.QPointF):
-    def __init__(self, *args):
-        self._index = 0
-        super().__init__(*args)
-    def _g_index(self): return self._index
-    def _s_index(self, value):
-        self._index = value
-    index = Property(int, _g_index, _s_index)
-
 class GraphTableModel(QtCore.QAbstractTableModel):
     def __init__(self, *args):
         self._data = np.zeros((2,0), dtype=np.float64)
@@ -689,10 +680,6 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             self._spur_marks, self._spurs_cleaned = sm, cleaned
             self._n_marks.emit()
 
-    def _set_from_graph_dtype(self, d_arr):
-        if self.model is None:
-            return
-        self.model.set_from_graph_dtype(d_arr)
     def _on_model_changed(self):
         self._set_series_from_data()
 
@@ -802,7 +789,6 @@ class SpectrumGraphData(QtQuick.QQuickItem):
 
     def _update_data_from_spectrum(self):
         spectrum = self.spectrum
-        dtype = np.dtype(float)
         with spectrum.data_update_lock:
             xy_data = np.zeros(spectrum.sample_data.size, dtype=GRAPH_DTYPE)
             data = spectrum.sample_data.data

@@ -1,7 +1,6 @@
 """Audit 04.12.2026: ``dllpath.prepare`` says in the log when the DLL folder can not be
 used (Windows), and the log tells how many dongles stay open for good (``_ABANDONED``)."""
 import logging
-import os
 
 from wwb_scanner import dllpath
 from wwb_scanner.scanner import sdrwrapper

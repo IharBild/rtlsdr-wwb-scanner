@@ -65,9 +65,6 @@ class EventBus(object):
                 if kind != 'status':          # no loop through the log bridge
                     logger.exception('event callback failed (%s)', kind)
         return event
-    def subscribers(self):
-        with self._lock:
-            return len(self._subs)
 
 
 bus = EventBus()

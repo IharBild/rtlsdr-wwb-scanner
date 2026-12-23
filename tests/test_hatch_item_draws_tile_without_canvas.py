@@ -4,9 +4,8 @@ thread inside QPainter::strokePath; the same build with a flat fill had no pause
 small tile of lines and uses no Canvas."""
 import os
 
-import pytest
 
-from wwb_scanner.ui.pyside.qt import QtCore, QtGui, QtQml, QtQuick, QApplication
+from wwb_scanner.ui.pyside.qt import QtCore, QtGui, QtQuick, QApplication
 
 QML_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        'wwb_scanner', 'ui', 'pyside', 'qml')

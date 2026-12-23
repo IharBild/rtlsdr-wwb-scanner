@@ -8,14 +8,12 @@ the nominal step, so they were off against their neighbours (DAB 211 MHz
 The tests fail on V20.4 (checked); the safety ones (marked) check what must
 stay as it was and use the new names.
 """
-import json
-import os
 
 import numpy as np
 import pytest
 
 import sim
-from wwb_scanner.scanner import gain_cal, sample_processing as sp
+from wwb_scanner.scanner import gain_cal
 
 GAINS = [g / 10. for g in sim.R828D_GAINS]
 

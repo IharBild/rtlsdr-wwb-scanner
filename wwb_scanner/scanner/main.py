@@ -122,9 +122,6 @@ def tile_period(rs, overlap, nfft, keep):
     step_mhz = tile_step(rs, overlap, nfft, keep)[0]
     return int(round(step_mhz * 1e6 / get_freq_resolution(nfft, rs)))
 
-class StopScanner(Exception):
-    pass
-
 # V22.14 (ORCH-03): how often one scan with a gain per band opens a dongle anew
 # after USB errors between the bands (probe, setting the gain)
 MAX_SCAN_REOPENS = 3
@@ -286,7 +283,7 @@ class ScannerBase(JSONMixin):
                     logger.warning('The dongle reaches only %.0f MHz: scan ends there',
                                    MAX_TUNER_FREQ_HZ / 1e6)
                 break
-            sample_set = sample_collection.build_sample_set(float(freq_hz))
+            sample_collection.build_sample_set(float(freq_hz))
             n += 1
             freq_hz = g0 + int(round(n * step_exact))
         if n == 1 and reach is None and end_hz - int(round(mhz_to_hz(freq))) >= _bin_hz(self):

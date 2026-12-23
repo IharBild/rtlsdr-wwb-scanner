@@ -4,9 +4,7 @@ Owner's decision (02.12.2026): a session holds all scans that are on the graph
 now; a scan that is not in the history yet (a file that was imported) is put
 there first. Opening adds the scans of the file to the history as new scans
 and shows them on the graph."""
-import os
 
-import pytest
 
 from tests.test_v2215_window import _WINDOW, _child
 

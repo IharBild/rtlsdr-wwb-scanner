@@ -15,9 +15,7 @@ Item {
     property int channel: 14
     property real bandwidth: 6.0
     property real centerFreq: 473.0
-    property real centerX: x + width / 2
     property real lowerFreq: centerFreq - bandwidth / 2
-    property real upperFreq: centerFreq + bandwidth / 2
     property real maskedX: 0
     property real maskedWidth: 1
     property real parentWidth: 1

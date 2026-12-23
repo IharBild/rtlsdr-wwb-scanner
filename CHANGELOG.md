@@ -2,6 +2,10 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (dead code removed, 23.12.2026)
+- No change in behaviour: unused imports, variables, functions, classes, commented-out lines and the old Eric IDE
+  project file `Rtl WWB Scanner.e4p` are removed; in the QML files unused properties, functions and imports.
+
 ## V23.6 (23.12.2026)
 
 Everything since V23.3; V23.5 was not released on its own and is part of it (below). The owner tried the new functions

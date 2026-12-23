@@ -701,7 +701,6 @@ class WWBLegacyExporter(BaseWWBExporter):
     def build_data(self):
         tree = super(WWBLegacyExporter, self).build_data()
         root = tree.getroot()
-        spectrum = self.spectrum
         attribs = self.attribs
         data_sets = root.find('data_sets')
         data_set = ET.SubElement(data_sets, 'data_set', attribs['data_set'])
@@ -717,7 +716,6 @@ class WWBExporter(BaseWWBExporter):
     def build_data(self):
         tree = super(WWBExporter, self).build_data()
         root = tree.getroot()
-        spectrum = self.spectrum
         data_sets = root.find('data_sets')
         freq_set = ET.SubElement(data_sets, 'freq_set')
         data_set = ET.SubElement(data_sets, 'data_set', self.attribs['data_set'])

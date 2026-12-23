@@ -252,7 +252,6 @@ def qt_message_handler(mode, context, message):
     if levelname is None:
         return
     lvl = getattr(logging, levelname)
-    # show_trace = lvl not in [logging.INFO, logging.DEBUG]
     fn = QtCore.QUrl(context.file)
     try:                         # V18.1 (audit 3.5): empty or qrc: path
         p = Path(fn.toLocalFile()).relative_to(QML_PATH)

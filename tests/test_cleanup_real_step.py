@@ -28,12 +28,6 @@ def tile_psd(x, window):
     return 10 * np.log10(np.fft.fftshift(p) / (FS * (w ** 2).sum()))
 
 
-def tile_step_hz(window):
-    """The step of the tiles as the scanner makes it: 0.65 x fs / 2, whole bins."""
-    res = FS / window
-    return int((0.65 * FS / 2) // res) * int(res) if res == int(res) else (0.65 * FS / 2) // res * res
-
-
 def make_scan(window, lo, hi, tones=(), wide=(), seed=0):
     """(f_mhz, y_db, start, period_bins): tiles of 2.4 MHz, each keeps one step of bins
     around its centre. ``tones``: (MHz, dB over the floor at a 25 kHz point); the tone

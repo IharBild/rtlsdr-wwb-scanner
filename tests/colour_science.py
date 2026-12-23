@@ -1,12 +1,11 @@
 """Colour maths for the tests of the palette: sRGB -> CIELAB, CIEDE2000 and the simulation of colour vision
 deficiency (Machado, Oliveira, Fernandes 2009, severity 1.0). Not used by the program."""
-import numpy as np, math
+import math
 M={'protan':[[0.152286,1.052583,-0.204868],[0.114503,0.786281,0.099216],[-0.003882,-0.048116,1.051998]],
    'deutan':[[0.367322,0.860646,-0.227968],[0.280085,0.672501,0.047413],[-0.011820,0.042940,0.968881]],
    'tritan':[[1.255528,-0.076749,-0.178779],[-0.078411,0.930809,0.147602],[0.004733,0.691367,0.303900]]}
 def hex2rgb(h): h=h.lstrip('#'); return [int(h[i:i+2],16)/255 for i in (0,2,4)]
 def lin(c): return [v/12.92 if v<=0.04045 else ((v+0.055)/1.055)**2.4 for v in c]
-def delin(c): return [12.92*v if v<=0.0031308 else 1.055*max(v,0)**(1/2.4)-0.055 for v in c]
 def lab(rgb_lin):
     r,g,b=rgb_lin
     X=0.4124564*r+0.3575761*g+0.1804375*b; Y=0.2126729*r+0.7151522*g+0.0721750*b; Z=0.0193339*r+0.1191920*g+0.9503041*b
