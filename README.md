@@ -16,9 +16,11 @@ Windows 10/11; macOS app available.
 > [no longer produced](https://www.rtl-sdr.com/rtl-sdr-blog-v4-end-of-line/) (May 2026).
 > Read [Receivers](#receivers-v23) before you order.
 
-![WWB Scanner: RF scan of 470-800 MHz with TV channels and Polish wireless microphone rules (V23.1.1)](docs/images/scanner-window.png)
+![WWB Scanner: RF scan of 470-700 MHz with occupied TV channels, free frequency ranges, a threshold line and Polish wireless microphone rules](docs/images/scanner-window.png)
 
-*A 470–800 MHz scan with TV channels and the Polish rules (screenshot of V23.1.1; the window has changed since).*
+*A 470–700 MHz scan on an RTL-SDR Blog V4: free ranges in green, occupied TV channels between them, the
+Polish rules along the bottom. Screenshot of the current branch; the legend of marks and the short ticks at
+the top come after V23.3.*
 
 ## Contents
 
@@ -102,6 +104,10 @@ For a flat noise floor, calibrate once per gain setting with the antenna removed
   November–December 2026, a planning guide and not a legal document.
 - **Free ranges** below a threshold line, checked against **your own frequencies**.
 - **Max hold:** 2–10 passes, for transmitters that are not on all the time.
+
+![Bands window of WWB Scanner: Shure PSM 300 bands with their status in Poland and a scan plan for three ranges](docs/images/bands-window.png)
+
+*Choose your systems and country: the program shows what is allowed and scans only those ranges.*
 
 **Trust the picture**
 - **Own spurs of the dongle** are hidden; a carrier more than 20 dB above the floor on the same
