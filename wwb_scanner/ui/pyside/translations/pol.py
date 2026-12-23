@@ -695,7 +695,7 @@ MESSAGES = {
     'The gain must be %g-%g dB (it is %r).': 'Wzmocnienie musi wynosić %1-%2 dB (jest %3).',
     'At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not compare them directly.': 'Przy %1 MS/s poziomy są o ok. 1,4 dB niższe niż przy 2,4 MS/s: nie porównuj ich bezpośrednio.',
     'Sample rate %.3f MS/s is above %.2f MS/s, the stable limit of the RTL2832U: the dongle may drop samples and the levels are not comparable with scans at 2.4 MS/s (at 3.2 MS/s they were about 10 dB lower).': 'Próbkowanie %1 MS/s przekracza %2 MS/s, granicę stabilnej pracy RTL2832U: dongle może gubić próbki, a poziomów nie można porównywać ze skanami przy 2,4 MS/s (przy 3,2 MS/s były o około 10 dB niższe).',
-    'At %g MS/s the points are %.3f kHz apart, not 25 kHz: they do not fall on the 25 kHz channel grid. %g MS/s gives 25 kHz points.': 'Przy %1 MS/s punkty są co %2 kHz, nie co 25 kHz: nie trafiają w siatkę kanałów 25 kHz. %3 MS/s daje punkty co 25 kHz.',
+    'At %g MS/s the points are %.3f kHz apart and do not fall on the 25 kHz channel grid. At %g MS/s they do.': 'Przy %1 MS/s punkty są co %2 kHz i nie trafiają w siatkę kanałów 25 kHz. Przy %3 MS/s trafiają.',
     'calibration was made with another tile step': 'kalibrację wykonano z innym krokiem kafelków',
     'the calibration scan is too short': 'skan kalibracji jest za krótki',
     'calibration was made at gain %s, the scan uses %s': 'kalibrację wykonano przy wzmocnieniu %1, skan używa %2',

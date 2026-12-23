@@ -373,8 +373,8 @@ class ScanConfig(Config):
         out += self._grid_hint(r)
         return out
     def _grid_hint(self, rate):
-        """V23.5 (DSP-3): [text] when the bins of a tile are not 25 kHz wide at this rate (the window
-        follows the rate, or is not set), else []."""
+        """V23.5 (DSP-3): [text] when the bins of a tile do not fall on the 25 kHz channel grid at this rate
+        (the window follows the rate, or is not set) and at the nearest rate of whole 25 kHz they do, else []."""
         s = self.sampling
         if rate <= 0:
             return []
@@ -383,18 +383,26 @@ class ScanConfig(Config):
         follows = True if follows is None else bool(follows)
         if w is not None and not follows:
             return []                       # the user set the window: the bin width is theirs
-        try:
-            window = window_size_for(rate) if w is None else effective_window(w, rate, True)
-        except ValueError:
-            return []
-        bin_hz = rate / window if window else 0.
-        if not bin_hz or abs(bin_hz - POINT_HZ) / POINT_HZ < 5e-4:
-            return []
+        def bin_at(r):
+            window = window_size_for(r) if w is None else effective_window(w, r, True)
+            return r / window if window else 0.
+
+        def on_grid(bin_hz):
+            """Is every 25 kHz channel a point: 25 kHz is a whole number of bins."""
+            n = round(POINT_HZ / bin_hz) if bin_hz > 0 else 0
+            return n >= 1 and abs(n * bin_hz - POINT_HZ) / POINT_HZ < 5e-4
+
         better = rate_for_25khz_bins(rate)
         if better <= 0 or abs(better - rate) < 1.:
             return []
-        return ['At %g MS/s the points are %.3f kHz apart, not 25 kHz: they do not fall on the 25 kHz '
-                'channel grid. %g MS/s gives 25 kHz points.' % (rate / 1e6, bin_hz / 1e3, better / 1e6)]
+        try:
+            bin_hz, bin_better = bin_at(rate), bin_at(better)
+        except ValueError:
+            return []
+        if not bin_hz or on_grid(bin_hz) or not on_grid(bin_better):
+            return []
+        return ['At %g MS/s the points are %.3f kHz apart and do not fall on the 25 kHz channel grid. '
+                'At %g MS/s they do.' % (rate / 1e6, bin_hz / 1e3, better / 1e6)]
     def unavailable(self):
         """V23: None, or the text when this kind of scan does not exist for
         the receiver of the settings."""

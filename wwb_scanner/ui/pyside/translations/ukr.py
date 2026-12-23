@@ -695,7 +695,7 @@ MESSAGES = {
     'The gain must be %g-%g dB (it is %r).': 'Підсилення має бути %1-%2 дБ (зараз %3).',
     'At %.2f MS/s the levels are about 1.4 dB lower than at 2.4 MS/s: do not compare them directly.': 'При %1 МС/с рівні приблизно на 1,4 дБ нижчі, ніж при 2,4 МС/с: напряму не порівнюйте.',
     'Sample rate %.3f MS/s is above %.2f MS/s, the stable limit of the RTL2832U: the dongle may drop samples and the levels are not comparable with scans at 2.4 MS/s (at 3.2 MS/s they were about 10 dB lower).': 'Частота дискретизації %1 МС/с вища за %2 МС/с, межу стабільної роботи RTL2832U: донгл може губити відліки, і рівні не можна порівнювати зі сканами при 2,4 МС/с (при 3,2 МС/с вони були приблизно на 10 дБ нижчі).',
-    'At %g MS/s the points are %.3f kHz apart, not 25 kHz: they do not fall on the 25 kHz channel grid. %g MS/s gives 25 kHz points.': 'При %1 МС/с точки йдуть через %2 кГц, а не через 25 кГц: вони не лягають на сітку каналів 25 кГц. %3 МС/с дає точки через 25 кГц.',
+    'At %g MS/s the points are %.3f kHz apart and do not fall on the 25 kHz channel grid. At %g MS/s they do.': 'При %1 МС/с точки йдуть через %2 кГц і не лягають на сітку каналів 25 кГц. При %3 МС/с лягають.',
     'calibration was made with another tile step': 'калібрування зроблено з іншим кроком плиток',
     'the calibration scan is too short': 'скан калібрування закороткий',
     'calibration was made at gain %s, the scan uses %s': 'калібрування зроблено при підсиленні %1, скан використовує %2',

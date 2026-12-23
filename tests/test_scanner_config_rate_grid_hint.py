@@ -42,3 +42,22 @@ def test_no_hint_when_the_window_is_fixed_by_the_user():
     # the user chose a window that does not follow the rate: bins are their decision
     assert not any('25 kHz' in w for w in _cfg(sample_rate=2.56e6, window_size=96,
                                                window_follows_rate=False).warnings())
+
+
+# PC check, 23.12.2026 (V4, Window Size 240): the hint said that 2.55 MS/s gives 25 kHz points, but the points are
+# 10 kHz apart there too. A rate is named only when it really puts the points on the 25 kHz grid.
+@pytest.mark.parametrize('rate', [2.56e6, 2.048e6, 2.88e6])
+@pytest.mark.parametrize('window', [240, 256, 48])
+def test_no_rate_is_named_when_it_would_not_help(rate, window):
+    assert not any('25 kHz' in w for w in _cfg(sample_rate=rate, window_size=window).warnings())
+
+
+def test_no_hint_when_the_points_already_fall_on_the_grid():
+    # 480 bins at 2.4 MS/s follow to 512 at 2.56: 5 kHz, every fifth point is a channel
+    assert not any('25 kHz' in w for w in _cfg(sample_rate=2.56e6, window_size=480).warnings())
+
+
+@pytest.mark.parametrize('rate,bins,suggest', [(2.56e6, '12.488', '2.55'), (2.048e6, '12.488', '2.05')])
+def test_a_finer_window_that_divides_25_khz_keeps_the_hint_without_promising_25_khz_points(rate, bins, suggest):
+    hint, = [w for w in _cfg(sample_rate=rate, window_size=192).warnings() if '25 kHz' in w]
+    assert bins + ' kHz' in hint and suggest + ' MS/s' in hint and '25 kHz points' not in hint
