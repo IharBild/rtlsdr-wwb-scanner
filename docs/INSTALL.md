@@ -35,7 +35,7 @@ CI only (simulator, library build); no scan with a dongle was made there.**
    ```
 
    `-c …/constraints.txt` takes the tested package versions: the same on Windows, on the Mac
-   (macOS 14 and newer) and in the ready-made builds.
+   (macOS 14.4 and newer) and in the ready-made builds.
 
 5. **The scanner's `rtlsdr.dll`.** Unpack the same archive and run, with the environment active:
 

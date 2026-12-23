@@ -1,6 +1,6 @@
 # Changelog
 
-Versions up to V22.14 are described in [README.md](README.md).
+Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## V23.6 (in work)
 
