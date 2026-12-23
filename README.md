@@ -160,6 +160,12 @@ For a flat noise floor, calibrate once per gain setting with the antenna removed
 
 ## Receivers (V23)
 
+<p align="center">
+  <img src="docs/images/receivers.jpg" width="600"
+       alt="Airspy Mini and RTL-SDR Blog V4 USB receivers used with WWB Scanner for wireless mic and IEM frequency scanning">
+  <br><em>Airspy Mini (top) and RTL-SDR Blog V4 (bottom)</em>
+</p>
+
 | Receiver | State | What to know |
 |---|---|---|
 | RTL-SDR Blog V4 | **Tested** | [Out of production](https://www.rtl-sdr.com/rtl-sdr-blog-v4-end-of-line/). Some official resellers may have stock; beware of clones |
