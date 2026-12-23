@@ -1,8 +1,6 @@
 """V23.2, plan 4.3: the marks "seen by one tile only" come back with a scan from the history,
 like the other marks of a scan (image, product, loss, unmeasurable)."""
-import sys
 
-import numpy as np
 
 import test_v228 as t228
 from wwb_scanner.scan_objects import Spectrum

@@ -115,7 +115,6 @@ class QObjectThread(QtCore.QObject):
         self.shutdown.emit()
         self.join()
     def join(self):
-        # self.shutdown.emit()
         self._thread.wait()
     def _run(self):
         self.print_debug('starting')

@@ -128,30 +128,6 @@ def check_npy_header(fp, what='array', max_items=None, max_bytes=None):
     return shape, dtype
 
 
-def load_npz_member(path, key, what=None):
-    """``key`` of the .npz file ``path``, its size checked before it is read
-    (V22.9). A missing key or a damaged archive: ValueError."""
-    import os
-    import zipfile
-    import zlib
-    name = os.path.basename(str(path))
-    what = what or name
-    try:
-        with zipfile.ZipFile(path) as z:
-            member = key + '.npy'
-            if member not in z.namelist():
-                raise ValueError('%s: no %r in the file' % (what, key))
-            with z.open(member) as fp:
-                buf = io.BytesIO(fp.read(1 << 16))
-            check_npy_header(buf, '%s: %s' % (what, key))
-        with np.load(path, allow_pickle=False) as d:
-            return d[key]
-    except zipfile.BadZipFile as exc:
-        raise ValueError('%s: not an .npz file (%s)' % (what, exc))
-    except MemoryError:
-        raise ValueError('%s: too large to load' % what)
-
-
 # V22.14 (audits SEC-03, SEC-NPZ-NAMES, AUD23-05): the limits of a whole .npz
 # file - a scan file of this program has at most a handful of members
 MAX_NPZ_MEMBERS = 64

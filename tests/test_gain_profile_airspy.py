@@ -1,6 +1,5 @@
 """V23: "Suggest gain" of the Airspy Mini, from the built-in profile made of the
 gain surveys of 08.12.2026 (tools/airspy_gain_survey.py)."""
-import numpy as np
 import pytest
 
 from wwb_scanner.scanner import gain_profile

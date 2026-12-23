@@ -435,7 +435,6 @@ def system(out, perf):
     # 1. calibration scan without antenna, full range
     home = TmpDir()          # calibration and scans share one data folder
     tracemalloc.start()
-    t0 = time.time()
     cal, _, dt_cal = sim_scan(31, 1766, tmp=home, gain=29.7, sdr_kwargs={'air': realistic_air(False), 'gain_affects': True})
     peak_cal = tracemalloc.get_traced_memory()[1] / 1e6
     tracemalloc.stop()
@@ -493,8 +492,6 @@ def performance(out, perf, quick):
     import numpy as np
     from wwb_scanner.scanner import cleanup as C
     # P1 one tile
-    import sim
-    from wwb_scanner.scanner.sample_processing import SampleSet
     sc, _, _ = sim_scan(470, 471)
     ss = list(sc.sample_collection.sample_sets.values())[0]
     rng = np.random.RandomState(0)

@@ -46,7 +46,6 @@ def test_S1_usb_error(monkeypatch, tmpdir, method, where, action):
 @pytest.mark.parametrize('method', ['set_center_freq', 'read_samples'])
 def test_S2_hang(monkeypatch, tmpdir, method):
     fault = Fault(method, 'hang', lambda n, f: n == 5, hang_s=3.0)
-    t0 = time.time()
     scanner, sdr, dt = sim.run_scan(monkeypatch, tmpdir, 470, 480, timeout=0.5,
                                     sdr_kwargs={'air': sim.Air(), 'faults': [fault]})
     print('S2 hang in %s: scan ended after %.2f s, aborted %s'
@@ -235,7 +234,7 @@ def test_S10_threads_after_hangs(monkeypatch, tmpdir):
 
 # S11: graph reads the spectrum while the scan writes it
 def test_S11_concurrent_reader(monkeypatch, tmpdir):
-    from wwb_scanner.scanner import sdrwrapper, main
+    from wwb_scanner.scanner import main
     errors, reads = [], [0]
     stop = threading.Event()
     holder = {}

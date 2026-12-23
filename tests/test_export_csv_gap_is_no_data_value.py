@@ -3,7 +3,6 @@ is written as -140.0, the no-data value of .sdb2 (WWB shows it hatched as not sc
 Rows left out were drawn by WWB as a straight line, -120 as a measured level, -1400 gave
 artefacts. Read back, -140 rows are a gap again."""
 import io
-import os
 
 import numpy as np
 

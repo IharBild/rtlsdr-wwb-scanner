@@ -5,7 +5,6 @@ import logging
 import os
 import sys
 import threading
-import types
 
 import numpy as np
 import pytest

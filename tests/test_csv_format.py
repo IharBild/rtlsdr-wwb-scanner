@@ -7,7 +7,6 @@ one decimal, step 25 kHz, one point per frequency, "\\n" line endings.
 import os
 
 import numpy as np
-import pytest
 
 from wwb_scanner.scan_objects import Spectrum, SampleArray
 from wwb_scanner.utils import dbmath

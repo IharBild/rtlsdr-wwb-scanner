@@ -300,9 +300,6 @@ class JsonDB(object):
         return Table(self, name)
     def tables(self):
         return set(self._tables().keys())
-    def drop_table(self, name):
-        with self.changing() as tables:
-            tables.pop(name, None)
 
 
 # V22.8 (external audit B1): marks a scan puts on its spectrum for the graph

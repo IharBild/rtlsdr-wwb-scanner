@@ -1,6 +1,6 @@
 """Screenshot of the real window (for UI work): python tools/ui_shot.py out.png [scan.csv]
 Run under Xvfb (xvfb-run). Uses the installed/importable wwb_scanner and its QML."""
-import os, sys, time
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('QT_QUICK_BACKEND', 'software')
 import qa_ui                                   # portable QML copy + fake dongle

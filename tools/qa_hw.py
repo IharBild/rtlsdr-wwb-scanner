@@ -990,7 +990,6 @@ def h10_gain_steps(lab, s):
     """Auto gain scales a re-measured tile by the nominal gain difference.
     Check on a strong (not clipped) signal how exact the nominal steps are."""
     import numpy as np
-    from wwb_scanner.scanner import cleanup as C
     from wwb_scanner.scanner.sample_processing import clip_ratio
     f, y = s['f'], s['y']
     z = _zone_mask(f, s.get('overload') or [], pad=3.0)
@@ -1090,7 +1089,6 @@ def h10_gain_steps(lab, s):
 @guard('H11', 'чистый скан с антенной (V17)')
 def h11_clean(lab, s):
     import numpy as np
-    from wwb_scanner.scanner import cleanup as C
     info = s['cleanup'] or {}
     raw, y, f = s['raw'], s['y'], s['f']
     if raw is None or not info:
@@ -1230,7 +1228,6 @@ def h13_compare(f, y, plan_bands, ref_gain, before, after):
     ay = np.interp(bf, after['f'], after['y'])
     yi = np.interp(bf, f, y)
     ref = (by + ay) / 2.
-    fl = floor_level(ref)
     strong = (by > floor_level(by) + 20) | (ay > floor_level(ay) + 20)
     stable = strong & (np.abs(by - ay) <= H13_STABLE_DB)
     n_strong, n_stable = int(strong.sum()), int(stable.sum())
@@ -1467,7 +1464,6 @@ def v18_installed():
 def h12_bands(lab, h2):
     """QLX-D G51 + BLX K3E + PSM300 S8 and T11 in one run: only these ranges are
     measured, nothing in the gaps, faster than one range over all of them."""
-    import numpy as np
     s = lab.scan('bands', 470, 865, ranges=BANDS_H12, clean=True, auto_gain=True)
     f = s['f']
     gaps = [(534.0, 606.0), (630.0, 823.0), (832.0, 863.0)]

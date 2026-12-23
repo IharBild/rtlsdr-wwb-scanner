@@ -1,6 +1,5 @@
 """V21.4.1: small items - the peak check in the console (time, every peak),
 tuner I2C counters just before the dongle is closed."""
-import sim
 from wwb_scanner.scanner import sdrwrapper
 from test_v212 import _scan
 

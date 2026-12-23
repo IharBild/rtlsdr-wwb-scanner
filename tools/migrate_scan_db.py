@@ -27,7 +27,7 @@ def main():
 
     import numpy as np
     from wwb_scanner.utils import numpyjson
-    from wwb_scanner.utils.dbstore import db_store, doc_id
+    from wwb_scanner.utils.dbstore import db_store
     import wwb_scanner.scan_objects  # noqa: F401  (registers the JSON decoders)
 
     src = args.src or db_store.LEGACY_SCAN_DB_PATH

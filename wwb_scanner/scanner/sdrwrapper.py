@@ -76,7 +76,6 @@ class SdrWrapper(object):
         self.scanner = kwargs.get('scanner')
         self.enable_scanner_updates = kwargs.get('enable_scanner_updates', True)
         self.device_open = threading.Event()
-        self.device_wait = threading.Event()
         self.device_lock = threading.RLock()
         self._rx = (None, None)       # V22.3: (device, its Receiver)
         self.serial = None            # V22.4: serial number of the open dongle (None: unknown)

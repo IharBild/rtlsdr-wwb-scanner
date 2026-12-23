@@ -3,7 +3,6 @@ import logging
 import os
 import threading
 
-import numpy as np
 import pytest
 
 import sim

@@ -336,7 +336,6 @@ def main():
     # U4: import a 70 000-point CSV into the window
     att = '/mnt/user-data/attachments/050ccbf1-1a7a-5f20-9122-2d859dde1399/387d523b-NEW6-2_SDR_RTL_470-800_test.csv'
     if os.path.exists(att):
-        target = find(win, lambda o: isinstance(o, ui_graph.SpectrumGraphData))
         t0 = time.time()
         try:
             g = ui_graph.SpectrumGraphData()

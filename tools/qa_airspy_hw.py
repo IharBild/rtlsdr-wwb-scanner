@@ -26,7 +26,6 @@ import argparse
 import datetime
 import io
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -163,7 +162,6 @@ def a5_lines(lab, s):
     """Lines at multiples of 6 MHz (those of 12 MHz stronger) after the scan's own cleaning: what is left."""
     import numpy as np
     f, y = s['f'], s['y']
-    floor = np.percentile(y, 20)
     rows = []
     for k in range(80, 133):                     # 480 ... 792 MHz
         c = 6. * k

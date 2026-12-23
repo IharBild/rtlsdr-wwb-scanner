@@ -4,7 +4,6 @@ import os
 import re
 
 import numpy as np
-import pytest
 
 import sim
 from test_v221 import store  # noqa: F401  (fixture)
