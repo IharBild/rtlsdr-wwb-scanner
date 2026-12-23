@@ -43,3 +43,43 @@ def test_two_stops_in_one_scan_do_not_end_it(monkeypatch, home, caplog):
     text = caplog.text
     assert 'stopped sending samples' in text and 'status -1003' in text
     assert 'stream ended' in text and 'transfers' in text and 'MHz' in text
+
+
+def test_stops_with_good_tiles_between_them_do_not_add_up(monkeypatch, home, caplog):
+    """17.12.2026: 4 stops in one scan ended it with the false "unplug and replug" although each
+    time the next tile read well. Only stops in a row (no tile measured between) count."""
+    monkeypatch.setattr(sp, 'REOPEN_PAUSE_S', 0.01)
+    monkeypatch.setattr(airspy, 'RING_SAMPLES', 1)
+    lib = Stops((3, 8, 13, 18, 23), air=sim.Air(noise=0.002))
+    with caplog.at_level(logging.INFO):
+        sc, backend = run(monkeypatch, lib, hi=600.)
+    assert sc.error is None, sc.error
+    f, y = sim.spectrum_arrays(sc)
+    assert f[-1] >= 599.95 and len(backend.made) >= 5 > sp.MAX_REOPENS_OTHER
+    assert 'stopping the scan' not in caplog.text
+
+
+def test_stops_in_a_row_end_the_scan(monkeypatch, home, caplog):
+    monkeypatch.setattr(sp, 'REOPEN_PAUSE_S', 0.01)
+    monkeypatch.setattr(airspy, 'RING_SAMPLES', 1)
+    lib = Stops(set(range(3, 40)), air=sim.Air(noise=0.002))
+    with caplog.at_level(logging.ERROR):
+        run(monkeypatch, lib, hi=500.)
+    assert 'stopping the scan' in caplog.text
+
+
+def test_the_count_of_reopens_is_in_the_status_line(monkeypatch, home, caplog):
+    monkeypatch.setattr(sp, 'REOPEN_PAUSE_S', 0.01)
+    monkeypatch.setattr(airspy, 'RING_SAMPLES', 1)
+    lib = Stops((3, 7), air=sim.Air(noise=0.002))
+    with caplog.at_level(logging.INFO, logger='wwb_scanner.status'):
+        run(monkeypatch, lib, hi=500.)
+    done = [r.getMessage() for r in caplog.records if r.name == 'wwb_scanner.status' and 'done in' in r.getMessage()]
+    assert done and 'USB reopened 2 time(s)' in done[-1]
+
+
+def test_a_scan_without_stops_has_no_reopen_note(monkeypatch, home, caplog):
+    lib = FakeAirspyLib(air=sim.Air(noise=0.002))
+    with caplog.at_level(logging.INFO, logger='wwb_scanner.status'):
+        run(monkeypatch, lib, hi=500.)
+    assert not any('reopened' in r.getMessage() for r in caplog.records)

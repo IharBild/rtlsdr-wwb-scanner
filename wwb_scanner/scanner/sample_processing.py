@@ -455,6 +455,8 @@ MAX_REOPENS = 1
 # V23: the Airspy opens again in about 1 s; its stream stopped twice on the PC in one
 # afternoon (cause not found), so one such stop per scan is not the limit there
 MAX_REOPENS_OTHER = 3
+# 17.12.2026: four stops in one scan ended it with "unplug and replug" though every next tile
+# read well. For the Airspy the limit counts the stops in a row (no tile measured between).
 
 class SampleSet(JSONMixin):
     clip_ratio = 0.
@@ -1134,6 +1136,7 @@ class SampleCollection(JSONMixin):
             # V22.8 (audit A6): Stop came between the start and this line
             self.scanning.clear()
         self.reopened = 0        # V20.4: dongle opened again after a USB error
+        self.reopened_in_row = 0 # ... and since the last tile that was measured
         complete_events = set()
         self.aborted = False
         self.abort_reason = ''
@@ -1179,13 +1182,16 @@ class SampleCollection(JSONMixin):
         again (it often comes back after a few seconds), at most MAX_REOPENS
         (V23: Airspy MAX_REOPENS_OTHER) times per scan and never while a USB call is still stuck.
         Returns True when the scan can go on with the new handle."""
-        limit = MAX_REOPENS if other_profile(self.scanner) is None else MAX_REOPENS_OTHER
-        if getattr(self, 'reopened', 0) >= limit or stuck_usb_calls():
+        other = other_profile(self.scanner) is not None
+        limit = MAX_REOPENS_OTHER if other else MAX_REOPENS
+        used = getattr(self, 'reopened_in_row', 0) if other else getattr(self, 'reopened', 0)
+        if used >= limit or stuck_usb_calls():
             return False
         wrapper = getattr(self.scanner, 'sdr_wrapper', None)
         if wrapper is None or not hasattr(wrapper, 'open_sdr'):
             return False
         self.reopened = getattr(self, 'reopened', 0) + 1
+        self.reopened_in_row = getattr(self, 'reopened_in_row', 0) + 1
         try:
             wrapper.close_sdr()
         except Exception:
@@ -2509,6 +2515,7 @@ class SampleCollection(JSONMixin):
     def on_sample_set_processed(self, sample_set):
         with self._insert_lock:
             self.processed_keys.add(sample_set.center_frequency)
+            self.reopened_in_row = 0
             self.scanner.on_sample_set_processed(sample_set)
     def _serialize(self):
         return {'sample_sets':

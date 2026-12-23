@@ -455,7 +455,8 @@ class ScannerBase(JSONMixin):
                     'Scan %s done in %.0f s, %d tile(s) without data: the scan has a gap at %s MHz%s',
                     what, time.time() - t_start, len(coll.missing_tiles),
                     ', '.join('%.1f' % (k / 1e6) for k in sorted(coll.missing_tiles)[:4]) +
-                    (' ...' if len(coll.missing_tiles) > 4 else ''), self._model_note()[0])
+                    (' ...' if len(coll.missing_tiles) > 4 else ''),
+                    self._model_note()[0] + self._reopen_note(coll))
             else:
                 # V20: a band that lost sensitivity next to a strong signal is
                 # named in the last message (it stays in the status line)
@@ -465,7 +466,13 @@ class ScannerBase(JSONMixin):
                 warn = warn or bool(note and getattr(coll, 'overload_warn', False))
                 (st.warning if warn else st.info)(
                     'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, clean_note,
-                    ('; ' + note) if note else '', limit)
+                    ('; ' + note) if note else '', limit + self._reopen_note(coll))
+    @staticmethod
+    def _reopen_note(coll):
+        """17.12.2026: the dongle that was opened again after a USB error is named in the
+        status line, so a cable or a port that drops is noticed before it ends a scan."""
+        n = getattr(coll, 'reopened', 0)
+        return '; USB reopened %d time(s)' % n if isinstance(n, int) and n else ''
     def _model_note(self):
         """V22.15: (note for the last line of the scan, it is a warning)."""
         model = getattr(getattr(self, 'sdr_wrapper', None), 'model', None)
