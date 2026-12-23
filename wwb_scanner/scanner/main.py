@@ -1068,6 +1068,7 @@ class Scanner(ScannerBase):
     def make_gain_plan(self):
         """Probe the bands of this scan with the open dongle (gain_plan.py)."""
         from wwb_scanner.scanner import gain_plan, gain_cal, cleanup
+        from wwb_scanner.scanner.sample_processing import reads_past_tuner
         sr = self.sample_rate
         def floor_calibrated(g):
             return cleanup.find_profile(g, sr, window=self.window_size)[0] is not None
@@ -1086,7 +1087,8 @@ class Scanner(ScannerBase):
             g0 = float(self.gain)
         return gain_plan.make_plan(rx, self.segments, g0, self.gains, sr, has_floor=has_floor,
                                    drop=drop, should_stop=lambda: bool(self.stop_requested),
-                                   known=known)
+                                   known=known,
+                                   gain_acts=lambda mhz: not reads_past_tuner(self, mhz * 1e6))
     def _usable_receiver(self):
         """V22.9: the receiver, opened anew when a USB error closed it (None:
         the dongle can not be opened again)."""

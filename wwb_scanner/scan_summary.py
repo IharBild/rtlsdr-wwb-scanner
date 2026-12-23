@@ -109,9 +109,11 @@ def _remarks_of_marks(spectrum):
     if bands_:
         out.append(_remark('unmeasurable', 'warning', spans=[(m['lo'], m['hi']) for m in bands_]))
     # a receiver without a second reading (Airspy Mini): the clipped tiles stay as measured
-    clipped = _marks(spectrum, 'overload_bands')
-    if clipped:
-        out.append(_remark('overload', 'warning', spans=[(m['lo'], m['hi']) for m in clipped]))
+    # direct sampling (V3 below 24 MHz): the same mark, a card without advice about the gain
+    for kind, direct in (('overload', False), ('overload_direct', True)):
+        clipped = [m for m in _marks(spectrum, 'overload_bands') if bool(m.get('direct')) == direct]
+        if clipped:
+            out.append(_remark(kind, 'warning', spans=[(m['lo'], m['hi']) for m in clipped]))
     loss = _marks(spectrum, 'loss_bands')
     deaf = [m for m in loss if m.get('db', DEAF_DB) >= DEAF_DB]
     weak = [m for m in loss if m.get('db', DEAF_DB) < DEAF_DB]
