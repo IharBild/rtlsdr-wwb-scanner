@@ -16,11 +16,18 @@ substitute.
 
 The dongle needs the WinUSB driver once per PC
 ----------------------------------------------
-1. Plug in the RTL-SDR dongle.
-2. Download Zadig: https://zadig.akeo.ie
-3. Options > List All Devices; choose "Bulk-In, Interface (Interface 0)"
-   (or "RTL2838UHIDIR"); driver WinUSB; Replace Driver.
-Skip this if SDR# / SDR++ / an earlier install already works on this PC.
+Plug in the RTL-SDR dongle and start the program. If the dongle has no driver
+it can use, the button "Install the driver" appears; Windows then asks for
+administrator rights ("unknown publisher": the helper is not signed). It
+replaces the driver of the dongle's receiver interface (TV programs no longer
+see it) and adds a certificate made on this PC to the trusted certificates of
+Windows. Details and how to undo it: drivers/winusb-helper in the source.
+By hand instead: Zadig (https://zadig.akeo.ie), Options > List All Devices,
+"Bulk-In, Interface (Interface 0)" or "RTL2838UHIDIR", WinUSB, Replace Driver.
+Not needed if SDR# / SDR++ / an earlier install already works on this PC.
+
+The Airspy Mini needs nothing: Windows installs its driver by itself, and the
+library for it (airspy.dll) is in this folder.
 
 Where the data are
 ------------------
@@ -58,7 +65,9 @@ of this version, with the dongle library patches, is at
 the exact revision is in VERSION.txt. The original program:
     https://github.com/nocarryr/rtlsdr-wwb-scanner
 Inside: Python, Qt for Python (PySide6, LGPL v3), numpy (BSD),
-librtlsdr (GPL v2) and libusb (LGPL v2.1, the file COPYING.libusb.LGPL-2.1).
+librtlsdr (GPL v2), libusb (LGPL v2.1, the file COPYING.libusb.LGPL-2.1),
+libairspy (BSD, LICENSE.libairspy) and, in usb-driver, libwdi (LGPL v3,
+COPYING.libwdi.LGPL-3.0 with COPYING.GPL-3.0).
 
 Checking the download
 ---------------------
@@ -81,11 +90,18 @@ WWB Scanner - портативная версия (Windows 10/11, 64 бит)
 bias tee донгла (4,5 В, программа его не включает) их не заменяет.
 
 Драйвер WinUSB для донгла - один раз на каждом ПК
-- Подключите донгл.
-- Скачайте Zadig: https://zadig.akeo.ie
-- Options > List All Devices; выберите "Bulk-In, Interface (Interface 0)"
-  (или "RTL2838UHIDIR"); драйвер WinUSB; Replace Driver.
+Подключите донгл и запустите программу. Если у донгла нет подходящего
+драйвера, появится кнопка "Установить драйвер"; Windows запросит права
+администратора ("неизвестный издатель": помощник не подписан). Меняется
+драйвер приёмного интерфейса донгла (ТВ-программы перестают его видеть), и в
+доверенные сертификаты Windows добавляется сертификат, созданный на этом ПК.
+Подробности и как отменить: drivers/winusb-helper в исходном коде.
+Вручную: Zadig (https://zadig.akeo.ie), Options > List All Devices,
+"Bulk-In, Interface (Interface 0)" или "RTL2838UHIDIR", WinUSB, Replace Driver.
 Не нужно, если на этом ПК уже работают SDR# / SDR++ / прежняя установка.
+
+Для Airspy Mini ничего ставить не нужно: драйвер Windows ставит сама, а
+библиотека (airspy.dll) лежит в этой папке.
 
 Данные
 Всё, что пишет программа, лежит в папке "data" рядом с exe: история сканов,
@@ -111,7 +127,9 @@ WWB Scanner - свободная программа под лицензией GN
 в этой папке): её можно копировать и передавать. Исходный код этой версии
 вместе с патчами библиотеки донгла: https://github.com/IharBild/rtlsdr-wwb-scanner
 (ветка v4-fixes), точная ревизия - в VERSION.txt.
-Лицензия libusb (LGPL v2.1) - файл COPYING.libusb.LGPL-2.1.
+Лицензии: libusb (LGPL v2.1) - COPYING.libusb.LGPL-2.1; libairspy (BSD) -
+LICENSE.libairspy; libwdi (LGPL v3, папка usb-driver) -
+COPYING.libwdi.LGPL-3.0 и COPYING.GPL-3.0.
 
 Проверка скачанного архива
 На странице релиза указан SHA-256 архива (и в файле .sha256).

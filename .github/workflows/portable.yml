@@ -91,6 +91,8 @@ jobs:
           grep -q "portable build: yes" "$app/data/logs/selftest.txt"
           grep -q "OK   data folder: .*WWB-Scanner.data" "$app/data/logs/selftest.txt"
           grep -q "OK   dongle library" "$app/data/logs/selftest.txt"
+          grep -q "OK   Airspy library" "$app/data/logs/selftest.txt"
+          grep -q "OK   driver helper" "$app/data/logs/selftest.txt"
           test -f "$app/rtl-tools/rtl_eeprom.exe"
           test -f "$app/LICENSE"
           grep -q "GNU General Public License" "$app/README_PORTABLE.txt"

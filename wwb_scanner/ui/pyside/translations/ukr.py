@@ -398,6 +398,12 @@ CATALOG = {
     'Refresh': 'Оновити',
     'Own lines of the receiver stay': 'Власні лінії приймача залишилися',
     'No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.': 'Немає калібрування рівня шуму для цих налаштувань: лінії, які створює сам приймач, не приховані й виглядають як передавачі.',
+    'Install the driver': 'Встановити драйвер',
+    'Install the dongle driver': 'Встановлення драйвера донгла',
+    'The dongle has no driver this program can use': 'Донгл не має драйвера, з яким програма може працювати',
+    'The program can install the WinUSB driver for the dongle now. Windows asks for administrator rights. This is needed once on each computer.': 'Програма може зараз встановити драйвер WinUSB для донгла. Windows запитає права адміністратора. Це потрібно один раз на кожному комп’ютері.',
+    'What changes: the driver of the receiver interface of the dongle is replaced (TV programs will no longer see it), and a certificate made on this computer for this driver is added to the trusted certificates of Windows.': 'Що зміниться: буде замінено драйвер приймального інтерфейсу донгла (ТБ-програми перестануть його бачити), а до довірених сертифікатів Windows буде додано сертифікат, створений на цьому комп’ютері для цього драйвера.',
+    'Install': 'Встановити',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -809,4 +815,10 @@ MESSAGES = {
     'The scans are from different receivers.': 'Скани зроблені різними приймачами.',
     'The scans have different gain.': 'У сканів різне підсилення.',
     'Only one of the two scans is cleaned of own spurs.': 'Лише один із двох сканів очищений від власних спурів.',
+    'Installing the dongle driver: confirm the Windows question about administrator rights': 'Встановлення драйвера донгла: підтвердьте запит Windows про права адміністратора',
+    'The WinUSB driver of the dongle is installed. If the program does not find the dongle, unplug it and plug it in again.': 'Драйвер WinUSB для донгла встановлено. Якщо програма не знаходить донгл, вийміть його і вставте знову.',
+    'The dongle already has a driver the program can use': 'Донгл уже має драйвер, з яким програма може працювати',
+    'The driver was not installed: no RTL-SDR dongle found': 'Драйвер не встановлено: RTL-SDR донгл не знайдено',
+    'The driver was not installed: administrator rights were not given': 'Драйвер не встановлено: права адміністратора не отримано',
+    'The driver of the dongle was not installed (code %d). Details: %s. The WinUSB driver can also be set with Zadig.': 'Драйвер донгла не встановлено (код %1). Подробиці: %2. Драйвер WinUSB можна встановити і через Zadig.',
 }

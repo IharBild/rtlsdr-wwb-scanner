@@ -398,6 +398,12 @@ CATALOG = {
     'Refresh': 'Odśwież',
     'Own lines of the receiver stay': 'Własne linie odbiornika pozostały',
     'No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.': 'Brak kalibracji poziomu szumu dla tych ustawień: linie wytwarzane przez sam odbiornik nie są ukryte i wyglądają jak nadajniki.',
+    'Install the driver': 'Zainstaluj sterownik',
+    'Install the dongle driver': 'Instalacja sterownika dongla',
+    'The dongle has no driver this program can use': 'Dongle nie ma sterownika, z którego program może korzystać',
+    'The program can install the WinUSB driver for the dongle now. Windows asks for administrator rights. This is needed once on each computer.': 'Program może teraz zainstalować sterownik WinUSB dla dongla. Windows poprosi o uprawnienia administratora. Trzeba to zrobić raz na każdym komputerze.',
+    'What changes: the driver of the receiver interface of the dongle is replaced (TV programs will no longer see it), and a certificate made on this computer for this driver is added to the trusted certificates of Windows.': 'Co się zmieni: zostanie zastąpiony sterownik interfejsu odbiornika dongla (programy TV przestaną go widzieć), a do zaufanych certyfikatów Windows zostanie dodany certyfikat utworzony na tym komputerze dla tego sterownika.',
+    'Install': 'Zainstaluj',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -809,4 +815,10 @@ MESSAGES = {
     'The scans are from different receivers.': 'Skany pochodzą z różnych odbiorników.',
     'The scans have different gain.': 'Skany mają różne wzmocnienie.',
     'Only one of the two scans is cleaned of own spurs.': 'Tylko jeden z dwóch skanów jest oczyszczony z własnych prążków.',
+    'Installing the dongle driver: confirm the Windows question about administrator rights': 'Instalacja sterownika dongla: potwierdź pytanie Windows o uprawnienia administratora',
+    'The WinUSB driver of the dongle is installed. If the program does not find the dongle, unplug it and plug it in again.': 'Sterownik WinUSB dongla zainstalowany. Jeśli program nie znajduje dongla, odłącz go i podłącz ponownie.',
+    'The dongle already has a driver the program can use': 'Dongle ma już sterownik, z którego program może korzystać',
+    'The driver was not installed: no RTL-SDR dongle found': 'Sterownik nie został zainstalowany: nie znaleziono dongla RTL-SDR',
+    'The driver was not installed: administrator rights were not given': 'Sterownik nie został zainstalowany: brak uprawnień administratora',
+    'The driver of the dongle was not installed (code %d). Details: %s. The WinUSB driver can also be set with Zadig.': 'Sterownik dongla nie został zainstalowany (kod %1). Szczegóły: %2. Sterownik WinUSB można też ustawić programem Zadig.',
 }

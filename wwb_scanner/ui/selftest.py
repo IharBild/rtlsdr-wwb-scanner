@@ -21,6 +21,27 @@ def is_offscreen_font_warning(problem):
     return 'QFontDatabase' in problem or 'missing font family' in problem
 
 
+def windows_extras(line):
+    """The portable build for Windows: the Airspy library loads and the helper that installs the
+    dongle driver is there (tools/portable/build.py puts both in)."""
+    from wwb_scanner import usb_driver
+    from wwb_scanner.receivers import airspy
+    ok = True
+    try:
+        airspy.load_library()
+        line('OK', 'Airspy library')
+    except Exception as exc:
+        ok = False
+        line('FAIL', 'Airspy library', str(exc))
+    helper = usb_driver.helper_path()
+    if helper:
+        line('OK', 'driver helper', helper)
+    else:
+        ok = False
+        line('FAIL', 'driver helper', 'usb-driver\\wwb_usb_driver.exe is missing')
+    return ok
+
+
 def _lines_and_ok(engine, qml_problems):
     from wwb_scanner import dllpath, paths, portable
     from wwb_scanner.ui import launch
@@ -99,6 +120,8 @@ def _lines_and_ok(engine, qml_problems):
     except Exception as exc:
         ok = False
         line('FAIL', 'dongle library', '%s: %s' % (type(exc).__name__, exc))
+    if sys.platform == 'win32' and portable.is_portable():
+        ok = windows_extras(line) and ok
     # dongles
     try:
         from rtlsdr import RtlSdr

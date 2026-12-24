@@ -442,6 +442,7 @@ ApplicationWindow {
                 if (state) {
                     // a receiver plugged in or swapped after the program started
                     device_config.refreshDevices();
+                    usbDriver.check();
                     scanner.start();
                     // V20.8: no graph for a scan that did not start
                     if (scanner.running)
@@ -586,7 +587,9 @@ ApplicationWindow {
         text: statusHub.text
         kind: statusHub.kind
         onOpenDevice: device_config.open()
-        onLookAgain: device_config.refreshDevices()
+        onLookAgain: { device_config.refreshDevices(); usbDriver.check() }
+        driverMissing: usbDriver.needed && !usbDriver.busy && !scanControls.scanRunning
+        onInstallDriver: driverDialog.open()
         onExportAgain: window.askExport()
         onShowDetails: window.showReport()
     }
@@ -605,7 +608,9 @@ ApplicationWindow {
             uiLanguage: language.code
             receiverName: device_config.device ? device_config.device.text : ''
             onOpenDevice: device_config.open()
-            onLookForDevice: device_config.refreshDevices()
+            onLookForDevice: { device_config.refreshDevices(); usbDriver.check() }
+            driverMissing: usbDriver.needed && !usbDriver.busy
+            onInstallDriver: driverDialog.open()
             onOpenBands: bandsDialog.open()
             onOpenSettings: scanControlsDialog.open()
             onStartScan: scanControls.pressStart()
@@ -810,6 +815,13 @@ ApplicationWindow {
         passes: uiSettings.passes
         // the button says "Scan": after its own handler has set the ranges
         onAccepted: if (info.count > 0) Qt.callLater(scanControls.pressStart)
+    }
+
+    // the WinUSB driver of the dongle (wwb_scanner/usb_driver.py): nothing to see where it is not needed
+    UsbDriver {
+        id: usbDriver
+        Component.onCompleted: check()
+        onFinished: function(ok) { if (ok) device_config.refreshDevices() }
     }
 
     StatusHub {
@@ -1067,6 +1079,44 @@ ApplicationWindow {
             console.log('export: unfinished scan exported on request');
             window.openExport();
         }
+    }
+
+    // asked before Windows asks for administrator rights: what will change on the computer
+    AppDialog {
+        id: driverDialog
+        objectName: 'driverDialog'
+        title: qsTr("Install the dongle driver")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, window.width - 40)
+        footer: ButtonBox {
+            Button {
+                text: qsTr("Cancel")
+                focus: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                objectName: 'driverInstall'
+                text: qsTr("Install")
+                highlighted: true
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+        }
+        ColumnLayout {
+            width: parent.width
+            spacing: 10
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("The program can install the WinUSB driver for the dongle now. Windows asks for administrator rights. This is needed once on each computer.")
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("What changes: the driver of the receiver interface of the dongle is replaced (TV programs will no longer see it), and a certificate made on this computer for this driver is added to the trusted certificates of Windows.")
+            }
+        }
+        onAccepted: usbDriver.install()
     }
 
     AppDialog {

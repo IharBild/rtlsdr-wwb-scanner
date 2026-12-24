@@ -10,6 +10,8 @@ Item {
     objectName: 'startGuide'
     property bool darkUi: true
     property string receiver: ''        // '' : no receiver found
+    property bool driverMissing: false  // plugged in, but Windows has no driver for it
+    signal installDriver()
     signal openDevice()
     signal lookAgain()
     signal openBands()
@@ -56,7 +58,15 @@ Item {
             Step {
                 number: 1
                 head: root.receiver ? qsTr("Receiver connected") : qsTr("Plug the receiver in")
-                line: root.receiver ? root.receiver : qsTr("No receiver found yet")
+                line: root.driverMissing ? qsTr("The dongle has no driver this program can use")
+                                         : root.receiver ? root.receiver : qsTr("No receiver found yet")
+                Button {
+                    objectName: 'guideDriver'
+                    visible: root.driverMissing
+                    text: qsTr("Install the driver")
+                    highlighted: true
+                    onClicked: root.installDriver()
+                }
                 Button {
                     objectName: 'guideReceiver'
                     text: root.receiver ? qsTr("Change") : qsTr("Look again")

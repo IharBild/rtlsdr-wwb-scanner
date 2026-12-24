@@ -75,6 +75,8 @@ def register_qml_types():
     aids.register_qml_types()
     from wwb_scanner.ui.pyside import hatch_item
     hatch_item.register_qml_types()
+    from wwb_scanner.ui.pyside import usb_driver_qt
+    usb_driver_qt.register_qml_types()
     from wwb_scanner.ui.pyside import i18n
     i18n.register_qml_types()
 
