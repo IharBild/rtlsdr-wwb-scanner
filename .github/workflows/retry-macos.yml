@@ -42,11 +42,13 @@ jobs:
           missed=$(printf '%s\n' "$ids" | grep -c . || true)
           echo "jobs that got no runner: $missed"
           if [ "$missed" = 0 ]; then echo "nothing to repeat"; exit 0; fi
+          sleep "${RETRY_WAIT:-300}"
+          # 24.12.2026: asked after the pause, not before it. A job of the old commit started again after a
+          # push goes into the same concurrency group and cancels the builds of the new one.
           if [ "$RUN_EVENT" = push ]; then
             head=$(gh api "repos/$GH_REPO/commits/v4-fixes" --jq .sha)
             if [ "$head" != "$RUN_SHA" ]; then echo "a newer commit is there, not repeated"; exit 0; fi
           fi
-          sleep "${RETRY_WAIT:-300}"
           # 17.12.2026 (expert review QA-8): only these jobs, by id. "gh run rerun --failed" started every
           # failed job again, the real failures too, and a test that fails now and then could turn green.
           for id in $ids; do
