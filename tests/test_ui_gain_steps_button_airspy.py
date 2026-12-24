@@ -1,4 +1,4 @@
-"""The button "Calibrate..." of the gain steps is off while an Airspy is the chosen receiver
+"""The button "Calibrate..." of the gain steps is hidden and off while an Airspy is the chosen receiver
 (the gain step calibration does not exist for it), also after a scan ended. The texts beside it
 speak of the built-in table then, not of nominal steps or an 8-bit converter."""
 import os
@@ -44,9 +44,17 @@ air.driver = 'airspy'
 # a chosen receiver with a serial number, as in the program: the calibration lines follow it
 rtl.device_serial, air.device_serial = '00000001', '35AC63DC2B1A5A9F'
 
+# the button is inside the settings window: open it, or nothing in it counts as visible
+dlg = [o for o in win.findChildren(QtCore.QObject)
+       if o.metaObject().className().startswith('ScanControlsDialog_QMLTYPE')]
+assert len(dlg) == 1, dlg
+QtCore.QMetaObject.invokeMethod(dlg[0], 'open'); pump(1.0)
+
 def check(dev, enabled, what):
     si.setProperty('deviceInfo', dev); pump(0.4)
     assert btn.property('enabled') is enabled, what
+    assert btn.property('visible') is enabled, what + ': shown'
+    assert other.property('visible'), what + ': the floor calibration stays'
 
 check(rtl, True, 'RTL-SDR')
 check(air, False, 'Airspy')

@@ -402,6 +402,7 @@ AppDialog {
                         id: calibrateGainsBtn
                         objectName: 'calibrateGainsButton'
                         // the gain step calibration does not exist for the Airspy
+                        visible: root.deviceDriver !== 'airspy'
                         enabled: !root.scanRunning && root.deviceDriver !== 'airspy'
                         text: qsTr("Calibrate...")
                         onClicked: calibrateGainsConfirm.open()
