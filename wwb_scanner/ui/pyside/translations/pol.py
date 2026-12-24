@@ -404,6 +404,8 @@ CATALOG = {
     'The program can install the WinUSB driver for the dongle now. Windows asks for administrator rights. This is needed once on each computer.': 'Program może teraz zainstalować sterownik WinUSB dla dongla. Windows poprosi o uprawnienia administratora. Trzeba to zrobić raz na każdym komputerze.',
     'What changes: the driver of the receiver interface of the dongle is replaced (TV programs will no longer see it), and a certificate made on this computer for this driver is added to the trusted certificates of Windows.': 'Co się zmieni: zostanie zastąpiony sterownik interfejsu odbiornika dongla (programy TV przestaną go widzieć), a do zaufanych certyfikatów Windows zostanie dodany certyfikat utworzony na tym komputerze dla tego sterownika.',
     'Install': 'Zainstaluj',
+    'Tiles where a strong signal comes near the limit of the converter are read again with a lower gain index and scaled back by the built-in gain steps. Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.': 'Kafelki, w których silny sygnał zbliża się do granicy przetwornika, są czytane ponownie z niższym indeksem wzmocnienia i przeliczane według wbudowanej tabeli stopni. Poziomy przy silnych nadajnikach pozostają prawidłowe, a nie skompresowane; skan trwa trochę dłużej.',
+    'The gain steps of the Airspy Mini are a table built into the program, measured on one Airspy Mini (24.12.2026). Overload re-measuring and the peak check use it; there is no calibration to make here.': 'Stopnie wzmocnienia Airspy Mini to tabela wbudowana w program, zmierzona na jednym Airspy Mini (24.12.2026). Korzysta z niej ponowny pomiar przy przesterowaniu i sprawdzanie pików; nie ma tu czego kalibrować.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -821,4 +823,5 @@ MESSAGES = {
     'The driver was not installed: no RTL-SDR dongle found': 'Sterownik nie został zainstalowany: nie znaleziono dongla RTL-SDR',
     'The driver was not installed: administrator rights were not given': 'Sterownik nie został zainstalowany: brak uprawnień administratora',
     'The driver of the dongle was not installed (code %d). Details: %s. The WinUSB driver can also be set with Zadig.': 'Sterownik dongla nie został zainstalowany (kod %1). Szczegóły: %2. Sterownik WinUSB można też ustawić programem Zadig.',
+    'built-in table - no calibration for the Airspy': 'wbudowana tabela - dla Airspy nie ma kalibracji',
 }

@@ -404,6 +404,8 @@ CATALOG = {
     'The program can install the WinUSB driver for the dongle now. Windows asks for administrator rights. This is needed once on each computer.': 'Праграма можа зараз усталяваць драйвер WinUSB для донгла. Windows запытае правы адміністратара. Гэта трэба адзін раз на кожным камп’ютары.',
     'What changes: the driver of the receiver interface of the dongle is replaced (TV programs will no longer see it), and a certificate made on this computer for this driver is added to the trusted certificates of Windows.': 'Што зменіцца: будзе заменены драйвер прыёмнага інтэрфейсу донгла (ТБ-праграмы перастануць яго бачыць), а ў давераныя сертыфікаты Windows будзе дададзены сертыфікат, створаны на гэтым камп’ютары для гэтага драйвера.',
     'Install': 'Усталяваць',
+    'Tiles where a strong signal comes near the limit of the converter are read again with a lower gain index and scaled back by the built-in gain steps. Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.': 'Пліткі, дзе моцны сігнал падыходзіць да мяжы АЦП, чытаюцца нанова з меншым індэксам узмацнення і пералічваюцца паводле ўбудаванай табліцы прыступак. Узроўні каля моцных перадатчыкаў застаюцца правільнымі, а не сціснутымі; скан ідзе крыху даўжэй.',
+    'The gain steps of the Airspy Mini are a table built into the program, measured on one Airspy Mini (24.12.2026). Overload re-measuring and the peak check use it; there is no calibration to make here.': 'Прыступкі ўзмацнення Airspy Mini — гэта табліца, убудаваная ў праграму; яна вымерана на адным Airspy Mini (24.12.2026). Яе выкарыстоўваюць перамер пры перагрузцы і праверка пікаў; каліброўваць тут няма чаго.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -821,4 +823,5 @@ MESSAGES = {
     'The driver was not installed: no RTL-SDR dongle found': 'Драйвер не ўсталяваны: RTL-SDR донгл не знойдзены',
     'The driver was not installed: administrator rights were not given': 'Драйвер не ўсталяваны: правы адміністратара не атрыманы',
     'The driver of the dongle was not installed (code %d). Details: %s. The WinUSB driver can also be set with Zadig.': 'Драйвер донгла не ўсталяваны (код %1). Падрабязнасці: %2. Драйвер WinUSB можна паставіць і праз Zadig.',
+    'built-in table - no calibration for the Airspy': 'убудаваная табліца - для Airspy каліброўкі няма',
 }
