@@ -2,6 +2,19 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
+- Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
+  the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per
+  band stay RTL-SDR only. RTL-SDR as before.
+- Airspy Mini: overload level 0.45 of full scale (was 0.25); gain steps of the built-in profile from the survey of
+  24.12.2026.
+- Checked on one Airspy Mini with the signals on the air (24.12.2026, indices 19 and 21 against 15,
+  `tools/qa_airspy_reread.py`): FM 100-108 MHz read -1.5 and -6.0 dB without the re-reading and +0.7 dB with it, GSM
+  936-942 MHz -3.9 and -9.8 dB without and 0.0 dB with it. Not checked: a transmitter of one's own next to the antenna,
+  a Mac.
+- By the code (not tried): a transmitter that sends in bursts and is silent while the tile is read again can be lost
+  from that tile, as with the RTL-SDR.
+
 ## Unreleased (dead code removed, 23.12.2026)
 - No change in behaviour: unused imports, variables, functions, classes, commented-out lines and the old Eric IDE
   project file `Rtl WWB Scanner.e4p` are removed; in the QML files unused properties, functions and imports.

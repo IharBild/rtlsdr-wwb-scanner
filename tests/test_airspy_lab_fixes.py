@@ -52,15 +52,18 @@ def test_a_new_calibration_says_its_gain_mode(tmp_path, monkeypatch):
 
 def share(amplitude):
     """Share of 'clipped' samples of a carrier of ``amplitude`` as the program
-    gets it: libairspy's float I/Q is half the amplitude at the converter."""
+    gets it, ``amplitude`` of full scale at the converter. The float I/Q keeps that scale:
+    peaks up to 0.69 in the gain survey of 24.12.2026 (before: half of it was assumed)."""
     k = np.arange(100000)
-    iq = 0.5 * amplitude * np.exp(2j * np.pi * 0.1234 * k)
+    iq = amplitude * np.exp(2j * np.pi * 0.1234 * k)
     return sp.clip_ratio(iq, AIRSPY_MINI.clip_level)
 
 
 def test_overload_is_seen_before_the_ceiling_of_the_receiver():
     # measured: the samples of the converter stop at 1400-1550 of 2047
     assert share(1400 / 2048.) >= sp.OVERLOAD_RATIO
+    # 24.12.2026: from a peak of 0.6 strong signals were about 3 dB short
+    assert share(0.6) >= sp.OVERLOAD_RATIO
     # broadcast FM at index 15 with an antenna (529): far from the ceiling
     assert share(529 / 2048.) == 0.
 

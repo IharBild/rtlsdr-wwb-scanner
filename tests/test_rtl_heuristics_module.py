@@ -81,8 +81,10 @@ def _two_carriers_air():            # strong enough for the peak check, no clipp
 @pytest.mark.parametrize('profile,runs', [('rtlsdr', True), ('airspy_mini', False)])
 def test_the_block_runs_only_with_a_second_gain(monkeypatch, profile, runs):
     calls = _watch(monkeypatch)
+    # Airspy: its one-tile second reading (test_airspy_reread_clipped.py) off
+    sampling = ALL_ON if runs else dict(ALL_ON, auto_gain=False, verify_peaks=False)
     for air in (_clipping_air(), _two_carriers_air()):
-        sc, _ = scan(monkeypatch, make(profile, sampling=ALL_ON, processing={'clean_images': True}),
+        sc, _ = scan(monkeypatch, make(profile, sampling=sampling, processing={'clean_images': True}),
                      air)
         assert sc.sample_collection.sample_sets
     if runs:

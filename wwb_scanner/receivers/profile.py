@@ -53,6 +53,10 @@ class DeviceProfile:
     own_line_fixed_grid_mhz: float = 0.
     # a spike at the tuning frequency: the centre of a tile is left to its neighbours
     has_dc_spike: bool = True
+    # a clipped tile is read again with less gain, and narrow peaks next to strong carriers
+    # are checked with less gain (by the level table of the gain index); nothing else of
+    # supports_gain_remeasure (neighbour tiles, image removal, gain per band, step calibration)
+    rereads_clipped: bool = False
 
     def gain_text(self, gain):
         """A gain for the window and the messages, with its unit."""
@@ -106,10 +110,10 @@ AIRSPY_MINI = DeviceProfile(
     # tools/airspy_tail_probe.py), and none beyond 3 in 1500 retunes onto its own 480 MHz
     # line at each rate. Before: 9, from the libairspy code.
     settle_samples=3 * 65536,       # TODO-HW: one receiver, one computer
-    # libairspy's float I/Q is half the amplitude at the converter (its own converter code).
-    # Measured 08.12.2026: the converter's samples stop at 1400-1550 of 2047, below clipping,
-    # so 0.25 (1024 at the converter) is about 3 dB under that ceiling.
-    clip_level=0.25,                # TODO-HW: not checked with a strong transmitter nearby
+    # Of full scale 1.0, |I| or |Q| of libairspy's float samples. Gain survey of 24.12.2026: the
+    # steps of strong signals were whole up to a peak of 0.5, shorter above it (-3 dB from 0.6),
+    # no peak above 0.69. Before: 0.25, from the converter's codes of 08.12.2026.
+    clip_level=0.45,                # TODO-HW: one receiver, no transmitter of our own nearby
     # 08.12.2026, 6 MS/s: a carrier read the same (+-0.2 dB) from -2.5 to +2.0 MHz of the
     # tuning frequency and 5 dB low at +2.5; noise flat within +0.6/-0.2 dB to +-2 MHz.
     usable_bandwidth_ratio=0.68,    # TODO-HW: one receiver; 3 MS/s only partly measured
@@ -120,6 +124,7 @@ AIRSPY_MINI = DeviceProfile(
     gain_max=21,
     gain_model='airspy_index',
     supports_gain_remeasure=False,
+    rereads_clipped=True,           # TODO-HW: never run on a device
     has_ppm=False,
     has_bias_tee=True,
     has_hf_lines=False,

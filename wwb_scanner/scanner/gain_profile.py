@@ -259,6 +259,24 @@ def load_airspy_profile():
         return None
 
 
+def airspy_levels(profile=None):
+    """{sensitivity index: dB over the lowest index of the table}, from the measured steps of
+    the built-in profile (steps_db: key g is the step from g - 1 to g). {} without them.
+    One receiver, one site; one value per step for all frequencies."""
+    profile = profile if profile is not None else load_airspy_profile()
+    steps = (profile or {}).get('steps_db') or {}
+    try:
+        keys = sorted(int(k) for k in steps)
+        if not keys or keys != list(range(keys[0], keys[-1] + 1)):
+            return {}
+        levels = {keys[0] - 1: 0.}
+        for k in keys:
+            levels[k] = round(levels[k - 1] + float(steps[str(k)]), 2)
+    except (TypeError, ValueError):
+        return {}
+    return levels
+
+
 def suggest_airspy(ranges, profile=None):
     """(index, text) for scanning ``ranges``: the most sensitive index at which
     at most MAX_CLIP_NO_AUTO of the tiles clip (the Airspy re-measures nothing)."""

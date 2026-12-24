@@ -1,8 +1,9 @@
 """V23, stage 4: IQ scale, clipping and gain by the receiver profile.
 
-A receiver without ``supports_gain_remeasure`` (Airspy Mini) keeps a clipped
-tile as measured and flags it; nothing of the RTL-SDR reading with a second
-gain runs for it. Its scans here run on the RTL-SDR simulator: only what the
+A receiver without ``supports_gain_remeasure`` (Airspy Mini) with "Overload:
+re-measure" off keeps a clipped tile as measured and flags it; with it on only the
+tile itself is read again (test_airspy_reread_clipped.py), nothing else of the
+RTL-SDR reading with a second gain. Its scans here run on the RTL-SDR simulator: only what the
 program does is tested, not an Airspy, and whether its overload can be
 detected this way is not known (TODO-HW).
 """
@@ -64,7 +65,7 @@ ALL_ON = dict(auto_gain=True, verify_peaks=True, band_gain=True)
 
 
 def test_clipped_tiles_are_kept_and_flagged(monkeypatch, caplog):
-    conf = make('airspy_mini', sampling=ALL_ON, processing={'clean_images': True})
+    conf = make('airspy_mini', sampling=dict(ALL_ON, auto_gain=False, verify_peaks=False), processing={'clean_images': True})
     sc, dev = scan(monkeypatch, conf, strong_air())
     coll = sc.sample_collection
     flagged = [s for s in coll.sample_sets.values() if s.overload]
