@@ -1,0 +1,236 @@
+"""Frequency correction of the dongle measured on 4G LTE and 5G NR cells (what
+"kalibrate-rtl" does with GSM). The signal processing is scanner/cell_dsp.py.
+
+``run`` tunes through the downlink carriers of Europe below 1.7 GHz (LTE bands 20 and 8, the SS
+block raster of NR band n28), takes 0.25 s on each and keeps the cells that show both their
+synchronisation signals. Two or more cells that agree give the correction; it is saved for this
+dongle (``freq_correction.json`` in its calibration folder) and applied by ``SdrWrapper`` when
+the dongle is opened, rounded to whole ppm as librtlsdr takes it. One cell alone is reported and
+not saved. Only the RTL-SDR: the program can not correct the frequency of the Airspy.
+
+Limits: the crystal error must be below 50 ppm (half the 100 kHz carrier raster; more is read as
+another, wrong value), and the TCXO of the RTL-SDR Blog V3 / V4 is within about 1 ppm anyway, so
+there the correction usually rounds to 0 or 1 ppm.
+
+# TODO-HW: not run on a dongle of the project; the capture length, the search range and
+# MAX_SPREAD_PPM were chosen on synthetic signals and public recordings.
+"""
+import datetime
+import io
+import json
+import logging
+import math
+import os
+from collections import namedtuple
+
+import numpy as np
+
+from wwb_scanner import paths
+from wwb_scanner.scanner import cell_dsp
+from wwb_scanner.utils import atomic
+
+logger = logging.getLogger(__name__)
+
+FILE_NAME = 'freq_correction.json'
+MAX_PPM = 50.                   # above this the carrier raster is ambiguous
+CAPTURE_S = 0.25                # read on every carrier
+SETTLE = 16384                  # samples thrown away after the retune
+MAX_SPREAD_PPM = 0.5            # of the cells that agree
+PER_RAT = 3                     # cells of one technology are enough
+CLIP = 0.99                     # a sample this close to full scale is clipped
+CLIP_PART = 0.001
+
+Candidate = namedtuple('Candidate', 'rat tune_hz max_shift_hz')
+Found = namedtuple('Found', 'rat mhz ppm stderr_ppm pci sss_score pss_z')
+Result = namedtuple('Result', 'status ppm correction cells text')
+
+STOPPED_TEXT = 'Measurement of the frequency error stopped.'
+NOT_SUPPORTED_TEXT = 'This receiver has no frequency correction; only the RTL-SDR can be measured.'
+
+
+def _lte(mhz):
+    hz = mhz * 1e6
+    return Candidate('lte', hz, MAX_PPM * 1e-6 * hz + 200e3)
+
+
+def _nr(n):
+    """One tuning for the three SS block positions N x 1200 kHz + 50, 150 and 250 kHz."""
+    hz = n * 1.2e6 + 150e3
+    return Candidate('nr', hz, MAX_PPM * 1e-6 * hz + 100e3)
+
+
+# band 20 (791-821 MHz) every 2.5 MHz, band n28 (758-788 MHz), band 8 (925-960 MHz) every 2.5 MHz;
+# strongest first. A carrier centre off these grids is found when it is within 0.2 MHz.
+CANDIDATES = tuple([_lte(791.0 + 2.5 * k) for k in range(1, 12)]
+                   + [_nr(n) for n in range(632, 657)]
+                   + [_lte(925.0 + 2.5 * k) for k in range(1, 14)])
+
+
+def combine(found):
+    """(status, ppm, cells used). 'ok': two or more cells within MAX_SPREAD_PPM, the largest
+    such group and more than half of all cells; 'one': a single cell; 'disagree'; 'none'."""
+    if not found:
+        return 'none', float('nan'), []
+    if len(found) == 1:
+        return 'one', found[0].ppm, list(found)
+    ordered = sorted(found, key=lambda f: f.ppm)
+    best = []
+    for i, low in enumerate(ordered):
+        group = [f for f in ordered[i:] if f.ppm - low.ppm <= MAX_SPREAD_PPM]
+        if len(group) > len(best):
+            best = group
+    if len(best) < 2 or 2 * len(best) <= len(found):
+        return 'disagree', float('nan'), list(found)
+    return 'ok', float(np.median([f.ppm for f in best])), best
+
+
+# ------------------------------------------------------------------ storage
+
+def file_path(create=False):
+    """In the folder of the active dongle (dongles.py)."""
+    return os.path.join(paths.calibration_dir(create), FILE_NAME)
+
+
+def load():
+    """The saved measurement of the active dongle (dict), or None."""
+    try:
+        with io.open(file_path(), encoding='utf-8') as fh:
+            data = json.load(fh)
+        ppm = float(data['ppm'])
+        if not math.isfinite(ppm) or abs(ppm) > MAX_PPM:
+            return None
+        data['correction'] = int(round(ppm))
+        data['measured'] = str(data.get('measured', ''))
+        return data
+    except (IOError, OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def save(ppm, cells):
+    path = file_path(create=True)
+    data = dict(version=1, ppm=round(float(ppm), 3), correction=int(round(ppm)),
+                measured=datetime.date.today().isoformat(),
+                cells=[dict(rat=c.rat, mhz=c.mhz, ppm=round(c.ppm, 3), pci=c.pci) for c in cells])
+    tmp = path + '.tmp'
+    with io.open(tmp, 'w', encoding='utf-8') as fh:
+        json.dump(data, fh, indent=1)
+        fh.flush()
+        os.fsync(fh.fileno())
+    atomic.commit(tmp, path)
+    return path
+
+
+def clear():
+    """Forget the correction of the active dongle. True when there was one."""
+    try:
+        os.remove(file_path())
+        return True
+    except OSError:
+        return False
+
+
+# ------------------------------------------------------------------ measuring
+
+def measure_capture(iq, candidate, applied_ppm=0.):
+    """``Found`` of the cell in one capture tuned as ``candidate`` says, or None. ``applied_ppm``:
+    the correction the dongle had while it recorded; ``Found.ppm`` is the whole error."""
+    cell = cell_dsp.find_cell(iq, candidate.rat, candidate.tune_hz, candidate.max_shift_hz)
+    if cell is None:
+        return None
+    rest = cell_dsp.error_ppm(candidate.rat, candidate.tune_hz, cell.offset_hz)
+    carrier = cell_dsp.carrier_of(candidate.rat, candidate.tune_hz + cell.offset_hz)
+    return Found(candidate.rat, round(carrier / 1e6, 3), applied_ppm + rest,
+                 cell.stderr_hz / candidate.tune_hz * 1e6, cell.pci, cell.sss_score, cell.pss_z)
+
+
+def _result(found):
+    status, ppm, cells = combine(found)
+    listed = ', '.join('%.2f' % f.ppm for f in sorted(found, key=lambda f: f.ppm))
+    if status == 'none':
+        return Result(status, ppm, None, cells,
+                      'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).')
+    if status == 'disagree':
+        return Result(status, ppm, None, cells,
+                      'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up '
+                      'and measure again.' % listed)
+    if status == 'one':
+        return Result(status, ppm, None, cells,
+                      'Frequency error %+.2f ppm from one cell only: not saved, two are needed.' % ppm)
+    spread = max(f.ppm for f in cells) - min(f.ppm for f in cells)
+    correction = int(round(ppm))
+    return Result(status, ppm, correction, cells,
+                  'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this dongle: '
+                  'correction %+d ppm.' % (ppm, len(cells), spread, correction))
+
+
+def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates=CANDIDATES,
+        store=True, on_capture=None):
+    """Measure with the receiver of the settings ``base`` (not changed) in the calling thread and
+    save an 'ok' result (``store``). Never raises. ``on_progress(text)`` before every carrier,
+    ``on_capture(candidate, iq)`` with its samples."""
+    from wwb_scanner.scanner.sample_processing import (run_with_timeout, dead_buffer, READ_TIMEOUT,
+                                                       TUNE_TIMEOUT)
+    stopped = lambda: should_stop is not None and should_stop()
+    try:
+        if scanner_class is None:
+            from wwb_scanner.scanner.main import Scanner as scanner_class
+        if base.device.get('profile') not in (None, 'rtlsdr'):
+            return Result('unsupported', float('nan'), None, [], NOT_SUPPORTED_TEXT)
+        conf = base.copy()
+        conf.sampling.auto_gain = False
+        conf.sampling.sample_rate = float(cell_dsp.FS)
+        scanner = scanner_class(config=conf, history=None)
+        wrapper = scanner.sdr_wrapper
+        found, clipped, read_ok = [], 0, 0
+        try:
+            wrapper.open_sdr()
+            rx = wrapper.receiver
+            if rx is None:
+                return Result('error', float('nan'), None, [],
+                              'Frequency error not measured: %s' % 'no dongle')
+            if rx.profile is None or not rx.profile.has_ppm:
+                return Result('unsupported', float('nan'), None, [], NOT_SUPPORTED_TEXT)
+            applied = float(scanner.freq_correction or 0.)
+            size = int(CAPTURE_S * cell_dsp.FS) // 1024 * 1024
+            todo = [c for c in candidates
+                    if rx.profile.freq_min_hz <= c.tune_hz <= rx.profile.freq_max_hz]
+            per_rat = {}
+            for k, cand in enumerate(todo):
+                if stopped():
+                    return Result('stopped', float('nan'), None, [], STOPPED_TEXT)
+                if per_rat.get(cand.rat, 0) >= PER_RAT:
+                    continue
+                if on_progress is not None:
+                    on_progress('Measuring the frequency error on 4G/5G cells (%d of %d, %.1f MHz)...'
+                                % (k + 1, len(todo), cand.tune_hz / 1e6))
+                run_with_timeout(rx.tune, TUNE_TIMEOUT, cand.tune_hz)
+                run_with_timeout(rx.read, READ_TIMEOUT, SETTLE)
+                iq = np.asarray(run_with_timeout(rx.read, READ_TIMEOUT, size))
+                if dead_buffer(iq):
+                    continue
+                read_ok += 1
+                if on_capture is not None:
+                    on_capture(cand, iq)
+                part = np.mean(np.maximum(np.abs(iq.real), np.abs(iq.imag)) >= CLIP)
+                clipped += int(part > CLIP_PART)
+                one = measure_capture(iq, cand, applied)
+                if one is not None:
+                    logger.info('cell %s %.3f MHz (PCI %d): %+.3f ppm (+-%.3f), SSS %.2f, PSS z %.0f',
+                                one.rat.upper(), one.mhz, one.pci, one.ppm, one.stderr_ppm,
+                                one.sss_score, one.pss_z)
+                    found.append(one)
+                    per_rat[one.rat] = per_rat.get(one.rat, 0) + 1
+        finally:
+            wrapper.close_sdr()
+        if clipped:
+            logger.warning('%d carrier(s) clipped during the measurement: lower the gain', clipped)
+        if not read_ok:
+            return Result('error', float('nan'), None, [],
+                          'Frequency error not measured: %s' % 'no signal from the dongle')
+        result = _result(found)
+        if result.status == 'ok' and store:
+            save(result.ppm, result.cells)
+        return result
+    except Exception as exc:
+        logger.exception('frequency error measurement')
+        return Result('error', float('nan'), None, [], 'Frequency error not measured: %s' % exc)

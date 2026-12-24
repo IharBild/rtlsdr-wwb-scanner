@@ -1,0 +1,96 @@
+"""The button "Measure ppm (4G/5G)" of the settings window: it is in the QML, it uses the dongle
+like the frequency scale check (no scan meanwhile), closing the window stops it, and its texts
+are translated."""
+import os
+import subprocess
+import sys
+import textwrap
+
+import pytest
+
+import wwb_scanner
+from wwb_scanner.scanner import cell_ppm
+from wwb_scanner.ui.pyside import i18n
+
+QML = os.path.join(os.path.dirname(os.path.abspath(wwb_scanner.__file__)), 'ui', 'pyside', 'qml')
+BUTTON = 'Measure ppm (4G/5G)'
+MESSAGES = [
+    'Measuring the frequency error on 4G/5G cells (%d of %d, %.1f MHz)...',
+    'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).',
+    'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.',
+    'Frequency error %+.2f ppm from one cell only: not saved, two are needed.',
+    'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this dongle: correction %+d ppm.',
+    'Frequency error not measured: %s',
+    'Frequency correction %+d ppm of the 4G/5G measurement of %s.',
+    cell_ppm.STOPPED_TEXT,
+    cell_ppm.NOT_SUPPORTED_TEXT,
+]
+
+
+def test_the_button_is_in_the_settings_file():
+    dlg = open(os.path.join(QML, 'ScanControlsDialog.qml'), encoding='utf-8').read()
+    assert "objectName: 'measurePpmButton'" in dlg and 'qsTr("%s")' % BUTTON in dlg
+    assert 'root.scanner.measureFrequencyError()' in dlg
+    assert dlg.count('measurePpmBtn.enabled = !root.scanner.running && !root.scanner.scaleChecking') == 2
+
+
+@pytest.mark.parametrize('code', ['rus', 'pol', 'ukr', 'bel'])
+def test_texts_are_translated(code):
+    cat = i18n.catalog(code)
+    assert cat.get(BUTTON) and cat[BUTTON] != BUTTON
+    tips = [k for k in cat if k.startswith('Measures the frequency error of the dongle')]
+    assert len(tips) == 1 and cat[tips[0]]
+    msgs = i18n.messages(code)
+    for m in MESSAGES:
+        assert msgs.get(m), m
+
+
+def test_a_message_keeps_its_numbers():
+    got = i18n.translate_message('Frequency error +61.60 ppm from 3 cells (spread 0.16 ppm). '
+                                 'Saved for this dongle: correction +62 ppm.', 'rus')
+    assert '+61.60' in got and '+62' in got and 'Frequency' not in got
+
+
+def test_the_measurement_and_the_scan_exclude_each_other():
+    code = textwrap.dedent('''
+        import sys, types, os, tempfile, threading
+        os.environ['HOME'] = os.environ['USERPROFILE'] = tempfile.mkdtemp(prefix='ppm_')
+        try:
+            import wwb_scanner.ui.pyside.qt
+        except ImportError:
+            print('NO_PYSIDE'); raise SystemExit(0)
+        m = types.ModuleType('rtlsdr')
+        class RtlSdr(object):
+            def __init__(self, *a, **k): raise IOError('No devices found')
+            @staticmethod
+            def get_device_serial_addresses(): return []
+        m.RtlSdr = RtlSdr; m.RtlSdrTcpClient = None
+        sys.modules['rtlsdr'] = m
+        from wwb_scanner.ui.pyside import scanner as ui
+        from wwb_scanner.scanner import cell_ppm
+        s = ui.ScannerInterface()
+        # without a dongle it says why, and does not start a thread
+        s.measureFrequencyError()
+        assert s.scaleChecking is False and s.scaleCheckText != '' and s._scale_thread is None
+        # while it runs no scan starts, and closing the window stops it
+        running = threading.Event()
+        def fake(base, should_stop=None, on_progress=None, **kw):
+            on_progress('Measuring the frequency error on 4G/5G cells (1 of 2, 793.5 MHz)...')
+            running.set()
+            while not should_stop():
+                threading.Event().wait(0.01)
+            return cell_ppm.Result('stopped', 0.0, None, [], cell_ppm.STOPPED_TEXT)
+        cell_ppm.run = fake
+        s.start_problem = lambda: ''
+        s.user_scan_config = lambda: None
+        s.measureFrequencyError()
+        assert running.wait(10) and s.scaleChecking is True and '793.5' in s.scaleCheckText
+        assert s._begin() is False
+        assert s.shutdown(10.0) is True
+        assert s.scaleChecking is False
+        print('OK')
+    ''')
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+    r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, env=env, timeout=120)
+    assert r.returncode == 0, r.stderr[-1500:]
+    assert ('OK' in r.stdout) or ('NO_PYSIDE' in r.stdout), r.stdout + r.stderr[-800:]

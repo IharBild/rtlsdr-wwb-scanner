@@ -2,6 +2,17 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
+- New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py`. The frequency error of the RTL-SDR
+  is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their synchronisation signals. Two or more
+  cells within 0.5 ppm give a correction that is saved for this dongle and applied in whole ppm when it is opened.
+- Without a saved measurement nothing changes. The Airspy is not measured (the program has no correction for it).
+- Limits: the error must be below 50 ppm (above that a wrong value can come out); a correction of the settings is not
+  replaced by the saved one.
+- Checked on synthetic signals, on the dongle simulator and on public recordings of other people's RTL-SDRs
+  (two LTE cells at 796 and 806 MHz gave 61.68 and 61.52 ppm; their true error is not known). Not run on a dongle of
+  the project; no public 5G recording was tried.
+
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
   the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per

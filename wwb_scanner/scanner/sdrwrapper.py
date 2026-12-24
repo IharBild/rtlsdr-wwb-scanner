@@ -259,7 +259,21 @@ class SdrWrapper(object):
             if serial is not None:
                 dongles.use(serial, model=self.model.key if self.model else None)
             report_model(self.model)
+            self._saved_correction()
         return sdr
+    def _saved_correction(self):
+        """The frequency correction measured on 4G/5G cells for this dongle (cell_ppm.py), when
+        the settings ask for none. Without such a measurement nothing changes."""
+        from wwb_scanner.scanner import cell_ppm
+        if not self.enable_scanner_updates or self.scanner.freq_correction not in (0, None):
+            return
+        saved = cell_ppm.load()
+        if saved is None or not saved['correction']:
+            return
+        self.scanner.freq_correction = saved['correction']
+        logging.getLogger('wwb_scanner.status').info(
+            'Frequency correction %+d ppm of the 4G/5G measurement of %s.'
+            % (saved['correction'], saved['measured']))
     @property
     def receiver(self):
         """V22.3: the open dongle as a Receiver (wwb_scanner/receivers)."""
