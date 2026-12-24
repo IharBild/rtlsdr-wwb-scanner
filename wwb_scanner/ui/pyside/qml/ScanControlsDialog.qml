@@ -35,6 +35,7 @@ AppDialog {
     }
     readonly property string floorCalHelp: qsTr("Scan without antenna (about 3 minutes) that records the floor shape and the dongle's own tones. Valid only for the gain and sample rate it was made at: repeat it after changing the gain, the dongle or the driver.")
     readonly property string stepsCalHelp: qsTr("With the antenna connected (about 2 minutes): strong broadcast signals are read at every gain step, up and down. The real steps of a dongle differ from the nominal ones by up to 3-4 dB; Overload re-measuring uses the real ones.")
+    readonly property string airspyStepsHelp: qsTr("The gain steps of the Airspy Mini are a table built into the program, measured on one Airspy Mini (24.12.2026). Overload re-measuring and the peak check use it; there is no calibration to make here.")
     function updateCalibrationText(){
         if (!root.scanner) {
             calibrationLbl.text = '';
@@ -49,7 +50,8 @@ AppDialog {
         floorTip.text = root.floorCalHelp + (c.floorTip ? '\n\n' + qsTr("Now: %1").arg(c.floorTip) : '');
         stepsLbl.text = c.stepsText;
         stepsDot.state_ = c.stepsState;
-        stepsTip.text = root.stepsCalHelp + (c.stepsTip ? '\n\n' + qsTr("Now: %1").arg(c.stepsTip) : '');
+        stepsTip.text = root.deviceDriver === 'airspy' ? root.airspyStepsHelp :
+                        root.stepsCalHelp + (c.stepsTip ? '\n\n' + qsTr("Now: %1").arg(c.stepsTip) : '');
     }
 
     // set in onScannerRunState; the gain steps button is bound to it
@@ -548,7 +550,9 @@ AppDialog {
                         text: qsTr("Overload: re-measure with less gain")
                     }
                     InfoTip {
-                        text: qsTr("Tiles where a strong signal hits the limit of the 8-bit converter are read again at lower gain and scaled back by the real gain difference (Gain steps below). Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.")
+                        text: root.deviceDriver === 'airspy' ?
+                              qsTr("Tiles where a strong signal comes near the limit of the converter are read again with a lower gain index and scaled back by the built-in gain steps. Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.") :
+                              qsTr("Tiles where a strong signal hits the limit of the 8-bit converter are read again at lower gain and scaled back by the real gain difference (Gain steps below). Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.")
                     }
                     BoxCheck {
                         id: bandGainSwitch
