@@ -13,6 +13,8 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
   the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per
   band stay RTL-SDR only. RTL-SDR as before.
+- Airspy Mini: the window names the built-in table for the gain steps (it said "nominal steps") and no longer
+  speaks of an 8-bit converter or a step calibration beside them. The button of that calibration is hidden.
 - Airspy Mini: overload level 0.45 of full scale (was 0.25); gain steps of the built-in profile from the survey of
   24.12.2026.
 - Checked on one Airspy Mini with the signals on the air (24.12.2026, indices 19 and 21 against 15,

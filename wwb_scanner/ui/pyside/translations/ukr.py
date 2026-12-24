@@ -399,6 +399,8 @@ CATALOG = {
     'Refresh': 'Оновити',
     'Own lines of the receiver stay': 'Власні лінії приймача залишилися',
     'No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.': 'Немає калібрування рівня шуму для цих налаштувань: лінії, які створює сам приймач, не приховані й виглядають як передавачі.',
+    'Tiles where a strong signal comes near the limit of the converter are read again with a lower gain index and scaled back by the built-in gain steps. Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.': 'Плитки, де сильний сигнал підходить до межі АЦП, читаються заново з меншим індексом підсилення і перераховуються за вбудованою таблицею ступенів. Рівні біля сильних передавачів залишаються правильними, а не стиснутими; скан триває трохи довше.',
+    'The gain steps of the Airspy Mini are a table built into the program, measured on one Airspy Mini (24.12.2026). Overload re-measuring and the peak check use it; there is no calibration to make here.': 'Ступені підсилення Airspy Mini — це таблиця, вбудована в програму; її виміряно на одному Airspy Mini (24.12.2026). Її використовують перемірювання при перевантаженні та перевірка піків; калібрувати тут нічого.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -811,4 +813,5 @@ MESSAGES = {
     'The scans are from different receivers.': 'Скани зроблені різними приймачами.',
     'The scans have different gain.': 'У сканів різне підсилення.',
     'Only one of the two scans is cleaned of own spurs.': 'Лише один із двох сканів очищений від власних спурів.',
+    'built-in table - no calibration for the Airspy': 'вбудована таблиця - для Airspy калібрування немає',
 }
