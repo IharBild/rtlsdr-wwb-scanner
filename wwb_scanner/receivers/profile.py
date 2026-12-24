@@ -53,6 +53,10 @@ class DeviceProfile:
     own_line_fixed_grid_mhz: float = 0.
     # a spike at the tuning frequency: the centre of a tile is left to its neighbours
     has_dc_spike: bool = True
+    # a clipped tile is read again with less gain, and narrow peaks next to strong carriers
+    # are checked with less gain (by the level table of the gain index); nothing else of
+    # supports_gain_remeasure (neighbour tiles, image removal, gain per band, step calibration)
+    rereads_clipped: bool = False
 
     def gain_text(self, gain):
         """A gain for the window and the messages, with its unit."""
@@ -120,6 +124,7 @@ AIRSPY_MINI = DeviceProfile(
     gain_max=21,
     gain_model='airspy_index',
     supports_gain_remeasure=False,
+    rereads_clipped=True,           # TODO-HW: never run on a device
     has_ppm=False,
     has_bias_tee=True,
     has_hf_lines=False,

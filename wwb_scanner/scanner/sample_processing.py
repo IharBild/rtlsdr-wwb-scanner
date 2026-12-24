@@ -154,6 +154,31 @@ def can_remeasure(scanner):
     p = other_profile(scanner)
     return p is None or p.supports_gain_remeasure
 
+def gain_levels(scanner):
+    """{gain index: dB} for a receiver whose gain is an index (Airspy); None for a gain
+    given in dB (the RTL-SDR); {} when there is no table for the index."""
+    p = other_profile(scanner)
+    if p is None or p.gain_model != 'airspy_index':
+        return None
+    from wwb_scanner.scanner import gain_profile
+    return gain_profile.airspy_levels()
+
+def gain_db(g, levels):
+    """The gain value ``g`` in dB (``levels``: gain_levels), None when the table has not it."""
+    if levels is None:
+        return float(g)
+    if abs(float(g) - round(float(g))) > 1e-6:
+        return None
+    return levels.get(int(round(float(g))))
+
+def can_reread(scanner):
+    """True when one tile can be read again with less gain: a clipped tile and the peak
+    check. More than that (neighbour tiles, images, gain per band) asks can_remeasure."""
+    p = other_profile(scanner)
+    if p is None or p.supports_gain_remeasure:
+        return True
+    return p.rereads_clipped and bool(gain_levels(scanner))
+
 def sort_psd(f, Pxx):
     return np.fft.fftshift(f), np.fft.fftshift(Pxx)
 
@@ -644,8 +669,7 @@ class SampleSet(JSONMixin):
         sweeps, per_sweep = self.raw.shape
         other = other_profile(self.scanner)     # V23: None for the RTL-SDR
         engine = _dsp.backend_of(self.scanner)
-        self.clip_ratio = (engine.clip_ratio(iq) if other is None else
-                           engine.clip_ratio(iq, other.clip_level))
+        self.clip_ratio = self._clip_share(iq)
         self.raw_normal = None
         try:        # V23.5 (DSP-9): headroom at the gain of the scan, before a re-reading with less gain
             self.rms_dbfs, self.high_ratio = headroom(
@@ -668,6 +692,12 @@ class SampleSet(JSONMixin):
             self.process_samples()
         else:
             dispatch(self)
+    def _clip_share(self, x):
+        """Share of the samples at the limit of this receiver."""
+        engine = _dsp.backend_of(self.scanner)
+        other = other_profile(self.scanner)
+        return engine.clip_ratio(x) if other is None else engine.clip_ratio(x, other.clip_level)
+
     @property
     def overload(self):
         """V23: the tile clipped and the receiver can not read it again with
@@ -684,7 +714,7 @@ class SampleSet(JSONMixin):
         return abs(self.center_frequency - LO_LEAK_HZ) <= half
 
     def _auto_gain_enabled(self):
-        if not can_remeasure(self.scanner):
+        if not can_reread(self.scanner):
             return False
         try:
             return bool(self.scanner.sampling_config.get('auto_gain'))
@@ -707,11 +737,20 @@ class SampleSet(JSONMixin):
             pass
         if not gains:
             return iq
+        levels = gain_levels(self.scanner)
+        if levels is None:
+            candidates = self.lower_gain_steps(g0, gains)
+        else:       # an index: the steps are chosen in dB
+            by_db = {gain_db(g, levels): g for g in gains if gain_db(g, levels) is not None}
+            d0 = gain_db(g0, levels)
+            if d0 is None:
+                return iq       # no measured step down from this gain
+            candidates = [by_db[d] for d in self.lower_gain_steps(d0, sorted(by_db))]
         first = self.clip_ratio
         best = None
         tried = []
         try:
-            for g in self.lower_gain_steps(g0, gains):
+            for g in candidates:
                 if best is not None and g >= best[1]:
                     continue
                 run_with_timeout(setattr, TUNE_TIMEOUT, rx, 'gain', g)
@@ -724,7 +763,7 @@ class SampleSet(JSONMixin):
                 self.check_budget()
                 if dead_buffer(x):
                     continue
-                cr = _dsp.backend_of(scanner).clip_ratio(x)
+                cr = self._clip_share(x)
                 tried.append((x, g_set, cr))
                 best = (x, g_set, cr)
                 if cr < OVERLOAD_RATIO:
@@ -747,14 +786,21 @@ class SampleSet(JSONMixin):
         x, g_set, cr = best
         self.clip_ratio_first = first
         self.clip_ratio = cr
-        self.nominal_drop = g0 - g_set
         self.gain_drop = self.real_drop(g0, g_set)
+        self.nominal_drop = g0 - g_set if levels is None else self.gain_drop
         self.low_gain = g_set
         return np.asarray(x) * (10. ** (self.gain_drop / 20.))
 
     def real_drop(self, g_hi, g_lo):
         """V20.5: real gain difference at this tile (gain step table of
-        Scan settings > Calibrate gain steps), nominal without a table."""
+        Scan settings > Calibrate gain steps), nominal without a table.
+        Airspy: from the step table of the gain index."""
+        levels = gain_levels(self.scanner)
+        if levels is not None:
+            a, b = gain_db(g_hi, levels), gain_db(g_lo, levels)
+            if a is None or b is None:      # never a difference of indices as dB
+                raise ValueError('no measured gain step between %s and %s' % (g_hi, g_lo))
+            return a - b
         try:
             from wwb_scanner.scanner import gain_cal
             d = gain_cal.real_drop(g_hi, g_lo, self.center_frequency,
@@ -788,7 +834,7 @@ class SampleSet(JSONMixin):
         if x is None or dead_buffer(x):
             return False
         engine = _dsp.backend_of(self.scanner)
-        cr = engine.clip_ratio(x)
+        cr = self._clip_share(x)
         drop = self.real_drop(g0, g_low)        # V20.5 (nominal without a table)
         self.nominal_drop = float(g0) - float(g_low)
         x = engine.iq_to_complex(x[:sweeps * per_sweep]) * (10. ** (drop / 20.))
@@ -827,7 +873,7 @@ class SampleSet(JSONMixin):
         engine = _dsp.backend_of(self.scanner)
         if x is None or dead_buffer(x):
             return None
-        if engine.clip_ratio(x) >= OVERLOAD_RATIO:
+        if self._clip_share(x) >= OVERLOAD_RATIO:
             self.check_clipped = True
             return None
         x = engine.iq_to_complex(x[:sweeps * per_sweep])
@@ -1279,7 +1325,7 @@ class SampleCollection(JSONMixin):
         self.neighbours_skipped = 0
         if self.aborted or not self.scanning.is_set():
             return
-        zones = self.carrier_zones()
+        zones = self.carrier_zones() if can_remeasure(self.scanner) else []
         if not zones:
             self.finish_low_gain()
             return
@@ -1474,7 +1520,8 @@ class SampleCollection(JSONMixin):
         except Exception:
             logger.exception('product check failed')
         try:
-            self._raise_deaf_tiles(zones, far_keys)
+            if can_remeasure(getattr(self, 'scanner', None)):
+                self._raise_deaf_tiles(zones, far_keys)
         except Exception:
             logger.exception('deafness check failed')
         self.zone_floors = [(z, zone_floor.get(id(z))) for z in zones]
@@ -1627,7 +1674,7 @@ class SampleCollection(JSONMixin):
     # ------------------------------------------------------------ V21.2
     def _verify_enabled(self):
         sc = self.scanner
-        if not can_remeasure(sc):
+        if not can_reread(sc):
             return False
         try:
             if not bool(sc.sampling_config.get('verify_peaks')):
@@ -1774,16 +1821,27 @@ class SampleCollection(JSONMixin):
             gains = sorted(float(g) for g in scanner.gains)
         except Exception:
             gains = []
-        lower = [g for g in gains if g <= g0 - VERIFY_DROP_DB + 0.5]
+        levels = gain_levels(scanner)
+        gains = [g for g in gains if gain_db(g, levels) is not None]
+        d0 = gain_db(g0, levels)
+        lower = [] if d0 is None else [g for g in gains
+                                       if gain_db(g, levels) <= d0 - VERIFY_DROP_DB + 0.5]
         g_low = lower[-1] if lower else (gains[0] if gains else None)
-        if g_low is None or g0 - g_low < VERIFY_MIN_DROP_DB - 0.05:
-            self.peak_check_info = ('peaks next to strong carriers not checked: the gain %.1f dB '
-                                    'is too low for a reading with %.0f dB less' % (g0, VERIFY_DROP_DB))
+        if (d0 is None or g_low is None
+                or d0 - gain_db(g_low, levels) < VERIFY_MIN_DROP_DB - 0.05):
+            if levels is None:
+                self.peak_check_info = (
+                    'peaks next to strong carriers not checked: the gain %.1f dB '
+                    'is too low for a reading with %.0f dB less' % (g0, VERIFY_DROP_DB))
+            else:
+                self.peak_check_info = (
+                    'peaks next to strong carriers not checked: gain index %d is too low '
+                    'for a reading with %.0f dB less' % (round(g0), VERIFY_DROP_DB))
             logger.info(self.peak_check_info)
             return
         keys = sorted(keep_tiles)
         events.console('checking %d peak(s) next to strong carriers with %.1f dB less gain (%d tile(s))'
-              % (len(cl), g0 - g_low, len(keys)))
+              % (len(cl), d0 - gain_db(g_low, levels), len(keys)))
         reads = {k: {} for k in keys}
         clipped = {k: set() for k in keys}     # V22.15: readings that clipped
         low_of = {}                            # V22.15: low gain set per tile (deeper steps)
@@ -1880,7 +1938,8 @@ class SampleCollection(JSONMixin):
         prods = [c for c in out if c['kind'] == 'product']
         n_real = len([c for c in out if c['kind'] == 'real'])
         self.peak_check_clipped = len([c for c in out if c['kind'] == 'clipped'])
-        self.peak_check_low_drop = max([g0 - g_set_low] + [g0 - g for g in low_of.values()])
+        self.peak_check_low_drop = max(d0 - gain_db(g, levels)
+                                       for g in [g_set_low] + list(low_of.values()))
         self.peak_check_seconds = time.monotonic() - t_check
         events.console('peak check: %d product(s) of the dongle, %d real, %d not clear (%.1f s)'
               % (len(prods), n_real, len(out) - len(prods) - n_real, self.peak_check_seconds))
@@ -1908,7 +1967,10 @@ class SampleCollection(JSONMixin):
                     and all(n in reads[k] for n in ('l1', 'n2', 'l2'))]
             if not todo:
                 break
-            lower = [g for g in gains if g <= g0 - extra + 0.5 and g < last - 0.05]
+            levels = gain_levels(self.scanner)
+            d0 = gain_db(g0, levels)
+            lower = [g for g in gains if gain_db(g, levels) <= d0 - extra + 0.5
+                     and gain_db(g, levels) < gain_db(last, levels) - 0.05]
             if not lower:
                 break
             g = lower[-1]
@@ -1921,7 +1983,7 @@ class SampleCollection(JSONMixin):
                 g_set = g
             last = g_set
             events.console('peak check: %d tile(s) clipped with less gain, read with %.1f dB less'
-                           % (len(todo), g0 - g_set))
+                           % (len(todo), d0 - gain_db(g_set, levels)))
             new = {k: {} for k in todo}
             clip = {k: set() for k in todo}
             for name in ('l1', 'l2'):
@@ -2162,6 +2224,7 @@ class SampleCollection(JSONMixin):
         try:
             if not can_remeasure(getattr(self, 'scanner', None)):
                 self._report_flagged_overload()
+                self._report_rereads()
                 return
             try:
                 self._report_overload()
@@ -2456,11 +2519,30 @@ class SampleCollection(JSONMixin):
             lo_r, hi_r = -1e9, 1e9
         return [(max((a - half) / 1e6, lo_r), min((b + half) / 1e6, hi_r), r) for a, b, r in groups]
 
+    def _report_rereads(self):
+        """A receiver that reads again only one tile at a time (Airspy): the bands where the
+        second reading lost sensitivity and the products found by the peak check, added to
+        what _report_flagged_overload said."""
+        if not (any(s.powers_low is not None for s in self.sample_sets.values())
+                or getattr(self, 'peak_checks', None)):
+            return
+        note, warn = self.overload_note, self.overload_warn
+        self._note_sensitivity()
+        self.overload_note = '; '.join(t for t in (note, self.overload_note) if t)
+        self.overload_warn = warn or self.overload_warn
+
     def _report_flagged_overload(self):
-        """V23: a receiver without a second reading: the clipped tiles are
-        counted and named, nothing is changed. Whether clipping seen this way
-        is a reliable sign of overload is not known for such a receiver."""
+        """V23: a receiver without the whole second reading: the tiles that clipped are
+        counted and named. Those not read again (the switch off, or no lower gain) are
+        kept as measured. Whether clipping seen this way is a reliable sign of overload
+        is not known for such a receiver."""
         self.sensitivity = []
+        self.remeasured = sorted(k for k, s in self.sample_sets.items()
+                                 if s.gain_drop > 0 and s.clip_ratio < OVERLOAD_RATIO)
+        if self.remeasured:
+            drops = [self.sample_sets[k].gain_drop for k in self.remeasured]
+            logger.info('Overload: %d tile(s) measured again with %.0f-%.0f dB less gain (gain '
+                        'steps of one receiver)', len(drops), min(drops), max(drops))
         bad = sorted((k, s.clip_ratio) for k, s in self.sample_sets.items() if s.overload)
         if not bad:
             return
@@ -2470,9 +2552,12 @@ class SampleCollection(JSONMixin):
         if spectrum is not None:
             spectrum.overload_bands = [{'lo': float(lo), 'hi': float(hi), 'clip': float(r)}
                                        for lo, hi, r in self.overload]
-        self.overload_note = ('%d tile(s) overloaded at %s, kept as measured: lower the gain '
-                              'or move the antenna away' % (len(bad), self._mhz_at(self.overload)))
         self.overload_warn = True
+        kept = [k for k, _ in bad if not self.sample_sets[k].gain_drop > 0]
+        if not kept:        # all read again and still clipped: _note_sensitivity says it
+            return
+        self.overload_note = ('%d tile(s) overloaded at %s, kept as measured: lower the gain '
+                              'or move the antenna away' % (len(kept), self._mhz_at(self.overload)))
         logger.warning('Overload: %s (up to %.1f %% of samples clipped)', self.overload_note,
                        100. * max(r for _, r in bad))
 
