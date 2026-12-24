@@ -400,6 +400,8 @@ CATALOG = {
     'Refresh': 'Odśwież',
     'Own lines of the receiver stay': 'Własne linie odbiornika pozostały',
     'No floor calibration for these settings: lines the receiver makes itself are not hidden and look like transmitters.': 'Brak kalibracji poziomu szumu dla tych ustawień: linie wytwarzane przez sam odbiornik nie są ukryte i wyglądają jak nadajniki.',
+    'Tiles where a strong signal comes near the limit of the converter are read again with a lower gain index and scaled back by the built-in gain steps. Levels near strong transmitters stay right instead of compressed; the scan takes a little longer.': 'Kafelki, w których silny sygnał zbliża się do granicy przetwornika, są czytane ponownie z niższym indeksem wzmocnienia i przeliczane według wbudowanej tabeli stopni. Poziomy przy silnych nadajnikach pozostają prawidłowe, a nie skompresowane; skan trwa trochę dłużej.',
+    'The gain steps of the Airspy Mini are a table built into the program, measured on one Airspy Mini (24.12.2026). Overload re-measuring and the peak check use it; there is no calibration to make here.': 'Stopnie wzmocnienia Airspy Mini to tabela wbudowana w program, zmierzona na jednym Airspy Mini (24.12.2026). Korzysta z niej ponowny pomiar przy przesterowaniu i sprawdzanie pików; nie ma tu czego kalibrować.',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -820,4 +822,5 @@ MESSAGES = {
     'The scans are from different receivers.': 'Skany pochodzą z różnych odbiorników.',
     'The scans have different gain.': 'Skany mają różne wzmocnienie.',
     'Only one of the two scans is cleaned of own spurs.': 'Tylko jeden z dwóch skanów jest oczyszczony z własnych prążków.',
+    'built-in table - no calibration for the Airspy': 'wbudowana tabela - dla Airspy nie ma kalibracji',
 }

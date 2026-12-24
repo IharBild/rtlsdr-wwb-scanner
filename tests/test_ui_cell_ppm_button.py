@@ -31,7 +31,11 @@ def test_the_button_is_in_the_settings_file():
     dlg = open(os.path.join(QML, 'ScanControlsDialog.qml'), encoding='utf-8').read()
     assert "objectName: 'measurePpmButton'" in dlg and 'qsTr("%s")' % BUTTON in dlg
     assert 'root.scanner.measureFrequencyError()' in dlg
-    assert dlg.count('measurePpmBtn.enabled = !root.scanner.running && !root.scanner.scaleChecking') == 2
+    # off while a scan or a check runs, not shown for the Airspy (it has no frequency correction)
+    block = dlg[dlg.index('// the ppm correction of this dongle'):dlg.index("objectName: 'measurePpmButton'")]
+    assert "visible: root.deviceDriver !== 'airspy'" in block
+    assert '!root.scanRunning && !root.scanner.scaleChecking' in dlg
+    assert 'measurePpmBtn.enabled =' not in dlg             # an assignment would end the binding
 
 
 @pytest.mark.parametrize('code', ['rus', 'pol', 'ukr', 'bel'])

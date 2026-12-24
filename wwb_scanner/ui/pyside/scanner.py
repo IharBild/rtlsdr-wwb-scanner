@@ -635,7 +635,12 @@ class ScannerInterface(GenericQObject):
         except Exception as exc:
             out.update(floorState='warn', floorText='can not be read: %s' % exc, floorTip='')
         try:
-            out.update(_steps_info(gain_cal, sr))
+            if _profile_key(self.deviceInfo) is not None:
+                # the Airspy has no gain step calibration: its steps are a built-in table
+                out.update(stepsState='none', stepsText='built-in table - no calibration for the Airspy',
+                           stepsTip='')
+            else:
+                out.update(_steps_info(gain_cal, sr))
         except Exception as exc:
             out.update(stepsState='warn', stepsText='can not be read: %s' % exc, stepsTip='')
         # V23.1: the window shows these texts in its language
