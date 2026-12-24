@@ -428,8 +428,8 @@ class AirspyReceiver(Receiver):
 
     def _samples(self, data):
         """The float32 I/Q ``data`` as ``sample_dtype``, limited to +-1.
-        libairspy's float I/Q is half the amplitude at the converter, so the
-        limit is not reached in practice (AIRSPY_MINI.clip_level)."""
+        The float I/Q has the scale of the converter (peaks up to 0.69 in the gain survey
+        of 24.12.2026; AIRSPY_MINI.clip_level), so the limit is not reached in practice."""
         x = np.frombuffer(data, dtype=np.float32)
         if self.sample_dtype is np.complex64:
             if x.size:      # a view of the received bytes; copied only to limit it

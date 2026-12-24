@@ -2,7 +2,7 @@
 
 On a stand-in for libairspy whose signal follows the gain index by the built-in level table
 and clips like a converter. Nothing here was run on an Airspy: the steps of the table come
-from one receiver, and whether 0.25 of full scale finds its overload is not known.
+from one receiver, and whether its overload is found this way with a transmitter nearby is not known.
 """
 import numpy as np
 import pytest
@@ -24,7 +24,7 @@ CARRIER = 475.0e6
 class GainAirspyLib(FakeAirspyLib):
     """Signal and noise follow the sensitivity index; I and Q stop at ``rail``. A tone of
     ``products`` rises 3 dB per dB of gain (made in the receiver), one of ``tones`` 1 dB."""
-    def __init__(self, tones, products=(), noise=0.002, rail=0.35):
+    def __init__(self, tones, products=(), noise=0.002, rail=0.65):
         super(GainAirspyLib, self).__init__()
         self.tones, self.products = tones, products
         self.noise, self.rail = noise, rail
@@ -76,7 +76,7 @@ def test_the_level_table():
 
 
 def test_a_clipped_tile_is_read_again_and_keeps_its_level(monkeypatch):
-    air = [(CARRIER, 0.5)]
+    air = [(CARRIER, 0.7)]
     wanted = level_at(run(monkeypatch, GainAirspyLib(air, rail=None), auto_gain=False), 475.)
     lib = GainAirspyLib(air)
     sc = run(monkeypatch, lib)
@@ -104,7 +104,7 @@ def test_clipped_down_to_the_lowest_measured_step_is_said(monkeypatch):
 
 @pytest.mark.parametrize('gain,sampling', [(15, dict(auto_gain=False)), (7, {})])
 def test_no_second_reading_without_the_switch_or_a_measured_step(monkeypatch, gain, sampling):
-    lib = GainAirspyLib([(CARRIER, 10.0 if gain == 7 else 0.5)])    # 7 is below the table, level as 8
+    lib = GainAirspyLib([(CARRIER, 10.0 if gain == 7 else 0.7)])    # 7 is below the table, level as 8
     sc = run(monkeypatch, lib, gain=gain, **sampling)
     coll = sc.sample_collection
     assert set(lib.indices) <= {15, gain} and lib.indices[-1] == gain    # 15: set on opening
@@ -119,5 +119,5 @@ def test_the_peak_check_tells_a_product_from_a_signal(monkeypatch):
     checks = sc.sample_collection.peak_checks
     kinds = {round(c['f'], 1): c['kind'] for c in checks}
     assert kinds.get(476.1) == 'product' and kinds.get(476.7) == 'real', checks
-    assert all(c['drop'] == pytest.approx(11.73, abs=0.05) for c in checks)   # index 15 -> 12
+    assert all(c['drop'] == pytest.approx(11.28, abs=0.05) for c in checks)   # index 15 -> 12
     assert 12 in lib.indices and lib.indices[-1] == 15
