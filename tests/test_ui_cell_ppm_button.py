@@ -129,3 +129,36 @@ print('child ok', flush=True)
 
 def test_the_result_is_seen_without_scrolling(tmpdir):
     _child(_RESULT_CODE, tmpdir)
+
+
+# Owner's PC, 25.12: after "Suggest gain" the note takes two lines, and the result of the measurement went
+# under the lower edge of the tab.
+_RESULT_AFTER_SUGGEST_CODE = _WINDOW.replace('engine = QtQml.QQmlApplicationEngine()', '''from wwb_scanner.ui.pyside import i18n
+i18n.install(app, 'rus')
+engine = QtQml.QQmlApplicationEngine()''') + r'''
+win.setWidth(1920); win.setHeight(1030); pump(0.8)
+si = [o for o in win.findChildren(QtCore.QObject)
+      if o.metaObject().indexOfMethod('measureFrequencyError()') >= 0][0]
+js('scanControlsDialog.open()'); pump(1.2)
+note = ('Установлено: индекс 18: на 0.4 дБ ниже лучшей чувствительности, плиток в пределе 2 % · '
+        'встроенный профиль Airspy Mini, Варшава, 12.2026, антенна у окна')
+js('scanControlsDialog.suggestNote = "%s"' % note); pump(0.5)
+text = i18n.translate_message('Frequency error -4.20 ppm from 4 cells (spread 0.28 ppm). '
+                              'Saved for this receiver: correction -4.20 ppm.', 'rus')
+si._set_scale_text(text, False); pump(0.8)
+label = named('checkScaleLabel')[0]
+assert label.isVisible() and label.property('text') == text and not label.property('truncated')
+gain = named('suggestGainLabel')[0]
+assert gain.isVisible() and gain.property('text') == note
+s = named('scanSettingsScroller')[0]
+print('lines', label.property('lineCount'), gain.property('lineCount'), s.property('contentHeight'), s.property('height'), flush=True)
+assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
+# without a result the note has its two lines again
+si._set_scale_text('', False); pump(0.5)
+assert gain.property('lineCount') == 2
+print('child ok', flush=True)
+'''
+
+
+def test_the_result_is_seen_after_a_gain_suggestion(tmpdir):
+    _child(_RESULT_AFTER_SUGGEST_CODE, tmpdir)

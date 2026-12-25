@@ -110,7 +110,8 @@ AppDialog {
     // the middle of the window (it used to open in the top left corner).
     anchors.centerIn: Overlay.overlay
     // the same rule as the Receiver tab; the content scrolls
-    height: Overlay.overlay ? Math.min(650, Overlay.overlay.height - 16) : 650
+    // 700: a gain suggestion and the result of the ppm measurement are both two lines long
+    height: Overlay.overlay ? Math.min(700, Overlay.overlay.height - 16) : 700
     width: Overlay.overlay ? Math.min(920, Overlay.overlay.width - 16) : 920
 
     Flickable {
