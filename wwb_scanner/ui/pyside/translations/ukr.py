@@ -74,6 +74,7 @@ CATALOG = {
     'Remove "%1" from the graph? A scan that was not exported to a file is lost.': 'Прибрати «%1» з графіка? Скан, не збережений у файл, буде втрачено.',
     'Scans': 'Скани',
     'The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.': 'Приймач перевантажений на %1 МГц. Рівні там залишені як виміряні й можуть бути хибними. Зменште підсилення або відсуньте антену від передавачів.',
+    'The receiver clipped at %1 MHz. This dongle reads there in direct sampling: the gain setting has no effect. The levels may be wrong. Move the antenna away from the transmitters.': 'Приймач перевантажений на %1 МГц. Цей донгл працює там у режимі прямої дискретизації: налаштування підсилення не діє. Рівні можуть бути неправильними. Приберіть антену далі від передавачів.',
     'waiting for the first scan': 'очікування першого скану',
     'No scan yet': 'Скан ще не знято',
     'Start the first scan, or choose the bands of the systems you bring.': 'Запустіть перший скан або виберіть діапазони систем, які привезли.',
@@ -413,7 +414,8 @@ CATALOG = {
     'Several device channels are on one frequency: the devices look not set.': 'Кілька каналів приладів стоять на одній частоті: схоже, прилади не налаштовані.',
     'Take the spacings of this file, kHz: %1': 'Взяти відступи з цього файлу, кГц: %1',
     'Save for WWB...': 'Зберегти для WWB...',
-    'Frequencies every 25 kHz with 100 kHz of free air on both sides, for an inclusion group of WWB': 'Частоти через 25 кГц, які мають по 100 кГц вільного ефіру з обох боків, для групи включення WWB',
+    'Level correction for WWB, dB': 'Поправка рівня для WWB, дБ',
+    'Free ranges as a WWB inclusion list (.ils), occupied and not scanned ranges as exclusions (.fxl), or single frequencies (.txt)': 'Вільні ділянки списком включень WWB (.ils), зайняті та невідскановані — виключеннями (.fxl), або окремі частоти (.txt)',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -500,6 +502,7 @@ MESSAGES = {
     'Overload (signal too strong for the dongle) at %s, up to %.1f %% of samples clipped: lower the gain or move the antenna away from transmitters': 'Перевантаження (сигнал занадто сильний для донгла) на %1, до %2 % відліків у межі: зменште підсилення або відсуньте антену від передавачів',
     'Overload at %s: the own lines of the dongle (known from the calibration) clip the input there, up to %.1f %% of samples; this is not caused by the antenna. A strong real signal in the same zone cannot be told from them': 'Перевантаження на %1: власні лінії донгла (відомі з калібрування) впираються там у вхід, до %2 % відліків; причина не в антені. Сильний справжній сигнал у тій самій зоні від них не відрізнити',
     '%d tile(s) overloaded at %s, kept as measured: lower the gain or move the antenna away': 'Плиток із перевантаженням: %1 (на %2), залишено як виміряно: зменште підсилення або відсуньте антену',
+    '%d tile(s) overloaded at %s in direct sampling, kept as measured: the gain setting does not act there, move the antenna away from the transmitters': 'Плиток із перевантаженням: %1 (на %2), пряма дискретизація, залишені як виміряні: підсилення там не діє, приберіть антену далі від передавачів',
     'Overload: %s (up to %.1f %% of samples clipped)': 'Перевантаження: %1 (до %2 % відліків у межі)',
     'Overload at %s: %d tile(s) still clipped even with %.0f dB less gain (at %s): move the antenna away from the transmitters': 'Перевантаження на %1: плиток усе ще в межі навіть із підсиленням на %3 дБ меншим: %2 (на %4): відсуньте антену від передавачів',
     'Overload at %s: %d tile(s) measured again with %.0f-%.0f dB less gain%s (levels right)': 'Перевантаження на %1: плиток виміряно заново з підсиленням на %3-%4 дБ меншим%5: %2 (рівні правильні)',
@@ -848,4 +851,5 @@ MESSAGES = {
     '%s: %s of %s and %s, %s kHz': '%1: %2 від %3 та %4, %5 кГц',
     'And %d more.': 'І ще %1.',
     'All listed frequencies are taken as switched on at once.': 'Усі частоти списку вважаються увімкненими одночасно.',
+    '%d ranges written to %s': 'Діапазонів записано: %1, файл %2',
 }

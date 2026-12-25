@@ -4,7 +4,7 @@ import logging
 import os
 import re
 
-from wwb_scanner import bands, coordination, intermod, scan_summary, show_import
+from wwb_scanner import bands, coordination, intermod, scan_summary, show_import, wwb_lists
 from wwb_scanner.utils import atomic
 from wwb_scanner.ui.pyside.qt import QtCore, QtGui, Slot
 from wwb_scanner.ui.pyside import i18n
@@ -134,31 +134,46 @@ class ScanAids(QtCore.QObject):
     def defaultSpacing(self):
         return dict(intermod.DEFAULT_SPACING)
 
-    @Slot('QVariant', float, float, str, str, result=str)
-    def saveFreeList(self, spectrum, threshold, min_width_khz, country, address):
-        """PRO-13: the free ranges as a .txt for a WWB inclusion group."""
+    @Slot('QVariant', float, float, str, str, str, result=str)
+    def saveFreeList(self, spectrum, threshold, min_width_khz, country, address, name_filter=''):
+        """PRO-13: the free ranges for WWB: .ils (inclusion ranges), .fxl (everything
+        else as exclusions) or .txt (single frequencies)."""
         spectrum = _scan(spectrum)
         if spectrum is None:
             return i18n.translate_message('Choose a scan on the graph first.')
         path = _local(address)
-        if not path.lower().endswith(('.txt', '.csv')):
-            path += '.txt'
+        if not path.lower().endswith(('.txt', '.csv', '.ils', '.fxl')):
+            path += next((e for e in ('.ils', '.fxl') if '*' + e in name_filter), '.txt')
+        kind = os.path.splitext(path)[1].lower()
         try:
             freqs, levels = _points(spectrum)
             unreliable, _weak = coordination.sensitivity_marks(spectrum)
             rules = bands.regions(country) if country else []
-            found = coordination.free_list(coordination.free_ranges(
-                freqs, levels, threshold, min_width_khz / 1000., unreliable, rules))
+            ranges = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
+                                              unreliable, rules)
+            if kind in ('.ils', '.fxl'):
+                found = wwb_lists.allowed_khz(ranges)
+            else:
+                found = coordination.free_list(ranges)
             if not found:
                 return i18n.translate_message('No free frequencies: nothing is written')
+            if kind == '.ils':
+                name = os.path.splitext(os.path.basename(path))[0]
+                text, count = wwb_lists.ils_text(found, name), len(found)
+            elif kind == '.fxl':
+                out = wwb_lists.excluded_khz(found, int(round(min(freqs) * 1000)), int(round(max(freqs) * 1000)))
+                text, count = wwb_lists.fxl_text(out), len(out)
+            else:
+                text, count = coordination.free_list_text(found), len(found)
             tmp = path + '.tmp'
-            with open(tmp, 'w', encoding='ascii', newline='\n') as f:
-                f.write(coordination.free_list_text(found))
+            with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
             atomic.commit(tmp, path)
         except Exception as exc:
             logger.exception('list of free frequencies')
             return i18n.translate_message('The list is not written: %s' % exc)
-        return i18n.translate_message('%d frequencies written to %s' % (len(found), os.path.basename(path)))
+        what = '%d ranges written to %s' if kind in ('.ils', '.fxl') else '%d frequencies written to %s'
+        return i18n.translate_message(what % (count, os.path.basename(path)))
 
     @Slot('QVariant', result='QVariant')
     def suggestThreshold(self, spectrum):

@@ -10,10 +10,20 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - My frequencies: **Check** looks for intermodulation between them (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, carrier spacing).
   Own code. All listed frequencies count as sources; receiver filters are not modelled. The starting spacings are
   choices of the program. A show file brings its own spacings.
-- Free ranges: **Save for WWB...** writes frequencies every 25 kHz with 100 kHz of free air on both sides. The import
-  into a WWB inclusion group is not tried.
+- Free ranges: **Save for WWB...** writes an inclusion list with ranges (`.ils`), exclusions (`.fxl`: the rest of the
+  scanned range, unmeasured parts included) or frequencies every 25 kHz (`.txt`), each narrowed by 100 kHz. The
+  layouts follow files of WWB 7.9. The import of the written `.ils` and `.fxl` is not tried.
+- Export: **Level correction for WWB, dB** (0 by default) is added to the levels of .sdb, .sdb2, .sdb3 and Shure CSV.
+  Gaps stay gaps; WSM and NumPy files are not changed. It does not make the levels calibrated dBm.
 - Bands: Shure SLX-D J52 is 558-602 and 614-616 MHz (was 558-616, spec sheet). Added Sennheiser EW-D, EW-DX and
   Digital 6000 (docs.cloud.sennheiser.com).
+
+## Unreleased (RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026)
+- V3 below 24 MHz (direct sampling, the gain setting does not act): a clipped tile is no longer read again with less
+  gain, neighbour tiles and peaks are not re-read, and a band that starts below 24 MHz has no own gain per band. The
+  overload has its own card without advice about the gain (with translations).
+- V4, V4L and an unknown dongle as before.
+- Checked on the USB model and the simulator only, not on a V3 dongle.
 
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by

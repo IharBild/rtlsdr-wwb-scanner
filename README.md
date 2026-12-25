@@ -126,6 +126,8 @@ For a flat noise floor, calibrate once per gain setting with the antenna removed
   November–December 2026, a planning guide and not a legal document.
 - **Free ranges** below a threshold line, checked against **your own frequencies**, saved as a list for WWB.
 - **Own frequencies** from WWB and WSM files, with an intermodulation check between them.
+- **Free ranges for WWB** as an inclusion list (`.ils`) or exclusions (`.fxl`), and an optional level correction of the
+  exported scan.
 - **Max hold:** 2–10 passes, for transmitters that are not on all the time.
 
 ![Bands window of WWB Scanner: Shure PSM 300 bands with their status in Poland and a scan plan for three ranges](docs/images/bands-window.png)
@@ -187,7 +189,7 @@ Tried a V3 or V4L? [Tell us how it went](https://github.com/IharBild/rtlsdr-wwb-
 
 - **Not a calibrated spectrum analyzer.** Levels are **dBFS/Hz** at the gain of the scan, not dBm,
   even where WWB labels them dBm. Compare a signal with the noise floor of the same scan.
-- **No intermodulation calculation.** Do the coordination in WWB or WSM.
+- **No frequency coordination.** It checks your own frequencies for intermodulation; new ones are chosen in WWB or WSM.
 - **A scan is a snapshot.** A transmitter that was off is not seen.
 - **2.4 GHz and 1.8 GHz systems** (for example Shure GLX-D, Sennheiser 1G8) are above the range.
 - **WSM may place a microphone in a part you did not scan.** The program writes gaps as occupied and

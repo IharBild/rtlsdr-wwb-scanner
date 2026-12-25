@@ -847,6 +847,7 @@ ApplicationWindow {
     function openExportFile(filter) {
         var graph = chartWrapper.activeSpectrum;
         exportDialog.chosenFilter = filter;
+        exportDialog.levelOffset = exportFormatDialog.levelOffset;
         exportDialog.openFor(graph, graph && graph.spectrum ? scanAids.measuredAt(graph.spectrum) : 0);
     }
 

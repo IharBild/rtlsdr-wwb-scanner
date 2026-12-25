@@ -61,7 +61,8 @@ AppDialog {
         spans = [];
     }
     function save(address) {
-        saveNote = aids.saveFreeList(scan, threshold, widthBox.value, settings.country, address);
+        saveNote = aids.saveFreeList(scan, threshold, widthBox.value, settings.country, address,
+                                     saveFile.filterText);
     }
     function refresh() {
         saveNote = '';
@@ -152,7 +153,7 @@ AppDialog {
                 text: qsTr("Save for WWB...")
                 enabled: !!root.scan && root.hasThreshold && !root.scanRunning
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Frequencies every 25 kHz with 100 kHz of free air on both sides, for an inclusion group of WWB")
+                ToolTip.text: qsTr("Free ranges as a WWB inclusion list (.ils), occupied and not scanned ranges as exclusions (.fxl), or single frequencies (.txt)")
                 onClicked: saveFile.open()
             }
             Button {
@@ -170,7 +171,7 @@ AppDialog {
         id: saveFile
         title: qsTr("Save for WWB...")
         saveMode: true
-        nameFilters: ['Frequency list (*.txt)']
+        nameFilters: ['WWB inclusion list (*.ils)', 'WWB exclusions (*.fxl)', 'Frequency list (*.txt)']
         property var folderSettings: WwbSettings {
             category: 'Folder Preferences'
             property alias listFolder: saveFile.folder

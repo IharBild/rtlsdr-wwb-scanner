@@ -74,6 +74,7 @@ CATALOG = {
     'Remove "%1" from the graph? A scan that was not exported to a file is lost.': 'Usunąć „%1” z wykresu? Skan niezapisany do pliku zostanie utracony.',
     'Scans': 'Skany',
     'The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.': 'Odbiornik był przesterowany na %1 MHz. Poziomy zostały tam takie, jak zmierzono, i mogą być błędne. Zmniejsz wzmocnienie albo odsuń antenę od nadajników.',
+    'The receiver clipped at %1 MHz. This dongle reads there in direct sampling: the gain setting has no effect. The levels may be wrong. Move the antenna away from the transmitters.': 'Odbiornik przesterowany na %1 MHz. Ten dongle pracuje tam w trybie próbkowania bezpośredniego: ustawienie wzmocnienia nie działa. Poziomy mogą być błędne. Odsuń antenę od nadajników.',
     'waiting for the first scan': 'oczekiwanie na pierwszy skan',
     'No scan yet': 'Nie ma jeszcze skanu',
     'Start the first scan, or choose the bands of the systems you bring.': 'Uruchom pierwszy skan albo wybierz pasma systemów, które przywozisz.',
@@ -413,7 +414,8 @@ CATALOG = {
     'Several device channels are on one frequency: the devices look not set.': 'Kilka kanałów urządzeń ma tę samą częstotliwość: urządzenia wyglądają na nieustawione.',
     'Take the spacings of this file, kHz: %1': 'Weź odstępy z tego pliku, kHz: %1',
     'Save for WWB...': 'Zapisz dla WWB...',
-    'Frequencies every 25 kHz with 100 kHz of free air on both sides, for an inclusion group of WWB': 'Częstotliwości co 25 kHz z wolnym pasmem 100 kHz po obu stronach, do grupy włączeń WWB',
+    'Level correction for WWB, dB': 'Poprawka poziomu dla WWB, dB',
+    'Free ranges as a WWB inclusion list (.ils), occupied and not scanned ranges as exclusions (.fxl), or single frequencies (.txt)': 'Wolne zakresy jako lista włączeń WWB (.ils), zajęte i niezeskanowane jako wykluczenia (.fxl) albo pojedyncze częstotliwości (.txt)',
 }
 
 # Messages written by the program code (status line, errors, calibration texts):
@@ -500,6 +502,7 @@ MESSAGES = {
     'Overload (signal too strong for the dongle) at %s, up to %.1f %% of samples clipped: lower the gain or move the antenna away from transmitters': 'Przesterowanie (sygnał zbyt silny dla dongla) przy %1, do %2 % próbek na limicie: zmniejsz wzmocnienie lub odsuń antenę od nadajników',
     'Overload at %s: the own lines of the dongle (known from the calibration) clip the input there, up to %.1f %% of samples; this is not caused by the antenna. A strong real signal in the same zone cannot be told from them': 'Przesterowanie przy %1: własne linie dongla (znane z kalibracji) dochodzą tam do limitu wejścia, do %2 % próbek; to nie wina anteny. Silnego prawdziwego sygnału w tej samej strefie nie da się od nich odróżnić',
     '%d tile(s) overloaded at %s, kept as measured: lower the gain or move the antenna away': 'Kafli z przesterowaniem: %1 (przy %2), zostawione jak zmierzone: zmniejsz wzmocnienie lub odsuń antenę',
+    '%d tile(s) overloaded at %s in direct sampling, kept as measured: the gain setting does not act there, move the antenna away from the transmitters': 'Kafelki z przesterowaniem: %1 (na %2), próbkowanie bezpośrednie, zostawione jak zmierzone: wzmocnienie tam nie działa, odsuń antenę od nadajników',
     'Overload: %s (up to %.1f %% of samples clipped)': 'Przesterowanie: %1 (do %2 % próbek na limicie)',
     'Overload at %s: %d tile(s) still clipped even with %.0f dB less gain (at %s): move the antenna away from the transmitters': 'Przesterowanie przy %1: kafli nadal na limicie nawet przy wzmocnieniu mniejszym o %3 dB: %2 (przy %4): odsuń antenę od nadajników',
     'Overload at %s: %d tile(s) measured again with %.0f-%.0f dB less gain%s (levels right)': 'Przesterowanie przy %1: kafli zmierzonych ponownie ze wzmocnieniem mniejszym o %3-%4 dB%5: %2 (poziomy prawidłowe)',
@@ -848,4 +851,5 @@ MESSAGES = {
     '%s: %s of %s and %s, %s kHz': '%1: %2 z %3 i %4, %5 kHz',
     'And %d more.': 'I jeszcze %1.',
     'All listed frequencies are taken as switched on at once.': 'Wszystkie częstotliwości z listy przyjęto jako włączone jednocześnie.',
+    '%d ranges written to %s': 'Zapisano zakresy: %1, plik %2',
 }
