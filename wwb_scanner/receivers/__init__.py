@@ -18,6 +18,14 @@ class SamplesDropped(IOError):
     not one piece of the air and is not used; the tile is read again."""
 
 
+def corrected_hz(dev, freq_hz):
+    """The frequency to ask ``dev`` for so that it tunes to ``freq_hz``: ``dev.correction_ppm``
+    is the measured error of its crystal (positive: fast; scanner/cell_ppm.py). One rule for
+    every receiver. Without a correction the value is passed on as it is."""
+    ppm = getattr(dev, 'correction_ppm', 0.) or 0.
+    return int(round(freq_hz / (1. + ppm * 1e-6))) if ppm else freq_hz
+
+
 class Receiver(object):
     """What the scanner needs from a receiver."""
     name = 'receiver'
