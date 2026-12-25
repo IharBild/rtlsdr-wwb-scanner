@@ -12,8 +12,9 @@ Limits: the crystal error must be below 50 ppm (half the 100 kHz carrier raster;
 another, wrong value), and the TCXO of the RTL-SDR Blog V3 / V4 is within about 1 ppm anyway, so
 there the correction usually rounds to 0 or 1 ppm.
 
-# TODO-HW: not run on a dongle of the project; the capture length, the search range and
-# MAX_SPREAD_PPM were chosen on synthetic signals and public recordings.
+# TODO-HW: run once on an RTL-SDR Blog V4 (25.12.2026, +0.22 ppm from 6 cells). The capture length, the
+# search range and MAX_SPREAD_PPM were chosen on synthetic signals and public recordings; no dongle with
+# a large error and no correction other than 0 has been tried.
 """
 import datetime
 import io

@@ -10,8 +10,11 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - Limits: the error must be below 50 ppm (above that a wrong value can come out); a correction of the settings is not
   replaced by the saved one.
 - Checked on synthetic signals, on the dongle simulator and on public recordings of other people's RTL-SDRs
-  (two LTE cells at 796 and 806 MHz gave 61.68 and 61.52 ppm; their true error is not known). Not run on a dongle of
-  the project; no public 5G recording was tried.
+  (two LTE cells at 796 and 806 MHz gave 61.68 and 61.52 ppm; their true error is not known).
+- Run once on the owner's RTL-SDR Blog V4 (25.12.2026, Warsaw, console tool): 3 LTE and 3 NR cells, +0.22 ppm (spread
+  0.29 ppm), correction 0. In the samples of that run two carriers with a clear PSS (803.5 and 927.5 MHz, same
+  frequency error) were left out because their SSS score was below 0.25.
+- Not checked: the window button with a dongle, a correction other than 0 on hardware, a dongle with a large error.
 
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by

@@ -15,8 +15,8 @@ LTE and the 15 kHz NR carriers of band n28 alike). Three steps:
 The offset returned is where the carrier centre (LTE) or the SS block centre (NR) lies relative to
 the tuned frequency, Hz. 3GPP TS 36.211 6.11, TS 38.211 7.4.2 and 7.4.3.
 
-# TODO-HW: checked on synthetic signals and on public RTL-SDR recordings of other people's
-# dongles; no dongle of the project has measured the thresholds below.
+# TODO-HW: the thresholds below were chosen on synthetic signals and on public RTL-SDR recordings of
+# other people's dongles. One run on a dongle of the project (25.12.2026) found 6 cells with them.
 """
 from collections import namedtuple
 
