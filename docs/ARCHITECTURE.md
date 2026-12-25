@@ -39,7 +39,7 @@ Core and service
 - `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
   librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle and model (`wwb_scanner/models.py`: V3 / V4 / V4L).
-- `wwb_scanner/bands.py`: country and system bands; `wwb_scanner/coordination.py`: free ranges and own frequencies (unmeasured is never "free"); `wwb_scanner/scan_summary.py`: what to check in a scan (gaps, overload, marks, calibration) ; an imported file is never "clean".
+- `wwb_scanner/bands.py`: country and system bands; `wwb_scanner/coordination.py`: free ranges and own frequencies (unmeasured is never "free"); `wwb_scanner/scan_summary.py`: what to check in a scan (gaps, overload, marks, calibration) ; an imported file is never "clean". `wwb_scanner/show_import.py`: own frequencies from WWB and WSM files; `wwb_scanner/intermod.py`: intermodulation between them (no Qt). `wwb_scanner/wwb_lists.py`: `.ils` and `.fxl` of free ranges for WWB.
 - `wwb_scanner/log_config.py`: logging.
 
 Receivers and driver

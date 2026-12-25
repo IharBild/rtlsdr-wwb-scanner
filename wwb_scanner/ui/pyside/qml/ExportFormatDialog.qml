@@ -19,6 +19,8 @@ AppDialog {
     // the name filter of the file dialog that belongs to the chosen card
     property string selected: remembered.lastFilter
     signal chosen(string filter)
+    // dB added to the levels of the files for WWB (not WSM, not NumPy); remembered
+    property int levelOffset: remembered.levelOffset
 
     readonly property var coordFormats: [
         {key: 'sdb3', filter: 'Shure WWB 7 (*.sdb3)', name: 'Shure WWB 7', ext: '.sdb3',
@@ -61,6 +63,7 @@ AppDialog {
         id: remembered
         category: 'Export format'
         property string lastFilter: 'Shure WWB 7 (*.sdb3)'
+        property int levelOffset: 0
     }
     Component.onCompleted: if (!valid(selected)) selected = 'Shure WWB 7 (*.sdb3)'
     Theme { id: colours; dark: root.darkUi }
@@ -94,6 +97,25 @@ AppDialog {
         Repeater {
             model: root.rawFormats
             ExportFormatCard { fmt: modelData; chosen: root.selected; darkUi: root.darkUi; onPicked: function(f) { root.selected = f } }
+        }
+        RowLayout {
+            spacing: 8
+            Label {
+                text: qsTr("Level correction for WWB, dB")
+            }
+            SpinBox {
+                id: offsetBox
+                objectName: 'levelOffset'
+                from: -100
+                to: 100
+                editable: true
+                value: root.levelOffset
+                Accessible.name: qsTr("Level correction for WWB, dB")
+                onValueModified: {
+                    root.levelOffset = value;
+                    remembered.levelOffset = value;
+                }
+            }
         }
         Rectangle {
             Layout.fillWidth: true

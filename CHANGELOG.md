@@ -28,6 +28,22 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - "Suggest gain" in Russian, Polish, Ukrainian and Belarusian showed "%%" for the percent of clipped tiles; one sign
   now.
 
+## Unreleased (own frequencies from WWB and WSM files, intermodulation, a list for WWB, 25.12.2026)
+- My frequencies: **From a WWB or WSM file...** reads a WWB show or workspace (.shw, .cws), a WWB coordination report
+  (.csv), a WSM project (.wsm) or a "MHz name" list. Tried on the sample files of
+  github.com/stoatworks-labs/RFutils only, not on files of the owner's WWB or WSM. The parsers follow
+  stoatworks-labs/wsm-wwb-bridge (MIT, notice in `wwb_scanner/show_import.py`).
+- My frequencies: **Check** looks for intermodulation between them (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, carrier spacing).
+  Own code. All listed frequencies count as sources; receiver filters are not modelled. The starting spacings are
+  choices of the program. A show file brings its own spacings.
+- Free ranges: **Save for WWB...** writes an inclusion list with ranges (`.ils`), exclusions (`.fxl`: the rest of the
+  scanned range, unmeasured parts included) or frequencies every 25 kHz (`.txt`), each narrowed by 100 kHz. The
+  layouts follow files of WWB 7.9. WWB 7.9 imported the written `.ils` and `.fxl` (owner's PC, 25.12.2026).
+- Export: **Level correction for WWB, dB** (0 by default) is added to the levels of .sdb, .sdb2, .sdb3 and Shure CSV.
+  Gaps stay gaps; WSM and NumPy files are not changed. It does not make the levels calibrated dBm.
+- Bands: Shure SLX-D J52 is 558-602 and 614-616 MHz (was 558-616, spec sheet). Added Sennheiser EW-D, EW-DX and
+  Digital 6000 (docs.cloud.sennheiser.com).
+
 ## Unreleased (RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026)
 - V3 below 24 MHz (direct sampling, the gain setting does not act): a clipped tile is no longer read again with less
   gain, neighbour tiles and peaks are not re-read, and a band that starts below 24 MHz has no own gain per band. The

@@ -98,6 +98,7 @@ and window parameters.
 ## 4. The graph
 
 - **Levels are dBFS/Hz, not dBm.** Compare a signal with the noise floor of the same scan.
+- **Level correction for WWB, dB** (export window, 0 at first): added to the levels of `.sdb`, `.sdb2`, `.sdb3` and Shure CSV. WSM and NumPy files and the screen do not change, "not scanned" stays. The result is still not true dBm; choose the threshold in WWB again.
 - Marks (some can be switched off in the **View** menu):
   - `image?` — possibly a copy of a strong signal;
   - `dongle product` — a false peak made by the dongle;
@@ -117,7 +118,12 @@ and window parameters.
 - **Bands → Free ranges...**: a threshold line (suggested 10 dB above the noise floor, change it by
   eye) and the ranges below it, with your frequencies checked. What was not scanned or lost 10 dB
   of sensitivity or more is not listed as free. A transmitter that was off during the scan is not
-  seen, and this is not an intermodulation calculation.
+  seen. **Save for WWB...** writes the free ranges: `.ils` — an inclusion list with ranges; `.fxl` — everything else in the scanned range as exclusions, parts that were not measured included (nothing outside the scan is excluded); `.txt` — frequencies every 25 kHz. Free ranges are narrowed by 100 kHz on both sides.
+- **My frequencies → From a WWB or WSM file...**: takes frequencies from a WWB show, workspace or
+  coordination report, a WSM project or a text list. **Check** looks for intermodulation between your
+  own frequencies (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, spacings in kHz). All of them count as switched on
+  at once and receiver filters are not modelled. The starting spacings are the program's own, not a
+  maker's rule. It does not coordinate new frequencies: do that in WWB or WSM.
 
 - **Keys:** F5 start and stop, Ctrl + and Ctrl − zoom, Ctrl+0 whole range, F1 this manual. On a Mac: Cmd
   instead of Ctrl, and fn+F5.
