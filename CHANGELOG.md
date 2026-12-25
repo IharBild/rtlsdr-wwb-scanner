@@ -23,6 +23,13 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - The same night on the owner's Airspy Mini (console): -4.34 ppm from 5 cells (spread 0.17 ppm); no calibration is
   stored in that receiver. The shifted tuning has not been tried on a device.
 
+## Unreleased (RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026)
+- V3 below 24 MHz (direct sampling, the gain setting does not act): a clipped tile is no longer read again with less
+  gain, neighbour tiles and peaks are not re-read, and a band that starts below 24 MHz has no own gain per band. The
+  overload has its own card without advice about the gain (with translations).
+- V4, V4L and an unknown dongle as before.
+- Checked on the USB model and the simulator only, not on a V3 dongle.
+
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
   the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per
