@@ -149,13 +149,16 @@ si._set_scale_text(text, False); pump(0.8)
 label = named('checkScaleLabel')[0]
 assert label.isVisible() and label.property('text') == text and not label.property('truncated')
 gain = named('suggestGainLabel')[0]
-assert gain.isVisible() and gain.property('text') == note
 s = named('scanSettingsScroller')[0]
-print('lines', label.property('lineCount'), gain.property('lineCount'), s.property('contentHeight'), s.property('height'), flush=True)
-assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
-# without a result the note has its two lines again
+fits = lambda: s.property('contentHeight') <= s.property('height') + 1
+# one of the two is shown, the newer one: both together do not fit
+assert not gain.isVisible() and fits(), (s.property('contentHeight'), s.property('height'))
+js('scanControlsDialog.suggestNote = ""'); js('scanControlsDialog.suggestNote = "%s"' % note); pump(0.5)
+assert gain.isVisible() and gain.property('lineCount') == 2 and not label.isVisible() and fits()
+si._set_scale_text(text + ' ', False); pump(0.8)
+assert label.isVisible() and not gain.isVisible() and fits()
 si._set_scale_text('', False); pump(0.5)
-assert gain.property('lineCount') == 2
+assert gain.isVisible() and gain.property('text') == note
 print('child ok', flush=True)
 '''
 

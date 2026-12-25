@@ -110,8 +110,7 @@ AppDialog {
     // the middle of the window (it used to open in the top left corner).
     anchors.centerIn: Overlay.overlay
     // the same rule as the Receiver tab; the content scrolls
-    // 700: a gain suggestion and the result of the ppm measurement are both two lines long
-    height: Overlay.overlay ? Math.min(700, Overlay.overlay.height - 16) : 700
+    height: Overlay.overlay ? Math.min(650, Overlay.overlay.height - 16) : 650
     width: Overlay.overlay ? Math.min(920, Overlay.overlay.width - 16) : 920
 
     Flickable {
@@ -467,8 +466,8 @@ AppDialog {
                     id: suggestGainLbl
                     objectName: 'suggestGainLabel'
                     Layout.fillWidth: true
-                    // "Gain now" makes room for the result of a frequency check, a suggestion does not
-                    visible: root.suggestNote !== '' || checkScaleLbl.text === ''
+                    // one slot with the result of a frequency check: the newer of the two is shown
+                    visible: root.noteNewest || checkScaleLbl.text === ''
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -481,7 +480,8 @@ AppDialog {
                     id: checkScaleLbl
                     objectName: 'checkScaleLabel'
                     Layout.fillWidth: true
-                    visible: text !== ''
+                    visible: text !== '' && !root.noteNewest
+                    onTextChanged: if (text !== '') root.noteNewest = false
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
@@ -737,6 +737,8 @@ AppDialog {
     property real gainAtOpen: -1
     // what "Suggest gain" said; '': the label shows the gain of the next scan
     property string suggestNote: ''
+    property bool noteNewest: false     // the suggestion came after the last frequency result
+    onSuggestNoteChanged: root.noteNewest = root.suggestNote !== ''
     // V23: which receiver is chosen; a note about another one goes
     readonly property string deviceDriver: root.scanner && root.scanner.deviceInfo ?
                                            root.scanner.deviceInfo.driver : ''
@@ -754,6 +756,7 @@ AppDialog {
         } else {
             root.suggestNote = r[1];
         }
+        root.noteNewest = true;             // also when the text is the same as before
     }
 
     // V23.6: the values of the profile buttons (scanner/config.py PROFILES)
