@@ -9,6 +9,10 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - V4, V4L and an unknown dongle as before.
 - Checked on the USB model and the simulator only, not on a V3 dongle.
 
+## Unreleased (RTL-SDR Blog V3: Suggest gain below 24 MHz, 25.12.2026)
+- "Suggest gain" chooses no step for the part of a scan below 24 MHz on a V3 (the gain does not act there) and
+  says so. Other dongles as before. Checked with the profile only, not on a V3 dongle.
+
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
   the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per
