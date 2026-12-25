@@ -32,7 +32,7 @@ import time
 
 import numpy as np
 
-from wwb_scanner.receivers import Receiver, SamplesDropped, gate
+from wwb_scanner.receivers import Receiver, SamplesDropped, corrected_hz, gate
 
 logger = logging.getLogger(__name__)
 
@@ -406,7 +406,8 @@ class AirspyReceiver(Receiver):
     def tune(self, freq_hz):
         with gate.call(self):
             self._check('airspy_set_freq',
-                        self._usb(self._lib.airspy_set_freq, self._handle, int(round(freq_hz))))
+                        self._usb(self._lib.airspy_set_freq, self._handle,
+                                  int(round(corrected_hz(self, freq_hz)))))
             self._tuned_hz = freq_hz
             self._new_generation()
             self._start()

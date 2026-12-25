@@ -1,6 +1,7 @@
 from wwb_scanner.ui.pyside.qt import QtCore, QtQml, Signal, Property, Slot
 import logging
 import threading
+import types
 import time
 import weakref
 logger = logging.getLogger(__name__)
@@ -708,6 +709,38 @@ class ScannerInterface(GenericQObject):
             logging.getLogger('wwb_scanner.status').info('%s', result.text)
             self._set_scale_text(i18n.translate_message(result.text), False)
         self._scale_thread = threading.Thread(target=work, name='fm-scale-check', daemon=True)
+        self._scale_thread.start()
+
+    @Slot()
+    def measureFrequencyError(self):
+        """Measure the ppm error of the dongle on 4G/5G cells (scanner/cell_ppm.py) and save the
+        correction for this dongle. Shares the busy flag, the text line and the thread of the
+        frequency scale check, so neither a scan nor the other check runs meanwhile."""
+        from wwb_scanner.ui.pyside import i18n
+        if self.running or self._scale_checking or self._rechecking:
+            return
+        why = self.start_problem()
+        if why:
+            logging.getLogger('wwb_scanner.ui').error(why)
+            self._set_scale_text(i18n.translate_message(why), False)
+            return
+        try:
+            base = self.user_scan_config()
+        except (TypeError, ValueError) as exc:
+            self._set_scale_text(i18n.translate_message('Frequency error not measured: %s' % exc), False)
+            return
+        stop = threading.Event()
+        self._scale_scanner = types.SimpleNamespace(request_stop=stop.set)     # for shutdown()
+        self._set_scale_text('', True)
+
+        def work():
+            from wwb_scanner.scanner import cell_ppm
+            result = cell_ppm.run(base, should_stop=stop.is_set,
+                                  on_progress=lambda t: self._set_scale_text(i18n.translate_message(t), True))
+            self._scale_scanner = None
+            logging.getLogger('wwb_scanner.status').info('%s', result.text)
+            self._set_scale_text(i18n.translate_message(result.text), False)
+        self._scale_thread = threading.Thread(target=work, name='cell-ppm', daemon=True)
         self._scale_thread.start()
 
     def _set_scale_text(self, text, checking):
