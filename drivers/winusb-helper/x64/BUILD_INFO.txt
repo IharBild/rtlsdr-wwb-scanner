@@ -1,0 +1,3 @@
+libwdi 30df0c0e051b0132c4b9ebed8c054bc8eb3aaaec + patches/0001
+x86_64-w64-mingw32-gcc (GCC) 13-win32
+db623c4160c5da0d85c1215c194bc191432b7e40fec55cf3f65e30dab34e5086  wwb_usb_driver.exe

@@ -560,6 +560,8 @@ Item {
 
     // The first-steps card is switched off for now (08.12.2026: to come back to later)
     property bool showStartGuide: false
+    property bool driverMissing: false
+    signal installDriver()
 
     StartGuide {
         z: 10
@@ -571,6 +573,8 @@ Item {
         visible: root.showStartGuide && chartSelect.count === 0
         darkUi: root.darkUi
         receiver: root.receiverName
+        driverMissing: root.driverMissing
+        onInstallDriver: root.installDriver()
         onOpenDevice: root.openDevice()
         onLookAgain: root.lookForDevice()
         onOpenBands: root.openBands()

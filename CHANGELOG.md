@@ -2,6 +2,14 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (portable Windows build: drivers inside, 24.12.2026)
+- The portable program carries `airspy.dll` (libairspy 1.0.10, built from source): an Airspy Mini needs no file of
+  its own any more.
+- When an RTL-SDR dongle is plugged in without a usable driver, the window offers "Install the driver": Windows asks
+  for administrator rights and the WinUSB driver is set, as by hand in Zadig. A certificate made on the PC is added to
+  its trusted certificates (`drivers/winusb-helper/README.md`).
+- Not tried on a real Windows PC or with a receiver: the installation of the driver and this build of `airspy.dll`.
+
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
   the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per

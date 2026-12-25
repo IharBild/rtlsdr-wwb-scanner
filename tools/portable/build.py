@@ -30,6 +30,18 @@ DRIVER = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'x64')
 LIBUSB_LICENSE = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source',
                               'COPYING.libusb.LGPL-2.1')
 RTL_TOOLS = ('rtl_test.exe', 'rtl_eeprom.exe')
+# Windows: (file of the repository, place in the program folder). airspy.dll goes where
+# receivers/airspy.py looks first (Scripts of sys.prefix = _internal), the helper that installs the
+# dongle driver where usb_driver.helper_path looks; the licences go next to the program.
+_AIRSPY = os.path.join(ROOT, 'drivers', 'libairspy')
+_USB = os.path.join(ROOT, 'drivers', 'winusb-helper')
+WINDOWS_EXTRAS = (
+    (os.path.join(_AIRSPY, 'x64', 'airspy.dll'), os.path.join('_internal', 'Scripts', 'airspy.dll')),
+    (os.path.join(_AIRSPY, 'LICENSE.libairspy'), 'LICENSE.libairspy'),
+    (os.path.join(_USB, 'x64', 'wwb_usb_driver.exe'), os.path.join('usb-driver', 'wwb_usb_driver.exe')),
+    (os.path.join(_USB, 'COPYING.libwdi.LGPL-3.0'), 'COPYING.libwdi.LGPL-3.0'),
+    (os.path.join(_USB, 'COPYING.GPL-3.0'), 'COPYING.GPL-3.0'),
+)
 
 
 def version():
@@ -113,6 +125,9 @@ def main(argv=None):
         os.makedirs(tools, exist_ok=True)
         for n in RTL_TOOLS + ('rtlsdr.dll',):
             shutil.copy2(os.path.join(DRIVER, n), os.path.join(tools, n))
+        for src, dest in WINDOWS_EXTRAS:
+            os.makedirs(os.path.dirname(os.path.join(app, dest)), exist_ok=True)
+            shutil.copy2(src, os.path.join(app, dest))
     shutil.copy2(os.path.join(HERE, 'README_PORTABLE.txt'), os.path.join(app, 'README_PORTABLE.txt'))
     # GPL v2: the license text goes with the program (external audit 22.11)
     shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(app, 'LICENSE'))
@@ -121,10 +136,13 @@ def main(argv=None):
     import PySide6
     with open(os.path.join(app, 'VERSION.txt'), 'w', encoding='utf-8') as fh:
         fh.write('rtlsdr-wwb-scanner %s (%s)\nbuilt %s on %s, Python %s, PySide6 %s\n'
-                 'dongle library: %s\n' % (
+                 'dongle library: %s\n%s' % (
                      ver, git_rev(), datetime.datetime.now().isoformat(timespec='seconds'),
                      platform.platform(), platform.python_version(), PySide6.__version__,
-                     os.path.basename(dll) if dll else 'none (test build)'))
+                     os.path.basename(dll) if dll else 'none (test build)',
+                     ''.join('%s: sha256 %s\n' % (os.path.basename(src), sha256_of(src))
+                             for src, _ in WINDOWS_EXTRAS
+                             if src.endswith(('.dll', '.exe'))) if WIN else ''))
 
     # selftest of the build itself, with a temporary data folder
     exe = os.path.join(app, 'wwb_scanner.exe' if WIN else 'wwb_scanner')

@@ -16,12 +16,15 @@ Rectangle {
     property string text: ''
     property string kind: ''
     property bool darkUi: true
+    // the dongle is plugged in without a driver (portable build for Windows)
+    property bool driverMissing: false
     // set by the close button; the window clears it when a new error comes
     property bool dismissed: false
     signal openDevice()
     signal lookAgain()
     signal exportAgain()
     signal showDetails()
+    signal installDriver()
 
     readonly property bool shown: level === 'error' && text.length > 0 && !dismissed
     readonly property string heading: kind === 'receiver' ? qsTr("Receiver problem")
@@ -75,10 +78,17 @@ Rectangle {
                 Layout.topMargin: 4
                 spacing: 8
                 Button {
+                    objectName: 'errorAction_driver'
+                    visible: root.kind === 'receiver' && root.driverMissing
+                    text: qsTr("Install the driver")
+                    highlighted: true
+                    onClicked: root.installDriver()
+                }
+                Button {
                     objectName: 'errorAction_device'
                     visible: root.kind === 'receiver'
                     text: qsTr("Device settings")
-                    highlighted: true
+                    highlighted: !root.driverMissing
                     onClicked: root.openDevice()
                 }
                 Button {
