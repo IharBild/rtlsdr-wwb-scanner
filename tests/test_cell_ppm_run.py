@@ -258,3 +258,48 @@ def test_every_candidate_is_within_the_dongle():
     lo, hi = min(c.tune_hz for c in cell_ppm.CANDIDATES), max(c.tune_hz for c in cell_ppm.CANDIDATES)
     assert 750e6 < lo and hi < 960e6
     assert {c.rat for c in cell_ppm.CANDIDATES} == {'lte', 'nr'}
+
+
+def test_a_check_measures_with_the_saved_correction_on(data_dir, monkeypatch):
+    made = use(monkeypatch, two_cells(12.3))
+    cell_ppm.run(config.ScanConfig(), candidates=LTE)
+    saved = cell_ppm.load()
+    result = cell_ppm.run(config.ScanConfig(), candidates=LTE, check=True)
+    assert result.status == 'ok' and abs(result.ppm) < 0.1, result.text
+    assert made[-1].correction_ppm == saved['correction']
+    assert 'the shift works' in result.text and '%+.2f' % saved['correction'] in result.text
+    assert cell_ppm.load() == saved                                 # a check writes nothing
+
+
+def test_a_check_says_when_the_correction_does_not_fit(data_dir, monkeypatch):
+    use(monkeypatch, two_cells(12.3))
+    cell_ppm.save(-12.3, [])                                        # the wrong sign
+    result = cell_ppm.run(config.ScanConfig(), candidates=LTE, check=True)
+    assert abs(result.ppm - 24.6) < 0.1 and 'NOT as expected' in result.text
+    assert cell_ppm.load()['correction'] == -12.3
+
+
+def test_a_check_without_a_saved_correction(data_dir, monkeypatch):
+    use(monkeypatch, two_cells(12.3))
+    result = cell_ppm.run(config.ScanConfig(), candidates=LTE, check=True)
+    assert result.status == 'nothing' and 'no saved correction' in result.text
+
+
+def test_a_scan_keeps_the_measured_correction_it_was_made_with(data_dir, monkeypatch):
+    from wwb_scanner.scan_objects.spectrum import Spectrum
+    from wwb_scanner.utils import dbstore
+    use(monkeypatch, two_cells(0.))
+
+    def scan():
+        conf = config.ScanConfig()
+        conf.scan_range = [500., 501.]
+        scanner = Scanner(config=conf, history=None)
+        scanner.run_scan()
+        assert scanner.error is None, scanner.error
+        return scanner.spectrum
+    assert not getattr(scan(), 'ppm_marks', None)                   # nothing measured: nothing noted
+    cell_ppm.save(-4.3, [])
+    spectrum = scan()
+    assert spectrum.ppm_marks == [dict(ppm=-4.3, measured=cell_ppm.load()['measured'])]
+    marks = dbstore.scan_marks(spectrum)                            # history and session
+    assert Spectrum(marks=marks).ppm_marks == spectrum.ppm_marks

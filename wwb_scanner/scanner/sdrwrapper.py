@@ -273,6 +273,7 @@ class SdrWrapper(object):
         if saved is None or not saved['correction']:
             return
         sdr.correction_ppm = saved['correction']
+        sdr.correction_measured = saved['measured']
         logging.getLogger('wwb_scanner.status').info(
             'Frequency correction %+.2f ppm of the 4G/5G measurement of %s.'
             % (saved['correction'], saved['measured']))

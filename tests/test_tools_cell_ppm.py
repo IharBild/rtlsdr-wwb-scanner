@@ -50,3 +50,15 @@ def test_a_wrong_carrier_is_refused():
     for bad in ('796', 'gsm:900', 'lte:abc', 'lte:2600'):
         with pytest.raises(SystemExit):
             tool_module.main(['--carrier', bad])
+
+
+def test_check(data_dir, monkeypatch, capsys):      # noqa: F811
+    use(monkeypatch, two_cells(12.3))
+    assert tool_module.main(CARRIERS + ['--check']) == 1
+    assert 'no saved correction' in capsys.readouterr().out
+    assert tool_module.main(CARRIERS) == 0
+    saved = cell_ppm.load()
+    capsys.readouterr()
+    assert tool_module.main(CARRIERS + ['--check']) == 0
+    out = capsys.readouterr().out
+    assert 'the shift works' in out and 'File:' not in out and cell_ppm.load() == saved

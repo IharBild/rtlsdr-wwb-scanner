@@ -170,6 +170,17 @@ def _result(found):
                   'correction %+.2f ppm.' % (ppm, len(cells), spread, correction))
 
 
+def _checked(result, correction):
+    """The result of a measurement made with ``correction`` on: what is left of the error."""
+    if result.status not in ('ok', 'one'):
+        return result
+    verdict = 'the shift works' if abs(result.ppm) <= MAX_SPREAD_PPM else 'NOT as expected'
+    cells = '1 cell' if len(result.cells) == 1 else '%d cells' % len(result.cells)
+    return result._replace(correction=None, text=(
+        'Check with the saved correction %+.2f ppm on: %+.2f ppm left (%s): %s.'
+        % (correction, result.ppm, cells, verdict)))
+
+
 def _read(rx, size):
     """``size`` samples of the tuned carrier, or None when samples were lost twice (Airspy)."""
     from wwb_scanner.scanner.sample_processing import run_with_timeout, READ_TIMEOUT
@@ -183,10 +194,13 @@ def _read(rx, size):
 
 
 def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates=CANDIDATES,
-        store=True, on_capture=None):
+        store=True, on_capture=None, check=False):
     """Measure with the receiver of the settings ``base`` (not changed) in the calling thread and
     save an 'ok' result (``store``). Never raises. ``on_progress(text)`` before
-    every carrier, ``on_capture(candidate, iq)`` with its samples at 1.92 MS/s."""
+    every carrier, ``on_capture(candidate, iq)`` with its samples at 1.92 MS/s.
+
+    ``check``: measure with the saved correction on. The result is the error that is left
+    (about 0 when the shift works); nothing is saved."""
     from wwb_scanner.scanner.sample_processing import run_with_timeout, dead_buffer, TUNE_TIMEOUT
     stopped = lambda: should_stop is not None and should_stop()
     try:
@@ -202,7 +216,7 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
         conf.sampling.sample_rate = float(rate)
         scanner = scanner_class(config=conf, history=None)
         wrapper = scanner.sdr_wrapper
-        found, clipped, read_ok = [], 0, 0
+        found, clipped, read_ok, saved = [], 0, 0, None
         try:
             wrapper.open_sdr()
             rx = wrapper.receiver
@@ -211,7 +225,13 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
                               'Frequency error not measured: %s' % 'no dongle')
             if rx.profile is None:
                 return Result('unsupported', float('nan'), None, [], NOT_SUPPORTED_TEXT)
-            wrapper.sdr.correction_ppm = 0.     # measured without the saved correction
+            if check:
+                saved = load()
+                if saved is None or not saved['correction']:
+                    return Result('nothing', float('nan'), None, [],
+                                  'Nothing to check: there is no saved correction of this receiver.')
+            # measured without the saved correction; a check measures with it
+            wrapper.sdr.correction_ppm = saved['correction'] if check else 0.
             applied = 0. if airspy else float(scanner.freq_correction or 0.)   # of the settings
             clip = rx.profile.clip_level if airspy else CLIP
             size = int(CAPTURE_S * cell_dsp.FS) // 1024 * 1024
@@ -254,6 +274,8 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
             return Result('error', float('nan'), None, [],
                           'Frequency error not measured: %s' % 'no signal from the dongle')
         result = _result(found)
+        if check:
+            return _checked(result, saved['correction'])
         if result.status == 'ok' and store:
             save(result.ppm, result.cells)
         return result

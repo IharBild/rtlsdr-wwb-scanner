@@ -2,6 +2,7 @@
 
     python tools/cell_ppm.py                     measure and save the correction
     python tools/cell_ppm.py --no-save           measure only
+    python tools/cell_ppm.py --check             measure with the saved correction on (about 0 expected)
     python tools/cell_ppm.py --carrier lte:796 --carrier nr:773.05
     python tools/cell_ppm.py --dump DIR          keep the samples of every carrier (about 50 MB)
     python tools/cell_ppm.py --clear             forget the saved correction
@@ -41,6 +42,8 @@ def main(argv=None):
     ap.add_argument('--airspy', action='store_true', help='the Airspy Mini instead of the RTL-SDR')
     ap.add_argument('--serial', help='serial number of the dongle')
     ap.add_argument('--no-save', action='store_true')
+    ap.add_argument('--check', action='store_true',
+                    help='measure with the saved correction on: about 0 ppm expected, nothing saved')
     ap.add_argument('--clear', action='store_true', help='forget the saved correction of the receiver')
     ap.add_argument('--dump', metavar='DIR', help='write the samples of every carrier to DIR/cell_captures.npz')
     args = ap.parse_args(argv)
@@ -77,23 +80,26 @@ def main(argv=None):
         captures['%s_%.3f' % (cand.rat, cand.tune_hz / 1e6)] = both
 
     result = cell_ppm.run(conf, candidates=tuple(args.carrier or cell_ppm.CANDIDATES),
-                          store=not args.no_save, on_progress=print, on_capture=keep if args.dump else None)
+                          store=not args.no_save, on_progress=print, on_capture=keep if args.dump else None,
+                          check=args.check)
     print()
     for c in result.cells:
         print('  %-3s %8.3f MHz  PCI %4d  %+8.3f ppm (+-%.3f)  SSS %.2f  PSS z %.0f'
               % (c.rat.upper(), c.mhz, c.pci, c.ppm, c.stderr_ppm, c.sss_score, c.pss_z))
-    if result.status == 'ok' and args.no_save:
+    if result.status == 'ok' and args.no_save and not args.check:
         print('Frequency error %+.2f ppm from %d cells, correction %+.2f ppm. --no-save: nothing was written.'
               % (result.ppm, len(result.cells), result.correction))
     else:
         print(result.text)
-        if result.status == 'ok':
+        if result.status == 'ok' and not args.check:
             print('File: %s' % cell_ppm.file_path())
     if args.dump and captures:
         os.makedirs(args.dump, exist_ok=True)
         path = os.path.join(args.dump, 'cell_captures.npz')
         np.savez(path, **captures)
         print('Samples: %s' % path)
+    if args.check:
+        return 0 if result.status in ('ok', 'one') and abs(result.ppm) <= cell_ppm.MAX_SPREAD_PPM else 1
     return 0 if result.status in ('ok', 'one') else 1
 
 

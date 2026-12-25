@@ -22,6 +22,9 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - Not checked: a correction other than 0 on hardware, a dongle with a large error.
 - The same night on the owner's Airspy Mini (console): -4.34 ppm from 5 cells (spread 0.17 ppm); no calibration is
   stored in that receiver. The shifted tuning has not been tried on a device.
+- `tools/cell_ppm.py --check` (with `--airspy` for the Airspy Mini): measures with the saved correction on; about 0 ppm
+  must be left. Nothing is saved.
+- A scan made with a measured correction keeps it (`ppm_marks`, in the history and the session file).
 - "Suggest gain" in Russian, Polish, Ukrainian and Belarusian showed "%%" for the percent of clipped tiles; one sign
   now.
 

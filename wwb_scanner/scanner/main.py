@@ -992,6 +992,11 @@ class Scanner(ScannerBase):
             raise IOError('RTL-SDR dongle not found or busy (unplug/replug it, '
                           'close other SDR programs)')
         self.spectrum.receiver_info = self.receiver_info()
+        # the measured frequency correction the scan is made with (history, session)
+        ppm = getattr(self.sdr, 'correction_ppm', 0.)
+        if ppm:
+            self.spectrum.ppm_marks = [dict(ppm=ppm,
+                                            measured=getattr(self.sdr, 'correction_measured', ''))]
         # V22.15: what this model can not measure well in this range
         self._warn_model()
         # V22.7: own gain per band (gain_plan.py): a short probe first
