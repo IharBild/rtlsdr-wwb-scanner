@@ -578,7 +578,7 @@ MESSAGES = {
     ' %d outside signal(s) were received during the calibration.': ' Сторонніх сигналів під час калібрування: %1.',
     ' Left out of the floor shape: %s MHz.': ' Виключено з форми рівня шуму: %1 МГц.',
     '%.0f %% of the tiles clipped - the dongle input is overloaded (antenna connected, or a dongle fault: unplug it and plug it in again)': '%1 % плиток впираються в межу - вхід донгла перевантажено (антену підключено або несправність донгла: витягніть і вставте знову)',
-    'index %d: %.1f dB under the best sensitivity, %d %% of tiles clip': 'індекс %1: на %2 дБ нижче найкращої чутливості, плиток у межі %3 %%',
+    'index %d: %.1f dB under the best sensitivity, %d %% of tiles clip': 'індекс %1: на %2 дБ нижче найкращої чутливості, плиток у межі %3 %',
     'built-in profile of the Airspy Mini, Warsaw, own transmitters off': 'вбудований профіль Airspy Mini, Варшава, власні передавачі вимкнені',
     'no gain profile for the Airspy Mini': 'немає профілю підсилення для Airspy Mini',
     '%s is not connected: %s is chosen now.': '%1 не підключено: вибрано %2.',

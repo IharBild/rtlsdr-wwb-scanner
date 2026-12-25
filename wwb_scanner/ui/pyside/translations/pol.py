@@ -578,7 +578,7 @@ MESSAGES = {
     ' %d outside signal(s) were received during the calibration.': ' Sygnałów zewnętrznych podczas kalibracji: %1.',
     ' Left out of the floor shape: %s MHz.': ' Pominięto w kształcie poziomu szumu: %1 MHz.',
     '%.0f %% of the tiles clipped - the dongle input is overloaded (antenna connected, or a dongle fault: unplug it and plug it in again)': '%1 % kafli dochodzi do limitu - wejście dongla jest przesterowane (antena podłączona albo usterka dongla: wyjmij i włóż ponownie)',
-    'index %d: %.1f dB under the best sensitivity, %d %% of tiles clip': 'indeks %1: %2 dB poniżej najlepszej czułości, kafelków przesterowanych %3 %%',
+    'index %d: %.1f dB under the best sensitivity, %d %% of tiles clip': 'indeks %1: %2 dB poniżej najlepszej czułości, kafelków przesterowanych %3 %',
     'built-in profile of the Airspy Mini, Warsaw, own transmitters off': 'wbudowany profil Airspy Mini, Warszawa, własne nadajniki wyłączone',
     'no gain profile for the Airspy Mini': 'brak profilu wzmocnienia dla Airspy Mini',
     '%s is not connected: %s is chosen now.': '%1 nie jest podłączony: wybrano %2.',

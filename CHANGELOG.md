@@ -22,6 +22,8 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - Not checked: a correction other than 0 on hardware, a dongle with a large error.
 - The same night on the owner's Airspy Mini (console): -4.34 ppm from 5 cells (spread 0.17 ppm); no calibration is
   stored in that receiver. The shifted tuning has not been tried on a device.
+- "Suggest gain" in Russian, Polish, Ukrainian and Belarusian showed "%%" for the percent of clipped tiles; one sign
+  now.
 
 ## Unreleased (RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026)
 - V3 below 24 MHz (direct sampling, the gain setting does not act): a clipped tile is no longer read again with less
