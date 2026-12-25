@@ -6,8 +6,11 @@ import numpy as np
 import pytest
 
 import sim
+from fake_airspy import FakeAirspyLib
 from test_cell_dsp_offset import cell_signal
 from wwb_scanner import paths
+from wwb_scanner.receivers import SamplesDropped
+from wwb_scanner.receivers.airspy import AirspyReceiver
 from wwb_scanner.scanner import cell_dsp, cell_ppm, config, sdrwrapper
 from wwb_scanner.scanner.main import Scanner
 
@@ -137,10 +140,76 @@ def test_stop_and_errors_do_not_raise(data_dir, monkeypatch):
     assert result.status == 'error' and result.text.startswith('Frequency error not measured: ')
 
 
-def test_the_airspy_is_not_measured(data_dir):
-    conf = config.ScanConfig()
-    conf.device.profile = 'airspy_mini'
-    assert cell_ppm.run(conf).status == 'unsupported'
+def at_rate(x, fs, up=25, down=16):
+    """``x`` (1.92 MS/s, repeated without a seam) at ``fs``, the Airspy's 3 MS/s."""
+    x = x[:x.size // down * down]
+    n, m = x.size, x.size // down * up
+    spec = np.fft.fft(x)
+    wide = np.zeros(m, dtype=complex)
+    wide[:n // 2], wide[-(n - n // 2):] = spec[:n // 2], spec[n // 2:]
+    return np.fft.ifft(wide) * (m / float(n))
+
+
+class AirspyAir(object):
+    """The cells of ``CellAir`` as one continuous 3 MS/s stream of an Airspy ``ppm`` fast."""
+    def __init__(self, carriers, ppm, level=0.08):
+        self.carriers, self.ppm, self.level = carriers, ppm, level
+        self._made, self._at = {}, 0
+
+    def iq(self, fc, fs, n, seed):
+        rng = np.random.RandomState(seed % (2 ** 31))
+        x = (rng.randn(n) + 1j * rng.randn(n)) * 0.005
+        at = np.arange(self._at, self._at + n)
+        self._at += n
+        for hz, (rat, nid1) in self.carriers.items():
+            offset = hz - fc * (1 + self.ppm * 1e-6)
+            if abs(offset) > 260e3:
+                continue
+            if hz not in self._made:            # 40 ms: whole frames of LTE, two SS periods of NR
+                sig = at_rate(cell_signal(rat, 0.04, nid1=nid1, nid2=1), fs)
+                self._made[hz] = sig * (self.level / np.sqrt(np.mean(np.abs(sig) ** 2)))
+            sig = self._made[hz]
+            x = x + sig[at % sig.size] * np.exp(2j * np.pi * offset / fs * at)
+        return x
+
+
+def use_airspy(monkeypatch, air):
+    lib = FakeAirspyLib(air=air)
+
+    def make(serial_number=None, device_index=None):
+        return AirspyReceiver(serial_number=serial_number, device_index=device_index, lib=lib)
+    make.get_device_serial_addresses = lambda: ['%016X' % s for s in lib.serials]
+    monkeypatch.setattr(sdrwrapper, 'Airspy', make)
+    return lib
+
+
+def test_the_airspy_is_measured_and_nothing_is_saved(data_dir, monkeypatch):
+    lib = use_airspy(monkeypatch, AirspyAir({796e6: ('lte', 11), 806e6: ('lte', 90)}, 3.0))
+    seen = []
+    result = cell_ppm.run(config.ScanConfig.for_profile('airspy_mini'), candidates=LTE,
+                          on_capture=lambda cand, iq: seen.append(iq.size))
+    assert result.status == 'ok', result.text
+    assert abs(result.ppm - 3.0) < 0.1 and result.correction is None
+    assert sorted(c.pci for c in result.cells) == [34, 271]
+    assert 'nothing was saved' in result.text
+    assert ('airspy_set_samplerate', 3000000) in lib.calls
+    assert seen == [int(cell_ppm.CAPTURE_S * cell_dsp.FS) // 1024 * 1024] * 2    # at 1.92 MS/s
+    assert lib.open_handles == 0
+    assert not list(data_dir.rglob(cell_ppm.FILE_NAME))
+
+
+def test_samples_lost_on_the_way_from_the_airspy_are_read_again(data_dir, monkeypatch):
+    use_airspy(monkeypatch, AirspyAir({796e6: ('lte', 11), 806e6: ('lte', 90)}, 0.))
+    real, calls = AirspyReceiver.read, []
+
+    def read(self, n):
+        calls.append(n)
+        if len(calls) == 1:
+            raise SamplesDropped('lost')
+        return real(self, n)
+    monkeypatch.setattr(AirspyReceiver, 'read', read)
+    result = cell_ppm.run(config.ScanConfig.for_profile('airspy_mini'), candidates=LTE)
+    assert result.status == 'ok' and abs(result.ppm) < 0.1, result.text
 
 
 def found(*ppm):

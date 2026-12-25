@@ -6,7 +6,10 @@ block raster of NR band n28), takes 0.25 s on each and keeps the cells that show
 synchronisation signals. Two or more cells that agree give the correction; it is saved for this
 dongle (``freq_correction.json`` in its calibration folder) and applied by ``SdrWrapper`` when
 the dongle is opened, rounded to whole ppm as librtlsdr takes it. One cell alone is reported and
-not saved. Only the RTL-SDR: the program can not correct the frequency of the Airspy.
+not saved.
+
+The Airspy Mini is only measured (the console tool, ``--airspy``): it records at 3 MS/s, the samples
+are resampled to 1.92 MS/s, and nothing is saved, as the program can not correct its frequency.
 
 Limits: the crystal error must be below 50 ppm (half the 100 kHz carrier raster; more is read as
 another, wrong value), and the TCXO of the RTL-SDR Blog V3 / V4 is within about 1 ppm anyway, so
@@ -15,6 +18,7 @@ there the correction usually rounds to 0 or 1 ppm.
 # TODO-HW: run once on an RTL-SDR Blog V4 (25.12.2026, +0.22 ppm from 6 cells). The capture length, the
 # search range and MAX_SPREAD_PPM were chosen on synthetic signals and public recordings; no dongle with
 # a large error and no correction other than 0 has been tried.
+# TODO-HW: the measurement with an Airspy has not run on a device.
 """
 import datetime
 import io
@@ -27,6 +31,7 @@ from collections import namedtuple
 import numpy as np
 
 from wwb_scanner import paths
+from wwb_scanner.receivers import SamplesDropped
 from wwb_scanner.scanner import cell_dsp
 from wwb_scanner.utils import atomic
 
@@ -40,6 +45,8 @@ MAX_SPREAD_PPM = 0.5            # of the cells that agree
 PER_RAT = 3                     # cells of one technology are enough
 CLIP = 0.99                     # a sample this close to full scale is clipped
 CLIP_PART = 0.001
+AIRSPY = 'airspy_mini'          # profile key; measured, not corrected
+AIRSPY_RATE = 3000000           # Hz, its lowest rate
 
 Candidate = namedtuple('Candidate', 'rat tune_hz max_shift_hz')
 Found = namedtuple('Found', 'rat mhz ppm stderr_ppm pci sss_score pss_z')
@@ -144,7 +151,7 @@ def measure_capture(iq, candidate, applied_ppm=0.):
                  cell.stderr_hz / candidate.tune_hz * 1e6, cell.pci, cell.sss_score, cell.pss_z)
 
 
-def _result(found):
+def _result(found, correctable=True):
     status, ppm, cells = combine(found)
     listed = ', '.join('%.2f' % f.ppm for f in sorted(found, key=lambda f: f.ppm))
     if status == 'none':
@@ -158,28 +165,46 @@ def _result(found):
         return Result(status, ppm, None, cells,
                       'Frequency error %+.2f ppm from one cell only: not saved, two are needed.' % ppm)
     spread = max(f.ppm for f in cells) - min(f.ppm for f in cells)
+    if not correctable:
+        return Result(status, ppm, None, cells,
+                      'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). The program has no correction '
+                      'for the Airspy: nothing was saved.' % (ppm, len(cells), spread))
     correction = int(round(ppm))
     return Result(status, ppm, correction, cells,
                   'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this dongle: '
                   'correction %+d ppm.' % (ppm, len(cells), spread, correction))
 
 
+def _read(rx, size):
+    """``size`` samples of the tuned carrier, or None when samples were lost twice (Airspy)."""
+    from wwb_scanner.scanner.sample_processing import run_with_timeout, READ_TIMEOUT
+    for _attempt in (1, 2):
+        try:
+            run_with_timeout(rx.read, READ_TIMEOUT, SETTLE)
+            return np.asarray(run_with_timeout(rx.read, READ_TIMEOUT, size))
+        except SamplesDropped as exc:
+            logger.warning('%s', exc)
+    return None
+
+
 def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates=CANDIDATES,
         store=True, on_capture=None):
     """Measure with the receiver of the settings ``base`` (not changed) in the calling thread and
-    save an 'ok' result (``store``). Never raises. ``on_progress(text)`` before every carrier,
-    ``on_capture(candidate, iq)`` with its samples."""
-    from wwb_scanner.scanner.sample_processing import (run_with_timeout, dead_buffer, READ_TIMEOUT,
-                                                       TUNE_TIMEOUT)
+    save an 'ok' result (``store``; never with the Airspy). Never raises. ``on_progress(text)`` before
+    every carrier, ``on_capture(candidate, iq)`` with its samples at 1.92 MS/s."""
+    from wwb_scanner.scanner.sample_processing import run_with_timeout, dead_buffer, TUNE_TIMEOUT
     stopped = lambda: should_stop is not None and should_stop()
     try:
         if scanner_class is None:
             from wwb_scanner.scanner.main import Scanner as scanner_class
-        if base.device.get('profile') not in (None, 'rtlsdr'):
+        profile = base.device.get('profile')
+        if profile not in (None, 'rtlsdr', AIRSPY):
             return Result('unsupported', float('nan'), None, [], NOT_SUPPORTED_TEXT)
         conf = base.copy()
         conf.sampling.auto_gain = False
-        conf.sampling.sample_rate = float(cell_dsp.FS)
+        airspy = profile == AIRSPY
+        rate = AIRSPY_RATE if airspy else int(cell_dsp.FS)
+        conf.sampling.sample_rate = float(rate)
         scanner = scanner_class(config=conf, history=None)
         wrapper = scanner.sdr_wrapper
         found, clipped, read_ok = [], 0, 0
@@ -189,10 +214,13 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
             if rx is None:
                 return Result('error', float('nan'), None, [],
                               'Frequency error not measured: %s' % 'no dongle')
-            if rx.profile is None or not rx.profile.has_ppm:
+            if rx.profile is None or not (rx.profile.has_ppm or airspy):
                 return Result('unsupported', float('nan'), None, [], NOT_SUPPORTED_TEXT)
-            applied = float(scanner.freq_correction or 0.)
+            applied = 0. if airspy else float(scanner.freq_correction or 0.)
+            clip = rx.profile.clip_level if airspy else CLIP
             size = int(CAPTURE_S * cell_dsp.FS) // 1024 * 1024
+            common = math.gcd(rate, int(cell_dsp.FS))
+            raw_size = -(-size // (int(cell_dsp.FS) // common)) * (rate // common)     # at ``rate``
             todo = [c for c in candidates
                     if rx.profile.freq_min_hz <= c.tune_hz <= rx.profile.freq_max_hz]
             per_rat = {}
@@ -205,15 +233,16 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
                     on_progress('Measuring the frequency error on 4G/5G cells (%d of %d, %.1f MHz)...'
                                 % (k + 1, len(todo), cand.tune_hz / 1e6))
                 run_with_timeout(rx.tune, TUNE_TIMEOUT, cand.tune_hz)
-                run_with_timeout(rx.read, READ_TIMEOUT, SETTLE)
-                iq = np.asarray(run_with_timeout(rx.read, READ_TIMEOUT, size))
-                if dead_buffer(iq):
+                iq = _read(rx, raw_size)
+                if iq is None or dead_buffer(iq):
                     continue
                 read_ok += 1
+                part = np.mean(np.maximum(np.abs(iq.real), np.abs(iq.imag)) >= clip)
+                clipped += int(part > CLIP_PART)
+                if rate != int(cell_dsp.FS):
+                    iq = cell_dsp.resample(iq, rate)[:size]
                 if on_capture is not None:
                     on_capture(cand, iq)
-                part = np.mean(np.maximum(np.abs(iq.real), np.abs(iq.imag)) >= CLIP)
-                clipped += int(part > CLIP_PART)
                 one = measure_capture(iq, cand, applied)
                 if one is not None:
                     logger.info('cell %s %.3f MHz (PCI %d): %+.3f ppm (+-%.3f), SSS %.2f, PSS z %.0f',
@@ -228,8 +257,8 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
         if not read_ok:
             return Result('error', float('nan'), None, [],
                           'Frequency error not measured: %s' % 'no signal from the dongle')
-        result = _result(found)
-        if result.status == 'ok' and store:
+        result = _result(found, correctable=not airspy)
+        if result.status == 'ok' and store and not airspy:
             save(result.ppm, result.cells)
         return result
     except Exception as exc:

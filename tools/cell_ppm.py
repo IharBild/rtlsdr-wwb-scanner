@@ -5,6 +5,7 @@
     python tools/cell_ppm.py --carrier lte:796 --carrier nr:773.05
     python tools/cell_ppm.py --dump DIR          keep the samples of every carrier (about 50 MB)
     python tools/cell_ppm.py --clear             forget the saved correction
+    python tools/cell_ppm.py --airspy            measure an Airspy Mini (nothing is saved)
 
 Close the scanner program first. The antenna stays connected; near a window helps.
 A full run takes under a minute (estimate). See wwb_scanner/scanner/cell_ppm.py.
@@ -36,19 +37,22 @@ def carrier(text):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--carrier', action='append', type=carrier, help='measure only these carriers')
-    ap.add_argument('--gain', type=float, help='tuner gain in dB (default: the tested one)')
+    ap.add_argument('--gain', type=float, help='gain: dB, with --airspy the index 0-21 (default: the tested one)')
+    ap.add_argument('--airspy', action='store_true', help='measure the Airspy Mini; nothing is saved')
     ap.add_argument('--serial', help='serial number of the dongle')
     ap.add_argument('--no-save', action='store_true')
     ap.add_argument('--clear', action='store_true', help='forget the saved correction of the dongle')
     ap.add_argument('--dump', metavar='DIR', help='write the samples of every carrier to DIR/cell_captures.npz')
     args = ap.parse_args(argv)
+    if args.airspy and args.clear:
+        ap.error('--clear is for the RTL-SDR: nothing is saved for the Airspy')
     logging.basicConfig(level=logging.WARNING, format='%(message)s')
     logging.getLogger('wwb_scanner.scanner.cell_ppm').setLevel(logging.INFO)
 
     from wwb_scanner.scanner import cell_ppm, config
     from wwb_scanner.scanner.main import Scanner
 
-    conf = config.ScanConfig()
+    conf = config.ScanConfig.for_profile(cell_ppm.AIRSPY) if args.airspy else config.ScanConfig()
     conf.device.serial_number = args.serial
     if args.gain is not None:
         conf.device.gain = args.gain
@@ -67,10 +71,12 @@ def main(argv=None):
     captures = {}
 
     def keep(cand, iq):
-        # 8 bit I/Q, what the dongle delivers
         both = np.stack((iq.real, iq.imag), axis=1)
-        captures['%s_%.3f' % (cand.rat, cand.tune_hz / 1e6)] = \
-            np.clip(np.round((both + 1) * 127.5), 0, 255).astype(np.uint8)
+        if args.airspy:     # 12 bit converter: int16, full scale 32767
+            both = np.clip(np.round(both * 32767), -32768, 32767).astype(np.int16)
+        else:               # 8 bit I/Q, what the dongle delivers
+            both = np.clip(np.round((both + 1) * 127.5), 0, 255).astype(np.uint8)
+        captures['%s_%.3f' % (cand.rat, cand.tune_hz / 1e6)] = both
 
     result = cell_ppm.run(conf, candidates=tuple(args.carrier or cell_ppm.CANDIDATES),
                           store=not args.no_save, on_progress=print, on_capture=keep if args.dump else None)
@@ -78,12 +84,12 @@ def main(argv=None):
     for c in result.cells:
         print('  %-3s %8.3f MHz  PCI %4d  %+8.3f ppm (+-%.3f)  SSS %.2f  PSS z %.0f'
               % (c.rat.upper(), c.mhz, c.pci, c.ppm, c.stderr_ppm, c.sss_score, c.pss_z))
-    if result.status == 'ok' and args.no_save:
+    if result.status == 'ok' and args.no_save and result.correction is not None:
         print('Frequency error %+.2f ppm from %d cells, correction %+d ppm. --no-save: nothing was written.'
               % (result.ppm, len(result.cells), result.correction))
     else:
         print(result.text)
-        if result.status == 'ok':
+        if result.status == 'ok' and result.correction is not None:
             print('File: %s' % cell_ppm.file_path())
     if args.dump and captures:
         os.makedirs(args.dump, exist_ok=True)

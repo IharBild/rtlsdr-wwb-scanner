@@ -18,6 +18,7 @@ the tuned frequency, Hz. 3GPP TS 36.211 6.11, TS 38.211 7.4.2 and 7.4.3.
 # TODO-HW: the thresholds below were chosen on synthetic signals and on public RTL-SDR recordings of
 # other people's dongles. One run on a dongle of the project (25.12.2026) found 6 cells with them.
 """
+import math
 from collections import namedtuple
 
 import numpy as np
@@ -178,6 +179,19 @@ def cp_offset(iq):
     residual = np.angle(v * np.conj(total))
     spread = np.sqrt(np.sum(weight * residual ** 2) / weight.sum())
     return Cp(float(offset), float(spread * hz_per_rad / np.sqrt(n - 1)), coherence, n)
+
+
+def resample(iq, fs_in):
+    """``iq`` recorded at ``fs_in`` (whole Hz) as samples at ``FS``: the spectrum within +-FS/2 is kept
+    (FFT method), the frequencies stay as they are. For a receiver that can not record at ``FS``."""
+    x = np.asarray(iq, dtype=np.complex128)
+    common = math.gcd(int(FS), int(fs_in))
+    up, down = int(FS) // common, int(fs_in) // common
+    blocks = x.size // down
+    n, m = blocks * down, blocks * up
+    spectrum = np.fft.fft(x[:n])
+    kept = np.concatenate((spectrum[:m // 2], spectrum[n - (m - m // 2):]))
+    return np.fft.ifft(kept) * (m / float(n))
 
 
 # ------------------------------------------------------------------ 2. PSS
