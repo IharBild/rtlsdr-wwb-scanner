@@ -4,21 +4,20 @@
 ``run`` tunes through the downlink carriers of Europe below 1.7 GHz (LTE bands 20 and 8, the SS
 block raster of NR band n28), takes 0.25 s on each and keeps the cells that show both their
 synchronisation signals. Two or more cells that agree give the correction; it is saved for this
-dongle (``freq_correction.json`` in its calibration folder) and applied by ``SdrWrapper`` when
-the dongle is opened, rounded to whole ppm as librtlsdr takes it. One cell alone is reported and
-not saved.
-
-The Airspy Mini is only measured (the console tool, ``--airspy``): it records at 3 MS/s, the samples
-are resampled to 1.92 MS/s, and nothing is saved, as the program can not correct its frequency.
+receiver (``freq_correction.json`` in its calibration folder). The same for the RTL-SDR and the
+Airspy Mini: when the receiver is opened, ``SdrWrapper`` gives it the saved value and it shifts
+every frequency it tunes to (receivers.corrected_hz; librtlsdr's own correction is not used). The
+sample rate is not corrected. The Airspy records at 3 MS/s, resampled here to 1.92 MS/s.
 
 Limits: the crystal error must be below 50 ppm (half the 100 kHz carrier raster; more is read as
-another, wrong value), and the TCXO of the RTL-SDR Blog V3 / V4 is within about 1 ppm anyway, so
-there the correction usually rounds to 0 or 1 ppm.
+another, wrong value). The tuner steps in about 0.2 kHz, so a correction is not followed more
+finely than that.
 
 # TODO-HW: run once on an RTL-SDR Blog V4 (25.12.2026, +0.22 ppm from 6 cells). The capture length, the
 # search range and MAX_SPREAD_PPM were chosen on synthetic signals and public recordings; no dongle with
 # a large error and no correction other than 0 has been tried.
-# TODO-HW: the measurement with an Airspy has not run on a device.
+# TODO-HW: run once on an Airspy Mini (25.12.2026, -4.34 ppm from 5 cells); the shifted tuning has not
+# been tried on a device.
 """
 import datetime
 import io
@@ -45,7 +44,7 @@ MAX_SPREAD_PPM = 0.5            # of the cells that agree
 PER_RAT = 3                     # cells of one technology are enough
 CLIP = 0.99                     # a sample this close to full scale is clipped
 CLIP_PART = 0.001
-AIRSPY = 'airspy_mini'          # profile key; measured, not corrected
+AIRSPY = 'airspy_mini'          # profile key
 AIRSPY_RATE = 3000000           # Hz, its lowest rate
 
 Candidate = namedtuple('Candidate', 'rat tune_hz max_shift_hz')
@@ -53,7 +52,7 @@ Found = namedtuple('Found', 'rat mhz ppm stderr_ppm pci sss_score pss_z')
 Result = namedtuple('Result', 'status ppm correction cells text')
 
 STOPPED_TEXT = 'Measurement of the frequency error stopped.'
-NOT_SUPPORTED_TEXT = 'This receiver has no frequency correction; only the RTL-SDR can be measured.'
+NOT_SUPPORTED_TEXT = 'This receiver can not be measured; only the RTL-SDR and the Airspy Mini.'
 
 
 def _lte(mhz):
@@ -107,7 +106,7 @@ def load():
         ppm = float(data['ppm'])
         if not math.isfinite(ppm) or abs(ppm) > MAX_PPM:
             return None
-        data['correction'] = int(round(ppm))
+        data['correction'] = round(ppm, 2)
         data['measured'] = str(data.get('measured', ''))
         return data
     except (IOError, OSError, ValueError, TypeError, KeyError, AttributeError):
@@ -116,7 +115,7 @@ def load():
 
 def save(ppm, cells):
     path = file_path(create=True)
-    data = dict(version=1, ppm=round(float(ppm), 3), correction=int(round(ppm)),
+    data = dict(version=1, ppm=round(float(ppm), 3), correction=round(float(ppm), 2),
                 measured=datetime.date.today().isoformat(),
                 cells=[dict(rat=c.rat, mhz=c.mhz, ppm=round(c.ppm, 3), pci=c.pci) for c in cells])
     tmp = path + '.tmp'
@@ -151,7 +150,7 @@ def measure_capture(iq, candidate, applied_ppm=0.):
                  cell.stderr_hz / candidate.tune_hz * 1e6, cell.pci, cell.sss_score, cell.pss_z)
 
 
-def _result(found, correctable=True):
+def _result(found):
     status, ppm, cells = combine(found)
     listed = ', '.join('%.2f' % f.ppm for f in sorted(found, key=lambda f: f.ppm))
     if status == 'none':
@@ -165,14 +164,10 @@ def _result(found, correctable=True):
         return Result(status, ppm, None, cells,
                       'Frequency error %+.2f ppm from one cell only: not saved, two are needed.' % ppm)
     spread = max(f.ppm for f in cells) - min(f.ppm for f in cells)
-    if not correctable:
-        return Result(status, ppm, None, cells,
-                      'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). The program has no correction '
-                      'for the Airspy: nothing was saved.' % (ppm, len(cells), spread))
-    correction = int(round(ppm))
+    correction = round(ppm, 2)
     return Result(status, ppm, correction, cells,
-                  'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this dongle: '
-                  'correction %+d ppm.' % (ppm, len(cells), spread, correction))
+                  'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: '
+                  'correction %+.2f ppm.' % (ppm, len(cells), spread, correction))
 
 
 def _read(rx, size):
@@ -190,7 +185,7 @@ def _read(rx, size):
 def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates=CANDIDATES,
         store=True, on_capture=None):
     """Measure with the receiver of the settings ``base`` (not changed) in the calling thread and
-    save an 'ok' result (``store``; never with the Airspy). Never raises. ``on_progress(text)`` before
+    save an 'ok' result (``store``). Never raises. ``on_progress(text)`` before
     every carrier, ``on_capture(candidate, iq)`` with its samples at 1.92 MS/s."""
     from wwb_scanner.scanner.sample_processing import run_with_timeout, dead_buffer, TUNE_TIMEOUT
     stopped = lambda: should_stop is not None and should_stop()
@@ -214,9 +209,10 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
             if rx is None:
                 return Result('error', float('nan'), None, [],
                               'Frequency error not measured: %s' % 'no dongle')
-            if rx.profile is None or not (rx.profile.has_ppm or airspy):
+            if rx.profile is None:
                 return Result('unsupported', float('nan'), None, [], NOT_SUPPORTED_TEXT)
-            applied = 0. if airspy else float(scanner.freq_correction or 0.)
+            wrapper.sdr.correction_ppm = 0.     # measured without the saved correction
+            applied = 0. if airspy else float(scanner.freq_correction or 0.)   # of the settings
             clip = rx.profile.clip_level if airspy else CLIP
             size = int(CAPTURE_S * cell_dsp.FS) // 1024 * 1024
             common = math.gcd(rate, int(cell_dsp.FS))
@@ -257,8 +253,8 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
         if not read_ok:
             return Result('error', float('nan'), None, [],
                           'Frequency error not measured: %s' % 'no signal from the dongle')
-        result = _result(found, correctable=not airspy)
-        if result.status == 'ok' and store and not airspy:
+        result = _result(found)
+        if result.status == 'ok' and store:
             save(result.ppm, result.cells)
         return result
     except Exception as exc:

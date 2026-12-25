@@ -70,9 +70,9 @@ def test_two_cells_give_the_correction_and_it_is_saved(data_dir, monkeypatch):
     texts = []
     result = cell_ppm.run(config.ScanConfig(), candidates=LTE, on_progress=texts.append)
     assert result.status == 'ok', result.text
-    assert abs(result.ppm - 12.3) < 0.1 and result.correction == 12
+    assert abs(result.ppm - 12.3) < 0.1 and abs(result.correction - 12.3) < 0.1
     assert sorted(c.pci for c in result.cells) == [34, 271]
-    assert cell_ppm.load()['correction'] == 12
+    assert cell_ppm.load()['correction'] == result.correction
     assert len(texts) == 2 and '796' in texts[0]
     assert not made[-1].device_opened
 
@@ -82,7 +82,11 @@ def test_the_saved_correction_is_used_and_a_new_measurement_adds_it(data_dir, mo
     cell_ppm.run(config.ScanConfig(), candidates=LTE)
     scanner = Scanner(config=config.ScanConfig(), history=None)
     scanner.sdr_wrapper.open_sdr()
-    assert made[-1].freq_correction == 12 and scanner.freq_correction == 12
+    dongle = made[-1]
+    assert abs(dongle.correction_ppm - 12.3) < 0.1
+    assert dongle.freq_correction == 0 and scanner.freq_correction == 0     # librtlsdr is not used
+    scanner.sdr_wrapper.receiver.tune(796e6)
+    assert dongle.tuned[-1] == pytest.approx(796e6 / (1 + dongle.correction_ppm * 1e-6), abs=1)
     scanner.sdr_wrapper.close_sdr()
     again = cell_ppm.run(config.ScanConfig(), candidates=LTE)
     assert again.status == 'ok' and abs(again.ppm - 12.3) < 0.1     # not 0.3
@@ -93,6 +97,8 @@ def test_without_a_measurement_the_dongle_is_left_as_it_is(data_dir, monkeypatch
     scanner = Scanner(config=config.ScanConfig(), history=None)
     scanner.sdr_wrapper.open_sdr()
     assert made[-1].freq_correction == 0 and scanner.freq_correction == 0
+    scanner.sdr_wrapper.receiver.tune(796e6)
+    assert made[-1].tuned[-1] == 796e6
     scanner.sdr_wrapper.close_sdr()
 
 
@@ -104,6 +110,7 @@ def test_a_correction_of_the_settings_is_not_replaced(data_dir, monkeypatch):
     scanner = Scanner(config=conf, history=None)
     scanner.sdr_wrapper.open_sdr()
     assert made[-1].freq_correction == -3
+    assert getattr(made[-1], 'correction_ppm', 0.) == 0.
     scanner.sdr_wrapper.close_sdr()
 
 
@@ -112,7 +119,7 @@ def test_lte_and_5g_count_together(data_dir, monkeypatch):
     result = cell_ppm.run(config.ScanConfig(), candidates=LTE + NR)
     assert result.status == 'ok', result.text
     assert sorted(c.rat for c in result.cells) == ['lte', 'nr']
-    assert abs(result.ppm + 0.7) < 0.1 and result.correction == -1
+    assert abs(result.ppm + 0.7) < 0.1 and abs(result.correction + 0.7) < 0.1
 
 
 def test_one_cell_is_not_saved(data_dir, monkeypatch):
@@ -183,19 +190,31 @@ def use_airspy(monkeypatch, air):
     return lib
 
 
-def test_the_airspy_is_measured_and_nothing_is_saved(data_dir, monkeypatch):
-    lib = use_airspy(monkeypatch, AirspyAir({796e6: ('lte', 11), 806e6: ('lte', 90)}, 3.0))
+def test_the_airspy_is_measured_saved_and_corrected(data_dir, monkeypatch):
+    air = AirspyAir({796e6: ('lte', 11), 806e6: ('lte', 90)}, -4.3)
+    lib = use_airspy(monkeypatch, air)
+    conf = config.ScanConfig.for_profile('airspy_mini')
     seen = []
-    result = cell_ppm.run(config.ScanConfig.for_profile('airspy_mini'), candidates=LTE,
-                          on_capture=lambda cand, iq: seen.append(iq.size))
+    result = cell_ppm.run(conf, candidates=LTE, on_capture=lambda cand, iq: seen.append(iq.size))
     assert result.status == 'ok', result.text
-    assert abs(result.ppm - 3.0) < 0.1 and result.correction is None
+    assert abs(result.ppm + 4.3) < 0.1 and result.correction == round(result.ppm, 2)
     assert sorted(c.pci for c in result.cells) == [34, 271]
-    assert 'nothing was saved' in result.text
+    assert 'Saved for this receiver' in result.text
     assert ('airspy_set_samplerate', 3000000) in lib.calls
     assert seen == [int(cell_ppm.CAPTURE_S * cell_dsp.FS) // 1024 * 1024] * 2    # at 1.92 MS/s
     assert lib.open_handles == 0
-    assert not list(data_dir.rglob(cell_ppm.FILE_NAME))
+    saved = list(data_dir.rglob(cell_ppm.FILE_NAME))
+    assert len(saved) == 1 and 'airspy_mini' in str(saved[0])
+
+    scanner = Scanner(config=conf, history=None)
+    scanner.sdr_wrapper.open_sdr()
+    scanner.sdr_wrapper.receiver.tune(796e6)
+    tuned = [a for n, a in lib.calls if n == 'airspy_set_freq'][-1]
+    assert tuned == int(round(796e6 / (1 + result.correction * 1e-6)))     # about 3.4 kHz higher
+    scanner.sdr_wrapper.close_sdr()
+
+    again = cell_ppm.run(conf, candidates=LTE)          # measured without the saved correction
+    assert again.status == 'ok' and abs(again.ppm + 4.3) < 0.1, again.text
 
 
 def test_samples_lost_on_the_way_from_the_airspy_are_read_again(data_dir, monkeypatch):
@@ -228,7 +247,7 @@ def test_combine():
 def test_the_saved_file_is_checked_when_read(data_dir):
     assert cell_ppm.load() is None and not cell_ppm.clear()
     cell_ppm.save(0.62, found(0.6, 0.64))
-    assert cell_ppm.load()['correction'] == 1
+    assert cell_ppm.load()['correction'] == 0.62
     for bad in ('{', '[]', '{"ppm": "x"}', json.dumps({'ppm': 900}), '{"ppm": NaN}'):
         open(cell_ppm.file_path(), 'w').write(bad)
         assert cell_ppm.load() is None, bad

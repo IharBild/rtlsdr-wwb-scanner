@@ -29,7 +29,7 @@ def test_measure_dump_and_clear(data_dir, monkeypatch, tmp_path, capsys):      #
     assert saved['lte_796.000'].dtype == np.uint8 and saved['lte_796.000'].shape[1] == 2
 
     assert tool_module.main(CARRIERS) == 0
-    assert cell_ppm.load()['correction'] == 5
+    assert cell_ppm.load()['correction'] == pytest.approx(5.0, abs=0.1)
     assert tool_module.main(['--clear']) == 0
     assert cell_ppm.load() is None and 'removed' in capsys.readouterr().out
 
@@ -39,11 +39,11 @@ def test_measure_with_the_airspy(data_dir, monkeypatch, tmp_path, capsys):    # 
     dump = str(tmp_path / 'dump')
     assert tool_module.main(CARRIERS + ['--airspy', '--dump', dump]) == 0
     out = capsys.readouterr().out
-    assert 'nothing was saved' in out and 'PCI' in out and 'File:' not in out
+    assert 'Saved for this receiver' in out and 'PCI' in out and 'airspy_mini' in out.split('File:')[1]
     saved = np.load(os.path.join(dump, 'cell_captures.npz'))
     assert saved['lte_796.000'].dtype == np.int16 and saved['lte_796.000'].shape[1] == 2
-    with pytest.raises(SystemExit):
-        tool_module.main(['--airspy', '--clear'])
+    assert tool_module.main(['--airspy', '--clear']) == 0
+    assert 'removed' in capsys.readouterr().out
 
 
 def test_a_wrong_carrier_is_refused():

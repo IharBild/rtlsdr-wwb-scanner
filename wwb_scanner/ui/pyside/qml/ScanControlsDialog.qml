@@ -321,7 +321,6 @@ AppDialog {
                     Row {
                         // the ppm correction of this dongle, measured on cells (RTL-SDR only); in this row
                         // so that the tab still needs no scrolling
-                        visible: root.deviceDriver !== 'airspy'
                         spacing: 2
                         Button {
                             id: measurePpmBtn
@@ -332,7 +331,7 @@ AppDialog {
                         }
                         InfoTip {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Measures the frequency error of the dongle on 4G LTE and 5G cells (about a minute, antenna connected, near a window helps) and saves the correction for this dongle when two or more cells agree. It is applied in whole ppm from the next scan on. A dongle with a TCXO (RTL-SDR Blog V3/V4) is already within about 1 ppm. RTL-SDR only; the error must be below 50 ppm.")
+                            text: qsTr("Measures the frequency error of the receiver on 4G LTE and 5G cells (about a minute, antenna connected, near a window helps) and saves the correction for this receiver when two or more cells agree. From the next scan on the program shifts every frequency it tunes to by that amount (RTL-SDR and Airspy Mini alike). The error must be below 50 ppm.")
                         }
                     }
                 }

@@ -1,11 +1,11 @@
-"""Frequency error of the RTL-SDR dongle, measured on 4G LTE and 5G NR cells.
+"""Frequency error of the receiver (RTL-SDR or Airspy Mini), measured on 4G LTE and 5G NR cells.
 
     python tools/cell_ppm.py                     measure and save the correction
     python tools/cell_ppm.py --no-save           measure only
     python tools/cell_ppm.py --carrier lte:796 --carrier nr:773.05
     python tools/cell_ppm.py --dump DIR          keep the samples of every carrier (about 50 MB)
     python tools/cell_ppm.py --clear             forget the saved correction
-    python tools/cell_ppm.py --airspy            measure an Airspy Mini (nothing is saved)
+    python tools/cell_ppm.py --airspy            the same for an Airspy Mini (also with --clear)
 
 Close the scanner program first. The antenna stays connected; near a window helps.
 A full run takes under a minute (estimate). See wwb_scanner/scanner/cell_ppm.py.
@@ -38,14 +38,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--carrier', action='append', type=carrier, help='measure only these carriers')
     ap.add_argument('--gain', type=float, help='gain: dB, with --airspy the index 0-21 (default: the tested one)')
-    ap.add_argument('--airspy', action='store_true', help='measure the Airspy Mini; nothing is saved')
+    ap.add_argument('--airspy', action='store_true', help='the Airspy Mini instead of the RTL-SDR')
     ap.add_argument('--serial', help='serial number of the dongle')
     ap.add_argument('--no-save', action='store_true')
-    ap.add_argument('--clear', action='store_true', help='forget the saved correction of the dongle')
+    ap.add_argument('--clear', action='store_true', help='forget the saved correction of the receiver')
     ap.add_argument('--dump', metavar='DIR', help='write the samples of every carrier to DIR/cell_captures.npz')
     args = ap.parse_args(argv)
-    if args.airspy and args.clear:
-        ap.error('--clear is for the RTL-SDR: nothing is saved for the Airspy')
     logging.basicConfig(level=logging.WARNING, format='%(message)s')
     logging.getLogger('wwb_scanner.scanner.cell_ppm').setLevel(logging.INFO)
 
@@ -84,12 +82,12 @@ def main(argv=None):
     for c in result.cells:
         print('  %-3s %8.3f MHz  PCI %4d  %+8.3f ppm (+-%.3f)  SSS %.2f  PSS z %.0f'
               % (c.rat.upper(), c.mhz, c.pci, c.ppm, c.stderr_ppm, c.sss_score, c.pss_z))
-    if result.status == 'ok' and args.no_save and result.correction is not None:
-        print('Frequency error %+.2f ppm from %d cells, correction %+d ppm. --no-save: nothing was written.'
+    if result.status == 'ok' and args.no_save:
+        print('Frequency error %+.2f ppm from %d cells, correction %+.2f ppm. --no-save: nothing was written.'
               % (result.ppm, len(result.cells), result.correction))
     else:
         print(result.text)
-        if result.status == 'ok' and result.correction is not None:
+        if result.status == 'ok':
             print('File: %s' % cell_ppm.file_path())
     if args.dump and captures:
         os.makedirs(args.dump, exist_ok=True)

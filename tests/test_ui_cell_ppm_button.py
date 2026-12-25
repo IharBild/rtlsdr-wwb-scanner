@@ -20,9 +20,9 @@ MESSAGES = [
     'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.',
-    'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this dongle: correction %+d ppm.',
+    'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.',
     'Frequency error not measured: %s',
-    'Frequency correction %+d ppm of the 4G/5G measurement of %s.',
+    'Frequency correction %+.2f ppm of the 4G/5G measurement of %s.',
     cell_ppm.STOPPED_TEXT,
     cell_ppm.NOT_SUPPORTED_TEXT,
 ]
@@ -32,9 +32,9 @@ def test_the_button_is_in_the_settings_file():
     dlg = open(os.path.join(QML, 'ScanControlsDialog.qml'), encoding='utf-8').read()
     assert "objectName: 'measurePpmButton'" in dlg and 'qsTr("%s")' % BUTTON in dlg
     assert 'root.scanner.measureFrequencyError()' in dlg
-    # off while a scan or a check runs, not shown for the Airspy (it has no frequency correction)
+    # off while a scan or a check runs; shown for every receiver
     block = dlg[dlg.index('// the ppm correction of this dongle'):dlg.index("objectName: 'measurePpmButton'")]
-    assert "visible: root.deviceDriver !== 'airspy'" in block
+    assert "deviceDriver" not in block
     assert '!root.scanRunning && !root.scanner.scaleChecking' in dlg
     assert 'measurePpmBtn.enabled =' not in dlg             # an assignment would end the binding
 
@@ -43,7 +43,7 @@ def test_the_button_is_in_the_settings_file():
 def test_texts_are_translated(code):
     cat = i18n.catalog(code)
     assert cat.get(BUTTON) and cat[BUTTON] != BUTTON
-    tips = [k for k in cat if k.startswith('Measures the frequency error of the dongle')]
+    tips = [k for k in cat if k.startswith('Measures the frequency error of the receiver')]
     assert len(tips) == 1 and cat[tips[0]]
     msgs = i18n.messages(code)
     for m in MESSAGES:
@@ -52,8 +52,8 @@ def test_texts_are_translated(code):
 
 def test_a_message_keeps_its_numbers():
     got = i18n.translate_message('Frequency error +61.60 ppm from 3 cells (spread 0.16 ppm). '
-                                 'Saved for this dongle: correction +62 ppm.', 'rus')
-    assert '+61.60' in got and '+62' in got and 'Frequency' not in got
+                                 'Saved for this receiver: correction +61.60 ppm.', 'rus')
+    assert got.count('+61.60') == 2 and 'Frequency' not in got
 
 
 def test_the_measurement_and_the_scan_exclude_each_other():

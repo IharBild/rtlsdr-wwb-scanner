@@ -247,6 +247,7 @@ class SdrWrapper(object):
             if not rtl:
                 self.serial = serial or getattr(sdr, 'serial', None)
                 dongles.use(self.serial, profile=key)
+                self._saved_correction(sdr)
                 return sdr
             self.serial = serial
             dongles.leave_other()
@@ -259,20 +260,21 @@ class SdrWrapper(object):
             if serial is not None:
                 dongles.use(serial, model=self.model.key if self.model else None)
             report_model(self.model)
-            self._saved_correction()
+            self._saved_correction(sdr)
         return sdr
-    def _saved_correction(self):
-        """The frequency correction measured on 4G/5G cells for this dongle (cell_ppm.py), when
-        the settings ask for none. Without such a measurement nothing changes."""
+    def _saved_correction(self, sdr):
+        """The frequency correction measured on 4G/5G cells for this receiver (cell_ppm.py), when
+        the settings ask for none: the receiver then shifts what it tunes to (receivers.corrected_hz).
+        Without such a measurement nothing changes."""
         from wwb_scanner.scanner import cell_ppm
         if not self.enable_scanner_updates or self.scanner.freq_correction not in (0, None):
             return
         saved = cell_ppm.load()
         if saved is None or not saved['correction']:
             return
-        self.scanner.freq_correction = saved['correction']
+        sdr.correction_ppm = saved['correction']
         logging.getLogger('wwb_scanner.status').info(
-            'Frequency correction %+d ppm of the 4G/5G measurement of %s.'
+            'Frequency correction %+.2f ppm of the 4G/5G measurement of %s.'
             % (saved['correction'], saved['measured']))
     @property
     def receiver(self):

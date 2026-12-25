@@ -3,12 +3,13 @@
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
-- New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py`. The frequency error of the RTL-SDR
-  is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their synchronisation signals. Two or more
-  cells within 0.5 ppm give a correction that is saved for this dongle and applied in whole ppm when it is opened.
-- Without a saved measurement nothing changes. The window button is for the RTL-SDR only.
-- Console only: `python tools/cell_ppm.py --airspy` measures an Airspy Mini (3 MS/s resampled to 1.92 MS/s). Nothing
-  is saved, the program has no correction for it. Checked on the stand-in of libairspy, not on a device.
+- New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py` (`--airspy` for the Airspy Mini).
+  The frequency error of the receiver is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their
+  synchronisation signals. Two or more cells within 0.5 ppm give a correction that is saved for this receiver.
+- One rule for the RTL-SDR and the Airspy Mini: when the receiver is opened, the program shifts every frequency it
+  tunes to by the saved value (fractions of a ppm count). librtlsdr's own correction is not used for it, and the
+  sample rate is not corrected.
+- Without a saved measurement nothing changes.
 - Limits: the error must be below 50 ppm (above that a wrong value can come out); a correction of the settings is not
   replaced by the saved one.
 - Checked on synthetic signals, on the dongle simulator and on public recordings of other people's RTL-SDRs
@@ -19,6 +20,8 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - The window button on the same PC the same night: +0.19 ppm from 4 cells (spread 0.36 ppm), correction 0. Its result
   was below the fold of "Scan settings"; fixed (checked on the simulator only).
 - Not checked: a correction other than 0 on hardware, a dongle with a large error.
+- The same night on the owner's Airspy Mini (console): -4.34 ppm from 5 cells (spread 0.17 ppm); no calibration is
+  stored in that receiver. The shifted tuning has not been tried on a device.
 
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
