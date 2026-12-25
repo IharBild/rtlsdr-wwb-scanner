@@ -273,13 +273,14 @@ def probe_steps(lo, hi, sample_rate):
 
 
 def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
-              should_stop=None, clip_ratio=None, overload_ratio=1e-3, known=None):
+              should_stop=None, clip_ratio=None, overload_ratio=1e-3, known=None, gain_acts=None):
     """Probe the bands of ``segments`` with the open receiver ``rx`` (at the
     gain ``g0``) and return the Plan. The gain of ``rx`` is ``g0`` again
     afterwards. Never raises for a band: a band that can not be probed
     keeps ``g0``. ``known(g_hi, g_lo, f_hz)``: the gain steps in between are
     measured there (V22.14); a band only gets gains for which this holds at
-    all its probe steps."""
+    all its probe steps. ``gain_acts(lo_mhz)``: False for a band that starts
+    where the dongle reads past the tuner; it keeps ``g0`` and is not probed."""
     from wwb_scanner.scanner import sample_processing as sp
     from wwb_scanner.receivers import as_receiver
     rx = as_receiver(rx)
@@ -313,6 +314,9 @@ def make_plan(rx, segments, g0, gains, sample_rate, has_floor=None, drop=None,
         for lo, hi in pieces:
             if should_stop is not None and should_stop():
                 bands.append(PlanBand(lo, hi, g0, why='stopped'))
+                continue
+            if gain_acts is not None and not gain_acts(lo):
+                bands.append(PlanBand(lo, hi, g0, why='direct sampling: the gain does not act'))
                 continue
             worst, worst_hz, clipped = None, None, False
             floors = []                     # V22.10: (floor at g0, step) of the band

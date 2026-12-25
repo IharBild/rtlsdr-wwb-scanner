@@ -30,6 +30,8 @@ from wwb_scanner.ui.pyside import scanner as ui
 
 air = sim.Air(noise=0.01).tone(501.3e6, 0.003)
 sdrwrapper.RtlSdr = lambda **kw: sim.FakeRtlSdr(air=air, read_delay=0.05)
+from wwb_scanner import scan_dll
+scan_dll._cache['lib'] = None    # the simulator's handle must not reach librtlsdr
 ui.ScannerInterface.start_problem = lambda self: ''
 
 js('bandSettings.own = "501.3 Vocal 1\\n560 Spare"'); pump(0.2)
