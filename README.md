@@ -121,10 +121,11 @@ For a flat noise floor, calibrate once per gain setting with the antenna removed
 
 **Find free frequencies**
 - **Bands of your systems:** Shure PSM 200/300/900/1000, QLX-D, ULX-D, SLX-D, Axient Digital,
-  UHF-R, BLX, SLX, PGX; Sennheiser ew 100 G3/G4, ew 300 G4.
+  UHF-R, BLX, SLX, PGX; Sennheiser ew 100 G3/G4, ew 300 G4, EW-D, EW-DX, Digital 6000.
 - **Country rules** for 35 European countries and the USA, with a TV channel grid. Data of
   November–December 2026, a planning guide and not a legal document.
-- **Free ranges** below a threshold line, checked against **your own frequencies**.
+- **Free ranges** below a threshold line, checked against **your own frequencies**, saved as a list for WWB.
+- **Own frequencies** from WWB and WSM files, with an intermodulation check between them.
 - **Max hold:** 2–10 passes, for transmitters that are not on all the time.
 
 ![Bands window of WWB Scanner: Shure PSM 300 bands with their status in Poland and a scan plan for three ranges](docs/images/bands-window.png)

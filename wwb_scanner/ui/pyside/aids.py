@@ -1,9 +1,11 @@
 """Own frequencies, threshold and the ranges below it, for the window.
 The rules are in wwb_scanner/coordination.py."""
 import logging
+import os
 import re
 
-from wwb_scanner import bands, coordination, scan_summary
+from wwb_scanner import bands, coordination, intermod, scan_summary, show_import
+from wwb_scanner.utils import atomic
 from wwb_scanner.ui.pyside.qt import QtCore, QtGui, Slot
 from wwb_scanner.ui.pyside import i18n
 
@@ -43,6 +45,16 @@ def _translated(text):
     return i18n.translate_message(text)
 
 
+def _plain(value):
+    """A QML object or array as Python data."""
+    return value.toVariant() if hasattr(value, 'toVariant') else value
+
+
+def _local(address):
+    url = QtCore.QUrl(address)
+    return url.toLocalFile() if url.isLocalFile() else str(address)
+
+
 class ScanAids(QtCore.QObject):
     @Slot(str, result='QVariantList')
     def ownFrequencies(self, text):
@@ -79,6 +91,74 @@ class ScanAids(QtCore.QObject):
     @Slot(str, result=str)
     def badLines(self, text):
         return '; '.join(coordination.parse_frequencies(text)[1][:5])
+
+    # ----- 25.12.2026: files of WWB and WSM, intermodulation, the list for WWB
+    @Slot(str, result='QVariantMap')
+    def readShow(self, address):
+        """The groups of a file (show_import.read_show) for the import window."""
+        none = dict(error='', groups=[], spacing={}, devicesNotSet=False)
+        try:
+            got = show_import.read_show(_local(address))
+        except show_import.ShowImportError as exc:
+            return dict(none, error=i18n.translate_message(str(exc)))
+        except Exception as exc:
+            logger.exception('import of %s', address)
+            return dict(none, error=str(exc))
+        groups = [dict(kind=g['kind'], zone=g['zone'], checked=g['checked'], count=len(g['items']),
+                       items=[[f, n] for f, n in g['items']]) for g in got['groups']]
+        return dict(none, groups=groups, spacing=got['spacing'] or {}, devicesNotSet=got['devices_not_set'])
+
+    @Slot(str, 'QVariant', result='QVariantMap')
+    def addFrequencies(self, text, groups):
+        """My frequencies with the items of the chosen groups added."""
+        items = [(float(f), str(n)) for g in _plain(groups) for f, n in g['items']]
+        out, added, known, no_room = show_import.merge_into(text, items)
+        message = 'Added: %d, already in the list: %d' % (added, known)
+        if no_room:
+            message = 'Added: %d, already in the list: %d, over the limit of %d: %d' % (
+                added, known, coordination.MAX_OWN, no_room)
+        return dict(text=out, message=i18n.translate_message(message))
+
+    @Slot(str, 'QVariant', result=str)
+    def intermod(self, own_text, spacing):
+        spacing = dict((k, int(v)) for k, v in _plain(spacing).items())
+        own = coordination.parse_frequencies(own_text)[0]
+        try:
+            text = intermod.report(own, spacing)
+        except Exception as exc:
+            logger.exception('intermodulation')
+            return 'Intermodulation: %s' % exc
+        return '\n'.join(i18n.with_units(i18n.translate_message(line)) for line in text.split('\n'))
+
+    @Slot(result='QVariantMap')
+    def defaultSpacing(self):
+        return dict(intermod.DEFAULT_SPACING)
+
+    @Slot('QVariant', float, float, str, str, result=str)
+    def saveFreeList(self, spectrum, threshold, min_width_khz, country, address):
+        """PRO-13: the free ranges as a .txt for a WWB inclusion group."""
+        spectrum = _scan(spectrum)
+        if spectrum is None:
+            return i18n.translate_message('Choose a scan on the graph first.')
+        path = _local(address)
+        if not path.lower().endswith(('.txt', '.csv')):
+            path += '.txt'
+        try:
+            freqs, levels = _points(spectrum)
+            unreliable, _weak = coordination.sensitivity_marks(spectrum)
+            rules = bands.regions(country) if country else []
+            found = coordination.free_list(coordination.free_ranges(
+                freqs, levels, threshold, min_width_khz / 1000., unreliable, rules))
+            if not found:
+                return i18n.translate_message('No free frequencies: nothing is written')
+            tmp = path + '.tmp'
+            with open(tmp, 'w', encoding='ascii', newline='\n') as f:
+                f.write(coordination.free_list_text(found))
+            atomic.commit(tmp, path)
+        except Exception as exc:
+            logger.exception('list of free frequencies')
+            return i18n.translate_message('The list is not written: %s' % exc)
+        return i18n.translate_message('%d frequencies written to %s' % (len(found), os.path.basename(path)))
 
     @Slot('QVariant', result='QVariant')
     def suggestThreshold(self, spectrum):

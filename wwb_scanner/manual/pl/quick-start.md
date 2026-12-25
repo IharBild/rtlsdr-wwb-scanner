@@ -120,7 +120,13 @@ wartości** przywraca parametry przebiegów i okna.
 - **Zakresy → Wolne zakresy...**: linia progu (proponowana 10 dB nad podłogą szumu, popraw na oko),
   zakresy poniżej niej i sprawdzenie Twoich częstotliwości. To, czego nie zeskanowano lub gdzie
   czułość spadła o 10 dB lub więcej, nie jest podawane jako wolne. Nadajnika wyłączonego podczas
-  skanu nie widać; to nie jest obliczenie intermodulacji.
+  skanu nie widać. **Zapisz dla WWB...** zapisuje częstotliwości co 25 kHz, każdą z wolnym pasmem
+  100 kHz po obu stronach, do grupy włączeń WWB.
+- **Moje częstotliwości → Z pliku WWB lub WSM...**: pobiera częstotliwości z show, obszaru roboczego
+  lub raportu koordynacji WWB, projektu WSM albo listy tekstowej. **Sprawdź** szuka intermodulacji
+  między Twoimi częstotliwościami (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, odstępy w kHz). Wszystkie są
+  traktowane jako włączone naraz, filtry odbiorników nie są uwzględniane. Początkowe odstępy ustawia
+  program, to nie jest norma producenta. Nowych częstotliwości program nie dobiera: to robi WWB lub WSM.
 
 - **Klawisze:** F5 — start i stop, Ctrl + i Ctrl − — powiększenie, Ctrl+0 — cały zakres, F1 — ta instrukcja.
   Na Macu Cmd zamiast Ctrl, a F5 z klawiszem fn.

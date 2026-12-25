@@ -90,7 +90,7 @@ def test_report_names_the_transmitters():
 
 def test_report_of_a_clean_set_says_what_was_checked():
     text = intermod.report([(500.0, ''), (502.3, '')], only(ch_ch=350, imd_2t3o=75))
-    assert 'No conflicts' in text and 'spacing 350' in text and '2T3O 75' in text
+    assert 'No conflicts' in text and 'carriers 350' in text and '2T3O 75' in text
     assert '2T5O' not in text
 
 

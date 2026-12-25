@@ -1,6 +1,7 @@
 import QtQuick 2.0
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
+import WwbCompat 1.0
 
 // Bands > Free ranges: a threshold on the graph and what stays under it.
 // Not modal: the line on the graph is looked at while the number is changed.
@@ -15,6 +16,7 @@ AppDialog {
     property bool hasThreshold: false
     property string reportText: ''
     property var spans: []              // [[lo, hi]] MHz, painted on the graph
+    property string saveNote: ''
     property var scan: spectrumGraph ? spectrumGraph.spectrum : null
     // Stitch mockups, stage 5: the threshold stays on the graph (a line and a row above it) after the
     // window is closed, until the cross of the row takes it off
@@ -58,7 +60,11 @@ AppDialog {
         hasThreshold = false;
         spans = [];
     }
+    function save(address) {
+        saveNote = aids.saveFreeList(scan, threshold, widthBox.value, settings.country, address);
+    }
     function refresh() {
+        saveNote = '';
         var open = opened || visible;
         if (!open && !pinned)
             return;
@@ -132,8 +138,23 @@ AppDialog {
                 text: root.reportText
             }
         }
+        Label {
+            objectName: 'saveNote'
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            visible: text !== ''
+            text: root.saveNote
+        }
         RowLayout {
             Item { Layout.fillWidth: true }
+            Button {
+                objectName: 'saveFree'
+                text: qsTr("Save for WWB...")
+                enabled: !!root.scan && root.hasThreshold && !root.scanRunning
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Frequencies every 25 kHz with 100 kHz of free air on both sides, for an inclusion group of WWB")
+                onClicked: saveFile.open()
+            }
             Button {
                 text: qsTr("Copy")
                 onClicked: root.aids.copy(root.reportText)
@@ -143,5 +164,17 @@ AppDialog {
                 onClicked: root.close()
             }
         }
+    }
+
+    WwbFileDialog {
+        id: saveFile
+        title: qsTr("Save for WWB...")
+        saveMode: true
+        nameFilters: ['Frequency list (*.txt)']
+        property var folderSettings: WwbSettings {
+            category: 'Folder Preferences'
+            property alias listFolder: saveFile.folder
+        }
+        onAccepted: root.save(String(saveFile.fileUrl))
     }
 }

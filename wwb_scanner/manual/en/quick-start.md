@@ -117,7 +117,13 @@ and window parameters.
 - **Bands → Free ranges...**: a threshold line (suggested 10 dB above the noise floor, change it by
   eye) and the ranges below it, with your frequencies checked. What was not scanned or lost 10 dB
   of sensitivity or more is not listed as free. A transmitter that was off during the scan is not
-  seen, and this is not an intermodulation calculation.
+  seen. **Save for WWB...** writes frequencies every 25 kHz, each with 100 kHz of free air on both
+  sides, for an inclusion group of WWB.
+- **My frequencies → From a WWB or WSM file...**: takes frequencies from a WWB show, workspace or
+  coordination report, a WSM project or a text list. **Check** looks for intermodulation between your
+  own frequencies (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, spacings in kHz). All of them count as switched on
+  at once and receiver filters are not modelled. The starting spacings are the program's own, not a
+  maker's rule. It does not coordinate new frequencies: do that in WWB or WSM.
 
 - **Keys:** F5 start and stop, Ctrl + and Ctrl − zoom, Ctrl+0 whole range, F1 this manual. On a Mac: Cmd
   instead of Ctrl, and fn+F5.

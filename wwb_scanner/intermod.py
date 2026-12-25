@@ -10,7 +10,7 @@ only computes: it says nothing about what is on the air."""
 import numpy as np
 
 ORDERS = (('imd_2t3o', 2), ('imd_2t5o', 3), ('imd_2t7o', 4), ('imd_2t9o', 5))
-NAMES = {'ch_ch': 'spacing', 'imd_2t3o': '2T3O', 'imd_2t5o': '2T5O', 'imd_2t7o': '2T7O',
+NAMES = {'imd_2t3o': '2T3O', 'imd_2t5o': '2T5O', 'imd_2t7o': '2T7O',
          'imd_2t9o': '2T9O', 'imd_3t3o': '3T3O'}
 KEYS = ('ch_ch', 'imd_2t3o', 'imd_2t5o', 'imd_2t7o', 'imd_2t9o', 'imd_3t3o')
 # starting values of the program, kHz: not a maker's rule; a show file brings its own
@@ -97,11 +97,11 @@ def report(frequencies, spacing, limit=LISTED):
     """The text for the window, one fact a line (translated line by line)."""
     if len(frequencies) < 2:
         return 'Add at least two frequencies to check them.'
-    used = ['%s %d' % (NAMES[k], spacing.get(k)) for k in KEYS if spacing.get(k)]
-    if not used:
+    products = ['%s %d' % (NAMES[k], spacing.get(k)) for k in KEYS[1:] if spacing.get(k)]
+    if not products and not spacing.get('ch_ch'):
         return 'All spacings are zero: nothing is checked.'
     got = check(frequencies, spacing, limit)
-    lines = ['Checked, kHz: %s' % ', '.join(used)]
+    lines = ['Checked, kHz: carriers %d, products %s' % (spacing.get('ch_ch') or 0, ', '.join(products) or '-')]
     if not got['total']:
         lines.append('No conflicts at these spacings.')
     else:
