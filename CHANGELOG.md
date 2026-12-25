@@ -14,7 +14,9 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - Run once on the owner's RTL-SDR Blog V4 (25.12.2026, Warsaw, console tool): 3 LTE and 3 NR cells, +0.22 ppm (spread
   0.29 ppm), correction 0. In the samples of that run two carriers with a clear PSS (803.5 and 927.5 MHz, same
   frequency error) were left out because their SSS score was below 0.25.
-- Not checked: the window button with a dongle, a correction other than 0 on hardware, a dongle with a large error.
+- The window button on the same PC the same night: +0.19 ppm from 4 cells (spread 0.36 ppm), correction 0. Its result
+  was below the fold of "Scan settings"; fixed (checked on the simulator only).
+- Not checked: a correction other than 0 on hardware, a dongle with a large error.
 
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by

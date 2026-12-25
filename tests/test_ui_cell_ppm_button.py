@@ -10,6 +10,7 @@ import pytest
 
 import wwb_scanner
 from wwb_scanner.scanner import cell_ppm
+from test_v2215_window import _child, _WINDOW
 from wwb_scanner.ui.pyside import i18n
 
 QML = os.path.join(os.path.dirname(os.path.abspath(wwb_scanner.__file__)), 'ui', 'pyside', 'qml')
@@ -98,3 +99,33 @@ def test_the_measurement_and_the_scan_exclude_each_other():
     r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, env=env, timeout=120)
     assert r.returncode == 0, r.stderr[-1500:]
     assert ('OK' in r.stdout) or ('NO_PYSIDE' in r.stdout), r.stdout + r.stderr[-800:]
+
+
+_RESULT_CODE = _WINDOW.replace('engine = QtQml.QQmlApplicationEngine()', '''from wwb_scanner.ui.pyside import i18n
+i18n.install(app, 'rus')
+engine = QtQml.QQmlApplicationEngine()''') + r'''
+win.setWidth(1920); win.setHeight(1030); pump(0.8)
+si = [o for o in win.findChildren(QtCore.QObject)
+      if o.metaObject().indexOfMethod('measureFrequencyError()') >= 0][0]
+js('scanControlsDialog.open()'); pump(1.2)
+text = i18n.translate_message('Frequency error +0.19 ppm from 4 cells (spread 0.36 ppm). '
+                              'Saved for this dongle: correction +0 ppm.', 'rus')
+si._set_scale_text(text, False); pump(0.8)
+label = named('checkScaleLabel')[0]
+assert label.isVisible() and label.property('text') == text and not label.property('truncated')
+s = named('scanSettingsScroller')[0]
+assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
+other = i18n.translate_message('Frequency error not measured: the cells do not agree (0.15, 6.34 ppm). '
+                               'Let the dongle warm up and measure again.', 'rus')
+si._set_scale_text(other, False); pump(0.8)
+assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
+# the line "Gain now" makes room for the result, and comes back without one
+assert not named('suggestGainLabel')[0].isVisible()
+si._set_scale_text('', False); pump(0.5)
+assert named('suggestGainLabel')[0].isVisible()
+print('child ok', flush=True)
+'''
+
+
+def test_the_result_is_seen_without_scrolling(tmpdir):
+    _child(_RESULT_CODE, tmpdir)

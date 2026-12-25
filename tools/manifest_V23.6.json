@@ -122,7 +122,7 @@
   "ui/pyside/qml/RuleText.qml": "4df3851970bfcfa2c7bdda289295413586372da3c27cc5827dc340108194e382",
   "ui/pyside/qml/ScanConfig.qml": "57dfdaea69802908f9183c05263a54b7d8639a805f285fb1ac045c7468b7955f",
   "ui/pyside/qml/ScanControls.qml": "99fb91d238a730fabc960d9604d149750c35eed3ff6aeafef6379b44bc141faf",
-  "ui/pyside/qml/ScanControlsDialog.qml": "99f877c4187128ac5a31f972a5308a4bf2d73f3d5a0bb7e207134efec33e2c03",
+  "ui/pyside/qml/ScanControlsDialog.qml": "c2a7704da44486902170a8ac1445c02127c2f8eccc1f524694f6a8bcc20b1d44",
   "ui/pyside/qml/ScanProgress.qml": "3d5b4db28dd62dea318e105a431742feaf92341434a45d08f2fabe882d99483b",
   "ui/pyside/qml/ScanRemarks.qml": "9d1b67a9887079a60b8b2035f4090add3fc262bc594e42bb1476d9747301cdfa",
   "ui/pyside/qml/ScanVerdict.qml": "b972e9bc15d0271aacf58ece5dd4e8cf919e803218e989482086a0813b67126e",

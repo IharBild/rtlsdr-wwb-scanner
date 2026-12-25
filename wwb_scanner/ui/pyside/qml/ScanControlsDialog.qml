@@ -305,7 +305,7 @@ AppDialog {
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 6
+                spacing: 4          // the result of a frequency check must fit without scrolling
                 // V22.4: calibrations are kept per dongle (serial number)
                 RowLayout {
                     Layout.fillWidth: true
@@ -329,7 +329,6 @@ AppDialog {
                             enabled: root.scanner !== null && !root.scanRunning && !root.scanner.scaleChecking
                             text: qsTr("Measure ppm (4G/5G)")
                             onClicked: root.scanner.measureFrequencyError()
-                            background: ButtonOutline { control: measurePpmBtn }
                         }
                         InfoTip {
                             anchors.verticalCenter: parent.verticalCenter
@@ -468,6 +467,8 @@ AppDialog {
                     id: suggestGainLbl
                     objectName: 'suggestGainLabel'
                     Layout.fillWidth: true
+                    // "Gain now" makes room for the result of a frequency check, a suggestion does not
+                    visible: root.suggestNote !== '' || checkScaleLbl.text === ''
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
