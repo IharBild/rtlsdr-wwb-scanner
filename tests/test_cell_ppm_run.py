@@ -303,3 +303,34 @@ def test_a_scan_keeps_the_measured_correction_it_was_made_with(data_dir, monkeyp
     assert spectrum.ppm_marks == [dict(ppm=-4.3, measured=cell_ppm.load()['measured'])]
     marks = dbstore.scan_marks(spectrum)                            # history and session
     assert Spectrum(marks=marks).ppm_marks == spectrum.ppm_marks
+
+
+def cells(*ppm_z):
+    return [cell_ppm.Found('nr', 760. + i, p, 0.01, i, 0.3, z) for i, (p, z) in enumerate(ppm_z)]
+
+
+def test_weak_cells_do_not_outvote_strong_ones():
+    # Airspy Mini, 27.12.2026: two real cells, two false ones at -12.9 and -0.58
+    status, ppm, used = cell_ppm.combine(cells((-12.92, 18), (-0.58, 18), (-0.06, 122), (0.04, 292)))
+    assert status == 'ok' and ppm == pytest.approx(-0.01) and len(used) == 2
+    # more weak cells that agree than strong ones
+    status, ppm, used = cell_ppm.combine(cells((-6.7, 16), (-6.68, 18), (-6.66, 17), (0.0, 100), (0.1, 200)))
+    assert status == 'ok' and ppm == pytest.approx(0.05) and len(used) == 2
+
+
+def test_weak_cells_alone_are_not_saved():
+    assert cell_ppm.combine(cells((-6.68, 16), (-6.66, 18)))[0] == 'weak'
+    assert cell_ppm.combine(cells((-6.68, 16)))[0] == 'weak'
+    result = cell_ppm._result(cells((-6.68, 16), (-6.66, 18)))
+    assert result.correction is None and 'only weak' in result.text
+
+
+def test_a_weak_cell_confirms_a_strong_one():
+    status, ppm, used = cell_ppm.combine(cells((0.0, 100), (0.1, 18), (-6.7, 17), (-6.68, 16)))
+    assert status == 'ok' and len(used) == 2
+    status, ppm, used = cell_ppm.combine(cells((0.0, 100), (-6.7, 17), (-6.68, 16)))
+    assert status == 'one' and ppm == 0.0 and len(used) == 1
+
+
+def test_strong_cells_that_disagree_are_not_settled_by_weak_ones():
+    assert cell_ppm.combine(cells((0.0, 100), (5.0, 100), (0.1, 18), (0.2, 16)))[0] == 'disagree'

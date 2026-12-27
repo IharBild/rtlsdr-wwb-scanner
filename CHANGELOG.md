@@ -3,6 +3,8 @@
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
+- Fix (branch `ppm-weak-cells`, 27.12): weak false cells no longer outvote strong ones. Only cells with PSS z of 30
+  or more vote; a weaker one can only confirm a strong one, and nothing is saved from weak cells alone.
 - New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py` (`--airspy` for the Airspy Mini).
   The frequency error of the receiver is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their
   synchronisation signals. Two or more cells within 0.5 ppm give a correction that is saved for this receiver.
