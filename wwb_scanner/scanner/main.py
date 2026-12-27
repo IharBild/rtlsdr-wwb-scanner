@@ -1507,9 +1507,9 @@ def stitch_note(infos):
             missed.append('%g-%g: %s' % (lo, hi, i['floor_not_stitched']))
     out = ''
     if done:
-        out += '; floor stitched to the scan gain (levels there read higher): ' + ', '.join(done)
+        out += '; floor stitched to the scan gain (levels there read higher): %s' % ', '.join(done)
     if missed:
-        out += '; floor not stitched: ' + '; '.join(missed)
+        out += '; floor not stitched: %s' % '; '.join(missed)
     return out
 
 

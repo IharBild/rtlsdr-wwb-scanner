@@ -1376,8 +1376,8 @@ def calibrate(f_mhz, y_db, start_mhz, step_mhz, meta, clipped_share=None, receiv
         # V20.9
         template = ('; outside signals left out of the floor shape: %s MHz' if rtl
                     else '; wide bumps left out of the floor shape: %s MHz')
-        text += template % ', '.join(
-            '%.0f-%.0f' % (lo, hi) for lo, hi, _ in leaks[:6]) + (
-            ' and %d more' % (len(leaks) - 6) if len(leaks) > 6 else '')
+        text += template % ', '.join('%.0f-%.0f' % (lo, hi) for lo, hi, _ in leaks[:6])
+        if len(leaks) > 6:
+            text = '%s and %d more' % (text, len(leaks) - 6)
     logger.info('calibration profile written to %s', path)
     return True, text

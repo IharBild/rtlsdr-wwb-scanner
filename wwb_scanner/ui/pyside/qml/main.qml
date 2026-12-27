@@ -280,6 +280,20 @@ ApplicationWindow {
                 onTriggered: uiSettings.showIntermittentMarks = checked
             }
             Action {
+                text: qsTr("Marks of &hidden spurs")
+                shortcut: "Ctrl+2"
+                checkable: true
+                checked: uiSettings.showHiddenSpurMarks
+                onTriggered: uiSettings.showHiddenSpurMarks = checked
+            }
+            Action {
+                // 27.12.2026: was in the Theme window
+                text: qsTr("Marks of spurs that were &kept")
+                checkable: true
+                checked: themeSelect.showSpurs
+                onTriggered: themeSelect.showSpurs = checked
+            }
+            Action {
                 text: qsTr("Legend of &marks")
                 checkable: true
                 checked: uiSettings.showMarksLegend
@@ -309,13 +323,6 @@ ApplicationWindow {
                 text: qsTr("Clear &markers")
                 shortcut: "Shift+M"
                 onTriggered: chartWrapper.clearMarkers()
-            }
-            Action {
-                text: qsTr("Marks of &hidden spurs")
-                shortcut: "Ctrl+2"
-                checkable: true
-                checked: uiSettings.showHiddenSpurMarks
-                onTriggered: uiSettings.showHiddenSpurMarks = checked
             }
             Action {
                 text: qsTr("Hi&ghlight the selected scan")
@@ -531,20 +538,22 @@ ApplicationWindow {
             ToolButton {
                 id: reportButton
                 objectName: 'reportButton'
-                readonly property bool wanted: statusHub.level == 'info' && statusHub.text.length > 100
+                // 27.12.2026: a warning has the button too; its beginning stays in sight next to it
+                readonly property bool wanted: (statusHub.level == 'info' || statusHub.level == 'warning') && statusHub.text.length > 100
+                readonly property bool alone: wanted && statusHub.level == 'info'
                 visible: wanted
                 Layout.preferredHeight: tokens.ctl
                 text: qsTr("Full scan report")
                 font.pointSize: tsz.pt(9)
                 onClicked: window.showReport()
             }
-            Item { Layout.fillWidth: true; visible: reportButton.wanted }
+            Item { Layout.fillWidth: true; visible: reportButton.alone }
 
             // V16: last warning / error / info of the scanner (click clears)
             Label {
                 id: statusLine
                 objectName: 'statusLine'
-                visible: !reportButton.wanted
+                visible: !reportButton.alone
                 Layout.fillWidth: true
                 Layout.rightMargin: tokens.margin
                 text: statusHub.text

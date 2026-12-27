@@ -39,11 +39,6 @@ AppDialog {
         currentIndex: Math.max(0, values.indexOf(root.tvPlan))
         onActivated: function(index) { root.tvPlan = values[index] }
     }
-    BoxCheck {
-        text: qsTr("Mark the dongle's own spurs (k x 14.4 MHz)")
-        checked: root.showSpurs
-        onToggled: root.showSpurs = checked
-    }
     }
 
 

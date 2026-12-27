@@ -38,19 +38,19 @@ AppDialog {
     readonly property string airspyStepsHelp: qsTr("The gain steps of the Airspy Mini are a table built into the program, measured on one Airspy Mini (24.12.2026). Overload re-measuring and the peak check use it; there is no calibration to make here.")
     function updateCalibrationText(){
         if (!root.scanner) {
-            calibrationLbl.text = '';
-            stepsLbl.text = '';
-            dongleLbl.text = '';
+            floorRow.status = stepsRow.status = calCard.note = root.ppmText = '';
             return;
         }
         var c = root.scanner.calibrationInfo();
-        dongleLbl.text = c.dongleText || '';      // V22.4
-        calibrationLbl.text = c.floorText;
-        floorDot.state_ = c.floorState;
-        floorTip.text = root.floorCalHelp + (c.floorTip ? '\n\n' + qsTr("Now: %1").arg(c.floorTip) : '');
-        stepsLbl.text = c.stepsText;
-        stepsDot.state_ = c.stepsState;
-        stepsTip.text = root.deviceDriver === 'airspy' ? root.airspyStepsHelp :
+        calCard.note = c.dongleName || '';      // V22.4
+        root.ppmText = c.ppmText || '';
+        ppmRow.state_ = c.ppmState || 'none';
+        floorRow.status = c.floorText;
+        floorRow.state_ = c.floorState;
+        floorRow.tip = root.floorCalHelp + (c.floorTip ? '\n\n' + qsTr("Now: %1").arg(c.floorTip) : '');
+        stepsRow.status = c.stepsText;
+        stepsRow.state_ = c.stepsState;
+        stepsRow.tip = root.deviceDriver === 'airspy' ? root.airspyStepsHelp :
                         root.stepsCalHelp + (c.stepsTip ? '\n\n' + qsTr("Now: %1").arg(c.stepsTip) : '');
     }
 
@@ -72,7 +72,14 @@ AppDialog {
         // V23.2: the FM check of the frequency scale uses the dongle too
         function onScaleCheckChanged() {
             checkScaleBtn.enabled = !root.scanner.running && !root.scanner.scaleChecking;
+            if (!root.scanner.scaleChecking)
+                root.updateCalibrationText();       // the correction may have been saved just now
         }
+    }
+    property string ppmText: ''
+    // the result of one of the two frequency checks: they share one text in the scanner
+    function checkText(kind) {
+        return root.scanner && root.scanner.scaleCheckKind === kind ? root.scanner.scaleCheckText : '';
     }
 
     onWindowTypeChanged: {
@@ -130,7 +137,7 @@ AppDialog {
     // the two columns of the mockup; one column where the window is narrow
     GridLayout {
         id: settingsColumn
-        readonly property bool two: scroller.width >= 800
+        readonly property bool two: scroller.width >= Math.max(800, tsz.pt(700))    // the largest text: one column
         readonly property bool scrolls: scroller.contentHeight > scroller.height + 1
         width: scroller.width - (scrolls ? 16 : 0)
         columns: two ? 2 : 1
@@ -140,7 +147,7 @@ AppDialog {
         ColumnLayout {
             Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
-            Layout.preferredWidth: 100
+            Layout.preferredWidth: tsz.pt(100) > 100 ? 105 : 130     // the results of the calibrations need more room than the check boxes
             spacing: 8
 
         SettingsCard {
@@ -188,7 +195,8 @@ AppDialog {
                     minimumValue: 8
                     maximumValue: 8388608
                     labelFontSize: tsz.pt(9)
-                    padding: 0
+                    flat: true
+                    edged: true
                     Layout.fillWidth: true
                     Layout.preferredWidth: 100
                 }
@@ -199,9 +207,10 @@ AppDialog {
                     minimumValue: 1
                     maximumValue: 100000
                     labelFontSize: tsz.pt(9)
-                    padding: 0
+                    flat: true
+                    edged: true
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 100
+                    Layout.preferredWidth: 95
                 }
                 NumberInput {
                     id: sweepOverlapRatioInput
@@ -209,29 +218,25 @@ AppDialog {
                     minimumValue: 0.01
                     maximumValue: 1
                     labelFontSize: tsz.pt(9)
-                    padding: 0
+                    flat: true
+                    edged: true
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 100
+                    Layout.preferredWidth: 115
                 }
             }
-            }
-        }
-
-        SettingsCard {
-            objectName: 'windowCard'
-            title: qsTr("Window parameters")
-            Layout.fillWidth: true
-
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 4
-                RowLayout {
+            // the window belongs to the pass: a profile sets its size too (27.12.2026: was a card of its own)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 8
+                    Layout.preferredWidth: 100
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 1
+                    Label { text: qsTr("Window type"); font.pointSize: tsz.pt(9) }
                     ComboBox {
                         id: windowCombo
                         Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignBottom
                         property string textValue
                         // V22.6: three windows (wwb_scanner/scanner/windows.py); a
                         // window of an older version is shown (and used) as hann
@@ -259,22 +264,26 @@ AppDialog {
                             return idx;
                         }
                     }
-                    NumberInput {
-                        id: windowSizeInput
-                        name: qsTr("Window size")
-                        isFloat: false
-                        minimumValue: 8
-                        maximumValue: 16384
-                        labelFontSize: tsz.pt(9)
-                        padding: 0
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 100
-                        Layout.alignment: Qt.AlignBottom
-                    }
+                }
+                NumberInput {
+                    id: windowSizeInput
+                    name: qsTr("Window size")
+                    isFloat: false
+                    minimumValue: 8
+                    maximumValue: 16384
+                    labelFontSize: tsz.pt(9)
+                    flat: true
+                    edged: true
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 95
+                    Layout.alignment: Qt.AlignTop
                 }
                 Label {
                     id: freqResolutionLbl
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 115
+                    Layout.alignment: Qt.AlignBottom
+                    Layout.bottomMargin: 6
                     property real value
                     property bool isEvenFreq: freqResolutionLbl.value*1e6 == parseInt(freqResolutionLbl.value*1e6)
                     // not by colour alone: a step that is not a whole number of Hz gets a mark
@@ -296,198 +305,126 @@ AppDialog {
                     ]
                 }
             }
+            }
         }
 
         SettingsCard {
+            id: calCard
             objectName: 'calibrationCard'
             title: qsTr("Dongle calibrations")
+            // V22.4: calibrations are kept per dongle (serial number)
+            noteName: 'calDongleLbl'
             Layout.fillWidth: true
 
+            // 27.12.2026 (owner: crowded, part of the text is not seen): five rows of one shape, no text is cut
             ColumnLayout {
+                id: calRows
                 anchors.fill: parent
-                spacing: 4          // the result of a frequency check must fit without scrolling
-                // V22.4: calibrations are kept per dongle (serial number)
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Label {
-                        id: dongleLbl
-                        objectName: 'calDongleLbl'
-                        Layout.fillWidth: true
-                        font.pointSize: tsz.pt(9)
-                        opacity: 0.8
-                        elide: Text.ElideRight
-                    }
-                    Row {
-                        // the ppm correction of this dongle, measured on cells (RTL-SDR only); in this row
-                        // so that the tab still needs no scrolling
-                        spacing: 2
-                        Button {
-                            id: measurePpmBtn
-                            objectName: 'measurePpmButton'
-                            enabled: root.scanner !== null && !root.scanRunning && !root.scanner.scaleChecking
-                            text: qsTr("Measure ppm (4G/5G)")
-                            onClicked: root.scanner.measureFrequencyError()
-                        }
-                        InfoTip {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Measures the frequency error of the receiver on 4G LTE and 5G cells (about a minute, antenna connected, near a window helps) and saves the correction for this receiver when two or more cells agree. From the next scan on the program shifts every frequency it tunes to by that amount (RTL-SDR and Airspy Mini alike). The error must be below 50 ppm.")
-                        }
-                    }
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Rectangle {
-                        id: floorDot
-                        objectName: 'floorCalDot'
-                        property string state_: 'none'
-                        width: 8; height: 8; radius: 4
-                        color: root.stateColor(state_)
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        RowLayout {
-                            spacing: 4
-                            Label { text: qsTr("Floor calibration"); font.pointSize: tsz.pt(9); font.bold: true }
-                            InfoTip {
-                                id: floorTip
-                                text: ''
-                            }
-                        }
-                        Label {
-                            id: calibrationLbl
-                            ToolTip.visible: truncated && hoverArea_calibrationLbl.containsMouse
-                            ToolTip.text: text
-                            MouseArea { id: hoverArea_calibrationLbl; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                            objectName: 'calibrationLabel'
-                            property string tip
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 100
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            font.pointSize: tsz.pt(9)
-                            opacity: 0.85
-                        }
-                    }
+                spacing: 6
+                readonly property int actionWidth: 8 + Math.ceil(Math.max(88, calibrateBtn.implicitWidth, calibrateGainsBtn.implicitWidth,
+                    measurePpmBtn.implicitWidth, checkScaleBtn.implicitWidth, suggestGainBtn.implicitWidth))
+                component Line: Rectangle { Layout.fillWidth: true; height: 1; color: root.tokens.line; opacity: 0.6 }
+
+                CalibrationRow {
+                    id: floorRow
+                    title: qsTr("Floor calibration")
+                    dotName: 'floorCalDot'
+                    statusName: 'calibrationLabel'
+                    dotColor: root.stateColor(state_)
+                    muted: root.tokens.muted
+                    actionWidth: calRows.actionWidth
                     Button {
                         id: calibrateBtn
                         objectName: 'calibrateButton'
+                        anchors.fill: parent
                         text: qsTr("Calibrate...")
                         onClicked: calibrateConfirm.open()
+                        background: ButtonOutline { control: calibrateBtn }
                     }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: root.tokens.line }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Rectangle {
-                        id: stepsDot
-                        objectName: 'gainStepsDot'
-                        property string state_: 'none'
-                        width: 8; height: 8; radius: 4
-                        color: root.stateColor(state_)
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        RowLayout {
-                            spacing: 4
-                            Label { text: qsTr("Gain steps"); font.pointSize: tsz.pt(9); font.bold: true }
-                            InfoTip {
-                                id: stepsTip
-                                text: ''
-                            }
-                        }
-                        Label {
-                            id: stepsLbl
-                            ToolTip.visible: truncated && hoverArea_stepsLbl.containsMouse
-                            ToolTip.text: text
-                            MouseArea { id: hoverArea_stepsLbl; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-                            objectName: 'gainStepsLabel'
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 100
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            font.pointSize: tsz.pt(9)
-                            opacity: 0.85
-                        }
-                    }
+                Line {}
+                CalibrationRow {
+                    id: stepsRow
+                    title: qsTr("Gain steps")
+                    dotName: 'gainStepsDot'
+                    statusName: 'gainStepsLabel'
+                    dotColor: root.stateColor(state_)
+                    muted: root.tokens.muted
+                    // the gain step calibration does not exist for the Airspy
+                    hasAction: root.deviceDriver !== 'airspy'
+                    actionWidth: calRows.actionWidth
                     Button {
                         // V20.5
                         id: calibrateGainsBtn
                         objectName: 'calibrateGainsButton'
-                        // the gain step calibration does not exist for the Airspy
+                        anchors.fill: parent
                         visible: root.deviceDriver !== 'airspy'
                         enabled: !root.scanRunning && root.deviceDriver !== 'airspy'
                         text: qsTr("Calibrate...")
                         onClicked: calibrateGainsConfirm.open()
+                        background: ButtonOutline { control: calibrateGainsBtn }
                     }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: root.tokens.line }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Row {
-                        spacing: 2
-                        Button {
-                            // V20.6
-                            id: suggestGainBtn
-                            objectName: 'suggestGainButton'
-                            text: qsTr("Suggest gain")
-                            onClicked: root.suggestGain()
-                            background: ButtonOutline { control: suggestGainBtn }
-                        }
-                        InfoTip {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Sets the gain in Device Settings for the scan range and the Overload switch, from a gain profile: for every band and gain step, how much sensitivity is lost and how many tiles clip. Overload on: the most sensitive step. Overload off: the most sensitive step at which at most 5 % of the tiles clip. The built-in profile was measured at one site (Warsaw); gain_survey.py --analyze makes one for yours.")
-                        }
-                    }
-                    Row {
-                        // V23.2: a separate check; it changes no setting and no scan
-                        spacing: 2
-                        Button {
-                            id: checkScaleBtn
-                            objectName: 'checkScaleButton'
-                            text: qsTr("Check the frequency scale")
-                            onClicked: root.scanner.checkFrequencyScale()
-                            background: ButtonOutline { control: checkScaleBtn }
-                        }
-                        InfoTip {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Scans the FM band 87.5-108 MHz (about a minute, antenna connected, nothing is saved) and looks at where the centres of the strong stations lie against the 100 kHz channel grid of Europe. A wrong crystal setting of the dongle would put the whole scale off. It finds only a gross error (more than about 15 kHz), not a ppm drift, and says 'not checked' when there are fewer than 6 stations. It changes no settings and no scans.")
-                        }
+                Line {}
+                // the ppm correction of this dongle, measured on cells; at rest the row shows the saved one
+                CalibrationRow {
+                    id: ppmRow
+                    title: qsTr("Frequency correction (4G/5G)")
+                    statusName: 'ppmLabel'
+                    dotColor: root.stateColor(state_)
+                    muted: root.tokens.muted
+                    status: root.checkText('ppm') || root.ppmText
+                    actionWidth: calRows.actionWidth
+                    tip: qsTr("Measures the frequency error of the receiver on 4G LTE and 5G cells (about a minute, antenna connected, near a window helps) and saves the correction for this receiver when two or more cells agree. From the next scan on the program shifts every frequency it tunes to by that amount (RTL-SDR and Airspy Mini alike). The error must be below 50 ppm.")
+                    Button {
+                        id: measurePpmBtn
+                        objectName: 'measurePpmButton'
+                        anchors.fill: parent
+                        enabled: root.scanner !== null && !root.scanRunning && !root.scanner.scaleChecking
+                        text: qsTr("Measure")
+                        Accessible.name: qsTr("Measure ppm (4G/5G)")
+                        onClicked: root.scanner.measureFrequencyError()
+                        background: ButtonOutline { control: measurePpmBtn }
                     }
                 }
-                Label {
-                    id: suggestGainLbl
-                    objectName: 'suggestGainLabel'
-                    Layout.fillWidth: true
-                    // one slot with the result of a frequency check: the newer of the two is shown
-                    visible: root.noteNewest || checkScaleLbl.text === ''
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    font.pointSize: tsz.pt(9)
-                    opacity: 0.85
-                    text: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
-                          root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
+                Line {}
+                // V23.2: a separate check; it changes no setting and no scan
+                CalibrationRow {
+                    title: qsTr("Frequency scale (FM)")
+                    statusName: 'checkScaleLabel'
+                    muted: root.tokens.muted
+                    status: root.checkText('fm') || qsTr("not checked since the start of the program")
+                    actionWidth: calRows.actionWidth
+                    tip: qsTr("Scans the FM band 87.5-108 MHz (about a minute, antenna connected, nothing is saved) and looks at where the centres of the strong stations lie against the 100 kHz channel grid of Europe. A wrong crystal setting of the dongle would put the whole scale off. It finds only a gross error (more than about 15 kHz), not a ppm drift, and says 'not checked' when there are fewer than 6 stations. It changes no settings and no scans.")
+                    Button {
+                        id: checkScaleBtn
+                        objectName: 'checkScaleButton'
+                        anchors.fill: parent
+                        text: qsTr("Check")
+                        Accessible.name: qsTr("Check the frequency scale")
+                        onClicked: root.scanner.checkFrequencyScale()
+                        background: ButtonOutline { control: checkScaleBtn }
+                    }
                 }
-                Label {
-                    id: checkScaleLbl
-                    objectName: 'checkScaleLabel'
-                    Layout.fillWidth: true
-                    visible: text !== '' && !root.noteNewest
-                    onTextChanged: if (text !== '') root.noteNewest = false
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                    font.pointSize: tsz.pt(9)
-                    opacity: 0.85
-                    text: root.scanner ? root.scanner.scaleCheckText : ''
+                Line {}
+                CalibrationRow {
+                    title: qsTr("Gain")
+                    statusName: 'suggestGainLabel'
+                    muted: root.tokens.muted
+                    status: root.suggestNote !== '' ? root.suggestNote : qsTr("Gain now: %1").arg(root.scanner ?
+                            root.scanner.gainText(root.scanner.gain, root.deviceDriver) : '?')
+                    actionWidth: calRows.actionWidth
+                    tip: qsTr("Sets the gain in Device Settings for the scan range and the Overload switch, from a gain profile: for every band and gain step, how much sensitivity is lost and how many tiles clip. Overload on: the most sensitive step. Overload off: the most sensitive step at which at most 5 % of the tiles clip. The built-in profile was measured at one site (Warsaw); gain_survey.py --analyze makes one for yours.")
+                    Button {
+                        // V20.6
+                        id: suggestGainBtn
+                        objectName: 'suggestGainButton'
+                        anchors.fill: parent
+                        text: qsTr("Suggest")
+                        Accessible.name: qsTr("Suggest gain")
+                        onClicked: root.suggestGain()
+                        background: ButtonOutline { control: suggestGainBtn }
+                    }
                 }
             }
         }
@@ -536,19 +473,23 @@ AppDialog {
                         id: cleanImagesSwitch
                         Layout.fillWidth: true
                         objectName: 'cleanImagesSwitch'
-                        text: qsTr("Hide images of strong signals")
+                        text: root.rtlOnly(qsTr("Hide images of strong signals"))
+                        enabled: root.deviceDriver !== 'airspy'
+                        opacity: enabled ? 1 : 0.55
                     }
                     InfoTip {
-                        text: qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files.")
+                        text: root.rtlTip(qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files."))
                     }
                     BoxCheck {
                         id: cleanRippleSwitch
                         Layout.fillWidth: true
                         objectName: 'cleanRippleSwitch'
-                        text: qsTr("Remove tile ripple")
+                        text: root.rtlOnly(qsTr("Remove tile ripple"))
+                        enabled: root.deviceDriver !== 'airspy'
+                        opacity: enabled ? 1 : 0.55
                     }
                     InfoTip {
-                        text: qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed.")
+                        text: root.rtlTip(qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed."))
                     }
                     Label {
                         Layout.columnSpan: 2
@@ -581,10 +522,12 @@ AppDialog {
                         id: bandGainSwitch
                         Layout.fillWidth: true
                         objectName: 'bandGainSwitch'
-                        text: qsTr("Own gain per band")
+                        text: root.rtlOnly(qsTr("Own gain per band"))
+                        enabled: root.deviceDriver !== 'airspy'
+                        opacity: enabled ? 1 : 0.55
                     }
                     InfoTip {
-                        text: qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan.")
+                        text: root.rtlTip(qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan."))
                     }
                     Label {
                         Layout.columnSpan: 2
@@ -735,10 +678,12 @@ AppDialog {
     signal gainSuggested(real gain)
     // V21.1 (audit D2): the gain when the dialog opened; Cancel puts it back
     property real gainAtOpen: -1
+    // 27.12.2026: the scan of an Airspy skips this step, so its switch says so and can not be moved (the
+    // setting itself stays for the RTL-SDR)
+    function rtlOnly(name) { return root.deviceDriver === 'airspy' ? name + ' (RTL)' : name; }
+    function rtlTip(tip) { return root.deviceDriver === 'airspy' ? qsTr("For the RTL-SDR only: a scan with this receiver skips it.") + '\n' + tip : tip; }
     // what "Suggest gain" said; '': the label shows the gain of the next scan
     property string suggestNote: ''
-    property bool noteNewest: false     // the suggestion came after the last frequency result
-    onSuggestNoteChanged: root.noteNewest = root.suggestNote !== ''
     // V23: which receiver is chosen; a note about another one goes
     readonly property string deviceDriver: root.scanner && root.scanner.deviceInfo ?
                                            root.scanner.deviceInfo.driver : ''
@@ -756,7 +701,6 @@ AppDialog {
         } else {
             root.suggestNote = r[1];
         }
-        root.noteNewest = true;             // also when the text is the same as before
     }
 
     // V23.6: the values of the profile buttons (scanner/config.py PROFILES)
