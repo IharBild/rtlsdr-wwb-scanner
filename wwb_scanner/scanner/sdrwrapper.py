@@ -80,6 +80,16 @@ def _is_open(dev):
     return getattr(dev, 'is_open', True) if v is None else v
 
 
+# libusb: io, timeout, pipe - a transfer that failed once can work on the next try. A setting the dongle
+# refuses (a sample rate it can not do) is none of these and is not tried again.
+USB_TRANSFER_ERRORS = (-1, -7, -9)
+
+
+def usb_transfer_failed(exc):
+    """``exc`` is a failed transfer, or a call on a handle that pyrtlsdr closed because of one."""
+    return isinstance(exc, gate.DongleClosed) or getattr(exc, 'errno', None) in USB_TRANSFER_ERRORS
+
+
 class _SetUpHangs(IOError):
     """The time limit of the set-up: such a dongle is not opened again."""
 
@@ -205,7 +215,7 @@ class SdrWrapper(object):
                 except Exception as exc:
                     logger.warning('setting up the dongle failed, it is closed again', exc_info=True)
                     self._drop_sdr()
-                    if attempt == 2 or not isinstance(exc, IOError):
+                    if attempt == 2 or not usb_transfer_failed(exc):
                         raise
                     time.sleep(REOPEN_AFTER_FAULT_S)
             self.device_open.set()

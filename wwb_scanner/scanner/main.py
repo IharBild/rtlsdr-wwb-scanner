@@ -18,7 +18,7 @@ from wwb_scanner.core import JSONMixin
 from wwb_scanner import events, models
 from wwb_scanner.receivers import as_receiver
 events.install_log_bridge()       # V22.1: status records -> events
-from wwb_scanner.scanner.sdrwrapper import SdrWrapper
+from wwb_scanner.scanner.sdrwrapper import SdrWrapper, usb_transfer_failed
 from wwb_scanner.scanner.config import ScanConfig, tile_samples, window_size_for
 from wwb_scanner.scanner.sample_processing import (
     tile_keep,
@@ -834,7 +834,9 @@ class Scanner(ScannerBase):
         try:
             rx.sample_rate = c.sample_rate
             rs = int(round(rx.sample_rate))
-        except IOError:
+        except IOError as exc:
+            if not usb_transfer_failed(exc):
+                raise
             # one USB error here ended the scan before its first tile (E-6): once more, newly opened
             logger.warning('the sample rate could not be set, the dongle is opened anew', exc_info=True)
             self.sdr_wrapper.open_sdr()

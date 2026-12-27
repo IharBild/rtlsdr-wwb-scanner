@@ -150,7 +150,7 @@ class FailsToSetUp(Dongle):
         if FailsToSetUp.failures:
             FailsToSetUp.failures -= 1
             self.device_opened = False      # pyrtlsdr closes it on a failed call
-            raise IOError('Could not set sample rate')
+            raise IOError(-1, 'Could not set sample rate')        # as pyrtlsdr's LibUSBError
         self._fs = float(v)
 
 
@@ -190,7 +190,7 @@ class FailsLater(Dongle):
         FailsLater.writes += 1
         if FailsLater.writes == FailsLater.fail_at:
             self.device_opened = False
-            raise IOError('Could not set sample rate')
+            raise IOError(-1, 'Could not set sample rate')        # as pyrtlsdr's LibUSBError
         self._fs = float(v)
 
 
