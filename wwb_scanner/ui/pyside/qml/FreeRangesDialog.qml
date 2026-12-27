@@ -17,6 +17,8 @@ AppDialog {
     property string reportText: ''
     property var spans: []              // [[lo, hi]] MHz, painted on the graph
     property string saveNote: ''
+    property alias thresholdField: levelBox
+    property alias widthField: widthBox
     property var scan: spectrumGraph ? spectrumGraph.spectrum : null
     // Stitch mockups, stage 5: the threshold stays on the graph (a line and a row above it) after the
     // window is closed, until the cross of the row takes it off
@@ -87,10 +89,12 @@ AppDialog {
         else
             suggest();
     }
-    onScanChanged: if (visible) suggest(); else if (pinned) refresh()
+    // a new scan gets its own threshold, also when the line stays on the graph with the window closed: one
+    // kept from a scan made with more gain painted the transmitters of the next one as free (W-9)
+    onScanChanged: if (visible || pinned) suggest()
     onScanRunningChanged: {
-        if (visible) { if (scanRunning) refresh(); else suggest(); }
-        else if (pinned) refresh();
+        if (!visible && !pinned) return;
+        if (scanRunning) refresh(); else suggest();
     }
     onUiLanguageChanged: refresh()
     Connections {
@@ -104,12 +108,12 @@ AppDialog {
         GridLayout {
             columns: 3
             Label { text: qsTr("Threshold, dBFS/Hz:") }
-            SpinBox {
+            IntBox {
                 id: levelBox
                 objectName: 'thresholdBox'
                 from: -250
-                to: 50
-                editable: true
+                to: 0
+                negativeOnly: true
                 onValueModified: root.setThreshold(value)
             }
             Button {
@@ -117,13 +121,12 @@ AppDialog {
                 onClicked: root.suggest()
             }
             Label { text: qsTr("Narrowest range, kHz:") }
-            SpinBox {
+            IntBox {
                 id: widthBox
                 from: 25
                 to: 20000
                 stepSize: 25
                 value: 200
-                editable: true
                 onValueModified: root.refresh()
             }
         }

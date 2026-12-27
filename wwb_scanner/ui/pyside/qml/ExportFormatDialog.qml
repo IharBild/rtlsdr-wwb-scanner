@@ -58,6 +58,8 @@ AppDialog {
     }
     closePolicy: Popup.CloseOnEscape
 
+    property alias offsetField: offsetBox
+
     // the last format is remembered
     WwbSettings {
         id: remembered
@@ -103,12 +105,11 @@ AppDialog {
             Label {
                 text: qsTr("Level correction for WWB, dB")
             }
-            SpinBox {
+            IntBox {
                 id: offsetBox
                 objectName: 'levelOffset'
                 from: -100
                 to: 100
-                editable: true
                 value: root.levelOffset
                 Accessible.name: qsTr("Level correction for WWB, dB")
                 onValueModified: {

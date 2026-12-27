@@ -138,12 +138,11 @@ AppDialog {
                             text: limit.name
                             Layout.preferredWidth: 62
                         }
-                        SpinBox {
+                        IntBox {
                             objectName: 'spacing_' + limit.key
                             from: 0
                             to: 5000
                             stepSize: 25
-                            editable: true
                             Layout.preferredWidth: 120
                             value: root.limits[limit.key] !== undefined ? root.limits[limit.key] : 0
                             Accessible.name: limit.name
