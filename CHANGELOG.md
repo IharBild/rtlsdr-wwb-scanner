@@ -2,6 +2,32 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
+Occupied or unmeasured frequencies that could read as free:
+- Free frequencies: a new scan gets its own threshold; a threshold typed without its minus is a level below zero.
+- A list for WWB saved after a stopped scan excludes what was asked for and not read.
+- Watch frequencies and Narrow check: a reading that measured nothing says "Not measured", not "Quiet".
+- A coarse imported scan no longer calls an unmeasured own frequency "below the threshold"; changes between two
+  scans count a hole of either scan as not compared.
+
+Receiver:
+- A dongle the driver set up wrong after a USB error (no tuner, a Blog V4 with the crystal of another tuner) is
+  opened anew; one USB error while it is set up no longer ends the scan; a failed open leaves no open handle.
+- Frequency error: above 50 ppm it is refused (before: "Saved", then not used); it is saved for the receiver that
+  was measured, also when another one is chosen in the window meanwhile.
+
+Window and files:
+- Number boxes take what is typed ("3,5" was 35); "518 200" is not read as 518.
+- Narrow check works on a scan made in the window.
+- The level correction also acts on `.sdb2` and `.sdb`; a correction kept from the last export is said before the
+  file is written.
+- Settings are no longer reset on the second start after an update (Max hold, spur marks, TV plan).
+- Portable program: a full or pulled out stick no longer ends a scan.
+- A curly quote in a path no longer breaks the desktop shortcut; a broken character in a scan name no longer stops
+  the WSM export.
+
+Checked on the dongle simulator and the USB model of the driver only: no receiver, no Windows, no WWB or WSM.
+
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
 - Fix (branch `ppm-weak-cells`, 27.12): weak false cells no longer outvote strong ones. Only cells with PSS z of 30
   or more vote; a weaker one can only confirm a strong one, and nothing is saved from weak cells alone.
