@@ -27,6 +27,8 @@ from wwb_scanner.ui.pyside import scanner as ui
 
 air = sim.Air(noise=0.01).tone(501.3e6 + 900, 0.001)
 sdrwrapper.RtlSdr = lambda **kw: sim.FakeRtlSdr(air=air, read_delay=0.3)
+from wwb_scanner import scan_dll
+scan_dll._cache['lib'] = None    # the simulator's handle must not reach librtlsdr
 # the check of "is a dongle there" of the Start button is not the subject here
 ui.ScannerInterface.start_problem = lambda self: ''
 

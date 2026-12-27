@@ -1,4 +1,4 @@
-from wwb_scanner import events
+from wwb_scanner import events, models
 from wwb_scanner.limits import MIN_FREQ_MHZ
 from wwb_scanner.receivers import SamplesDropped, as_receiver, receiver_of
 import bisect
@@ -153,6 +153,12 @@ def can_remeasure(scanner):
     per band). So far only the RTL-SDR (DeviceProfile.supports_gain_remeasure)."""
     p = other_profile(scanner)
     return p is None or p.supports_gain_remeasure
+
+def reads_past_tuner(scanner, freq_hz):
+    """True when the dongle of ``scanner`` reads ``freq_hz`` in direct sampling (models.direct_sampling)."""
+    model = getattr(getattr(scanner, 'sdr_wrapper', None), 'model', None)
+    return models.direct_sampling(model, freq_hz)
+
 
 def gain_levels(scanner):
     """{gain index: dB} for a receiver whose gain is an index (Airspy); None for a gain
@@ -680,7 +686,7 @@ class SampleSet(JSONMixin):
             if self._holds_lo_leak():
                 self.lo_leak_kept = True          # V23.2: named apart in the report
         if (self.clip_ratio >= OVERLOAD_RATIO and self._auto_gain_enabled()
-                and not self.lo_leak_kept):
+                and not self.lo_leak_kept and not self.direct_sampling):
             normal = iq
             iq = self.remeasure_lower_gain(rx, num_samples, iq)
             if iq is not normal:
@@ -699,10 +705,15 @@ class SampleSet(JSONMixin):
         return engine.clip_ratio(x) if other is None else engine.clip_ratio(x, other.clip_level)
 
     @property
+    def direct_sampling(self):
+        """The tile is read past the tuner: a gain step does not change what is received."""
+        return reads_past_tuner(self.scanner, self.center_frequency)
+
+    @property
     def overload(self):
-        """V23: the tile clipped and the receiver can not read it again with
-        less gain: its levels are kept as measured and may be wrong."""
-        return self.clip_ratio >= OVERLOAD_RATIO and not can_remeasure(self.scanner)
+        """V23: the tile clipped and can not be read again with less gain (the
+        receiver, or direct sampling): its levels are kept as measured and may be wrong."""
+        return self.clip_ratio >= OVERLOAD_RATIO and (not can_remeasure(self.scanner) or self.direct_sampling)
     def _holds_lo_leak(self):
         """V23.2: True when 0 MHz (the leak of the upconverter's oscillator) is in the kept
         part of this tile."""
@@ -1333,7 +1344,7 @@ class SampleCollection(JSONMixin):
         targets = {}
         for k in keys:
             s = self.sample_sets[k]
-            if k not in done_keys or s.powers is None:
+            if k not in done_keys or s.powers is None or s.direct_sampling:
                 continue
             hit = self.zone_of(k, zones)
             if hit is None:
@@ -1762,7 +1773,7 @@ class SampleCollection(JSONMixin):
         elig = []
         for k, st in self.sample_sets.items():
             if k not in done or st.powers is None or st.powers_low is not None \
-                    or getattr(st, 'desense_db', 0.) or not np.size(st.powers):
+                    or getattr(st, 'desense_db', 0.) or not np.size(st.powers) or st.direct_sampling:
                 continue
             fr = np.asarray(st.frequencies, dtype=np.float64)
             if fr.shape != np.shape(st.powers):
@@ -2230,6 +2241,7 @@ class SampleCollection(JSONMixin):
                 self._report_overload()
             finally:
                 self._note_sensitivity()
+            self._report_direct_overload()
         finally:
             self._add_headroom_note()
 
@@ -2238,7 +2250,8 @@ class SampleCollection(JSONMixin):
         read again with less gain) but have HEADROOM_RATIO of their samples above HEADROOM_LEVEL."""
         n = 0
         for s in getattr(self, 'sample_sets', {}).values():
-            if getattr(s, 'neighbour', False) or getattr(s, 'powers_low', None) is not None:
+            if getattr(s, 'neighbour', False) or getattr(s, 'powers_low', None) is not None \
+                    or getattr(s, 'direct_sampling', False):    # the advice is about the gain
                 continue
             if getattr(s, 'clip_ratio_first', None) is not None or getattr(s, 'clip_ratio', 0.) >= OVERLOAD_RATIO:
                 continue
@@ -2401,7 +2414,7 @@ class SampleCollection(JSONMixin):
             r = getattr(s, 'clip_ratio_first', None)
             return getattr(s, 'clip_ratio', 0.) if r is None else r
         bad = sorted((k, first(s)) for k, s in self.sample_sets.items()
-                     if first(s) >= OVERLOAD_RATIO)
+                     if first(s) >= OVERLOAD_RATIO and not self._direct_overload(s))
         if not bad:
             return
         fixed = [k for k, s in self.sample_sets.items() if getattr(s, 'gain_drop', 0.) > 0
@@ -2559,6 +2572,30 @@ class SampleCollection(JSONMixin):
         self.overload_note = ('%d tile(s) overloaded at %s, kept as measured: lower the gain '
                               'or move the antenna away' % (len(kept), self._mhz_at(self.overload)))
         logger.warning('Overload: %s (up to %.1f %% of samples clipped)', self.overload_note,
+                       100. * max(r for _, r in bad))
+
+    @staticmethod
+    def _direct_overload(s):
+        """A tile read past the tuner, not one clipped by the leak of the oscillator (V23.2)."""
+        return getattr(s, 'direct_sampling', False) and not getattr(s, 'lo_leak_kept', False)
+
+    def _report_direct_overload(self):
+        """Clipped tiles read in direct sampling: named apart, without advice about the gain."""
+        bad = sorted((k, s.clip_ratio) for k, s in self.sample_sets.items()
+                     if self._direct_overload(s) and s.clip_ratio >= OVERLOAD_RATIO)
+        if not bad:
+            return
+        spans = self._overload_spans(bad)
+        self.overload = self.overload + spans
+        spectrum = getattr(getattr(self, 'scanner', None), 'spectrum', None)
+        if spectrum is not None:
+            spectrum.overload_bands = list(getattr(spectrum, 'overload_bands', None) or []) + [
+                {'lo': float(lo), 'hi': float(hi), 'clip': float(r), 'direct': True} for lo, hi, r in spans]
+        text = ('%d tile(s) overloaded at %s in direct sampling, kept as measured: the gain setting does not act '
+                'there, move the antenna away from the transmitters' % (len(bad), self._mhz_at(spans)))
+        self.overload_note = (self.overload_note + '; ' if self.overload_note else '') + text
+        self.overload_warn = True
+        logger.warning('Overload: %s (up to %.1f %% of samples clipped)', text,
                        100. * max(r for _, r in bad))
 
     def report_pll(self):

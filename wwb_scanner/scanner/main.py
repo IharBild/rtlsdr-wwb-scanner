@@ -992,6 +992,11 @@ class Scanner(ScannerBase):
             raise IOError('RTL-SDR dongle not found or busy (unplug/replug it, '
                           'close other SDR programs)')
         self.spectrum.receiver_info = self.receiver_info()
+        # the measured frequency correction the scan is made with (history, session)
+        ppm = getattr(self.sdr, 'correction_ppm', 0.)
+        if ppm:
+            self.spectrum.ppm_marks = [dict(ppm=ppm,
+                                            measured=getattr(self.sdr, 'correction_measured', ''))]
         # V22.15: what this model can not measure well in this range
         self._warn_model()
         # V22.7: own gain per band (gain_plan.py): a short probe first
@@ -1068,6 +1073,7 @@ class Scanner(ScannerBase):
     def make_gain_plan(self):
         """Probe the bands of this scan with the open dongle (gain_plan.py)."""
         from wwb_scanner.scanner import gain_plan, gain_cal, cleanup
+        from wwb_scanner.scanner.sample_processing import reads_past_tuner
         sr = self.sample_rate
         def floor_calibrated(g):
             return cleanup.find_profile(g, sr, window=self.window_size)[0] is not None
@@ -1086,7 +1092,8 @@ class Scanner(ScannerBase):
             g0 = float(self.gain)
         return gain_plan.make_plan(rx, self.segments, g0, self.gains, sr, has_floor=has_floor,
                                    drop=drop, should_stop=lambda: bool(self.stop_requested),
-                                   known=known)
+                                   known=known,
+                                   gain_acts=lambda mhz: not reads_past_tuner(self, mhz * 1e6))
     def _usable_receiver(self):
         """V22.9: the receiver, opened anew when a USB error closed it (None:
         the dongle can not be opened again)."""

@@ -104,6 +104,8 @@ from wwb_scanner.scanner import sdrwrapper
 from wwb_scanner.ui.pyside import scanner as ui
 air = sim.Air(noise=0.01).tone(603.0e6, 0.003)
 sdrwrapper.RtlSdr = lambda **kw: sim.FakeRtlSdr(air=air, read_delay=0.02)
+from wwb_scanner import scan_dll
+scan_dll._cache['lib'] = None    # the simulator's handle must not reach librtlsdr
 ui.ScannerInterface.start_problem = lambda self: ''
 
 controls = [o for o in win.findChildren(QtCore.QObject)

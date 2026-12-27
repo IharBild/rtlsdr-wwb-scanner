@@ -101,6 +101,7 @@ wartości** przywraca parametry przebiegów i okna.
 ## 4. Wykres
 
 - **Poziom to dBFS/Hz, nie dBm.** Porównuj sygnał z poziomem szumu tego samego skanu.
+- **Poprawka poziomu dla WWB, dB** (okno eksportu, na początku 0): dodawana do poziomów w `.sdb`, `.sdb2`, `.sdb3` i Shure CSV. Pliki WSM i NumPy oraz ekran się nie zmieniają, „nie skanowano” zostaje. To nadal nie są prawdziwe dBm; próg w WWB ustaw od nowa.
 - Znaczniki (część można wyłączyć w menu **Widok**):
   - `odbicie?` — być może kopia silnego sygnału;
   - `produkt dongla` — fałszywy szczyt z samego dongla;
@@ -120,7 +121,12 @@ wartości** przywraca parametry przebiegów i okna.
 - **Zakresy → Wolne zakresy...**: linia progu (proponowana 10 dB nad podłogą szumu, popraw na oko),
   zakresy poniżej niej i sprawdzenie Twoich częstotliwości. To, czego nie zeskanowano lub gdzie
   czułość spadła o 10 dB lub więcej, nie jest podawane jako wolne. Nadajnika wyłączonego podczas
-  skanu nie widać; to nie jest obliczenie intermodulacji.
+  skanu nie widać. **Zapisz dla WWB...** zapisuje wolne zakresy: `.ils` — lista włączeń z zakresami; `.fxl` — reszta zeskanowanego zakresu jako wykluczenia, razem z niezmierzonym (poza skanem nic nie jest wykluczane); `.txt` — częstotliwości co 25 kHz. Wolne zakresy są zwężone o 100 kHz z obu stron.
+- **Moje częstotliwości → Z pliku WWB lub WSM...**: pobiera częstotliwości z show, obszaru roboczego
+  lub raportu koordynacji WWB, projektu WSM albo listy tekstowej. **Sprawdź** szuka intermodulacji
+  między Twoimi częstotliwościami (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, odstępy w kHz). Wszystkie są
+  traktowane jako włączone naraz, filtry odbiorników nie są uwzględniane. Początkowe odstępy ustawia
+  program, to nie jest norma producenta. Nowych częstotliwości program nie dobiera: to robi WWB lub WSM.
 
 - **Klawisze:** F5 — start i stop, Ctrl + i Ctrl − — powiększenie, Ctrl+0 — cały zakres, F1 — ta instrukcja.
   Na Macu Cmd zamiast Ctrl, a F5 z klawiszem fn.

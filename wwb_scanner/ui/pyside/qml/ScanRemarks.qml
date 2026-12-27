@@ -37,6 +37,7 @@ Item {
         case 'not_measured': return qsTr("Not measured");
         case 'unmeasurable': return qsTr("Overload");
         case 'overload': return qsTr("Overload");
+        case 'overload_direct': return qsTr("Overload");
         case 'deaf': return qsTr("Lost sensitivity");
         case 'images': return qsTr("Possible images");
         case 'images_hidden': return qsTr("Images replaced");
@@ -56,6 +57,7 @@ Item {
         case 'not_measured': return qsTr("%1 MHz. Treat these parts as occupied.").arg(where(r));
         case 'unmeasurable': return qsTr("The dongle clipped at %1 MHz even with less gain. Move the antenna away from the transmitters.").arg(where(r));
         case 'overload': return qsTr("The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.").arg(where(r));
+        case 'overload_direct': return qsTr("The receiver clipped at %1 MHz. This dongle reads there in direct sampling: the gain setting has no effect. The levels may be wrong. Move the antenna away from the transmitters.").arg(where(r));
         case 'deaf': return qsTr("Up to %1 dB less at %2 MHz: weak signals there are not seen.").arg(Math.round(r.db)).arg(where(r));
         case 'images': return qsTr("Copies of strong signals may show at %1 MHz.").arg(where(r));
         case 'images_hidden': return qsTr("Replaced by the floor at %1 MHz: a weak signal there is not seen.").arg(where(r));

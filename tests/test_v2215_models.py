@@ -156,6 +156,8 @@ def test_identify_without_the_scanner_library():
 MOCKS = {
     'v4': [],
     'v3': [('0x74', '0x34'),
+           # PLL status byte: an R820T driver wants VCO fine tune 2 (vco_power_ref), else it halves the divider
+           ('0x5a, 0x00, 0x18', '0x5a, 0x00, 0x28'),
            ('"RTLSDRBlog" : idx == 2 ? "Blog V4"', '"Realtek" : idx == 2 ? "RTL2838UHIDIR"')],
     'v4l': [('0x74', '0x34'), ('"Blog V4"', '"Blog V4L"')],
     'r828d': [('"Blog V4"', '"Other"')],
@@ -202,6 +204,7 @@ def test_driver_on_the_model_of_each_dongle(tmp_path, name):
     out = json.loads(text.split('RESULT ', 1)[1].splitlines()[0])
     key = EXPECT[name]
     assert out['active_model'] == key
+    assert out['tune_error_hz'] < 1000., out['tune_error_hz']      # the model tunes where it is told
     for part, (lo, hi) in (('hf', (20, 30)), ('pmse', (470, 480))):
         s = out[part]
         assert s['model'] == key and s['tiles'] > 0 and s['missing'] == 0, (part, s)

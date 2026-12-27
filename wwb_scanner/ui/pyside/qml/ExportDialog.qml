@@ -19,6 +19,7 @@ WwbFileDialog {
         'Numpy Files (*.npz)',
     ]
     property string chosenFilter: ''
+    property int levelOffset: 0       // from the format window
     nameFilters: chosenFilter !== '' ? [chosenFilter] : allFilters
     property var graphData
 
@@ -104,6 +105,7 @@ WwbFileDialog {
 
     // The file is written here, after the question when there was one.
     function writeFile(target) {
+        root.graphData.set_level_offset(root.levelOffset);
         root.graphData.save_to_file(Qt.resolvedUrl(target));
     }
 

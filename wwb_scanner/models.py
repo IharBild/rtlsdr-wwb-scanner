@@ -90,6 +90,12 @@ def open_warnings(model):
     return []
 
 
+def direct_sampling(model, freq_hz):
+    """True when the driver reads ``freq_hz`` past the tuner (direct sampling): the gain setting does nothing
+    there, so no reading with another gain can be taken or converted."""
+    return model is not None and model.key == R820T and freq_hz < DIRECT_SAMPLING_BELOW_MHZ * 1e6
+
+
 def scan_warnings(model, ranges):
     """Texts for a scan of ``ranges`` [(lo_mhz, hi_mhz), ...] with this model."""
     if model is None or not ranges:

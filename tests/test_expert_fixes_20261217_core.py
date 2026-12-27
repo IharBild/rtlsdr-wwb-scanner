@@ -187,7 +187,7 @@ for a in "$@"; do
 done
 case "$*" in
   *"/jobs?per_page=100"*) jq -r "$filter" "$FAKE_JOBS";;
-  *"commits/v4-fixes"*) echo "$FAKE_HEAD";;
+  *"commits/v4-fixes"*) if [ -f "$FAKE_HEAD_LATER" ]; then cat "$FAKE_HEAD_LATER"; else echo "$FAKE_HEAD"; fi;;
 esac
 exit 0
 '''
@@ -202,7 +202,7 @@ def _retry_script():
     return steps[0]['run']
 
 
-def _run_retry(tmpdir, jobs, event='push', head='abc', sha='abc'):
+def _run_retry(tmpdir, jobs, event='push', head='abc', sha='abc', pushed_in_the_pause=None):
     import json
     import shutil
     import subprocess
@@ -212,6 +212,11 @@ def _run_retry(tmpdir, jobs, event='push', head='abc', sha='abc'):
     gh = bindir.join('gh')
     gh.write(FAKE_GH)
     os.chmod(str(gh), 0o755)
+    later = tmpdir.join('head.later')
+    if pushed_in_the_pause:     # the branch moves while the script waits
+        sleep = bindir.join('sleep')
+        sleep.write('#!/bin/bash\necho %s > "$FAKE_HEAD_LATER"\n' % pushed_in_the_pause)
+        os.chmod(str(sleep), 0o755)
     jobs_file = tmpdir.join('jobs.json')
     jobs_file.write(json.dumps({'jobs': jobs}))
     log = tmpdir.join('gh.log')
@@ -219,7 +224,7 @@ def _run_retry(tmpdir, jobs, event='push', head='abc', sha='abc'):
     script.write(_retry_script())
     env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ['PATH'], FAKE_LOG=str(log),
                FAKE_JOBS=str(jobs_file), FAKE_HEAD=head, GH_REPO='o/r', RUN_ID='77', RUN_SHA=sha,
-               RUN_EVENT=event, RETRY_WAIT='0')
+               RUN_EVENT=event, RETRY_WAIT='0', FAKE_HEAD_LATER=str(later))
     done = subprocess.run(['bash', str(script)], env=env, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout + done.stderr
     calls = log.read().splitlines() if log.check() else []
@@ -255,6 +260,12 @@ def test_retry_does_nothing_when_every_runner_was_there(tmpdir):
 
 def test_retry_does_nothing_for_an_old_commit(tmpdir):
     assert _run_retry(tmpdir, [_job(2, 'cancelled', '')], event='push', head='newer', sha='old') == []
+
+
+def test_retry_does_nothing_when_a_newer_commit_came_during_the_pause(tmpdir):
+    """24.12.2026: the old macOS job was started again 80 s after a push and, being in the same
+    concurrency group, cancelled the portable builds of the newer commit."""
+    assert _run_retry(tmpdir, [_job(2, 'cancelled', '')], pushed_in_the_pause='newer') == []
 
 
 def test_retry_of_a_release_does_not_look_at_the_branch(tmpdir):
