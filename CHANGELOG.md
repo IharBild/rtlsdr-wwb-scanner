@@ -3,6 +3,10 @@
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
+Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
+owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
+a transmitter exactly on such a frequency and weaker than that is hidden too.
+
 Occupied or unmeasured frequencies that could read as free:
 - Free frequencies: a new scan gets its own threshold; a threshold typed without its minus is a level below zero.
 - A list for WWB saved after a stopped scan excludes what was asked for and not read.
