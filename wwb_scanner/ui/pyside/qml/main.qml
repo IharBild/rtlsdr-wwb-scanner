@@ -106,16 +106,18 @@ ApplicationWindow {
     WwbSettings {
         id: uiSettings
         category: 'User Interface'
+        // A NEW PROPERTY GOES LAST, here and in every other Settings block (F-3): Qt writes the block while it is
+        // still reading it, so everything declared after a key the INI does not have yet returns to its default
         property bool darkWindow: true
         // V20.3: marks of V20.2 on the graph (View menu)
         property bool showLossBands: true
         property bool showImageMarks: true
         property bool showProductMarks: true    // V21.2
-        property bool showIntermittentMarks: false   // V23.6 item 3: off by default
-        property bool showMarksLegend: false    // V23.6 (UX-4): View > Legend of marks
         property int passes: 1                  // max hold: scans in a row
         property bool showHiddenSpurMarks: false
         property bool highlightSelected: true
+        property bool showIntermittentMarks: false   // V23.6 item 3: off by default
+        property bool showMarksLegend: false    // V23.6 (UX-4): View > Legend of marks
     }
     // V23.1: language of the window (View > Language)
     Language { id: language; objectName: 'language' }
@@ -792,8 +794,8 @@ ApplicationWindow {
         property string selected: '[]'
         property bool showRegulation: true
         property string own: ''         // own frequencies, one per line
-        property string imSpacing: ''   // intermodulation spacings, JSON; '' = the program's own
         property bool tvSynced: false   // a grid stored before the rule below follows the country once
+        property string imSpacing: ''   // intermodulation spacings, JSON; '' = the program's own
         // the TV channel numbers follow the country ("Off" stays off)
         onCountryChanged: {
             if (themeSelect.tvPlan !== 'off')
