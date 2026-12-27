@@ -209,7 +209,7 @@ def finish_floor_calibration(scanner, serial=None):
         logging.getLogger('wwb_scanner').error('Calibration failed: %s', exc, exc_info=True)
         return False, 'Calibration failed: %s' % exc
     if ok and serial:
-        text += ' - dongle %s' % serial          # V22.4: calibrations are kept per dongle
+        text = '%s - dongle %s' % (text, serial)          # V22.4: calibrations are kept per dongle
     (status.info if ok else status.warning)(text)
     return ok, text
 

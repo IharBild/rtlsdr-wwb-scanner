@@ -167,7 +167,8 @@ def test_qml_texts():
     assert 'function parseSampleRate(text)' in dev and 'parseInt' not in dev
     assert 'function restoreAtOpen()' in dev
     assert os.path.isfile(os.path.join(QML, 'BoxCheck.qml'))
-    for name in ('BandsDialog.qml', 'ChartSelectDelegate.qml', 'ThemeSelectPopup.qml'):
+    # 27.12.2026: the check box of the Theme window is an entry of the View menu now
+    for name in ('BandsDialog.qml', 'ChartSelectDelegate.qml'):
         text = _read(QML, name)
         assert 'BoxCheck {' in text and 'CheckBox {' not in text, name
     main = _read(QML, 'main.qml')

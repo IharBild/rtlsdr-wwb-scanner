@@ -147,6 +147,12 @@ def other_profile(scanner):
     fn = getattr(getattr(scanner, 'config', None), 'other_profile', None)
     return None if fn is None else fn()
 
+def and_more(items, shown):
+    """'a, b and 3 more': the first ``shown`` of a list (one template, so that the window can translate it)."""
+    text = ', '.join(items[:shown])
+    return '%s and %d more' % (text, len(items) - shown) if len(items) > shown else text
+
+
 def can_remeasure(scanner):
     """V23: True when a clipped tile can be read again with less gain (and
     with it the neighbour tiles, the peak check, image removal and the gain
@@ -2293,7 +2299,7 @@ class SampleCollection(JSONMixin):
         worst = max([loss for _, _, loss, _ in self.sensitivity] or [0.])
         note = ''
         if parts:
-            note = 'overload next to a strong signal: ' + ', '.join(parts)
+            note = 'overload next to a strong signal: %s' % ', '.join(parts)
         n_tiles = len([1 for s in self.sample_sets.values() if not s.neighbour])
         if still and n_tiles and len(still) >= EVERYWHERE_SHARE * n_tiles:
             # V20.7.3: no antenna signal clips everywhere at 0 dB gain
@@ -2304,20 +2310,20 @@ class SampleCollection(JSONMixin):
         images = getattr(self, 'images', None) or []
         hidden = bool(getattr(self, 'images_hidden', False))
         if images and hidden:
-            note = (note + '; ' if note else '') + 'images of the strong signal removed at ' + \
-                ', '.join('%.3f' % p for p, _, _ in images[:4]) + ' MHz (not measurable there)'
+            note = (note + '; ' if note else '') + \
+                'images of the strong signal removed at %s MHz (not measurable there)' % \
+                ', '.join('%.3f' % p for p, _, _ in images[:4])
         elif images:
             # V20.9: left in the scan and in the files
-            note = (note + '; ' if note else '') + 'possible images of the strong signal at ' + \
-                ', '.join('%.3f' % p for p, _, _ in images[:4]) + ' MHz (marked, not removed)'
+            note = (note + '; ' if note else '') + \
+                'possible images of the strong signal at %s MHz (marked, not removed)' % \
+                ', '.join('%.3f' % p for p, _, _ in images[:4])
         # V21.2: products of the dongle found by the second-gain check
         prods = [c for c in (getattr(self, 'peak_checks', None) or []) if c.get('kind') == 'product']
         if prods:
             note = (note + '; ' if note else '') + \
-                'products of the dongle (not in the air) at ' + \
-                ', '.join('%.3f' % c['f'] for c in prods[:4]) + \
-                (' and %d more' % (len(prods) - 4) if len(prods) > 4 else '') + \
-                ' MHz (checked with %.0f dB less gain; marked, not removed)' % max(c['drop'] for c in prods)
+                'products of the dongle (not in the air) at %s MHz (checked with %.0f dB less gain; marked, ' \
+                'not removed)' % (and_more(['%.3f' % c['f'] for c in prods], 4), max(c['drop'] for c in prods))
         if getattr(self, 'peak_check_info', ''):
             note = (note + '; ' if note else '') + self.peak_check_info
         if getattr(self, 'peak_check_clipped', 0):

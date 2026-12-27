@@ -1013,7 +1013,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         # with what the numbers in the file are
         note = EXPORT_LEVEL_NOTE_WSM if fmt == 'wsm' else EXPORT_LEVEL_NOTE
         if offset:
-            note += '. Level correction: %+d dB' % round(offset)
+            note = '%s. Level correction: %+d dB' % (note, round(offset))
         _report_done('Exported %s. %s' % (os.path.basename(filename), note), warnings.texts)
 
     @Slot(QtCore.QUrl, str)
