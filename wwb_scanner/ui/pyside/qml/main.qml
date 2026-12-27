@@ -792,6 +792,7 @@ ApplicationWindow {
         property string selected: '[]'
         property bool showRegulation: true
         property string own: ''         // own frequencies, one per line
+        property string imSpacing: ''   // intermodulation spacings, JSON; '' = the program's own
         property bool tvSynced: false   // a grid stored before the rule below follows the country once
         // the TV channel numbers follow the country ("Off" stays off)
         onCountryChanged: {
@@ -846,6 +847,7 @@ ApplicationWindow {
     function openExportFile(filter) {
         var graph = chartWrapper.activeSpectrum;
         exportDialog.chosenFilter = filter;
+        exportDialog.levelOffset = exportFormatDialog.levelOffset;
         exportDialog.openFor(graph, graph && graph.spectrum ? scanAids.measuredAt(graph.spectrum) : 0);
     }
 

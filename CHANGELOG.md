@@ -2,6 +2,48 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
+- New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py` (`--airspy` for the Airspy Mini).
+  The frequency error of the receiver is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their
+  synchronisation signals. Two or more cells within 0.5 ppm give a correction that is saved for this receiver.
+- One rule for the RTL-SDR and the Airspy Mini: when the receiver is opened, the program shifts every frequency it
+  tunes to by the saved value (fractions of a ppm count). librtlsdr's own correction is not used for it, and the
+  sample rate is not corrected.
+- Without a saved measurement nothing changes.
+- Limits: the error must be below 50 ppm (above that a wrong value can come out); a correction of the settings is not
+  replaced by the saved one.
+- Checked on synthetic signals, on the dongle simulator and on public recordings of other people's RTL-SDRs
+  (two LTE cells at 796 and 806 MHz gave 61.68 and 61.52 ppm; their true error is not known).
+- Run once on the owner's RTL-SDR Blog V4 (25.12.2026, Warsaw, console tool): 3 LTE and 3 NR cells, +0.22 ppm (spread
+  0.29 ppm), correction 0. In the samples of that run two carriers with a clear PSS (803.5 and 927.5 MHz, same
+  frequency error) were left out because their SSS score was below 0.25.
+- The window button on the same PC the same night: +0.19 ppm from 4 cells (spread 0.36 ppm), correction 0. Its result
+  was below the fold of "Scan settings"; fixed (checked on the simulator only).
+- Not checked: a correction other than 0 on hardware, a dongle with a large error.
+- The same night on the owner's Airspy Mini (console): -4.34 ppm from 5 cells (spread 0.17 ppm); no calibration is
+  stored in that receiver. The shifted tuning has not been tried on a device.
+- `tools/cell_ppm.py --check` (with `--airspy` for the Airspy Mini): measures with the saved correction on; about 0 ppm
+  must be left. Nothing is saved.
+- A scan made with a measured correction keeps it (`ppm_marks`, in the history and the session file).
+- "Suggest gain" in Russian, Polish, Ukrainian and Belarusian showed "%%" for the percent of clipped tiles; one sign
+  now.
+
+## Unreleased (own frequencies from WWB and WSM files, intermodulation, a list for WWB, 25.12.2026)
+- My frequencies: **From a WWB or WSM file...** reads a WWB show or workspace (.shw, .cws), a WWB coordination report
+  (.csv), a WSM project (.wsm) or a "MHz name" list. Tried on the sample files of
+  github.com/stoatworks-labs/RFutils only, not on files of the owner's WWB or WSM. The parsers follow
+  stoatworks-labs/wsm-wwb-bridge (MIT, notice in `wwb_scanner/show_import.py`).
+- My frequencies: **Check** looks for intermodulation between them (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, carrier spacing).
+  Own code. All listed frequencies count as sources; receiver filters are not modelled. The starting spacings are
+  choices of the program. A show file brings its own spacings.
+- Free ranges: **Save for WWB...** writes an inclusion list with ranges (`.ils`), exclusions (`.fxl`: the rest of the
+  scanned range, unmeasured parts included) or frequencies every 25 kHz (`.txt`), each narrowed by 100 kHz. The
+  layouts follow files of WWB 7.9. WWB 7.9 imported the written `.ils` and `.fxl` (owner's PC, 25.12.2026).
+- Export: **Level correction for WWB, dB** (0 by default) is added to the levels of .sdb, .sdb2, .sdb3 and Shure CSV.
+  Gaps stay gaps; WSM and NumPy files are not changed. It does not make the levels calibrated dBm.
+- Bands: Shure SLX-D J52 is 558-602 and 614-616 MHz (was 558-616, spec sheet). Added Sennheiser EW-D, EW-DX and
+  Digital 6000 (docs.cloud.sennheiser.com).
+
 ## Unreleased (RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026)
 - V3 below 24 MHz (direct sampling, the gain setting does not act): a clipped tile is no longer read again with less
   gain, neighbour tiles and peaks are not re-read, and a band that starts below 24 MHz has no own gain per band. The

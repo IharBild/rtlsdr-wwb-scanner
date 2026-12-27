@@ -16,6 +16,7 @@ MARGIN_DB = 10.             # suggested threshold above it
 OWN_HALF_WIDTH_MHZ = 0.1    # an own channel: +-100 kHz around its frequency
 MAX_OWN = 200
 LISTED_SPANS = 8
+LIST_STEP_MHZ = 0.025       # the tuning step of the frequencies written for WWB
 DEAF_DB = 10.               # this much lost sensitivity: not counted (the scan warns from here)
 
 _LINE = re.compile(r'^\s*(\d+(?:[.,]\d+)?)(?:\s*[;:\t]\s*|\s+|$)(.*?)\s*$')
@@ -124,6 +125,23 @@ def free_ranges(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=
     out['unreliable'] = [(float(a), float(b)) for a, b in _spans(f, deaf, step)]
     out['not_allowed'] = [(float(a), float(b)) for a, b in _spans(f, quiet & forbidden, step)]
     return out
+
+
+def free_list(ranges, step=LIST_STEP_MHZ, half_width=OWN_HALF_WIDTH_MHZ):
+    """MHz on the ``step`` grid whose channel (+-``half_width``) lies inside one
+    of ``ranges['free']`` (free_ranges)."""
+    step_khz = int(round(step * 1000))
+    out = []
+    for r in ranges['free']:
+        first = int(math.ceil((r['lo'] + half_width) * 1000. / step_khz - 1e-3))
+        last = int(math.floor((r['hi'] - half_width) * 1000. / step_khz + 1e-3))
+        out += [k * step_khz / 1000. for k in range(first, last + 1)]
+    return out
+
+
+def free_list_text(frequencies):
+    """The file of "Import frequencies from file" of a WWB inclusion group."""
+    return ''.join('%.3f\n' % f for f in frequencies)
 
 
 def check_frequencies(freqs, levels, threshold, frequencies, unreliable=(),

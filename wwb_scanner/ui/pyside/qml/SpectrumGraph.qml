@@ -124,6 +124,10 @@ Item {
         return graphData.load_from_history(eid);
     }
 
+    function set_level_offset(value){
+        graphData.set_level_offset(value);
+    }
+
     function save_to_file(fileName){
         graphData.save_to_file(fileName);
     }

@@ -236,7 +236,7 @@ def export_dbFS(spectrum):
 
 
 def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=None,
-             target='WWB'):
+             target='WWB', offset=0.):
     """Scan values on a whole-kHz grid (``step`` kHz) inside ``lo``..``hi`` kHz,
     as WWB expects. Returns (grid_khz int64 array, dB array). The spectrum is
     not changed. A grid cell shows the highest point in it (V22.14). Cells in
@@ -282,7 +282,7 @@ def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=N
     else:
         values = np.full(grid.size, NO_DATA_DB)
         gap = np.ones(grid.size, dtype=bool)
-    values = np.around(values, decimals=1)
+    values = np.around(shifted(values, offset), decimals=1)
     if gap.any():
         if gaps == 'drop':
             grid, values = grid[~gap], values[~gap]
@@ -291,7 +291,16 @@ def wwb_grid(spectrum, step=WWB_STEP_KHZ, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, gaps=N
     return grid, values
 
 
-def wwb_points(spectrum, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ):
+def shifted(dB, offset):
+    """25.12.2026: the level correction of the files for WWB, in dB. Points without
+    data stay as they are, and a measured level never becomes one of them."""
+    dB = np.asarray(dB, dtype=np.float64)
+    if not offset:
+        return dB
+    return np.where(dB > NO_DATA_DB + 0.5, np.maximum(dB + float(offset), NO_DATA_DB + 1.), dB)
+
+
+def wwb_points(spectrum, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ, offset=0.):
     """Scan points for sdb2: the scan's own grid when it is regular (sdb2
     lists every frequency, other steps such as 50 kHz are fine), else the
     25 kHz grid. Always inside the range WWB accepts. Returns
@@ -309,8 +318,9 @@ def wwb_points(spectrum, lo=WWB_MIN_KHZ, hi=WWB_MAX_KHZ):
                          % (lo // 1000, hi // 1000))
     steps = np.unique(np.diff(freqs_khz))
     if steps.size == 1 and steps[0] > 0:
-        return freqs_khz.astype(np.int64), dB, float(steps[0])
-    grid, values = wwb_grid(spectrum, lo=lo, hi=hi)
+        values = np.around(shifted(dB, offset), decimals=1)
+        return freqs_khz.astype(np.int64), values, float(steps[0])
+    grid, values = wwb_grid(spectrum, lo=lo, hi=hi, offset=offset)
     return grid, values, float(WWB_STEP_KHZ)
 
 
@@ -326,6 +336,7 @@ def clean_dB(dB, floor=NO_DATA_DB):
 class BaseExporter(object):
     def __init__(self, **kwargs):
         self.spectrum = kwargs.get('spectrum')
+        self.level_offset = float(kwargs.get('level_offset') or 0.)
         self.filename = kwargs.get('filename')
     def __call__(self):
         self.build_data()
@@ -461,7 +472,7 @@ class CSVExporter(BaseExporter):
         # V23.1.1: a gap is written as NO_DATA_DB (-140), the value WWB 7.9 reads as
         # 'not scanned' (hatched), like no_data_value of .sdb2. Checked in WWB with
         # -120 (a measured level), -1400 (artefacts) and rows left out (a straight line).
-        grid, values = wwb_grid(self.spectrum, step=self.khz_step)
+        grid, values = wwb_grid(self.spectrum, step=self.khz_step, offset=self.level_offset)
         lines = ['%d%s%.1f' % (f, self.delimiter_char, v) for f, v in zip(grid, values)]
         return self.khz_newline_chars.join(lines)
     def build_data(self):
@@ -473,7 +484,7 @@ class CSVExporter(BaseExporter):
         delim = self.delimiter_char
         lines = []
         freqs = np.around(self.spectrum.sample_data['frequency'], decimals=3)
-        dB = clean_dB(np.around(export_dbFS(self.spectrum), decimals=1))
+        dB = np.around(shifted(clean_dB(export_dbFS(self.spectrum)), self.level_offset), decimals=1)
         for f, v in zip(freqs, dB):
             lines.append(delim.join([str(f), str(v)]))
         return newline_chars.join(lines)
@@ -873,9 +884,9 @@ class WWB3Exporter(BaseExporter):
         self.scale_factor = kwargs.get('scale_factor', 10)   # V23.1.1: 0.1 dB, checked in WWB 7.9 (04.12.2026)
         self.dt = scan_local_dt(self.spectrum, kwargs.get('dt'))
     def build_data(self):
-        grid, values, step = wwb_points(self.spectrum)
+        grid, values, step = wwb_points(self.spectrum, offset=self.level_offset)
         if np.unique(np.diff(grid)).size != 1:
-            grid, values = wwb_grid(self.spectrum)
+            grid, values = wwb_grid(self.spectrum, offset=self.level_offset)
         # V22.8 (audit A3): gaps of a scan of several ranges and points
         # without a value get NoDataValue, not a level
         no_data = np.asarray(values, dtype=np.float64) <= NO_DATA_DB

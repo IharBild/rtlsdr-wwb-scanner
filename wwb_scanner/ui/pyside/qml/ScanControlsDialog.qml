@@ -305,16 +305,35 @@ AppDialog {
 
             ColumnLayout {
                 anchors.fill: parent
-                spacing: 6
+                spacing: 4          // the result of a frequency check must fit without scrolling
                 // V22.4: calibrations are kept per dongle (serial number)
-                Label {
-                    id: dongleLbl
-                    objectName: 'calDongleLbl'
+                RowLayout {
                     Layout.fillWidth: true
-                    font.pointSize: tsz.pt(9)
-                    opacity: 0.8
-                    elide: Text.ElideRight
-                    visible: text.length > 0
+                    spacing: 6
+                    Label {
+                        id: dongleLbl
+                        objectName: 'calDongleLbl'
+                        Layout.fillWidth: true
+                        font.pointSize: tsz.pt(9)
+                        opacity: 0.8
+                        elide: Text.ElideRight
+                    }
+                    Row {
+                        // the ppm correction of this dongle, measured on cells (RTL-SDR only); in this row
+                        // so that the tab still needs no scrolling
+                        spacing: 2
+                        Button {
+                            id: measurePpmBtn
+                            objectName: 'measurePpmButton'
+                            enabled: root.scanner !== null && !root.scanRunning && !root.scanner.scaleChecking
+                            text: qsTr("Measure ppm (4G/5G)")
+                            onClicked: root.scanner.measureFrequencyError()
+                        }
+                        InfoTip {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Measures the frequency error of the receiver on 4G LTE and 5G cells (about a minute, antenna connected, near a window helps) and saves the correction for this receiver when two or more cells agree. From the next scan on the program shifts every frequency it tunes to by that amount (RTL-SDR and Airspy Mini alike). The error must be below 50 ppm.")
+                        }
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -447,6 +466,8 @@ AppDialog {
                     id: suggestGainLbl
                     objectName: 'suggestGainLabel'
                     Layout.fillWidth: true
+                    // one slot with the result of a frequency check: the newer of the two is shown
+                    visible: root.noteNewest || checkScaleLbl.text === ''
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -459,7 +480,8 @@ AppDialog {
                     id: checkScaleLbl
                     objectName: 'checkScaleLabel'
                     Layout.fillWidth: true
-                    visible: text !== ''
+                    visible: text !== '' && !root.noteNewest
+                    onTextChanged: if (text !== '') root.noteNewest = false
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
@@ -715,6 +737,8 @@ AppDialog {
     property real gainAtOpen: -1
     // what "Suggest gain" said; '': the label shows the gain of the next scan
     property string suggestNote: ''
+    property bool noteNewest: false     // the suggestion came after the last frequency result
+    onSuggestNoteChanged: root.noteNewest = root.suggestNote !== ''
     // V23: which receiver is chosen; a note about another one goes
     readonly property string deviceDriver: root.scanner && root.scanner.deviceInfo ?
                                            root.scanner.deviceInfo.driver : ''
@@ -732,6 +756,7 @@ AppDialog {
         } else {
             root.suggestNote = r[1];
         }
+        root.noteNewest = true;             // also when the text is the same as before
     }
 
     // V23.6: the values of the profile buttons (scanner/config.py PROFILES)

@@ -122,6 +122,10 @@ Item {
         graphData.set_view(px, lo, hi);
     }
 
+    function set_level_offset(value){
+        graphData.set_level_offset(value);
+    }
+
     function save_to_file(fileName){
         graphData.save_to_file(fileName);
     }

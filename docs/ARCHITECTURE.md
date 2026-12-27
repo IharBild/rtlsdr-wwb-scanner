@@ -39,7 +39,7 @@ Core and service
 - `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
   librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle and model (`wwb_scanner/models.py`: V3 / V4 / V4L).
-- `wwb_scanner/bands.py`: country and system bands; `wwb_scanner/coordination.py`: free ranges and own frequencies (unmeasured is never "free"); `wwb_scanner/scan_summary.py`: what to check in a scan (gaps, overload, marks, calibration) ; an imported file is never "clean".
+- `wwb_scanner/bands.py`: country and system bands; `wwb_scanner/coordination.py`: free ranges and own frequencies (unmeasured is never "free"); `wwb_scanner/scan_summary.py`: what to check in a scan (gaps, overload, marks, calibration) ; an imported file is never "clean". `wwb_scanner/show_import.py`: own frequencies from WWB and WSM files; `wwb_scanner/intermod.py`: intermodulation between them (no Qt). `wwb_scanner/wwb_lists.py`: `.ils` and `.fxl` of free ranges for WWB.
 - `wwb_scanner/log_config.py`: logging.
 
 Receivers and driver
@@ -64,7 +64,7 @@ Scanning and DSP
 - `wwb_scanner/scanner/level_cal.py`: the place for a level calibration; not used. `wwb_scanner/scanner/windows.py`: FFT windows.
 - `wwb_scanner/scanner/cleanup.py`: ripple, own spurs and lines, floor.
 - `wwb_scanner/scanner/recheck.py`: View > Narrow check and Watch; `wwb_scanner/scanner/compare.py`: Changes since a scan.
-- `wwb_scanner/scanner/gain_cal.py`: calibration of the real gain steps; `wwb_scanner/scanner/fm_scale.py`: "Check the frequency scale" (FM against the 100 kHz grid, V23.2).
+- `wwb_scanner/scanner/gain_cal.py`: calibration of the real gain steps; `wwb_scanner/scanner/fm_scale.py`: "Check the frequency scale" (FM against the 100 kHz grid, V23.2). `wwb_scanner/scanner/cell_ppm.py`: "Measure ppm (4G/5G)", `wwb_scanner/scanner/cell_dsp.py`: its signal processing, `tools/cell_ppm.py`: the console.
 - `wwb_scanner/scanner/gain_plan.py`: own gain per band (A+).
 - `wwb_scanner/scanner/gain_profile.py`: Suggest gain.
 - `wwb_scanner/scanner/sdrwrapper.py`: open and close the dongle.

@@ -983,6 +983,11 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             path = '%s-%d%s' % (stem, n, ext)
         return uri if n == 1 else QtCore.QUrl.fromLocalFile(path).toString()
 
+    @Slot(float)
+    def set_level_offset(self, value):
+        """The level correction of the next files for WWB, dB."""
+        self._level_offset = float(value)
+
     @Slot(QtCore.QUrl)
     def save_to_file(self, uri):
         filename = uri.toLocalFile()
@@ -996,7 +1001,9 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         events.console('export to %s (%s)' % (filename, fmt))
         try:
             with _Warnings() as warnings:
-                self.spectrum.export_to_file(filename=filename, frequency_format=fmt)
+                offset = 0. if fmt == 'wsm' or filename.lower().endswith('.npz') else \
+                    getattr(self, '_level_offset', 0.)
+                self.spectrum.export_to_file(filename=filename, frequency_format=fmt, level_offset=offset)
         except Exception as exc:
             logger.error('Could not save %s: %s', os.path.basename(filename), exc,
                          exc_info=not isinstance(exc, (ValueError, OSError)))
@@ -1005,6 +1012,8 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         # V21.0 (audit A5, step 1): the export is confirmed in the window,
         # with what the numbers in the file are
         note = EXPORT_LEVEL_NOTE_WSM if fmt == 'wsm' else EXPORT_LEVEL_NOTE
+        if offset:
+            note += '. Level correction: %+d dB' % round(offset)
         _report_done('Exported %s. %s' % (os.path.basename(filename), note), warnings.texts)
 
     @Slot(QtCore.QUrl, str)
@@ -1021,7 +1030,8 @@ class SpectrumGraphData(QtQuick.QQuickItem):
                 events.console('export FAILED: no scan in the graph')
                 return
             fmt = 'wsm' if 'wsm' in (name_filter or '').lower() else CSV_FREQUENCY_FORMAT
-            self.spectrum.export_to_file(filename=filename, frequency_format=fmt)
+            self.spectrum.export_to_file(filename=filename, frequency_format=fmt,
+                                         level_offset=0. if fmt == 'wsm' else getattr(self, '_level_offset', 0.))
             events.console('export done: %s, %d bytes' % (filename, os.path.getsize(filename)))
         except Exception:
             import traceback

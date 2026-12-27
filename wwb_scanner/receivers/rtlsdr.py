@@ -8,7 +8,7 @@ V22.9 (external audit P3-01): every call on the device goes through the
 gate (gate.py), so the dongle is never closed under a running call.
 """
 from wwb_scanner import scan_dll
-from wwb_scanner.receivers import Receiver
+from wwb_scanner.receivers import Receiver, corrected_hz
 from wwb_scanner.receivers.gate import call, quiet
 
 # V22.10 (decision of 23.11.2026): the IF filter of the R82xx tuner is at most
@@ -55,7 +55,7 @@ class RtlSdrReceiver(Receiver):
         return RTL_SDR
     def tune(self, freq_hz):
         with call(self.dev) as d:
-            d.set_center_freq(freq_hz)
+            d.set_center_freq(corrected_hz(d, freq_hz))
     def read(self, n):
         with call(self.dev) as d:
             return d.read_samples(n)

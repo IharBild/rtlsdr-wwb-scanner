@@ -304,7 +304,7 @@ def _listener(base, scanner_class):
         n = int(fs * READ_S) // 1024 * 1024
         settle = int(getattr(rx.profile, 'settle_samples', 16384)) if rx.name != 'airspy' else 0
         window = effective_window(scanner.window_size, fs)
-        ppm = float(scanner.freq_correction or 0.)
+        ppm = float(scanner.freq_correction or getattr(wrapper.sdr, 'correction_ppm', 0.) or 0.)
 
         def read(centre, freqs, by_f, floors):
             run_with_timeout(rx.tune, TUNE_TIMEOUT, centre)
