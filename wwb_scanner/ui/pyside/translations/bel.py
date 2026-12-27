@@ -610,6 +610,7 @@ MESSAGES = {
     'no gain of this dongle is in the profile': 'у профілі няма ніводнага ўзмацнення гэтага донгла',
     '; the profile covers %d-%d MHz, beyond it the nearest band is used': '; профіль ахоплівае %1-%2 МГц, за яго межамі бярэцца бліжэйшы дыяпазон',
     'below %.0f MHz this dongle reads in direct sampling: the gain has no effect there': 'ніжэй за %1 МГц гэты донгл працуе ў рэжыме прамой дыскрэтызацыі: узмацненне там не дзейнічае',
+    '; below %.0f MHz NOT RELIABLE on this dongle (%s)': '; ніжэй за %1 МГц НЯНАДЗЕЙНА на гэтым донглу (%2)',
     '; with Overload on: %.1f dB, %.1f dB more sensitive': '; з уключанай «Перагрузкай»: %1 дБ, адчувальней на %2 дБ',
     'gain steps not measured above %s: not raised higher there (Scan settings > Calibrate gain steps)': 'прыступкі ўзмацнення вышэй за %1 не вымераны: вышэй там узмацненне не падымаецца (Scan settings > Каліброўка прыступак узмацнення)',
     'no gain above %.1f dB has a floor calibration': 'ніводнае ўзмацненне вышэй за %1 дБ не мае каліброўкі ўзроўню шуму',

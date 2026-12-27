@@ -610,6 +610,7 @@ MESSAGES = {
     'no gain of this dongle is in the profile': 'в профиле нет ни одного усиления этого донгла',
     '; the profile covers %d-%d MHz, beyond it the nearest band is used': '; профиль охватывает %1-%2 МГц, за его пределами берётся ближайший диапазон',
     'below %.0f MHz this dongle reads in direct sampling: the gain has no effect there': 'ниже %1 МГц этот донгл работает в режиме прямой дискретизации: усиление там не действует',
+    '; below %.0f MHz NOT RELIABLE on this dongle (%s)': '; ниже %1 МГц НЕНАДЁЖНО на этом донгле (%2)',
     '; with Overload on: %.1f dB, %.1f dB more sensitive': '; с включённой «Перегрузкой»: %1 дБ, чувствительнее на %2 дБ',
     'gain steps not measured above %s: not raised higher there (Scan settings > Calibrate gain steps)': 'ступени усиления выше %1 не измерены: выше там усиление не поднимается (Scan settings > Калибровка ступеней усиления)',
     'no gain above %.1f dB has a floor calibration': 'ни одно усиление выше %1 дБ не имеет калибровки пола шума',

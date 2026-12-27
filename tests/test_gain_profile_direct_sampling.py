@@ -40,3 +40,11 @@ def test_the_note_is_translated(monkeypatch, ranges):
     text = gain_profile.suggest(ranges, True)[1]
     for code in ('rus', 'pol', 'ukr', 'bel'):
         assert 'direct sampling' not in i18n.translate_message(text, code), code
+
+
+@pytest.mark.parametrize('code', ['rus', 'pol', 'ukr', 'bel'])
+def test_the_note_of_a_scan_below_24_mhz_stays_translated(code):
+    # the new message of "Suggest gain" must not replace the older note of a finished scan
+    note = models.result_note(models.Model(models.R820T, models.NAMES[models.R820T], '', ''), [(10.0, 30.0)])
+    assert note.startswith('; below 24 MHz NOT RELIABLE')
+    assert 'NOT RELIABLE' not in i18n.translate_message(note, code)
