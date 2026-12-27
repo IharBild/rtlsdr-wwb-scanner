@@ -25,12 +25,17 @@ def test_the_paced_stand_in_sends_at_the_sample_rate():
     # pace, so a read that was cut by such a loss is made again, up to 3 times.
     took = None
     for _ in range(3):
-        rx = receiver(PacedAirspyLib())
+        lib = PacedAirspyLib()
+        rx = receiver(lib)
         try:
+            # 27.12.2026: the clock starts before the stream does. Started after
+            # the first read, a stall of this thread let buffers pile up, the 20
+            # came at once in part and the time was too short (0.185 s on macOS).
+            t0 = time.perf_counter()
             rx.tune(500e6)
             rx.read(1)
-            t0 = time.perf_counter()
             rx.read(20 * BUFFER)
+            sent = lib.buffers              # asked before the clock is stopped
             took = time.perf_counter() - t0
             break
         except SamplesDropped:
@@ -38,8 +43,9 @@ def test_the_paced_stand_in_sends_at_the_sample_rate():
         finally:
             rx.close()
     assert took is not None, 'every try lost samples'
-    # 20 buffers of 65536 samples at 6 MS/s: 218 ms; never faster
-    assert took > 0.19, took
+    # no buffer is sent before its time (65536 samples at 6 MS/s, 10.9 ms each),
+    # so all that were sent took at least that long, however loaded the computer is
+    assert sent >= 20 and took >= sent * BUFFER / 6e6, (sent, took)
 
 
 def test_the_paced_stand_in_loses_samples_when_nobody_takes_them_in_time():
