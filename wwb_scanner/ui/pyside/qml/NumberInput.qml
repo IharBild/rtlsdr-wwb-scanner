@@ -45,10 +45,11 @@ Frame {
         }
         // V22.14 (ui-04): a decimal comma (Polish, Russian layouts) was
         // cut off: 470,5 became 470
-        var typed = txtField.text.replace(',', '.');
-        var v = root.isFloat ? parseFloat(typed) : parseInt(typed);
+        var typed = txtField.text.replace(',', '.').trim();
+        // "1 518.2" was read as 1 (F-7): a number split by a space is not taken at all
+        var v = /\d\s+\d/.test(typed) ? NaN : root.isFloat ? parseFloat(typed) : parseInt(typed);
         var limited = isFinite(root.minimumValue) || isFinite(root.maximumValue);
-        if (isNaN(v) && limited){
+        if (isNaN(v) && (limited || /\d\s+\d/.test(typed))){
             v = root.value;
         } else if (!isNaN(v)) {
             v = Math.min(root.maximumValue, Math.max(root.minimumValue, v));

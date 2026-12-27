@@ -636,7 +636,7 @@ class BaseWWBExporter(BaseExporter):
         # The scan's own points, clipped to what WWB accepts. (This used to
         # smooth and re-interpolate the scan itself when step_size was
         # unknown, i.e. exporting sdb2 changed the data shown in the program.)
-        grid, values, step = wwb_points(spectrum)
+        grid, values, step = wwb_points(spectrum, offset=self.level_offset)   # M-1: .sdb2 / .sdb too
         self.grid = grid, values
         d['data_set'] = dict(
             index='0',

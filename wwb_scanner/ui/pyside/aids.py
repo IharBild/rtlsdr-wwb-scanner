@@ -161,7 +161,11 @@ class ScanAids(QtCore.QObject):
                 name = os.path.splitext(os.path.basename(path))[0]
                 text, count = wwb_lists.ils_text(found, name), len(found)
             elif kind == '.fxl':
-                out = wwb_lists.excluded_khz(found, int(round(min(freqs) * 1000)), int(round(max(freqs) * 1000)))
+                # all that was asked for, also what a stopped scan did not read: not measured is not free (W-2)
+                asked = scan_summary.requested_ranges(spectrum)
+                lo = min([min(freqs)] + [r[0] for r in asked])
+                hi = max([max(freqs)] + [r[1] for r in asked])
+                out = wwb_lists.excluded_khz(found, int(round(lo * 1000)), int(round(hi * 1000)))
                 text, count = wwb_lists.fxl_text(out), len(out)
             else:
                 text, count = coordination.free_list_text(found), len(found)

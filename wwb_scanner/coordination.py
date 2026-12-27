@@ -20,6 +20,8 @@ LIST_STEP_MHZ = 0.025       # the tuning step of the frequencies written for WWB
 DEAF_DB = 10.               # this much lost sensitivity: not counted (the scan warns from here)
 
 _LINE = re.compile(r'^\s*(\d+(?:[.,]\d+)?)(?:\s*[;:\t]\s*|\s+|$)(.*?)\s*$')
+# "518 200", "1 518.200": a number split by a space - the first part is not the frequency (F-7)
+_SPLIT = re.compile(r'^\s*\d+\s+\d{3}(?!\d)')
 
 
 def parse_frequencies(text):
@@ -31,7 +33,7 @@ def parse_frequencies(text):
         s = line.strip()
         if not s or s.startswith('#'):
             continue
-        m = _LINE.match(s)
+        m = None if _SPLIT.match(s) else _LINE.match(s)
         f = float(m.group(1).replace(',', '.')) if m else float('nan')
         if f >= 24000.:
             f /= 1000.
@@ -152,7 +154,8 @@ def check_frequencies(freqs, levels, threshold, frequencies, unreliable=(),
     f, y, have = _arrays(freqs, levels)
     step = _step(f)
     deaf = _inside(f, unreliable)
-    need = int(math.floor(2. * half_width / step + 1e-6))
+    # a grid coarser than the channel still needs one measured point in it: none is never "below" (F-1)
+    need = max(1, int(math.floor(2. * half_width / step + 1e-6)))
     out = []
     for mhz, name in frequencies:
         near = (f >= mhz - half_width - 1e-6) & (f <= mhz + half_width + 1e-6)
