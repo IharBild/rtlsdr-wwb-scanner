@@ -79,3 +79,22 @@ def test_no_more_is_thrown_away_than_needed(stream, after):
     stream.push(OLD, 3)
     stream.push(NEW, 1, after=after)
     assert stream.first_read() == [NEW]
+
+
+def test_the_probe_sees_the_queue_as_it_is_even_after_pauses():
+    """tools/airspy_probe.py measures how many old samples arrive: the rule for late buffers must not remove them."""
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
+    import airspy_probe
+    from fake_airspy import FakeAirspyLib
+    rx = airspy_probe.open_raw(FakeAirspyLib(air=airspy_probe.SimAir(), stale=8))
+    try:
+        ticks = iter(range(10 ** 9))
+        rx._clock = lambda: float(next(ticks))      # every buffer looks a second late
+        rx.tune(600e6)
+        rx.read(200000)
+        rx.tune(500e6)
+        rx.read(1)
+        assert rx._skip == 0 and rx._discard == 0
+    finally:
+        rx.close()

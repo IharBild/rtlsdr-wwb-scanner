@@ -187,6 +187,7 @@ class AirspyReceiver(Receiver):
         self._skip = 0               # samples still to throw away
         self._discard = 0            # samples to throw away in this generation, all told
         self._arrived = 0            # buffers received in this generation
+        self.late_after = LATE_BUFFERS   # buffer periods; inf: tools/airspy_probe.py, which measures the queue
         self._behind = 0             # buffers that may still wait in the library's queue
         self._buffer = 65536         # samples of one buffer of the library
         self._arrival = None         # when the last buffer came, by self._clock
@@ -378,7 +379,7 @@ class AirspyReceiver(Receiver):
             self._arrival = now
             with self._cond:
                 late = (before is not None and self._sample_rate
-                        and now - before > LATE_BUFFERS * t.sample_count / float(self._sample_rate))
+                        and now - before > self.late_after * t.sample_count / float(self._sample_rate))
                 self._buffer = t.sample_count
                 if late:
                     self._behind = QUEUE_BUFFERS
