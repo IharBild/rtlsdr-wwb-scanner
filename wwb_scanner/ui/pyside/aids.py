@@ -150,7 +150,7 @@ class ScanAids(QtCore.QObject):
             unreliable, _weak = coordination.sensitivity_marks(spectrum)
             rules = bands.regions(country) if country else []
             ranges = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
-                                              unreliable, rules)
+                                              unreliable, rules, coordination.calibrated_floor(spectrum))
             if kind in ('.ils', '.fxl'):
                 found = wwb_lists.allowed_khz(ranges)
             else:
@@ -185,7 +185,7 @@ class ScanAids(QtCore.QObject):
         spectrum = _scan(spectrum)
         if spectrum is None:
             return None
-        return coordination.suggest_threshold(*_points(spectrum))
+        return coordination.suggest_threshold(*_points(spectrum), cal_floor=coordination.calibrated_floor(spectrum))
 
     @Slot('QVariant', float, float, str, str, result=str)
     def report(self, spectrum, threshold, min_width_khz, country, own_text):
@@ -199,7 +199,8 @@ class ScanAids(QtCore.QObject):
             labels = {r['status']: i18n.window_text(bands.STATUS[r['status']][0]) for r in rules}
             text = coordination.report(
                 freqs, levels, threshold, min_width_khz / 1000., unreliable, rules,
-                coordination.parse_frequencies(own_text)[0], labels, weak)
+                coordination.parse_frequencies(own_text)[0], labels, weak,
+                coordination.calibrated_floor(spectrum))
         except Exception as exc:
             logger.exception('free ranges')
             return 'Free ranges: %s' % exc
@@ -217,7 +218,7 @@ class ScanAids(QtCore.QObject):
             unreliable, _weak = coordination.sensitivity_marks(spectrum)
             rules = bands.regions(country) if country else []
             got = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
-                                           unreliable, rules)
+                                           unreliable, rules, coordination.calibrated_floor(spectrum))
             return [[float(r['lo']), float(r['hi'])] for r in got['free']]
         except Exception:
             logger.exception('free spans')

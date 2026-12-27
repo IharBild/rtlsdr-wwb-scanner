@@ -13,6 +13,12 @@ kept without that step, with a warning (C-4).
 A scan name, zone or venue of a foreign file is shown as plain text: "<img src=http://...>" in it made the program
 contact the author of the file (S-1).
 
+Free frequencies: a TV channel that holds a multiplex (nearly all of it above the quiet level of the TV band) is
+never free, whatever the threshold - on recorded scans a weak faded multiplex had up to several MHz "free" (L-1).
+A scan with no quiet part takes its threshold, and the zero of the WSM file, from the floor calibration when the
+quiet part is 20 dB or more above it (M-3); a WSM file of a band with 7 of 8 channels taken no longer puts its zero
+on a multiplex.
+
 Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
 owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
 a transmitter exactly on such a frequency and weaker than that is hidden too.

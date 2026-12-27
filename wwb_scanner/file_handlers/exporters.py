@@ -12,6 +12,7 @@ import logging
 
 import numpy as np
 from wwb_scanner.scan_objects import receiver_info
+from wwb_scanner import coordination
 
 logger = logging.getLogger(__name__)
 
@@ -510,6 +511,18 @@ def wsm_time(dt):
                                                  'AM' if dt.hour < 12 else 'PM')
 
 
+def wsm_zero(values, cal_floor=None):
+    """The level (dB) that a WSM file writes as 0: the 20th percentile; the 5th
+    when the 20th sits on signals (7 of 8 TV channels taken); the floor of the
+    calibration when the scan has no quiet part at all (M-3)."""
+    zero, low = float(np.percentile(values, 20)), float(np.percentile(values, 5))
+    if zero > low + 10.:
+        zero = low
+    if cal_floor is not None and zero > cal_floor + coordination.NO_QUIET_DB:
+        zero = float(cal_floor)
+    return zero
+
+
 def wsm_levels(spectrum, step=WSM_STEP_KHZ, scale=WSM_LEVEL_SCALE, missing=None):
     """(grid_khz, level_db 0..48, floor_dbFS): our scan on the whole-kHz grid,
     as dB above the floor (20th percentile, not the median: in a band full of
@@ -521,7 +534,7 @@ def wsm_levels(spectrum, step=WSM_STEP_KHZ, scale=WSM_LEVEL_SCALE, missing=None)
     measured = values > NO_DATA_DB + 0.5
     if not measured.any():
         raise ValueError('WSM export: the scan has no measured points')
-    floor = float(np.percentile(values[measured], 20))
+    floor = wsm_zero(values[measured], coordination.calibrated_floor(spectrum))
     lv = np.clip(np.rint((values - floor) * float(scale)), 0, WSM_LEVEL_MAX_DB).astype(np.int64)
     lv[~measured] = WSM_LEVEL_MAX_DB
     if missing is not None:
