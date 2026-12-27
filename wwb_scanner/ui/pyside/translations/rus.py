@@ -827,6 +827,7 @@ MESSAGES = {
     '%s  sensitivity down %d dB in a part': '%1  в части участка чувствительность ниже на %2 дБ',
     'Max hold: %d passes, %.0f s in all': 'Max hold: проходов %1, всего %2 с',
     'Narrow check: %d frequencies read.': 'Проверка узким окном: прочитано частот: %1.',
+    'Narrow check: %d frequencies read, %d not measured: check again.': 'Проверка узким окном: прочитано частот: %1, не измерено: %2 — проверьте ещё раз.',
     'Narrow check stopped.': 'Проверка узким окном остановлена.',
     'Narrow check: no frequency to look at. Make a scan or put a marker first.': 'Проверка узким окном: нечего смотреть. Сначала сделайте скан или поставьте маркер.',
     'Narrow check failed: %s': 'Проверка узким окном не удалась: %1',

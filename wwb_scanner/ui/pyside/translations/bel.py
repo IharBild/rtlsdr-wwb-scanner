@@ -827,6 +827,7 @@ MESSAGES = {
     '%s  sensitivity down %d dB in a part': '%1  у частцы участка адчувальнасць ніжэйшая на %2 дБ',
     'Max hold: %d passes, %.0f s in all': 'Max hold: праходаў %1, разам %2 с',
     'Narrow check: %d frequencies read.': 'Праверка вузкім акном: прачытана частот: %1.',
+    'Narrow check: %d frequencies read, %d not measured: check again.': 'Праверка вузкім акном: прачытана частот: %1, не вымерана: %2 — праверце яшчэ раз.',
     'Narrow check stopped.': 'Праверка вузкім акном спынена.',
     'Narrow check: no frequency to look at. Make a scan or put a marker first.': 'Праверка вузкім акном: няма чаго глядзець. Спачатку зрабіце скан або пастаўце маркер.',
     'Narrow check failed: %s': 'Праверка вузкім акном не ўдалася: %1',

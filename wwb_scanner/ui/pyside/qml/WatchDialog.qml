@@ -38,6 +38,8 @@ AppDialog {
         scanner.watchFrequencies(candidates);
     }
     function stateText(row) {
+        if (row.verdict === 'unmeasured')
+            return qsTr("Not measured");
         if (row.busy) {
             var t = row.verdict === 'wide' ? qsTr("Wide or modulated signal") : qsTr("Signal");
             return row.over_db === null || row.over_db === undefined ? t : t + ' +' + row.over_db.toFixed(0) + ' dB';
@@ -97,7 +99,7 @@ AppDialog {
                 Rectangle {
                     objectName: 'watchAlert'
                     anchors.fill: parent
-                    visible: parent.row.busy === true
+                    visible: parent.row.busy === true || parent.row.verdict === 'unmeasured' 
                     color: root.tokens.error
                     opacity: 0.25
                 }

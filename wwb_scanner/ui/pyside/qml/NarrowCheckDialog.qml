@@ -43,6 +43,8 @@ AppDialog {
         return (hz >= 0 ? '+' : '−') + (Math.abs(hz) / 1000).toFixed(2) + ' ' + qsTr("kHz");
     }
     function verdictText(row) {
+        if (row.verdict === 'unmeasured')
+            return qsTr("Not measured");
         var t = row.verdict === 'carrier' ? qsTr("Narrow carrier")
               : row.verdict === 'own' ? qsTr("Own spur of the dongle (likely)")
               : row.verdict === 'wide' ? qsTr("Wide or modulated signal") : qsTr("Nothing over the floor");

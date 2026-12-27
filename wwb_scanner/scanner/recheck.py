@@ -171,6 +171,12 @@ def analyse(iq, fs, centre_hz, f_hz, own_grid=(), scan_window=96, own_max_db=20.
     return out
 
 
+def not_measured():
+    """The row of a frequency the receiver did not measure (the tuner did not lock, it sent no signal). It is
+    never 'nothing': a silence nobody listened to."""
+    return dict(verdict='unmeasured', offset_hz=None, over_db=None, width_hz=None, own_too=False, floor_db=None)
+
+
 def plan(freqs_mhz, fs=2.4e6):
     """[(centre Hz, [MHz, ...])]: frequencies of one tile together, the tuner ``OFFSET_HZ`` below the first."""
     group = min(GROUP_HZ, 0.39 * fs - OFFSET_HZ)
@@ -289,7 +295,8 @@ def _listener(base, scanner_class):
     if scanner_class is None:
         from wwb_scanner.scanner.main import Scanner as scanner_class
     from wwb_scanner.scanner.config import effective_window
-    from wwb_scanner.scanner.sample_processing import run_with_timeout, READ_TIMEOUT, TUNE_TIMEOUT
+    from wwb_scanner.scanner.sample_processing import (run_with_timeout, dead_buffer, READ_TIMEOUT,
+                                                       TUNE_TIMEOUT)
     from wwb_scanner.scanner import cleanup
     conf = base.copy()
     conf.sampling.auto_gain = False
@@ -307,10 +314,19 @@ def _listener(base, scanner_class):
         ppm = float(scanner.freq_correction or getattr(wrapper.sdr, 'correction_ppm', 0.) or 0.)
 
         def read(centre, freqs, by_f, floors):
-            run_with_timeout(rx.tune, TUNE_TIMEOUT, centre)
-            if settle:
-                run_with_timeout(rx.read, READ_TIMEOUT, settle)
-            iq = run_with_timeout(rx.read, READ_TIMEOUT, n)
+            for attempt in range(2):
+                run_with_timeout(rx.tune, TUNE_TIMEOUT, centre)
+                locked = rx.tuner_locked() is not False
+                if locked:
+                    break
+            if locked:
+                if settle:
+                    run_with_timeout(rx.read, READ_TIMEOUT, settle)
+                iq = run_with_timeout(rx.read, READ_TIMEOUT, n)
+                locked = not dead_buffer(iq)
+            if not locked:
+                logger.warning('nothing measured at %.3f MHz: the tuner did not lock or sent no signal', centre / 1e6)
+                return [dict(by_f[mhz], **not_measured()) for mhz in freqs]
             rows = []
             for mhz in freqs:
                 found = analyse(iq, fs, centre, mhz * 1e6, own_grid=_own_grid(rx, mhz), scan_window=window,
@@ -351,6 +367,10 @@ def run(base, cands, scanner_class=None, should_stop=lambda: False, progress=Non
         logger.exception('narrow check')
         return Result('error', rows, 'Narrow check failed: %s' % exc)
     rows.sort(key=lambda r: r['f'])
+    lost = sum(r['verdict'] == 'unmeasured' for r in rows)
+    if lost:
+        return Result('ok', rows, 'Narrow check: %d frequencies read, %d not measured: check again.'
+                      % (len(rows) - lost, lost))
     return Result('ok', rows, 'Narrow check: %d frequencies read.' % len(rows))
 
 
@@ -358,7 +378,12 @@ BUSY = ('carrier', 'wide')      # an own spur of the dongle is not somebody on t
 
 
 def _count(row, found, when):
-    """The history of one watched frequency after one more reading."""
+    """The history of one watched frequency after one more reading. A round in which nothing was measured is
+    not counted."""
+    if found['verdict'] == 'unmeasured':
+        kept = dict(passes=row.get('passes', 0), seen=row.get('seen', 0), busy=False,
+                    max_over_db=row.get('max_over_db'), last_seen=row.get('last_seen'))
+        return dict(row, **dict(found, **kept))
     busy = found['verdict'] in BUSY
     over = found['over_db']
     best = row.get('max_over_db')
@@ -395,7 +420,8 @@ def watch(base, cands, scanner_class=None, should_stop=lambda: False, on_pass=No
                         break
                     for found in read(centre, part, by_f, floors):
                         mhz = found['f']
-                        floors[mhz] = min(found['floor_db'], floors.get(mhz, found['floor_db']))
+                        if found['floor_db'] is not None:
+                            floors[mhz] = min(found['floor_db'], floors.get(mhz, found['floor_db']))
                         state[mhz] = _count(state.get(mhz, {}), found, clock())
                 else:
                     passes += 1

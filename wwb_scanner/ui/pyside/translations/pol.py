@@ -827,6 +827,7 @@ MESSAGES = {
     '%s  sensitivity down %d dB in a part': '%1  w części zakresu czułość niższa o %2 dB',
     'Max hold: %d passes, %.0f s in all': 'Max hold: %1 przebiegów, razem %2 s',
     'Narrow check: %d frequencies read.': 'Sprawdzenie wąskim oknem: odczytane częstotliwości: %1.',
+    'Narrow check: %d frequencies read, %d not measured: check again.': 'Sprawdzenie wąskim oknem: odczytane częstotliwości: %1, niezmierzone: %2 — sprawdź ponownie.',
     'Narrow check stopped.': 'Sprawdzenie wąskim oknem zatrzymane.',
     'Narrow check: no frequency to look at. Make a scan or put a marker first.': 'Sprawdzenie wąskim oknem: brak częstotliwości. Najpierw wykonaj skan lub postaw znacznik.',
     'Narrow check failed: %s': 'Sprawdzenie wąskim oknem nie powiodło się: %1',
