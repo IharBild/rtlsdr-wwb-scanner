@@ -417,6 +417,8 @@ CATALOG = {
     'Take the spacings of this file, kHz: %1': 'Узяць водступы з гэтага файла, кГц: %1',
     'Save for WWB...': 'Захаваць для WWB...',
     'Level correction for WWB, dB': 'Папраўка ўзроўню для WWB, дБ',
+    'The levels in this file will be shifted by %1 dB': 'Узроўні ў гэтым файле будуць зрушаныя на %1 дБ',
+    'The level correction is not used for this format': 'Для гэтага фармату папраўка ўзроўню не выкарыстоўваецца',
     'Free ranges as a WWB inclusion list (.ils), occupied and not scanned ranges as exclusions (.fxl), or single frequencies (.txt)': 'Свабодныя ўчасткі спісам уключэнняў WWB (.ils), занятыя і неадсканаваныя — выключэннямі (.fxl), або асобныя частоты (.txt)',
 }
 

@@ -118,6 +118,18 @@ AppDialog {
                 }
             }
         }
+        // W-3: the correction stays from the last export, perhaps another event: said before the file is written
+        Label {
+            objectName: 'levelOffsetNote'
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: colours.warning
+            visible: root.levelOffset !== 0
+            text: ['sdb3', 'sdb2', 'sdb', 'csv'].some(function(k) { return root.coordFormats.some(
+                      function(f) { return f.key === k && f.filter === root.selected }) })
+                  ? qsTr("The levels in this file will be shifted by %1 dB").arg(root.levelOffset)
+                  : qsTr("The level correction is not used for this format")
+        }
         Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: 4
