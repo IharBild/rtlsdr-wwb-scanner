@@ -138,6 +138,7 @@ def test_settle_samples_are_thrown_away_and_n_are_returned(opened):
 
 def test_tune_drops_what_was_received_before(opened):
     rx, lib = opened(auto=False)
+    rx._clock = lambda: 0.          # the buffers come in step: the delay of feed() is no pause
     rx.tune(475e6)
     for i in range(4):
         lib.push(np.full(BUFFER, 0.5 + 0j))
@@ -150,6 +151,7 @@ def test_tune_drops_what_was_received_before(opened):
 
 def test_a_new_gain_drops_what_was_received_before(opened):
     rx, lib = opened(auto=False)
+    rx._clock = lambda: 0.          # the buffers come in step: the delay of feed() is no pause
     rx.tune(475e6)
     for i in range(12):
         lib.push(np.full(BUFFER, 0.5 + 0j))

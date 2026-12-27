@@ -28,7 +28,7 @@
   "paths.py": "6b01c76cb050bb2cb2e3da34db3add7f3eb59e2bb1ad8a15078442bb61d44ac4",
   "portable.py": "f0fd57f8edaafc7b4330a9f8d90d22dd09b2bf067191f06b463637a29d76a24d",
   "receivers/__init__.py": "8f74b7451dcd4b05b468d725f0ec52b98e9080302ca699dbb426b10f4d274662",
-  "receivers/airspy.py": "6936ca26b20e2bfe31eb5713d222e719d836233e2ac9ba64878eee1dafec8283",
+  "receivers/airspy.py": "d7e65fa911cc2cb865a8e2b43d676bb794b799b090a18899d4db0ae6b7d5eb90",
   "receivers/gate.py": "11ef1cd86f780a3e247adc33071999447499dda309dd55e32a60b012e9faaf66",
   "receivers/profile.py": "c0fc8ec98346ae95f7e2993b8eb1ec4085d14a486dd181e2ea356e056153a9b0",
   "receivers/rtlsdr.py": "e54e5b3a23ad589dbb26e148772fed73d5f4fe4b870ad120aa6479efae55933e",

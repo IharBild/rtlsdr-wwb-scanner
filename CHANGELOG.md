@@ -3,6 +3,10 @@
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
+Airspy Mini: after a pause of the program (a long export, "Changes since a scan") the buffers queued by the library
+could hold the previous frequency and a whole tile was wrong without a word (C-2). A buffer that comes late now
+means the queue may be full, and all of it is thrown away (9 buffers instead of 3).
+
 Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
 owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
 a transmitter exactly on such a frequency and weaker than that is hidden too.
