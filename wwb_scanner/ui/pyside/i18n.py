@@ -220,8 +220,9 @@ def translate_message(text, code=None):
     if ' | ' in text:                      # the warnings of a file in front of its message ("Opened a.csv")
         return ' | '.join(translate_message(part, code) for part in text.split(' | '))
     if ', ' in text:                       # 27.12.2026: a list of notes, only when every one is known
-        parts = _joined(_outside(text, ', '), ', ', code)
-        if len(parts) > 1 and all(found for _, found in parts):
+        parts = _outside(text, ', ')
+        parts = _joined(parts, ', ', code) if len(parts) > 1 else []     # one part: the commas are in parentheses
+        if parts and all(found for _, found in parts):
             return ', '.join(got for got, _ in parts)
     if '\n' in text:                       # several lines (the watchdog, the long hints)
         return '\n'.join(translate_message(line, code) for line in text.split('\n'))

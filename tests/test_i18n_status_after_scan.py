@@ -56,3 +56,19 @@ def test_every_number_is_still_there(code, text):
 def test_an_unknown_list_stays_english():
     text = 'one thing, another thing and 3 of them'
     assert i18n.translate_message(text, 'rus') == text
+
+
+@pytest.mark.parametrize('text', [
+    'a note (one, two)', 'a note (one; two)', 'a (b, c; d, e)', '(a, b)', ', ', '; ', '(, ', '), (', 'a, (b; c', 'x (, ) y; ',
+    'Set to 25.4 dB (some, other) \u00b7 a (b, c)', '; ; ', ', , '])
+def test_marks_inside_parentheses_end(text):
+    """A text with its commas only inside parentheses was given to the translation again and again (RecursionError)."""
+    for code in ('rus', 'pol', 'ukr', 'bel'):
+        assert isinstance(i18n.translate_message(text, code), str)
+
+
+def test_every_message_of_the_code_can_be_translated():
+    """Every template with values that hold commas, semicolons and parentheses."""
+    for template in i18n.messages('rus'):
+        text = re.sub(r'%[-+# 0]*\d*(?:\.\d+)?([sdfrgi])', lambda m: 'x (a, b; c), y' if m.group(1) in 'sr' else '7', template)
+        assert i18n.translate_message(text.replace('%%', '%'), 'rus') != '', template
