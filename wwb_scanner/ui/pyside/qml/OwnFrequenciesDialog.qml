@@ -79,7 +79,7 @@ AppDialog {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: Qt.AlignTop
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("One per line: MHz, then a name if you like. Example: 518.200 Vocal 1")
@@ -94,7 +94,7 @@ AppDialog {
                     onTextChanged: root.answer = ''
                 }
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 property string bad: root.aids ? root.aids.badLines(area.text) : ''
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
@@ -107,7 +107,7 @@ AppDialog {
                 text: qsTr("From a WWB or WSM file...")
                 onClicked: files.open()
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'ownNote'
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
@@ -120,7 +120,7 @@ AppDialog {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: Qt.AlignTop
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("Intermodulation: least spacing in kHz, 0 = not checked")
@@ -134,7 +134,7 @@ AppDialog {
                         id: limit
                         readonly property string key: modelData.key
                         readonly property string name: modelData.name
-                        Label {
+                        Label { textFormat: Text.PlainText
                             text: limit.name
                             Layout.preferredWidth: 62
                         }

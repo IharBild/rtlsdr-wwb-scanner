@@ -89,7 +89,7 @@ Item {
                 visible: root.cards.length > 0
                 Layout.leftMargin: 4
                 spacing: 8
-                Label {
+                Label { textFormat: Text.PlainText
                     text: qsTr("To check")
                     font.bold: true
                 }
@@ -101,7 +101,7 @@ Item {
                     implicitHeight: 20
                     radius: 10
                     color: colours.warning
-                    Label {
+                    Label { textFormat: Text.PlainText
                         id: countText
                         objectName: 'remarksCount'
                         anchors.centerIn: parent
@@ -135,14 +135,14 @@ Item {
                         id: inner
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 7; leftMargin: 14 }
                         spacing: 2
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: root.title(card.remark)
                             font.bold: true
                             font.pointSize: tsz.pt(9)
                             wrapMode: Text.Wrap
                         }
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: root.body(card.remark)
                             font.pointSize: tsz.pt(9)
@@ -203,14 +203,14 @@ Item {
                     id: noteColumn
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                     spacing: 6
-                    Label {
+                    Label { textFormat: Text.PlainText
                         text: qsTr("Notes")
                         font.bold: true
                         font.pointSize: tsz.pt(9)
                     }
                     Repeater {
                         model: root.notes
-                        Label {
+                        Label { textFormat: Text.PlainText
                             objectName: 'remarkNote_' + modelData.kind
                             Layout.fillWidth: true
                             text: root.body(modelData)

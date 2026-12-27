@@ -107,7 +107,7 @@ AppDialog {
         anchors.fill: parent
         GridLayout {
             columns: 3
-            Label { text: qsTr("Threshold, dBFS/Hz:") }
+            Label { textFormat: Text.PlainText; text: qsTr("Threshold, dBFS/Hz:") }
             IntBox {
                 id: levelBox
                 objectName: 'thresholdBox'
@@ -120,7 +120,7 @@ AppDialog {
                 text: qsTr("Suggest")
                 onClicked: root.suggest()
             }
-            Label { text: qsTr("Narrowest range, kHz:") }
+            Label { textFormat: Text.PlainText; text: qsTr("Narrowest range, kHz:") }
             IntBox {
                 id: widthBox
                 from: 25
@@ -142,7 +142,7 @@ AppDialog {
                 text: root.reportText
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'saveNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap

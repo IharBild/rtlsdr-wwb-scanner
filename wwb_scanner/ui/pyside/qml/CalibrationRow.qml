@@ -37,10 +37,10 @@ RowLayout {
         spacing: 1
         RowLayout {
             spacing: 6
-            Label { text: root.title; font.pointSize: tsz.pt(9); font.bold: true }
+            Label { textFormat: Text.PlainText; text: root.title; font.pointSize: tsz.pt(9); font.bold: true }
             InfoTip { text: root.tip }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             id: statusLbl
             Layout.fillWidth: true
             Layout.preferredWidth: 100

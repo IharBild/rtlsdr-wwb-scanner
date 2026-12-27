@@ -161,7 +161,7 @@ AppDialog {
                 // V23.6 (UX-16): profiles; a profile sets samples, sweeps, overlap ratio and window size
                 RowLayout {
                     spacing: 6
-                    Label { text: qsTr("Profile"); color: root.tokens.muted; font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText; text: qsTr("Profile"); color: root.tokens.muted; font.pointSize: tsz.pt(9) }
                     Repeater {
                         model: [{key: 'fast', name: qsTr("Fast")}, {key: 'standard', name: qsTr("Standard")},
                                 {key: 'precise', name: qsTr("Precise")}]
@@ -233,7 +233,7 @@ AppDialog {
                     Layout.preferredWidth: 100
                     Layout.alignment: Qt.AlignTop
                     spacing: 1
-                    Label { text: qsTr("Window type"); font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText; text: qsTr("Window type"); font.pointSize: tsz.pt(9) }
                     ComboBox {
                         id: windowCombo
                         Layout.fillWidth: true
@@ -278,7 +278,7 @@ AppDialog {
                     Layout.preferredWidth: 95
                     Layout.alignment: Qt.AlignTop
                 }
-                Label {
+                Label { textFormat: Text.PlainText
                     id: freqResolutionLbl
                     Layout.fillWidth: true
                     Layout.preferredWidth: 115
@@ -453,7 +453,7 @@ AppDialog {
                     columns: 2
                     columnSpacing: 8
                     rowSpacing: 0
-                    Label {
+                    Label { textFormat: Text.PlainText
                         Layout.columnSpan: 2
                         Layout.topMargin: 6
                         font.bold: true
@@ -491,7 +491,7 @@ AppDialog {
                     InfoTip {
                         text: root.rtlTip(qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed."))
                     }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         Layout.columnSpan: 2
                         Layout.topMargin: 6
                         font.bold: true
@@ -529,7 +529,7 @@ AppDialog {
                     InfoTip {
                         text: root.rtlTip(qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan."))
                     }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         Layout.columnSpan: 2
                         Layout.topMargin: 6
                         font.bold: true
@@ -564,7 +564,7 @@ AppDialog {
                     radius: 6
                     color: root.tokens.card
                     border.color: root.tokens.line
-                    Label {
+                    Label { textFormat: Text.PlainText
                         id: note
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                         wrapMode: Text.Wrap
@@ -587,7 +587,7 @@ AppDialog {
         width: 520
         footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
-        Label {
+        Label { textFormat: Text.PlainText
             width: calibrateGainsConfirm.availableWidth
             wrapMode: Text.Wrap
             text: qsTr("1. Keep the antenna CONNECTED: the real gain steps are measured on signals of the air (FM, DAB, TV, mobile).\n2. Your own transmitters may stay on, but not right next to the antenna.\n3. OK starts a short survey 30-1200 MHz and then reads the strongest tiles at every gain, up and down (about 2 minutes).\n\nAuto gain then scales re-measured tiles by the real steps of this dongle instead of the nominal ones. Repeat it after changing the dongle or the sample rate.")
@@ -610,7 +610,7 @@ AppDialog {
         width: 520
         footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
-        Label {
+        Label { textFormat: Text.PlainText
             width: calibrateConfirm.availableWidth
             wrapMode: Text.Wrap
             text: qsTr("1. Unscrew the antenna (leave the connector empty).\n2. If you can, switch off your own transmitters (IEM, mics).\n3. OK starts a scan 0.5-1766 MHz (about 3 minutes) with the current gain. It records the floor shape of this dongle.\n\nRepeat it when you change the gain or the dongle, or after a driver (DLL) update.")

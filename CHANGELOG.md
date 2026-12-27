@@ -10,6 +10,9 @@ means the queue may be full, and all of it is thrown away (9 buffers instead of 
 An error in a step after the last tile no longer leaves a measured scan uncropped and out of the history: it is
 kept without that step, with a warning (C-4).
 
+A scan name, zone or venue of a foreign file is shown as plain text: "<img src=http://...>" in it made the program
+contact the author of the file (S-1).
+
 Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
 owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
 a transmitter exactly on such a frequency and weaker than that is hidden too.

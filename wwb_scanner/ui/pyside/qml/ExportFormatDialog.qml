@@ -72,7 +72,7 @@ AppDialog {
 
     contentItem: ColumnLayout {
         spacing: 8
-        Label {
+        Label { textFormat: Text.PlainText
             text: qsTr("Format for coordination")
             font.bold: true
         }
@@ -91,7 +91,7 @@ AppDialog {
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.topMargin: 8
             text: qsTr("Raw data for analysis")
             font.bold: true
@@ -102,7 +102,7 @@ AppDialog {
         }
         RowLayout {
             spacing: 8
-            Label {
+            Label { textFormat: Text.PlainText
                 text: qsTr("Level correction for WWB, dB")
             }
             IntBox {
@@ -119,7 +119,7 @@ AppDialog {
             }
         }
         // W-3: the correction stays from the last export, perhaps another event: said before the file is written
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'levelOffsetNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -137,7 +137,7 @@ AppDialog {
             radius: 4
             color: colours.bg
             border.color: colours.line
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'exportSummary'
                 anchors.fill: parent
                 anchors.leftMargin: 10

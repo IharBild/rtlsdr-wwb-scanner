@@ -37,7 +37,7 @@ AppDialog {
             id: column
             width: scroll.availableWidth
             spacing: 8
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("The file will hold the scan as it is. What to check first:")
@@ -61,13 +61,13 @@ AppDialog {
                         id: inner
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; leftMargin: 14 }
                         spacing: 2
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: texts.title(modelData)
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: texts.body(modelData)
                             opacity: 0.85
@@ -76,7 +76,7 @@ AppDialog {
                     }
                 }
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'exportCheckOutdated'
                 visible: root.outdated
                 Layout.fillWidth: true

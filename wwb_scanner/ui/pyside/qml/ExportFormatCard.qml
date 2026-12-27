@@ -41,8 +41,8 @@ RadioButton {
         clip: true
         Row {
             spacing: 8
-            Label { text: card.fmt.name; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
-            Label {
+            Label { textFormat: Text.PlainText; text: card.fmt.name; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+            Label { textFormat: Text.PlainText
                 text: card.fmt.ext
                 font.family: colours.mono
                 font.pointSize: tsz.pt(9)
@@ -54,7 +54,7 @@ RadioButton {
                 objectName: 'exportRecommendedBadge'
                 width: tag.implicitWidth + 12; height: 18; radius: 9
                 color: colours.accent
-                Label {
+                Label { textFormat: Text.PlainText
                     id: tag
                     objectName: card.fmt.recommended ? 'exportRecommended' : ''
                     anchors.centerIn: parent
@@ -65,7 +65,7 @@ RadioButton {
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             text: card.fmt.note
             width: card.width - 44
             wrapMode: Text.Wrap

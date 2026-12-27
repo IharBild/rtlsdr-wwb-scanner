@@ -66,14 +66,14 @@ AppDialog {
                     model: root.groups.length
                     delegate: CheckBox {
                         objectName: 'ownGroup' + index
-                        text: root.groups[index] ? root.groupText(root.groups[index]) : ''
+                        text: root.groups[index] ? root.groupText(root.groups[index]).replace(/</g, '\u2039') : ''
                         checked: !!root.checks[index]
                         onToggled: root.setChecked(index, checked)
                     }
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: root.devicesNotSet

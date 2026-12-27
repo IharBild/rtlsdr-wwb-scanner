@@ -473,7 +473,7 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent
 
-            Label {
+            Label { textFormat: Text.PlainText
                 visible: false          // shown beside the cursor
                 text: chartWrapper.mouseDataPoint.x > 0
                       ? chartWrapper.mouseDataPoint.x.toFixed(3) + ' MHz'
@@ -486,7 +486,7 @@ ApplicationWindow {
                 horizontalAlignment: Qt.AlignLeft
             }
 
-            Label {
+            Label { textFormat: Text.PlainText
                 visible: false          // shown beside the cursor
                 text: chartWrapper.mouseDataPoint.x > 0
                       ? chartWrapper.mouseDataPoint.y.toFixed(1) + ' dBFS/Hz'
@@ -514,7 +514,7 @@ ApplicationWindow {
             Item { Layout.preferredWidth: 12 }
 
             // V18: rule of the chosen country at the cursor
-            Label {
+            Label { textFormat: Text.PlainText
                 id: regLabel
                 property var r: {
                     var rr = chartWrapper.regRegions, f = chartWrapper.mouseDataPoint.x;
@@ -550,7 +550,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true; visible: reportButton.alone }
 
             // V16: last warning / error / info of the scanner (click clears)
-            Label {
+            Label { textFormat: Text.PlainText
                 id: statusLine
                 objectName: 'statusLine'
                 visible: !reportButton.alone
@@ -564,7 +564,7 @@ ApplicationWindow {
                      : statusHub.level == 'warning' ? tokens.warning : palette.windowText
                 verticalAlignment: Text.AlignVCenter
                 ToolTip.visible: statusMouse.containsMouse && text.length > 0
-                ToolTip.text: text + '\n' + qsTr("Click for the whole message")
+                ToolTip.text: (text + '\n' + qsTr("Click for the whole message")).replace(/</g, '\u2039')
                 MouseArea {
                     id: statusMouse
                     anchors.fill: parent
@@ -574,7 +574,7 @@ ApplicationWindow {
             }
 
             // the keys that work (Stitch mockups: the hints stand at the right of the status bar)
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'keyHints'
                 Layout.rightMargin: tokens.margin
                 text: tokens.keys(qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view"))
@@ -661,7 +661,7 @@ ApplicationWindow {
         standardButtons: Dialog.Ok
         parent: Overlay.overlay
         anchors.centerIn: parent
-        Label { text: qsTr("The new text size is used after the program is restarted.") }
+        Label { textFormat: Text.PlainText; text: qsTr("The new text size is used after the program is restarted.") }
     }
     PeakTableDialog {
         id: peakDialog
@@ -755,7 +755,7 @@ ApplicationWindow {
         width: 540
         footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
-        Label {
+        Label { textFormat: Text.PlainText
             width: wsmGapConfirm.availableWidth
             wrapMode: Text.Wrap
             text: qsTr("This scan has no data in: %1 MHz.\n\nWSM has no mark for \"not scanned\". These ranges are written as OCCUPIED, and WSM treats everything outside the file as free, so it may place a microphone there. Scan the whole range you need before you coordinate in WSM.\n\nOK writes the file, Cancel does not.").replace('%1', wsmGapConfirm.gaps)
@@ -974,18 +974,18 @@ ApplicationWindow {
         standardButtons: Dialog.Ok | Dialog.Cancel
         ColumnLayout {
             width: parent.width
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("The session holds the %1 scan(s) that are on the graph now.").arg(sessionSaveDialog.count)
             }
-            Label { text: qsTr("Venue") }
+            Label { textFormat: Text.PlainText; text: qsTr("Venue") }
             TextField {
                 id: sessionVenue
                 Layout.fillWidth: true
                 selectByMouse: true
             }
-            Label { text: qsTr("Notes") }
+            Label { textFormat: Text.PlainText; text: qsTr("Notes") }
             ScrollView {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 110
@@ -1044,7 +1044,7 @@ ApplicationWindow {
         width: Math.min(560, window.width - 40)
         footer: ButtonBox {}
         standardButtons: Dialog.Ok
-        Label {
+        Label { textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
             text: sessionNotesDialog.notes
@@ -1071,7 +1071,7 @@ ApplicationWindow {
                 DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
             text: qsTr("The scan is still running: the file would hold only the part measured so far. Wait until the scan ends, or export this part anyway?")
@@ -1090,7 +1090,7 @@ ApplicationWindow {
         width: Math.min(560, window.width - 40)
         footer: ButtonBox {}
         standardButtons: Dialog.Ok
-        Label {
+        Label { textFormat: Text.PlainText
             id: errorText
             width: parent.width
             wrapMode: Text.Wrap
