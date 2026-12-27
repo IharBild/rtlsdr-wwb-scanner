@@ -2,6 +2,17 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (Scan settings: the calibrations can be read, branch `settings-calibration-layout`, 27.12.2026)
+- "Dongle calibrations": five rows of one shape (floor, gain steps, frequency correction, frequency scale, gain): the
+  state in full under the name, one button at the right edge. Before, the serial number and the result of "Suggest
+  gain" ended in "...", and only one result was seen at a time.
+- The row of the frequency correction shows the saved value and its date, not only the result of a measurement made
+  just now.
+- The window type and size are in the card of the sweep parameters (a profile sets the size too); the number fields
+  of this window have an edge. With the largest text the window has one column.
+- "index 18" of the Airspy Mini is translated.
+- The buttons are now "Measure", "Check", "Suggest" next to the name of the row; screen readers get the full name.
+
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
 - New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py` (`--airspy` for the Airspy Mini).
   The frequency error of the receiver is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their

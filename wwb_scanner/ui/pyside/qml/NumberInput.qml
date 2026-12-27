@@ -7,6 +7,8 @@ Frame {
     Theme { id: edgeTheme; dark: root.palette.window.hslLightness < 0.5 }
     property bool isFloat: true
     property bool showFrame: false
+    property bool edged: false      // the field has an edge of its own: on a card of its colour it reads as text (WCAG 1.4.11)
+    property bool flat: false       // no room around the label and the field: they stand at the edge of the card
     property real floatPrecision: 3
     property alias name: lbl.text
     property alias labelFontSize: lbl.font.pointSize
@@ -59,10 +61,10 @@ Frame {
         root.submit(root.value);
     }
 
-    leftPadding: 12
-    rightPadding: 12
-    topPadding: 6
-    bottomPadding: 6
+    leftPadding: flat ? 0 : 12
+    rightPadding: flat ? 0 : 12
+    topPadding: flat ? 0 : 6
+    bottomPadding: flat ? 0 : 6
 
     // fixed-height fields (the top bar): as wide as the digits and the unit need
     implicitWidth: fieldHeight > 0 ? Math.ceil(col.implicitWidth + leftPadding + rightPadding)
@@ -76,6 +78,8 @@ Frame {
             id: lbl
             visible: !root.nameInside
             Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+            Layout.fillWidth: root.flat
+            elide: root.flat ? Text.ElideRight : Text.ElideNone
             Layout.preferredHeight: root.fieldHeight > 0 ? 16 : -1
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignBottom
@@ -104,6 +108,13 @@ Frame {
             // a field of the top bar: the number (and the placeholder) in the middle, with equal room both sides
             horizontalAlignment: root.fieldHeight > 0 ? Text.AlignHCenter : Text.AlignLeft
             onEditingFinished: root.commit()
+            Rectangle {
+                visible: root.edged
+                anchors.fill: parent
+                color: 'transparent'
+                radius: 3
+                border.color: txtField.activeFocus ? edgeTheme.accent : edgeTheme.controlBorder
+            }
         }
         // the unit stands right of the field, outside it
         Label {
