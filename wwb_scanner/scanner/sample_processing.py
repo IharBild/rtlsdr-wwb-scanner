@@ -1205,10 +1205,11 @@ class SampleCollection(JSONMixin):
         finally:
             # every tile that was accepted is processed before anything looks at the result
             self._close_pipeline()
-        self.retry_failed_tiles(keys)
-        self.remeasure_neighbours(keys)
+        self._after_tiles('retry_failed_tiles', keys)
+        self.missing_tiles = [k for k in keys if k not in self.processed_keys]    # also when the retry failed
+        self._after_tiles('remeasure_neighbours', keys)
         self._phase('Processing the scan...')
-        self.remove_images()
+        self._after_tiles('remove_images')
         try:
             self.mark_overlaps()
         except Exception:
@@ -1224,10 +1225,19 @@ class SampleCollection(JSONMixin):
                 else:
                     e.wait()
         self.scanning.clear()
-        self.report_pll()
-        self.report_overload()
+        self._after_tiles('report_pll')
+        self._after_tiles('report_overload')
         self.timing.write_report(timing_report_path(self.scanner))
         self.stopped.set()
+    def _after_tiles(self, name, *args):
+        """One step after the last tile. An error in it does not lose the measured scan: it is still
+        cropped, cleaned and saved, and Scanner.run_scan says that a step is missing."""
+        try:
+            getattr(self, name)(*args)
+        except Exception:
+            logger.exception('%s failed, the scan is kept without this step', name)
+            self.scanner.step_failed = True
+
     def reopen_dongle(self):
         """V20.4: after a USB error pyrtlsdr has closed the dongle. Open it
         again (it often comes back after a few seconds), at most MAX_REOPENS

@@ -504,6 +504,7 @@ MESSAGES = {
     'Gain per band: %s': 'Усиление по диапазонам: %1',
     'Own gain per band: one gain for the whole scan (%s)': 'Своё усиление для каждого диапазона: одно усиление на весь скан (%1)',
     'no band is quiet enough for more gain': 'ни один диапазон не достаточно тихий для большего усиления',
+    'A step after the last tile failed: the scan is kept without it (see the log). Scan again before you rely on it.': 'Один из шагов после последней плитки не выполнен: скан сохранён без него (см. журнал). Повторите скан, прежде чем полагаться на него.',
     'Gain per band: %.3f-%.3f MHz not measured (dongle error)': 'Усиление по диапазонам: %1-%2 МГц не измерено (ошибка донгла)',
     '%d own spurs hidden': 'собственных спуров скрыто: %1',
     '%d own line(s) below 31 MHz hidden': 'собственных линий ниже 31 МГц скрыто: %1',

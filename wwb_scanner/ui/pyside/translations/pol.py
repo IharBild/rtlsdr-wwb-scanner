@@ -504,6 +504,7 @@ MESSAGES = {
     'Gain per band: %s': 'Wzmocnienie dla pasm: %1',
     'Own gain per band: one gain for the whole scan (%s)': 'Własne wzmocnienie dla każdego pasma: jedno wzmocnienie dla całego skanu (%1)',
     'no band is quiet enough for more gain': 'żadne pasmo nie jest wystarczająco ciche dla większego wzmocnienia',
+    'A step after the last tile failed: the scan is kept without it (see the log). Scan again before you rely on it.': 'Jeden z kroków po ostatnim kafelku się nie powiódł: skan zachowano bez niego (zob. dziennik). Powtórz skan, zanim zaczniesz na nim polegać.',
     'Gain per band: %.3f-%.3f MHz not measured (dongle error)': 'Wzmocnienie dla pasm: %1-%2 MHz nie zmierzono (błąd dongla)',
     '%d own spurs hidden': 'ukryto własnych zakłóceń: %1',
     '%d own line(s) below 31 MHz hidden': 'ukryto własnych linii poniżej 31 MHz: %1',

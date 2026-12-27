@@ -127,6 +127,9 @@ def tile_period(rs, overlap, nfft, keep):
 MAX_SCAN_REOPENS = 3
 
 
+STEP_FAILED_TEXT = ('A step after the last tile failed: the scan is kept without it (see the log). '
+                    'Scan again before you rely on it.')
+
 class ScanFailed(Exception):
     """V22.8: the scan can not give a result; the text says why (for the
     user, without a traceback in the log)."""
@@ -346,9 +349,12 @@ class ScannerBase(JSONMixin):
         self._begin_run()
         running = self._running
         self.error = None
+        self.step_failed = False        # a step after the last tile (SampleCollection._after_tiles)
         try:
             self._check_ranges()
             self._run_scan(running)
+            if self.step_failed:        # last, so that "Scan done" does not replace it
+                logging.getLogger('wwb_scanner.status').warning(STEP_FAILED_TEXT)
         except Exception as exc:
             self.error = exc
             # shown in the window (status line + dialog) and in the log file
