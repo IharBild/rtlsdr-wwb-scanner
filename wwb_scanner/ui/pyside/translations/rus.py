@@ -794,6 +794,7 @@ MESSAGES = {
     'Checking the frequency scale (FM 87.5-108 MHz)...': 'Проверка шкалы частот (FM 87,5–108 МГц)...',
     'Measuring the frequency error on 4G/5G cells (%d of %d, %.1f MHz)...': 'Измерение ошибки частоты по сотам 4G/5G (%1 из %2, %3 МГц)...',
     'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).': 'Ошибка частоты не измерена: соты 4G/5G не найдены (подключите антенну, лучше у окна).',
+    'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna on, near a window helps).': 'Ошибка частоты не измерена: найдены только слабые соты 4G/5G, ничего не сохранено (подключите антенну, лучше у окна).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.': 'Ошибка частоты не измерена: соты расходятся (%1 ppm). Дайте донглу прогреться и повторите.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.': 'Ошибка частоты %1 ppm по одной соте: не сохранено, нужны две.',
     'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.': 'Ошибка частоты %1 ppm по сотам: %2 (разброс %3 ppm). Сохранено для этого приёмника: поправка %4 ppm.',
