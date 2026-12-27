@@ -122,7 +122,7 @@ def _text_bytes(text, newline=None):
     would write it (None: line ends of this system)."""
     if newline is None and os.linesep != '\n':
         text = text.replace('\n', os.linesep)
-    return text.encode('utf-8')
+    return text.encode('utf-8', 'replace')     # a broken character of a foreign name becomes "?" (E-7)
 
 
 # V22.14: neighbouring measured points further apart than this many point

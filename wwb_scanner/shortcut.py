@@ -6,6 +6,7 @@ icon the window uses (``ui/pyside/icons/antenna.ico``). The portable build and t
 """
 import base64
 import os
+import re
 import subprocess
 import sys
 
@@ -14,8 +15,9 @@ ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui', 'pyside', 
 
 
 def _q(text):
-    """A string literal of PowerShell: single quotes, a quote inside is doubled."""
-    return "'" + str(text).replace("'", "''") + "'"
+    """A string literal of PowerShell: single quotes, a quote inside is doubled. PowerShell ends such a
+    string at the curly quotes too (E-5): all five are doubled."""
+    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(text)) + "'"
 
 
 def powershell_script(target, icon, workdir, description, arguments=''):
