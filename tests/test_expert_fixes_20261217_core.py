@@ -186,6 +186,10 @@ for a in "$@"; do
   prev="$a"
 done
 case "$*" in
+  # like GitHub: while a job started here runs, the run takes no second one (403)
+  *"-X POST"*) if [ -f "$FAKE_LOG.busy" ]; then echo "already running (HTTP 403)" >&2; exit 1; fi; touch "$FAKE_LOG.busy";;
+  *"actions/runs/77 "*) if [ -f "$FAKE_LOG.asked" ]; then rm -f "$FAKE_LOG.busy" "$FAKE_LOG.asked"; echo completed;
+      else touch "$FAKE_LOG.asked"; echo in_progress; fi;;
   *"/jobs?per_page=100"*) jq -r "$filter" "$FAKE_JOBS";;
   *"commits/v4-fixes"*) if [ -f "$FAKE_HEAD_LATER" ]; then cat "$FAKE_HEAD_LATER"; else echo "$FAKE_HEAD"; fi;;
 esac
@@ -224,10 +228,11 @@ def _run_retry(tmpdir, jobs, event='push', head='abc', sha='abc', pushed_in_the_
     script.write(_retry_script())
     env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ['PATH'], FAKE_LOG=str(log),
                FAKE_JOBS=str(jobs_file), FAKE_HEAD=head, GH_REPO='o/r', RUN_ID='77', RUN_SHA=sha,
-               RUN_EVENT=event, RETRY_WAIT='0', FAKE_HEAD_LATER=str(later))
+               RUN_EVENT=event, RETRY_WAIT='0', RETRY_POLL='0', FAKE_HEAD_LATER=str(later))
     done = subprocess.run(['bash', str(script)], env=env, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout + done.stderr
     calls = log.read().splitlines() if log.check() else []
+    assert 'could not be started' not in done.stdout, done.stdout
     return [c for c in calls if '-X POST' in c or ' run rerun' in c or c.startswith('run ')]
 
 
