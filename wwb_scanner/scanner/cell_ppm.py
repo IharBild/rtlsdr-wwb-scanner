@@ -123,8 +123,12 @@ def load():
         return None
 
 
-def save(ppm, cells):
-    path = file_path(create=True)
+def save(ppm, cells, path=None):
+    """``path``: the file of the receiver that was measured (default: of the active one)."""
+    if path is None:
+        path = file_path(create=True)
+    else:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
     data = dict(version=1, ppm=round(float(ppm), 3), correction=round(float(ppm), 2),
                 measured=datetime.date.today().isoformat(),
                 cells=[dict(rat=c.rat, mhz=c.mhz, ppm=round(c.ppm, 3), pci=c.pci) for c in cells])
@@ -177,6 +181,11 @@ def _result(found):
     if status == 'one':
         return Result(status, ppm, None, cells,
                       'Frequency error %+.2f ppm from one cell only: not saved, two are needed.' % ppm)
+    # D-1: what load() would not take is not saved and not said to be saved
+    if abs(ppm) > MAX_PPM:
+        return Result('large', ppm, None, cells,
+                      'Frequency error %+.2f ppm: more than the %d ppm that can be corrected, nothing saved.'
+                      % (ppm, MAX_PPM))
     spread = max(f.ppm for f in cells) - min(f.ppm for f in cells)
     correction = round(ppm, 2)
     return Result(status, ppm, correction, cells,
@@ -244,6 +253,8 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
                 if saved is None or not saved['correction']:
                     return Result('nothing', float('nan'), None, [],
                                   'Nothing to check: there is no saved correction of this receiver.')
+            # D-2: this receiver's folder, also when another one is chosen in the window meanwhile
+            target = file_path()
             # measured without the saved correction; a check measures with it
             wrapper.sdr.correction_ppm = saved['correction'] if check else 0.
             applied = 0. if airspy else float(scanner.freq_correction or 0.)   # of the settings
@@ -291,7 +302,7 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
         if check:
             return _checked(result, saved['correction'])
         if result.status == 'ok' and store:
-            save(result.ppm, result.cells)
+            save(result.ppm, result.cells, target)
         return result
     except Exception as exc:
         logger.exception('frequency error measurement')

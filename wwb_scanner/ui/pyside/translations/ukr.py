@@ -790,6 +790,7 @@ MESSAGES = {
     'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna on, near a window helps).': 'Похибку частоти не виміряно: знайдено лише слабкі стільники 4G/5G, нічого не збережено (підключіть антену, краще біля вікна).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.': 'Похибку частоти не виміряно: стільники розходяться (%1 ppm). Дайте донглу прогрітися й повторіть.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.': 'Похибка частоти %1 ppm лише по одному стільнику: не збережено, потрібні два.',
+    'Frequency error %+.2f ppm: more than the %d ppm that can be corrected, nothing saved.': 'Помилка частоти %1 ppm: більше за %2 ppm, які можна виправити; нічого не збережено.',
     'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.': 'Похибка частоти %1 ppm за сотами: %2 (розкид %3 ppm). Збережено для цього приймача: поправка %4 ppm.',
     'Frequency error not measured: %s': 'Похибку частоти не виміряно: %1',
     'Frequency correction %+.2f ppm of the 4G/5G measurement of %s.': 'Поправка частоти %1 ppm з вимірювання по 4G/5G від %2.',

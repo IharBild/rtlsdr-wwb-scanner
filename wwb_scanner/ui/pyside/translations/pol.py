@@ -790,6 +790,7 @@ MESSAGES = {
     'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna on, near a window helps).': 'Błąd częstotliwości niezmierzony: znaleziono tylko słabe komórki 4G/5G, nic nie zapisano (podłącz antenę, najlepiej przy oknie).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.': 'Błąd częstotliwości niezmierzony: komórki się nie zgadzają (%1 ppm). Poczekaj, aż dongle się nagrzeje, i zmierz ponownie.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.': 'Błąd częstotliwości %1 ppm tylko z jednej komórki: nie zapisano, potrzebne są dwie.',
+    'Frequency error %+.2f ppm: more than the %d ppm that can be corrected, nothing saved.': 'Błąd częstotliwości %1 ppm: więcej niż %2 ppm, które można skorygować; nic nie zapisano.',
     'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.': 'Błąd częstotliwości %1 ppm z komórek: %2 (rozrzut %3 ppm). Zapisano dla tego odbiornika: poprawka %4 ppm.',
     'Frequency error not measured: %s': 'Błąd częstotliwości niezmierzony: %1',
     'Frequency correction %+.2f ppm of the 4G/5G measurement of %s.': 'Poprawka częstotliwości %1 ppm z pomiaru 4G/5G z %2.',

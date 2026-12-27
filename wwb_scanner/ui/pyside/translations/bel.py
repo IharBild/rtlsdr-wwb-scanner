@@ -790,6 +790,7 @@ MESSAGES = {
     'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna on, near a window helps).': 'Памылка частаты не вымерана: знойдзены толькі слабыя соты 4G/5G, нічога не захавана (падключыце антэну, лепш каля акна).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.': 'Памылка частаты не вымерана: соты разыходзяцца (%1 ppm). Дайце донглу прагрэцца і паўтарыце.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.': 'Памылка частаты %1 ppm толькі па адной соце: не захавана, патрэбны дзве.',
+    'Frequency error %+.2f ppm: more than the %d ppm that can be corrected, nothing saved.': 'Памылка частаты %1 ppm: больш за %2 ppm, якія можна выправіць; нічога не захавана.',
     'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.': 'Памылка частаты %1 ppm па сотах: %2 (разбег %3 ppm). Захавана для гэтага прыёмніка: папраўка %4 ppm.',
     'Frequency error not measured: %s': 'Памылка частаты не вымерана: %1',
     'Frequency correction %+.2f ppm of the 4G/5G measurement of %s.': 'Папраўка частаты %1 ppm з вымярэння па 4G/5G ад %2.',
