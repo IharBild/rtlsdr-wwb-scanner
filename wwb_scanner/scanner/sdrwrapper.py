@@ -80,6 +80,10 @@ def _is_open(dev):
     return getattr(dev, 'is_open', True) if v is None else v
 
 
+class _SetUpHangs(IOError):
+    """The time limit of the set-up: such a dongle is not opened again."""
+
+
 def _close_handle(dev_p):
     """rtlsdr_close for a handle no pyrtlsdr object owns."""
     from rtlsdr.librtlsdr import librtlsdr
@@ -182,18 +186,28 @@ class SdrWrapper(object):
                     return self.sdr
                 # closed after a USB error, or never set up: not used again
                 self._drop_sdr()
-            watchdog.beat()
-            sdr = self._open_sdr_local()
-            watchdog.beat()
-            if sdr is None:
-                return None
-            self.sdr = sdr
-            try:
-                self._set_up()
-            except Exception:
-                logger.warning('setting up the dongle failed, it is closed again', exc_info=True)
-                self._drop_sdr()
-                raise
+            # one USB error while the dongle is set up is not the end of the scan: it is opened
+            # once more, as after an error in a tile (deep test 27.12.2026, E-6)
+            for attempt in (1, 2):
+                watchdog.beat()
+                sdr = self._open_sdr_local()
+                watchdog.beat()
+                if sdr is None:
+                    return None
+                self.sdr = sdr
+                try:
+                    self._set_up()
+                    break
+                except _SetUpHangs:
+                    logger.warning('setting up the dongle hangs', exc_info=True)
+                    self._drop_sdr()
+                    raise
+                except Exception as exc:
+                    logger.warning('setting up the dongle failed, it is closed again', exc_info=True)
+                    self._drop_sdr()
+                    if attempt == 2 or not isinstance(exc, IOError):
+                        raise
+                    time.sleep(REOPEN_AFTER_FAULT_S)
             self.device_open.set()
             return self.sdr
         finally:
@@ -218,7 +232,7 @@ class SdrWrapper(object):
         try:
             run_with_timeout(set_up, OPEN_TIMEOUT_S)
         except SdrTimeout:
-            raise IOError('The dongle did not answer within %.0f s while it was set up. Unplug it, '
+            raise _SetUpHangs('The dongle did not answer within %.0f s while it was set up. Unplug it, '
                           'plug it back in and start again; if this message comes back, restart '
                           'the program' % OPEN_TIMEOUT_S)
 

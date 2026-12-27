@@ -135,3 +135,77 @@ def test_the_handle_of_a_failed_open_is_closed(monkeypatch, after_open, closed):
     with pytest.raises(IOError, match='reset buffer'):
         sdrwrapper._construct(HalfOpen, dict(fail_after_open=after_open))
     assert seen == closed
+
+
+class FailsToSetUp(Dongle):
+    """One USB error while the program sets the sample rate (deep test E-6)."""
+    failures = 0
+
+    @property
+    def sample_rate(self):
+        return self._fs
+
+    @sample_rate.setter
+    def sample_rate(self, v):
+        if FailsToSetUp.failures:
+            FailsToSetUp.failures -= 1
+            self.device_opened = False      # pyrtlsdr closes it on a failed call
+            raise IOError('Could not set sample rate')
+        self._fs = float(v)
+
+
+@pytest.mark.parametrize('failures, works, opened', [(1, True, 2), (2, False, 2)])
+def test_one_usb_error_in_the_set_up_does_not_end_the_scan(monkeypatch, failures, works, opened):
+    made = []
+
+    def factory(**kwargs):
+        made.append(FailsToSetUp())
+        return made[-1]
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr', factory)
+    monkeypatch.setattr(sdrwrapper, 'REOPEN_AFTER_FAULT_S', 0.)
+    monkeypatch.setattr(FailsToSetUp, 'failures', failures)
+    scanner = main.Scanner(config=make_config(470., 472.))
+    if works:
+        assert scanner.sdr_wrapper.open_sdr() is made[1]
+        scanner.sdr_wrapper.close_sdr()
+    else:
+        with pytest.raises(IOError, match='sample rate'):
+            scanner.sdr_wrapper.open_sdr()
+    assert len(made) == opened and not any(d.device_opened for d in made if d is not made[-1])
+
+
+class FailsLater(Dongle):
+    """The write of the sample rate that fails: 1 is the set-up, 2 the step of the tiles, asked before
+    the first tile."""
+    fail_at = 0
+    writes = 0
+
+    @property
+    def sample_rate(self):
+        return self._fs
+
+    @sample_rate.setter
+    def sample_rate(self, v):
+        self._check_open()
+        FailsLater.writes += 1
+        if FailsLater.writes == FailsLater.fail_at:
+            self.device_opened = False
+            raise IOError('Could not set sample rate')
+        self._fs = float(v)
+
+
+@pytest.mark.parametrize('fail_at', [1, 2])
+def test_a_scan_survives_one_usb_error_before_its_first_tile(monkeypatch, fail_at):
+    made = []
+
+    def factory(**kwargs):
+        made.append(FailsLater())
+        return made[-1]
+    monkeypatch.setattr(sdrwrapper, 'RtlSdr', factory)
+    monkeypatch.setattr(sdrwrapper, 'REOPEN_AFTER_FAULT_S', 0.)
+    monkeypatch.setattr(FailsLater, 'fail_at', fail_at)
+    monkeypatch.setattr(FailsLater, 'writes', 0)
+    scanner = main.Scanner(config=make_config(470., 472.))
+    scanner.run_scan()
+    assert not scanner.error and len(made) == 2
+    assert scanner.spectrum.sample_data['frequency'].size > 0

@@ -831,8 +831,18 @@ class Scanner(ScannerBase):
         if rx is None:
             raise NoDongle('the dongle is not open: the step of the tiles needs its sample rate')
         self._equal_spacing = None
-        rx.sample_rate = c.sample_rate
-        rs = int(round(rx.sample_rate))
+        try:
+            rx.sample_rate = c.sample_rate
+            rs = int(round(rx.sample_rate))
+        except IOError:
+            # one USB error here ended the scan before its first tile (E-6): once more, newly opened
+            logger.warning('the sample rate could not be set, the dongle is opened anew', exc_info=True)
+            self.sdr_wrapper.open_sdr()
+            rx = self.receiver
+            if rx is None:
+                raise
+            rx.sample_rate = c.sample_rate
+            rs = int(round(rx.sample_rate))
 
         self.sample_rate = rs
         nfft = self.window_size
