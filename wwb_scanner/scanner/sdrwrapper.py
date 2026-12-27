@@ -1,6 +1,7 @@
 from wwb_scanner import events, models
 import logging
 import threading
+import time
 
 from wwb_scanner import scan_dll
 from wwb_scanner.receivers import gate
@@ -15,6 +16,15 @@ LOCK_WAIT_S = 15.
 # V22.9 (external audit AUD-04): opening (finding the dongle and opening its
 # USB device) gives up after this long instead of waiting for ever
 OPEN_TIMEOUT_S = 20.
+# a dongle the driver set up wrong (scan_dll.open_fault) is opened this many times in all
+OPEN_ATTEMPTS = 3
+REOPEN_AFTER_FAULT_S = 0.5
+
+_OPEN_FAULTS = {
+    'tuner': 'The tuner of the dongle was not recognised (a USB error while it was opened)',
+    'crystal': 'The driver set up the RTL-SDR Blog V4 with the wrong tuner crystal (a USB error while it '
+               'was opened): every frequency would be wrong',
+}
 
 # V22.8 (external audit B3): dongles left open because a USB call on them
 # still hangs. Closing frees the handle under that call (memory corruption,
@@ -68,6 +78,33 @@ def _is_open(dev):
     """pyrtlsdr: device_opened; a Receiver (V22.3): is_open."""
     v = getattr(dev, 'device_opened', None)
     return getattr(dev, 'is_open', True) if v is None else v
+
+
+def _close_handle(dev_p):
+    """rtlsdr_close for a handle no pyrtlsdr object owns."""
+    from rtlsdr.librtlsdr import librtlsdr
+    librtlsdr.rtlsdr_close(dev_p)
+
+
+def _construct(cls, kwargs):
+    """``cls(**kwargs)`` which does not leave the dongle taken when it raises: pyrtlsdr can fail after
+    rtlsdr_open succeeded (test mode, reset of the buffers) and then nobody closes the handle - the
+    dongle stayed "busy" until the program was closed."""
+    if not isinstance(cls, type):
+        return cls(**kwargs)
+    sdr = cls.__new__(cls)
+    try:
+        sdr.__init__(**kwargs)
+    except Exception:
+        dev_p = sdr.__dict__.get('dev_p')
+        # once 'device_opened' was set, pyrtlsdr closes by itself; never close a handle twice
+        if dev_p and 'device_opened' not in sdr.__dict__:
+            try:
+                _close_handle(dev_p)
+            except Exception:
+                logger.warning('closing the half open dongle failed', exc_info=True)
+        raise
+    return sdr
 
 
 class SdrWrapper(object):
@@ -236,13 +273,9 @@ class SdrWrapper(object):
         # V22.4: which dongle this opens (its calibrations are used); two
         # dongles with one serial number are opened by the chosen index
         serial, kwargs = dongles.resolve(cls, serial_number, dc.get('device_index'))
-        try:
-            sdr = cls(**kwargs)
-        except IOError:
-            if not rtl:
-                raise           # V23: the text of libairspy goes to the user
-            sdr = None
         self.model = None
+        sdr = self._open_checked(cls, kwargs) if rtl else _construct(cls, kwargs)
+        # (V23: for another receiver the text of libairspy goes to the user)
         if sdr is not None:
             if not rtl:
                 self.serial = serial or getattr(sdr, 'serial', None)
@@ -255,13 +288,35 @@ class SdrWrapper(object):
                 scan_dll.configure(sdr)
             except Exception:
                 logger.exception('scan_dll.configure failed')
-            # V22.15: calibrations belong to a serial number and a model
-            self.model = scan_dll.identify(sdr)
+            # V22.15: calibrations belong to a serial number and a model (read in _open_checked)
             if serial is not None:
                 dongles.use(serial, model=self.model.key if self.model else None)
             report_model(self.model)
             self._saved_correction(sdr)
         return sdr
+    def _open_checked(self, cls, kwargs):
+        """An RTL-SDR the driver set up as it should (None: not found or busy), with ``self.model``."""
+        for attempt in range(1, OPEN_ATTEMPTS + 1):
+            try:
+                sdr = _construct(cls, kwargs)
+            except IOError:
+                return None
+            self.model = scan_dll.identify(sdr)
+            fault = scan_dll.open_fault(sdr)
+            if fault is None:
+                return sdr
+            if fault == 'crystal' and attempt > 1 and (self.model is None or self.model.key != models.V4):
+                return sdr      # not a Blog V4: 16 MHz is its crystal (the warning of models.py says so)
+            logger.warning('%s; the dongle is opened anew (%d of %d)', _OPEN_FAULTS[fault], attempt,
+                           OPEN_ATTEMPTS)
+            try:
+                sdr.close()
+            except Exception:
+                logger.exception('closing the dongle failed')
+            if attempt < OPEN_ATTEMPTS:
+                time.sleep(REOPEN_AFTER_FAULT_S)
+        self.model = None
+        raise IOError('%s. Unplug the dongle, plug it back in and start again' % _OPEN_FAULTS[fault])
     def _saved_correction(self, sdr):
         """The frequency correction measured on 4G/5G cells for this receiver (cell_ppm.py), when
         the settings ask for none: the receiver then shifts what it tunes to (receivers.corrected_hz).

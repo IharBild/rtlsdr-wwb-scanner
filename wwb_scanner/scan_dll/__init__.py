@@ -92,6 +92,51 @@ def identify(sdr):
         return None
 
 
+def tuner_xtal(sdr):
+    """The crystal of the tuner in Hz as the driver assumes it (with its ppm correction), or None."""
+    lib = _lib()
+    dev = _dev(sdr)
+    if lib is None or dev is None or not hasattr(lib, 'rtlsdr_get_xtal_freq'):
+        return None
+    try:
+        get = lib.rtlsdr_get_xtal_freq
+        get.restype = ctypes.c_int
+        get.argtypes = [ctypes.c_void_p] + [ctypes.POINTER(ctypes.c_uint32)] * 2
+        rtl, tuner = ctypes.c_uint32(0), ctypes.c_uint32(0)
+        if get(dev, ctypes.byref(rtl), ctypes.byref(tuner)) != 0:
+            return None
+        return tuner.value or None
+    except Exception as exc:
+        logger.warning('the tuner crystal could not be read: %s', exc)
+        return None
+
+
+# a Blog V4 has the 28.8 MHz crystal for its R828D; other R828D dongles 16 MHz
+V4_XTAL_HZ = 28.8e6
+
+
+def open_fault(sdr):
+    """What is wrong with a dongle just opened, or None. The driver does not report a USB error while it
+    opens: the open succeeds, but the tuner is not found, or the strings of a Blog V4 are not read and it
+    is tuned with the 16 MHz crystal of another R828D dongle - then every frequency is wrong."""
+    from wwb_scanner import models
+    get_type = getattr(sdr, 'get_tuner_type', None)
+    if get_type is None:
+        return None
+    try:
+        tuner = int(get_type())
+    except Exception as exc:
+        logger.warning('the tuner type could not be read: %s', exc)
+        return None
+    if tuner == 0:
+        return 'tuner'
+    if tuner == models.TUNER_R828D:
+        xtal = tuner_xtal(sdr)
+        if xtal is not None and abs(xtal - V4_XTAL_HZ) > 1e5:
+            return 'crystal'
+    return None
+
+
 def build_info():
     lib = _lib()
     if lib is None:
