@@ -25,13 +25,10 @@ def _on_grid(f, y, grid, half):
     """The highest level of ``f``/``y`` within ``half`` of every point of ``grid``; NaN where there is none."""
     lo = np.searchsorted(f, grid - half - 1e-6, side='left')
     hi = np.searchsorted(f, grid + half + 1e-6, side='right')
-    out = np.full(grid.size, np.nan)
-    for i in np.flatnonzero(hi > lo):
-        part = y[lo[i]:hi[i]]
-        part = part[np.isfinite(part)]
-        if part.size:
-            out[i] = part.max()
-    return out
+    # 27.12.2026: without a loop over the points (it held the window for 0.7 s at 133 000 points)
+    level = np.append(np.where(np.isfinite(y), y, -np.inf), -np.inf)
+    top = np.maximum.reduceat(level, np.column_stack([lo, hi]).ravel())[::2]
+    return np.where((hi > lo) & np.isfinite(top), top, np.nan)
 
 
 def _parts(grid, delta, mask, step, limit):

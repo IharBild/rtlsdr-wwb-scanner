@@ -2,6 +2,19 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (window audit, quick items D3-D6, branch `window-audit-quick`, 27.12.2026)
+- Graph: a line left in the scan on a frequency of the dongle's own noise is marked with a tick at the bottom; the
+  full line with its text comes when the view is 100 MHz or narrower. Before, up to 90 lines stood over the curve.
+  The cursor names a kept line too.
+- The switch of these marks moved from View > Theme to View, next to "Marks of hidden spurs". The two no longer depend
+  on each other.
+- Scan settings with an Airspy: "Hide images", "Remove tile ripple" and "Own gain per band" are greyed out and marked
+  (RTL): a scan with this receiver skips them. The stored settings are kept for the RTL-SDR.
+- Changes since a scan: about 15 times faster (133 000 points: 0.35 s -> 0.02 s in the sandbox), the same numbers.
+- The status line after a scan, a calibration and an export is translated as a whole (it was partly English). A
+  warning has the "Full scan report" button too.
+- The legend over the list of scans wraps instead of running over the edge of the window.
+
 ## Unreleased (Scan settings: the calibrations can be read, branch `settings-calibration-layout`, 27.12.2026)
 - "Dongle calibrations": five rows of one shape (floor, gain steps, frequency correction, frequency scale, gain): the
   state in full under the name, one button at the right edge. Before, the serial number and the result of "Suggest

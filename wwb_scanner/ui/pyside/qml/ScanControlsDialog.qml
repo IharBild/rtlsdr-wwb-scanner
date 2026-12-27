@@ -473,19 +473,23 @@ AppDialog {
                         id: cleanImagesSwitch
                         Layout.fillWidth: true
                         objectName: 'cleanImagesSwitch'
-                        text: qsTr("Hide images of strong signals")
+                        text: root.rtlOnly(qsTr("Hide images of strong signals"))
+                        enabled: root.deviceDriver !== 'airspy'
+                        opacity: enabled ? 1 : 0.55
                     }
                     InfoTip {
-                        text: qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files.")
+                        text: root.rtlTip(qsTr("A strong carrier shows weak copies of itself 2.4 MHz and 28.8 MHz away. Off (default): such a copy stays in the scan and is only marked \"image?\" - a real weak signal there looks the same and must not disappear. On: it is replaced by the floor around it, on the graph and in the exported files."))
                     }
                     BoxCheck {
                         id: cleanRippleSwitch
                         Layout.fillWidth: true
                         objectName: 'cleanRippleSwitch'
-                        text: qsTr("Remove tile ripple")
+                        text: root.rtlOnly(qsTr("Remove tile ripple"))
+                        enabled: root.deviceDriver !== 'airspy'
+                        opacity: enabled ? 1 : 0.55
                     }
                     InfoTip {
-                        text: qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed.")
+                        text: root.rtlTip(qsTr("Every 2.4 MHz tile has a slightly uneven floor (about ±0.2 dB) that repeats every 0.775 MHz. It is measured from the scan itself and removed. No calibration needed."))
                     }
                     Label {
                         Layout.columnSpan: 2
@@ -518,10 +522,12 @@ AppDialog {
                         id: bandGainSwitch
                         Layout.fillWidth: true
                         objectName: 'bandGainSwitch'
-                        text: qsTr("Own gain per band")
+                        text: root.rtlOnly(qsTr("Own gain per band"))
+                        enabled: root.deviceDriver !== 'airspy'
+                        opacity: enabled ? 1 : 0.55
                     }
                     InfoTip {
-                        text: qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan.")
+                        text: root.rtlTip(qsTr("V22.7. A short probe before the scan (a few seconds) reads every band and raises the gain where the band is quiet enough, e.g. 560-700 MHz at 49.6 dB instead of 33.8 dB (up to ~8 dB more sensitive). The gain never goes below the gain of the scan. Only gains with a floor calibration are used. Levels are given at the gain of the scan (the real gain difference is subtracted), so a carrier keeps its level across band edges. The gains used are named in the status line and saved with the scan."))
                     }
                     Label {
                         Layout.columnSpan: 2
@@ -672,6 +678,10 @@ AppDialog {
     signal gainSuggested(real gain)
     // V21.1 (audit D2): the gain when the dialog opened; Cancel puts it back
     property real gainAtOpen: -1
+    // 27.12.2026: the scan of an Airspy skips this step, so its switch says so and can not be moved (the
+    // setting itself stays for the RTL-SDR)
+    function rtlOnly(name) { return root.deviceDriver === 'airspy' ? name + ' (RTL)' : name; }
+    function rtlTip(tip) { return root.deviceDriver === 'airspy' ? qsTr("For the RTL-SDR only: a scan with this receiver skips it.") + '\n' + tip : tip; }
     // what "Suggest gain" said; '': the label shows the gain of the next scan
     property string suggestNote: ''
     // V23: which receiver is chosen; a note about another one goes

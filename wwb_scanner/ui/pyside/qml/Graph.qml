@@ -48,8 +48,8 @@ Item {
         if (sp && sp.spursCleaned){
             var marks = sp.spurMarks || [];
             for (i = 0; i < marks.length; i++){
-                // a kept line is still in the data: always marked
-                if (!marks[i].kept && !root.showHiddenSpurs)
+                // two switches: the lines left in the data and the hidden ones (27.12.2026)
+                if (marks[i].kept ? !root.showSpurs : !root.showHiddenSpurs)
                     continue;
                 out.push({'f': marks[i].f, 'db': marks[i].db, 'kept': marks[i].kept,
                           'louder': marks[i].louder === undefined ? 0 : marks[i].louder});
@@ -59,6 +59,8 @@ Item {
         // a running scan that will hide its spurs: marks that vanish at its end only confuse
         // (a graph holds its scanner only while the scan runs)
         var live = sp ? sp.scanner : null;
+        if (!root.showSpurs && !root.showHiddenSpurs)
+            return out;
         if (!root.showHiddenSpurs && live && live.scanConfig && live.scanConfig.cleanSpurs)
             return out;
         for (i = 0; i < root.spurFreqs.length; i++){
@@ -1213,8 +1215,11 @@ Item {
                 y: chart.plotArea.y
                 width: chart.plotArea.width
                 height: chart.plotArea.height
-                visible: root.showSpurs
+                visible: root.showSpurs || root.showHiddenSpurs
                 clip: true
+                // 27.12.2026: 70 lines of the full height hid the curve. A wide view has a tick at the bottom;
+                // the full line and its text come from this width of the view down
+                readonly property real fullLineSpan: 100
                 Repeater {
                     objectName: 'spurMarkRepeater'
                     model: root.spurMarkModel()
@@ -1228,14 +1233,15 @@ Item {
                         height: spurMarks.height
                         Rectangle {
                             objectName: 'spurLine'
-                            width: 1
-                            y: parent.kept ? 0 : parent.height - 26
-                            height: parent.kept ? parent.height : 10
+                            readonly property bool full: parent.kept && parent.span <= spurMarks.fullLineSpan
+                            width: parent.kept && !full ? 2 : 1
+                            y: full ? 0 : parent.height - (parent.kept ? 32 : 26)
+                            height: full ? parent.height : parent.kept ? 16 : 10
                             color: parent.kept ? '#ff9d2e' : '#c8913a'
                             opacity: parent.kept ? 0.8 : 0.9
                         }
                         Text {
-                            visible: parent.kept && parent.span < 600
+                            visible: parent.kept && parent.span <= spurMarks.fullLineSpan
                             // V20.9: a strong narrow carrier on the spur grid is not hidden
                             text: parent.kept
                                   ? (modelData.louder >= 3
@@ -1270,10 +1276,10 @@ Item {
                         rows.push({key: 'image', color: root.darkUi ? '#9a7cd8' : '#6b4bb8', text: qsTr("Possible image of a strong signal")});
                     if (root.showProductMarks)
                         rows.push({key: 'product', color: root.darkUi ? '#e0569a' : '#b02a74', text: qsTr("Product of the dongle")});
-                    if (root.showSpurs) {
+                    if (root.showSpurs || root.showHiddenSpurs)
                         rows.push({key: 'spur', color: root.darkUi ? '#c8913a' : '#8a5e10', text: qsTr("Spur of the dongle, hidden")});
+                    if (root.showSpurs)
                         rows.push({key: 'spurKept', color: root.darkUi ? '#ff9d2e' : '#a85a00', text: qsTr("Strong carrier on the spur grid, kept")});
-                    }
                     if (root.showThreshold) {
                         rows.push({key: 'free', color: root.darkUi ? '#5fd07a' : '#1d8a3a', text: qsTr("Free range")});
                         rows.push({key: 'threshold', color: colours.threshold, text: qsTr("Threshold of the free ranges")});
@@ -1531,7 +1537,7 @@ Item {
                         readonly property real floorDb: root.activeSpectrum && crosshair.dataValue.x > 0
                                                         ? root.activeSpectrum.floor_level() : -1000
                         visible: floorDb > -999
-                        text: root.signed(crosshair.dataValue.y - floorDb, 1) + ' dB ' + qsTr("over the floor")
+                        text: root.signed(crosshair.dataValue.y - floorDb, 1) + ' ' + qsTr("dB") + ' ' + qsTr("over the floor")
                         font.family: colours.mono
                         font.pointSize: tsz.pt(9)
                         color: colours.muted
@@ -1572,16 +1578,16 @@ Item {
                         }
                     }
                     Label {
-                        // a mark of a hidden spur within 4 px of the cursor
+                        // a mark of a spur within 4 px of the cursor (a kept one has no text in a wide view)
                         readonly property var spur: {
-                            var f = crosshair.dataValue.x, all = root.showSpurs ? root.spurMarkModel() : [];
+                            var f = crosshair.dataValue.x, all = root.spurMarkModel();
                             var near = chart.plotArea.width > 0 ? 4 * (axisX.max - axisX.min) / chart.plotArea.width : 0;
                             for (var i = 0; i < all.length; i++)
-                                if (!all[i].kept && Math.abs(all[i].f - f) <= near) return all[i];
+                                if (Math.abs(all[i].f - f) <= near) return all[i];
                             return null;
                         }
                         visible: !!spur
-                        text: spur ? qsTr("spur %1").arg(spur.f.toFixed(1)) : ''
+                        text: !spur ? '' : spur.kept ? qsTr("on the frequency of the dongle's own noise, kept") : qsTr("spur %1").arg(spur.f.toFixed(1))
                         color: colours.muted
                         font.pointSize: tsz.pt(9)
                     }
@@ -1734,7 +1740,14 @@ Item {
               objectName: modelData.tick ? 'intermittentLegend' : ''
               spacing: 6
               Rectangle { width: modelData.tick ? 2 : 14; height: modelData.tick ? 12 : 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
-              Label { text: modelData.t; font.pointSize: tsz.pt(9); color: colours.muted }
+              Label {
+                text: modelData.t
+                font.pointSize: tsz.pt(9)
+                color: colours.muted
+                // a long text goes on the next line, not over the edge of the window
+                width: Math.min(implicitWidth, legendFlow.width - 20)
+                wrapMode: Text.Wrap
+              }
             }
           }
         }
