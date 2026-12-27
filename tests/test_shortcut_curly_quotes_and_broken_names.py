@@ -17,8 +17,8 @@ def test_every_single_quote_of_powershell_is_doubled(quote):
 
 def test_the_wsm_file_is_written_for_a_name_with_a_broken_character(tmp_path):
     spectrum = Spectrum(name='hall \ud800')
-    for mhz in np.round(np.arange(500, 501.0001, .025), 4):
-        spectrum.add_sample(frequency=float(mhz), dbFS=-90., is_center_frequency=False)
+    f = np.round(np.arange(500, 501.0001, .025), 4)
+    spectrum.add_sample_set(frequency=f, dbFS=np.full(f.size, -90.), force_lower_freq=True)
     path = tmp_path / 'w.csv'
     exporters.CSVExporter.export_to_file(spectrum=spectrum, filename=str(path), frequency_format='wsm')
     assert path.read_text(encoding='utf-8').startswith('Receiver;RTL-SDR hall ?')
