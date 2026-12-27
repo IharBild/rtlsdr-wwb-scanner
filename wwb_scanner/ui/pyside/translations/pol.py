@@ -784,6 +784,7 @@ MESSAGES = {
     'Checking the frequency scale (FM 87.5-108 MHz)...': 'Sprawdzanie skali częstotliwości (FM 87,5–108 MHz)...',
     'Measuring the frequency error on 4G/5G cells (%d of %d, %.1f MHz)...': 'Pomiar błędu częstotliwości na komórkach 4G/5G (%1 z %2, %3 MHz)...',
     'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).': 'Błąd częstotliwości niezmierzony: nie znaleziono komórki 4G/5G (podłącz antenę, najlepiej przy oknie).',
+    'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna on, near a window helps).': 'Błąd częstotliwości niezmierzony: znaleziono tylko słabe komórki 4G/5G, nic nie zapisano (podłącz antenę, najlepiej przy oknie).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.': 'Błąd częstotliwości niezmierzony: komórki się nie zgadzają (%1 ppm). Poczekaj, aż dongle się nagrzeje, i zmierz ponownie.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.': 'Błąd częstotliwości %1 ppm tylko z jednej komórki: nie zapisano, potrzebne są dwie.',
     'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.': 'Błąd częstotliwości %1 ppm z komórek: %2 (rozrzut %3 ppm). Zapisano dla tego odbiornika: poprawka %4 ppm.',

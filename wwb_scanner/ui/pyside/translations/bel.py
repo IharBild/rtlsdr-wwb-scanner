@@ -784,6 +784,7 @@ MESSAGES = {
     'Checking the frequency scale (FM 87.5-108 MHz)...': 'Праверка шкалы частот (FM 87,5–108 МГц)...',
     'Measuring the frequency error on 4G/5G cells (%d of %d, %.1f MHz)...': 'Вымярэнне памылкі частаты па сотах 4G/5G (%1 з %2, %3 МГц)...',
     'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).': 'Памылка частаты не вымерана: соты 4G/5G не знойдзены (падключыце антэну, лепш каля акна).',
+    'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna on, near a window helps).': 'Памылка частаты не вымерана: знойдзены толькі слабыя соты 4G/5G, нічога не захавана (падключыце антэну, лепш каля акна).',
     'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up and measure again.': 'Памылка частаты не вымерана: соты разыходзяцца (%1 ppm). Дайце донглу прагрэцца і паўтарыце.',
     'Frequency error %+.2f ppm from one cell only: not saved, two are needed.': 'Памылка частаты %1 ppm толькі па адной соце: не захавана, патрэбны дзве.',
     'Frequency error %+.2f ppm from %d cells (spread %.2f ppm). Saved for this receiver: correction %+.2f ppm.': 'Памылка частаты %1 ppm па сотах: %2 (разбег %3 ppm). Захавана для гэтага прыёмніка: папраўка %4 ppm.',

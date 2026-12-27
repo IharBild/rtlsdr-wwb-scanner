@@ -41,6 +41,10 @@ MAX_PPM = 50.                   # above this the carrier raster is ambiguous
 CAPTURE_S = 0.25                # read on every carrier
 SETTLE = 16384                  # samples thrown away after the retune
 MAX_SPREAD_PPM = 0.5            # of the cells that agree
+# PSS z of a cell that has a vote. Owner's V4 and Airspy Mini, 25-27.12.2026: false detections
+# 15 to 20 (they read -5 to -13 ppm off), real cells used for the result 76 to 351 and some real
+# ones also 16 to 18.
+STRONG_PSS_Z = 30.
 PER_RAT = 3                     # cells of one technology are enough
 CLIP = 0.99                     # a sample this close to full scale is clipped
 CLIP_PART = 0.001
@@ -74,21 +78,27 @@ CANDIDATES = tuple([_lte(791.0 + 2.5 * k) for k in range(1, 12)]
 
 
 def combine(found):
-    """(status, ppm, cells used). 'ok': two or more cells within MAX_SPREAD_PPM, the largest
-    such group and more than half of all cells; 'one': a single cell; 'disagree'; 'none'."""
+    """(status, ppm, cells used). Only cells with PSS z >= STRONG_PSS_Z have a vote: 'ok' is a
+    group within MAX_SPREAD_PPM of two or more cells that holds more than half of the strong ones
+    (a weak cell inside it counts as confirmation); 'one': a single strong cell; 'weak': only weak
+    cells; 'disagree'; 'none'."""
     if not found:
         return 'none', float('nan'), []
-    if len(found) == 1:
-        return 'one', found[0].ppm, list(found)
+    strong = [f for f in found if f.pss_z >= STRONG_PSS_Z]
+    if not strong:
+        return 'weak', float('nan'), list(found)
     ordered = sorted(found, key=lambda f: f.ppm)
-    best = []
+    best, votes = [], (0, 0)
     for i, low in enumerate(ordered):
         group = [f for f in ordered[i:] if f.ppm - low.ppm <= MAX_SPREAD_PPM]
-        if len(group) > len(best):
-            best = group
-    if len(best) < 2 or 2 * len(best) <= len(found):
-        return 'disagree', float('nan'), list(found)
-    return 'ok', float(np.median([f.ppm for f in best])), best
+        here = (sum(f.pss_z >= STRONG_PSS_Z for f in group), len(group))
+        if here > votes:
+            best, votes = group, here
+    if len(best) >= 2 and 2 * votes[0] > len(strong):
+        return 'ok', float(np.median([f.ppm for f in best])), best
+    if len(strong) == 1:
+        return 'one', strong[0].ppm, strong
+    return 'disagree', float('nan'), list(found)
 
 
 # ------------------------------------------------------------------ storage
@@ -156,6 +166,10 @@ def _result(found):
     if status == 'none':
         return Result(status, ppm, None, cells,
                       'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).')
+    if status == 'weak':
+        return Result(status, ppm, None, cells,
+                      'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna '
+                      'on, near a window helps).')
     if status == 'disagree':
         return Result(status, ppm, None, cells,
                       'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up '
