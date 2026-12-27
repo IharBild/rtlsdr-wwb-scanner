@@ -642,6 +642,7 @@ ApplicationWindow {
             thresholdLevel: freeDialog ? freeDialog.threshold : 0
             thresholdFreeMhz: freeDialog ? freeDialog.freeMhz : -1
             freeSpans: freeDialog && freeDialog.shown ? freeDialog.spans : []
+            noRuleSpans: freeDialog && freeDialog.shown ? freeDialog.noRuleSpans : []
             onOpenFreeRanges: freeDialog.open()
             onHideThreshold: freeDialog.hideThreshold()
         }
@@ -707,6 +708,7 @@ ApplicationWindow {
         spectrumGraph: chartWrapper.activeSpectrum
         scanRunning: scanControls.scanRunning
         uiLanguage: language.code
+        onMarkRequested: function(lo, hi) { chartWrapper.goToRange(lo, hi) }
     }
 
     ImportDialog {

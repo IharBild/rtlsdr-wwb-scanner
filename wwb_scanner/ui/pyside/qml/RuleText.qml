@@ -10,7 +10,7 @@ QtObject {
         case 'licence': return qsTr("Licence");
         case 'limited': return qsTr("Limited");
         case 'no': return qsTr("Not allowed");
-        case 'unknown': return qsTr("No data");
+        case 'unknown': return qsTr("Rule unknown");
         }
         return fallback || '';
     }

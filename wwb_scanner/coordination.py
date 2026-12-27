@@ -213,9 +213,18 @@ def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
             else:
                 lines.append('%s: not measured' % who)
     got = free_ranges(f, y, threshold, min_width_mhz, unreliable, regions)
-    if got['free']:
-        lines.append('Below the threshold, %d range(s), MHz:' % len(got['free']))
-        for r in got['free']:
+    # window audit of 27.12.2026 (D1, D2): "free" is what the rules allow; ranges for which the country has no
+    # rule come after those, under their own heading, and are not in the sum
+    allowed = [r for r in got['free'] if r['status'] != 'unknown']
+    no_rule = [r for r in got['free'] if r['status'] == 'unknown']
+    if regions:
+        lines.append('Free and allowed: %.1f MHz' % sum(r['hi'] - r['lo'] for r in allowed))
+    for part, heading in ((allowed, 'Below the threshold, %d range(s), MHz:'),
+                          (no_rule, 'Below the threshold, no rule for the country, %d range(s), MHz:')):
+        if not part:
+            continue
+        lines.append(heading % len(part))
+        for r in part:
             label = (labels or {}).get(r['status'], '')
             line = '%.3f-%.3f (%d kHz)' % (r['lo'], r['hi'], round((r['hi'] - r['lo']) * 1000))
             if label:
@@ -224,7 +233,7 @@ def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
             if lost:
                 line = '%s  sensitivity down %d dB in a part' % (line, round(lost))
             lines.append(line)
-    else:
+    if not got['free']:
         lines.append('No range of this width is below the threshold.')
     if got['not_measured']:
         lines.append('Not measured: %s' % _list(got['not_measured']))

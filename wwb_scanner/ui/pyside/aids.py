@@ -207,8 +207,17 @@ class ScanAids(QtCore.QObject):
 
     @Slot('QVariant', float, float, str, result='QVariantList')
     def freeSpans(self, spectrum, threshold, min_width_khz, country):
-        """UX research R5: [[lo, hi]] MHz of the free ranges the report lists, to
-        paint them on the graph (the same call, so the picture and the list agree)."""
+        """UX research R5: [[lo, hi]] MHz of the free and allowed ranges the report lists,
+        to paint them on the graph (the same call, so the picture and the list agree)."""
+        return self._spans(spectrum, threshold, min_width_khz, country, False)
+
+    @Slot('QVariant', float, float, str, result='QVariantList')
+    def noRuleSpans(self, spectrum, threshold, min_width_khz, country):
+        """The ranges below the threshold for which the country has no rule: painted apart, not
+        in the sum."""
+        return self._spans(spectrum, threshold, min_width_khz, country, True)
+
+    def _spans(self, spectrum, threshold, min_width_khz, country, no_rule):
         spectrum = _scan(spectrum)
         if spectrum is None:
             return []
@@ -218,7 +227,8 @@ class ScanAids(QtCore.QObject):
             rules = bands.regions(country) if country else []
             got = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
                                            unreliable, rules)
-            return [[float(r['lo']), float(r['hi'])] for r in got['free']]
+            return [[float(r['lo']), float(r['hi'])] for r in got['free']
+                    if (r['status'] == 'unknown') == no_rule]
         except Exception:
             logger.exception('free spans')
             return []
