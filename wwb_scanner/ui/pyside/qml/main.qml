@@ -945,7 +945,10 @@ ApplicationWindow {
         var spectra = chartWrapper.sessionSpectra();
         if (spectra.length === 0)
             return {'ok': false, 'text': qsTr("there are no scans on the graph")};
-        return sessionFiles.save(spectra, venue, notes, Qt.resolvedUrl(withSessionExtension(url)));
+        var target = Qt.resolvedUrl(withSessionExtension(url));
+        if (withSessionExtension(url) !== String(url))
+            target = sessionFiles.unusedName(target);      // a file of that name is not replaced (W-8)
+        return sessionFiles.save(spectra, venue, notes, target);
     }
 
     // returns {ok, text, venue, notes, eids}; shows the scans on the graph

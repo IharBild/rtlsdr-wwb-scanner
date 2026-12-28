@@ -143,7 +143,8 @@ class ScanAids(QtCore.QObject):
             return i18n.translate_message('Choose a scan on the graph first.')
         path = _local(address)
         if not path.lower().endswith(('.txt', '.csv', '.ils', '.fxl')):
-            path += next((e for e in ('.ils', '.fxl') if '*' + e in name_filter), '.txt')
+            # the dialog asked about the name without our extension: a file that has it is not replaced (W-8)
+            path = atomic.unused_path(path + next((e for e in ('.ils', '.fxl') if '*' + e in name_filter), '.txt'))
         kind = os.path.splitext(path)[1].lower()
         try:
             freqs, levels = _points(spectrum)

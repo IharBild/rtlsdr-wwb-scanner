@@ -1,6 +1,7 @@
 import time
 import logging
 logger = logging.getLogger(__name__)
+from wwb_scanner.utils import atomic
 from wwb_scanner import events
 import os
 import sys
@@ -1178,6 +1179,11 @@ class SessionFiles(QtCore.QObject):
     @staticmethod
     def _path(uri):
         return uri.toLocalFile() if hasattr(uri, 'toLocalFile') else str(uri)
+
+    @Slot(QtCore.QUrl, result=QtCore.QUrl)
+    def unusedName(self, uri):
+        """For a name the window added the extension to: the dialog did not ask about that file."""
+        return QtCore.QUrl.fromLocalFile(atomic.unused_path(uri.toLocalFile()))
 
     @Slot('QVariantList', str, str, QtCore.QUrl, result='QVariantMap')
     def save(self, spectra, venue, notes, uri):

@@ -6,6 +6,9 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 Free frequencies of an imported scan: a frequency on a hole of the grid reads "not measured", not "below the
 threshold" (F-2); next to a part with a finer grid a free range no longer runs over an occupied point (F-6).
 
+A session or a list for WWB saved under a name typed without the extension no longer replaces a file that is
+there: it gets "-2" in its name, as exports do (W-8).
+
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
 
 Airspy Mini: after a pause of the program (a long export, "Changes since a scan") the buffers queued by the library
