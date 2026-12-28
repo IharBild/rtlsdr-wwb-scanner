@@ -39,6 +39,8 @@ OWN_TOL_HZ = 400.           # an own spur: this close to its frequency on the do
 ON_GRID_HZ = 12.5e3         # a point of the scan belongs to a grid frequency within this
 MAX_CANDIDATES = 20
 MAX_WATCH = 40              # View > Watch: frequencies watched at once
+WATCH_RETRIES = 3       # openings in a row without a full round before Watch gives up (audit C-3)
+WATCH_RETRY_S = 2.      # pause before the receiver is opened again
 # occupied must not read as free: a signal wider than the span of the floor lifts the floor with it
 RAISED_DB = 6.              # the floor around the frequency this far over the quiet floor: inside a broad signal
 TILE_PERCENTILE = 10.       # the quiet floor of the record ...
@@ -404,33 +406,49 @@ def watch(base, cands, scanner_class=None, should_stop=lambda: False, on_pass=No
     if not cands:
         return Result('none', [], 'Watch: no frequency to listen to. Write them in Bands > My frequencies or put a '
                                   'marker.')
-    state, floors, passes = {}, {}, 0
-    rows = []
+    from wwb_scanner.scanner import main
+    state, floors, passes, lost = {}, {}, 0, 0
+    main.keep_awake(True)               # per thread on Windows: called in the thread that listens
     try:
-        with _listener(base, scanner_class) as (read, rx, fs):
-            by_f = dict((c['f'], c) for c in cands)
-            freqs = _in_range(rx, by_f)
-            if not freqs:
-                return Result('none', [], 'Watch: the receiver can not tune to any of the frequencies.')
-            groups = plan(freqs, fs)
-            while not should_stop():
-                started = clock()
-                for centre, part in groups:
-                    if should_stop():
-                        break
-                    for found in read(centre, part, by_f, floors):
-                        mhz = found['f']
-                        if found['floor_db'] is not None:
-                            floors[mhz] = min(found['floor_db'], floors.get(mhz, found['floor_db']))
-                        state[mhz] = _count(state.get(mhz, {}), found, clock())
-                else:
-                    passes += 1
-                    rows = [state[k] for k in sorted(state)]
-                    if on_pass is not None:
-                        on_pass(rows, passes, clock() - started)
-    except _NoDongle:
-        return Result('error', [], 'Watch failed: dongle not found or busy.')
-    except Exception as exc:
-        logger.exception('watch')
-        return Result('error', rows, 'Watch failed: %s' % exc)
+        while True:
+            try:
+                with _listener(base, scanner_class) as (read, rx, fs):
+                    by_f = dict((c['f'], c) for c in cands)
+                    freqs = _in_range(rx, by_f)
+                    if not freqs:
+                        return Result('none', [], 'Watch: the receiver can not tune to any of the frequencies.')
+                    groups = plan(freqs, fs)
+                    while not should_stop():
+                        started = clock()
+                        for centre, part in groups:
+                            if should_stop():
+                                break
+                            for found in read(centre, part, by_f, floors):
+                                mhz = found['f']
+                                if found['floor_db'] is not None:
+                                    floors[mhz] = min(found['floor_db'], floors.get(mhz, found['floor_db']))
+                                state[mhz] = _count(state.get(mhz, {}), found, clock())
+                        else:
+                            passes, lost = passes + 1, 0
+                            if on_pass is not None:
+                                on_pass([state[k] for k in sorted(state)], passes, clock() - started)
+                break
+            except Exception as exc:
+                lost += 1
+                first = exc if lost == 1 else first     # the cause; a later opening may fail for another reason
+                if should_stop() or lost > WATCH_RETRIES:
+                    if isinstance(first, _NoDongle):
+                        return Result('error', _deaf(state), 'Watch failed: dongle not found or busy.')
+                    logger.error('watch', exc_info=first)
+                    return Result('error', _deaf(state), 'Watch failed: %s' % first)
+                logger.warning('watch: %s - the receiver is opened again (%d of %d)',
+                               str(exc) or 'dongle not found or busy', lost, WATCH_RETRIES)
+                time.sleep(WATCH_RETRY_S)
+    finally:
+        main.keep_awake(False)
     return Result('stopped', [state[k] for k in sorted(state)], 'Watch stopped after %d rounds.' % passes)
+
+
+def _deaf(state):
+    """The rows of a watch that was lost: nothing listens any more, so no row says "Quiet"."""
+    return [_count(state[k], not_measured(), None) for k in sorted(state)]

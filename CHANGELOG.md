@@ -60,6 +60,8 @@ Window and files:
 
 Checked on the dongle simulator and the USB model of the driver only: no receiver, no Windows, no WWB or WSM.
 
+Watch keeps the computer awake, opens the receiver again after a USB error (3 tries), and when it gives up no row stays "Quiet": every row says "Not measured" (audit C-3).
+
 ## Unreleased (window audit, quick items D3-D6, branch `window-audit-quick`, 27.12.2026)
 - Graph: a line left in the scan on a frequency of the dongle's own noise is marked with a tick at the bottom; the
   full line with its text comes when the view is 100 MHz or narrower. Before, up to 90 lines stood over the curve.
