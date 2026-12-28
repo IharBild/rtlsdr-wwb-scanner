@@ -50,7 +50,7 @@ macOS і Linux з прыёмнікам не правяраліся.
    і ў актыўным асяроддзі выканайце ў яго тэчцы:
 
    ```bat
-   python drivers\rtlsdr-scanner-v8\install_dll.py
+   python drivers\rtlsdr-scanner-v10\install_dll.py
    ```
 
 5. **Праверка і запуск:** `wwb_scanner-ui --selftest`, потым `C:\wwb-scanner\Scripts\wwb_scanner-ui`.

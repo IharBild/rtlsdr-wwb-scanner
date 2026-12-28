@@ -27,7 +27,7 @@ A point that one tile alone showed next to strong carriers is still taken from t
 it is no longer called free (a slotted transmitter such as DMR looks the same), and the WWB/WSM files keep the
 level that was seen (M-5).
 
-Audit S-2: new trial driver rtlsdr-scanner-v10 (Windows x64, v8 plus one patch). A failed USB read at open or in a GPIO function no longer switches the 4.5 V bias tee on, and a failed input switch of the V4 is reported and repeated. Not the default yet; checked on the USB model only. Linux and macOS stay on v8.
+Audit S-2: new driver rtlsdr-scanner-v10 (Windows x64). A failed USB read at open or in a GPIO function no longer switches the 4.5 V bias tee on, and a failed input switch of the V4 is reported and repeated. Default on Windows since 28.12.2026, after a run on a V4; the failure itself is checked on the USB model only. Linux and macOS stay on v8.
 
 Audit E-4: a dongle with a failed register write at open or in its set-up is opened anew; when the write keeps failing the scan stops with an error. Before, one failed write could leave for example the spectrum inversion off for the whole scan, without a word. Needs driver scanner-v10 (the check of failed tuner transfers also works with v8).
 

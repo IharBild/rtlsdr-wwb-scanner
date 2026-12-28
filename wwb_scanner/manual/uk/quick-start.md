@@ -50,7 +50,7 @@ macOS і Linux з приймачем не перевіряли.
    і в активному оточенні виконайте в його теці:
 
    ```bat
-   python drivers\rtlsdr-scanner-v8\install_dll.py
+   python drivers\rtlsdr-scanner-v10\install_dll.py
    ```
 
 5. **Перевірка й запуск:** `wwb_scanner-ui --selftest`, далі `C:\wwb-scanner\Scripts\wwb_scanner-ui`.

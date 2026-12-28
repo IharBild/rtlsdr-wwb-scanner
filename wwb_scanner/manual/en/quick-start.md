@@ -49,7 +49,7 @@ The steps 2–5 are for an installation with Python.
    and, with the environment active, run in its folder:
 
    ```bat
-   python drivers\rtlsdr-scanner-v8\install_dll.py
+   python drivers\rtlsdr-scanner-v10\install_dll.py
    ```
 
 5. **Check and start:** `wwb_scanner-ui --selftest`, then `C:\wwb-scanner\Scripts\wwb_scanner-ui`.

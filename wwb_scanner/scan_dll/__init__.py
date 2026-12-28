@@ -155,7 +155,7 @@ def is_scanner_build():
 
 STOCK_WARNING = ('The dongle library is not the scanner build: tuning errors (PLL not locked) are not '
                  'checked and tiles may be measured on a wrong frequency without a word. Install it: '
-                 'python drivers\\rtlsdr-scanner-v8\\install_dll.py')
+                 'python drivers\\rtlsdr-scanner-v10\\install_dll.py')
 
 
 def warn_stock_once(platform=None):

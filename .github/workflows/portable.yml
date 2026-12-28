@@ -23,6 +23,7 @@ on:
       - 'install-macos.sh'
       - 'drivers/rtlsdr-scanner-v8/CMakeLists.txt'
       - 'drivers/rtlsdr-scanner-v8/x64/**'
+      - 'drivers/rtlsdr-scanner-v10/x64/**'
       - 'setup.cfg'
       - 'setup.py'
       - 'constraints.txt'

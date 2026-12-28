@@ -543,7 +543,7 @@ MESSAGES = {
     'The Airspy is not closed: a call on it did not end. Unplug it and plug it back in.': 'Airspy не закрыт: вызов на нём не завершился. Выньте его и вставьте снова.',
     'Dongle %d (%s) can not be opened - pulled out, or busy in another program: %s': 'Донгл %1 (%2) не открывается: вынут или занят другой программой: %3',
     'Could not list the RTL-SDR dongles: %s': 'Не удалось получить список RTL-SDR донглов: %1',
-    'The dongle library is not the scanner build: tuning errors (PLL not locked) are not checked and tiles may be measured on a wrong frequency without a word. Install it: python drivers\\rtlsdr-scanner-v8\\install_dll.py': 'Библиотека донгла - не сборка для сканера: ошибки настройки (PLL не захвачена) не проверяются, и плитки могут измеряться на неверной частоте без предупреждения. Установите её: python drivers\\rtlsdr-scanner-v8\\install_dll.py',
+    'The dongle library is not the scanner build: tuning errors (PLL not locked) are not checked and tiles may be measured on a wrong frequency without a word. Install it: python drivers\\rtlsdr-scanner-v10\\install_dll.py': 'Библиотека донгла - не сборка для сканера: ошибки настройки (PLL не захвачена) не проверяются, и плитки могут измеряться на неверной частоте без предупреждения. Установите её: python drivers\\rtlsdr-scanner-v10\\install_dll.py',
     'Saved session %s: %d scan(s)': 'Сессия сохранена: %1, сканов: %2',
     'Opened %s': 'Открыт файл: %1',
     'Opened session %s%s: %d scan(s)': 'Сессия открыта: %1%2, сканов: %3',

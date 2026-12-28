@@ -134,7 +134,8 @@ the tile keep ratio and centre gap, and the neighbour, image and peak checks in
 
 History, file formats and bands do not depend on the receiver.
 
-Drivers: `drivers/rtlsdr-scanner-v8` is the current one (v9: trial, `tools/vga_probe.py`), see `drivers/README.md`.
+Drivers: Windows uses `drivers/rtlsdr-scanner-v10`, Linux and macOS the CMake build of `drivers/rtlsdr-scanner-v8` (v9: trial,
+`tools/vga_probe.py`), see `drivers/README.md`.
 
 ## Scaling (Масштабирование): a plan only, no code, nothing measured on a device
 
