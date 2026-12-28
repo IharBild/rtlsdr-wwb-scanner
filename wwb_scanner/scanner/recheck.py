@@ -242,18 +242,29 @@ def _weak_peaks(f, y):
         return []
     step = float(np.median(np.diff(f)))
     reach = max(2, int(round(FLOOR_REACH_MHZ / step)))
-    found = []
-    for i in range(2, f.size - 2):
-        if not np.isfinite(y[i]) or not (y[i] >= y[i - 1] and y[i] > y[i + 1]):
-            continue
-        around = y[max(0, i - reach):i + reach + 1]
-        over = float(y[i] - np.median(around[np.isfinite(around)]))
-        if not WEAK_MIN_DB <= over <= WEAK_MAX_DB:
-            continue
-        if max(y[i - 2], y[i + 2]) > y[i] - over / 2.:        # wide: a part of a signal, not a line
-            continue
-        found.append((over, float(f[i])))
-    return [mhz for _, mhz in sorted(found, reverse=True)]
+    ok = np.isfinite(y)
+    # P-3: the local maxima first, then the floor around all of them at once (a loop with a median for every
+    # point took 0.3-0.6 s of the window's thread on a full scan)
+    with np.errstate(invalid='ignore'):
+        tops = np.flatnonzero(ok[2:-2] & (y[2:-2] >= y[1:-3]) & (y[2:-2] > y[3:-1])) + 2
+    if not tops.size:
+        return []
+    edge = np.full(reach, np.nan)
+    padded = np.concatenate([edge, np.where(ok, y, np.nan), edge])
+    windows = np.lib.stride_tricks.sliding_window_view(padded, 2 * reach + 1)
+    floor = np.empty(tops.size)
+    for lo in range(0, tops.size, 2048):                 # in parts: the memory stays small
+        part = np.sort(windows[tops[lo:lo + 2048]], axis=1)         # not measured (NaN) goes to the end
+        count = np.sum(~np.isnan(part), axis=1)
+        rows = np.arange(len(part))
+        floor[lo:lo + 2048] = 0.5 * (part[rows, (count - 1) // 2] + part[rows, count // 2])
+    over = y[tops] - floor
+    left, right = y[tops - 2], y[tops + 2]
+    with np.errstate(invalid='ignore'):
+        higher = np.where(right > left, right, left)     # as max(left, right): a NaN on the left stays
+        keep = (over >= WEAK_MIN_DB) & (over <= WEAK_MAX_DB) & ~(higher > y[tops] - over / 2.)
+    found = sorted(zip(over[keep].tolist(), np.asarray(f)[tops[keep]].tolist()), reverse=True)
+    return [mhz for _, mhz in found]
 
 
 def _own_grid(receiver, f_mhz):

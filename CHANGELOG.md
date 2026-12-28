@@ -22,6 +22,8 @@ A floor calibration made before V23.2 at a Window Size other than the standard o
 GitHub builds: only the jobs that attach the files to a release may write to the repository, and every action is
 pinned to a commit (audit S-4).
 
+View > Narrow check finds its candidates on a full scan about 10 times faster (audit P-3).
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
