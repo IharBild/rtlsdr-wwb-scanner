@@ -279,7 +279,7 @@ def sensitivity_marks(spectrum):
 
 
 def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
-           frequencies=(), labels=None, weak=(), cal_floor=None):
+           frequencies=(), labels=None, weak=(), cal_floor=None, max_ranges=None):
     """The text for the window (one fact a line, so that it can be translated
     line by line and copied). ``labels``: {status: name of the status}."""
     f, y, have = _arrays(freqs, levels)
@@ -303,7 +303,8 @@ def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
     got = free_ranges(f, y, threshold, min_width_mhz, unreliable, regions, cal_floor)
     if got['free']:
         lines.append('Below the threshold, %d range(s), MHz:' % len(got['free']))
-        for r in got['free']:
+        # P-2: a threshold in the noise gives thousands: ``max_ranges`` of them are listed, the rest counted
+        for r in got['free'][:max_ranges]:
             label = (labels or {}).get(r['status'], '')
             line = '%.3f-%.3f (%d kHz)' % (r['lo'], r['hi'], round((r['hi'] - r['lo']) * 1000))
             if label:
@@ -312,6 +313,9 @@ def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
             if lost:
                 line = '%s  sensitivity down %d dB in a part' % (line, round(lost))
             lines.append(line)
+        if max_ranges is not None and len(got['free']) > max_ranges:
+            lines.append('And %d more range(s): Copy and Save for WWB have all of them.'
+                         % (len(got['free']) - max_ranges))
     else:
         lines.append('No range of this width is below the threshold.')
     if got['not_measured']:

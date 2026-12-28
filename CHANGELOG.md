@@ -24,6 +24,9 @@ pinned to a commit (audit S-4).
 
 View > Narrow check finds its candidates on a full scan about 10 times faster (audit P-3).
 
+Bands > Free ranges with thousands of ranges (a threshold in the noise): the window lists the first 500 and paints
+the 500 widest, so it keeps answering; Copy and Save for WWB have all of them (audit P-2).
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).

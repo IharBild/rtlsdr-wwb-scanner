@@ -54,6 +54,8 @@ def _local(address):
     url = QtCore.QUrl(address)
     return url.toLocalFile() if url.isLocalFile() else str(address)
 
+MAX_SHOWN_RANGES = 500      # free ranges listed and painted in the window (audit P-2)
+
 
 class ScanAids(QtCore.QObject):
     @Slot(str, result='QVariantList')
@@ -190,6 +192,14 @@ class ScanAids(QtCore.QObject):
 
     @Slot('QVariant', float, float, str, str, result=str)
     def report(self, spectrum, threshold, min_width_khz, country, own_text):
+        return self._report(spectrum, threshold, min_width_khz, country, own_text, MAX_SHOWN_RANGES)
+
+    @Slot('QVariant', float, float, str, str, result=str)
+    def fullReport(self, spectrum, threshold, min_width_khz, country, own_text):
+        """The report with every free range (Copy)."""
+        return self._report(spectrum, threshold, min_width_khz, country, own_text, None)
+
+    def _report(self, spectrum, threshold, min_width_khz, country, own_text, max_ranges):
         spectrum = _scan(spectrum)
         if spectrum is None:
             return i18n.translate_message('Choose a scan on the graph first.')
@@ -201,7 +211,7 @@ class ScanAids(QtCore.QObject):
             text = coordination.report(
                 freqs, levels, threshold, min_width_khz / 1000., unreliable, rules,
                 coordination.parse_frequencies(own_text)[0], labels, weak,
-                coordination.calibrated_floor(spectrum))
+                coordination.calibrated_floor(spectrum), max_ranges)
         except Exception as exc:
             logger.exception('free ranges')
             return 'Free ranges: %s' % exc
@@ -220,7 +230,10 @@ class ScanAids(QtCore.QObject):
             rules = bands.regions(country) if country else []
             got = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
                                            unreliable, rules, coordination.calibrated_floor(spectrum))
-            return [[float(r['lo']), float(r['hi'])] for r in got['free']]
+            spans = [[float(r['lo']), float(r['hi'])] for r in got['free']]
+            # P-2: the widest ones are painted. A free range left out looks occupied, never the other way
+            widest = sorted(spans, key=lambda s: s[0] - s[1])[:MAX_SHOWN_RANGES]
+            return sorted(widest)
         except Exception:
             logger.exception('free spans')
             return []

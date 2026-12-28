@@ -842,6 +842,8 @@ MESSAGES = {
     'TV multiplex, not counted: %s': 'Multipleks telewizyjny, nie liczony: %1',
     'Sensitivity lost, clipped or unsure reading, not counted: %s': 'Utrata czułości, przesterowanie lub niepewny odczyt, nie liczone: %1',
     'Not allowed in this country, left out: %s': 'Niedozwolone w tym kraju, pominięte: %1',
+    'And %d more range(s): Copy and Save for WWB have all of them.':
+        'Jeszcze zakresów: %1 (wszystkie są w „Kopiuj” i „Zapisz dla WWB”).',
     'A transmitter that was switched off during the scan is not in it.': 'Nadajnika wyłączonego podczas skanu w nim nie ma.',
     '%s (+%d more)': '%1 (i jeszcze %2)',
     '%s  sensitivity down %d dB in a part': '%1  w części zakresu czułość niższa o %2 dB',

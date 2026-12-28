@@ -161,7 +161,9 @@ AppDialog {
             }
             Button {
                 text: qsTr("Copy")
-                onClicked: root.aids.copy(root.reportText)
+                onClicked: root.aids.copy(root.scanRunning ? root.reportText : root.aids.fullReport(
+                                                 root.scan, root.threshold, widthBox.value, settings.country,
+                                                 settings.own))
             }
             Button {
                 text: qsTr("Close")

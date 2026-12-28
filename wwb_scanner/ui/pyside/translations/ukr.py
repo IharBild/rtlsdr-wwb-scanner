@@ -842,6 +842,8 @@ MESSAGES = {
     'TV multiplex, not counted: %s': 'ТБ-мультиплекс, не враховується: %1',
     'Sensitivity lost, clipped or unsure reading, not counted: %s': 'Втрата чутливості, перевантаження або ненадійний відлік, не враховується: %1',
     'Not allowed in this country, left out: %s': 'Заборонено в цій країні, пропущено: %1',
+    'And %d more range(s): Copy and Save for WWB have all of them.':
+        'Ще ділянок: %1 (усі є в «Копіювати» та «Зберегти для WWB»).',
     'A transmitter that was switched off during the scan is not in it.': 'Передавача, вимкненого під час сканування, у ньому немає.',
     '%s (+%d more)': '%1 (та ще %2)',
     '%s  sensitivity down %d dB in a part': '%1  у частині ділянки чутливість нижча на %2 дБ',
