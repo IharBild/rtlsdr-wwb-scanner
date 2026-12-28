@@ -19,6 +19,10 @@ A scan with no quiet part takes its threshold, and the zero of the WSM file, fro
 quiet part is 20 dB or more above it (M-3); a WSM file of a band with 7 of 8 channels taken no longer puts its zero
 on a multiplex.
 
+Floor calibration: a raised block in 470-960 MHz wider than 24 MHz (four TV multiplexes side by side, LTE 800) is
+left out of the floor shape like a narrower one and named in the message; before, every later scan was lowered
+there by the level of that block (M-4).
+
 Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
 owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
 a transmitter exactly on such a frequency and weaker than that is hidden too.

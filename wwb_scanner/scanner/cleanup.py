@@ -105,6 +105,10 @@ LEAK_DB = 1.0
 LEAK_RETURN_DB = 0.5       # "down again": this close to the level before the bump
 LEAK_FALL_DB = 0.5         # ... with a falling edge of at least this much within 2.5 MHz
 LEAK_MAX_MHZ = 24.0
+# M-4: in the TV and mobile bands a bump may be far wider (four multiplexes, LTE 800: 30 MHz). The steps of the
+# dongle's own floor are not here (75, 250, 278 MHz). Leaving a bump out only keeps the levels of a scan higher
+LEAK_WIDE_BAND_MHZ = (470.0, 960.0)
+LEAK_WIDE_MAX_MHZ = 200.0
 LEAK_MARGIN_MHZ = 1.0
 
 # Ripple measured on the user's RTL-SDR Blog V4 (4 scans, 31-1766 MHz,
@@ -256,6 +260,7 @@ def ignore_leaks(f_mhz, floor_db):
     g = floor[at]
     d = g[e:] - g[:-e]                       # d[k]: change from point k to k + e
     max_steps = int(round(LEAK_MAX_MHZ / (step * grid)))
+    wide_steps = int(round(LEAK_WIDE_MAX_MHZ / (step * grid)))
     margin = int(round(LEAK_MARGIN_MHZ / step))
     mask = np.zeros(n, dtype=bool)
     leaks = []
@@ -266,7 +271,8 @@ def ignore_leaks(f_mhz, floor_db):
             continue
         a = k                                # the floor starts to rise here
         base = float(g[a])
-        stop = min(g.size - 1, a + max_steps)
+        in_wide = LEAK_WIDE_BAND_MHZ[0] - LEAK_EDGE_STEPS * grid * step <= f[at[a]] < LEAK_WIDE_BAND_MHZ[1]
+        stop = min(g.size - 1, a + (wide_steps if in_wide else max_steps))
         b = None
         top = base
         for m in range(a + 1, stop + 1):
@@ -275,6 +281,8 @@ def ignore_leaks(f_mhz, floor_db):
                     g[m] <= base + max(LEAK_RETURN_DB, 0.25 * (top - base)):
                 b = m                        # ... and is down again here
                 break
+        if b is not None and b - a > max_steps and f[at[b]] > LEAK_WIDE_BAND_MHZ[1]:
+            b = None                         # a wide bump must end inside the band too
         if b is None or d[a:min(b, d.size)].min() > -LEAK_FALL_DB:
             k += 1                           # up and stays up, or comes down slowly: a step
             continue
