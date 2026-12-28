@@ -88,7 +88,7 @@ Item {
         border.width: 1
     }
 
-    Text {
+    Text { textFormat: Text.PlainText
         id: lbl
         // in the part of the channel that is on the screen: zoomed into one channel its number was gone
         anchors.fill: bgRect

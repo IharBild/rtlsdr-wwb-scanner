@@ -69,10 +69,14 @@ def test_a_scan_with_the_airspy_profile(monkeypatch):
 
 
 class LosesSamples(FakeAirspyLib):
-    """Buffers 30 to 32 report lost samples."""
+    """The first three buffers of the tile near 480 MHz report lost samples (by the frequency, not by the
+    number of the buffer: the buffers go by the clock, and all three could fall between two reads - T-2)."""
+    left = 3
+
     def push(self, samples, dropped=0):
-        return super(LosesSamples, self).push(
-            samples, dropped=65536 if self.buffers in (30, 31, 32) else 0)
+        lose = self.left > 0 and abs(self.fc - 480e6) < 2.5e6
+        self.left -= lose
+        return super(LosesSamples, self).push(samples, dropped=65536 if lose else 0)
 
 
 def test_lost_samples_read_the_tile_again(monkeypatch, caplog):

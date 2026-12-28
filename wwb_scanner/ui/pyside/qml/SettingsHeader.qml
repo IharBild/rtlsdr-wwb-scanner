@@ -31,7 +31,7 @@ ColumnLayout {
             border.width: 2
             Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: colours.accent }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.fillWidth: true
             text: qsTr("Device and scan settings")
             font.bold: true
@@ -67,7 +67,7 @@ ColumnLayout {
             id: tab
             implicitHeight: 34
             font.bold: checked
-            contentItem: Label {
+            contentItem: Label { textFormat: Text.PlainText
                 text: tab.text
                 font: tab.font
                 color: tab.checked ? colours.accent : colours.muted

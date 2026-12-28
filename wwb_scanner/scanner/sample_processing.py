@@ -59,7 +59,8 @@ RETUNE_SAMPLES_DISCARDED = None
 # the levels differ by 0.13 dB, within the noise between two scans. TODO-HW: one receiver and one place. Other receivers
 # (Airspy Mini) keep NUM_SAMPLES_DISCARDED here and their own profile.settle_samples.
 RETUNE_SETTLE_DEFAULT = 4096
-RETUNE_SETTLE_RANGE = (1024, NUM_SAMPLES_DISCARDED)
+# 28.12.2026 (owner): nothing below the measured 4096 (audit L-4: a shorter wait leaves old samples in the read)
+RETUNE_SETTLE_RANGE = (RETUNE_SETTLE_DEFAULT, NUM_SAMPLES_DISCARDED)
 
 
 def retune_discard(sampling_config=None, other=None):
@@ -1205,10 +1206,11 @@ class SampleCollection(JSONMixin):
         finally:
             # every tile that was accepted is processed before anything looks at the result
             self._close_pipeline()
-        self.retry_failed_tiles(keys)
-        self.remeasure_neighbours(keys)
+        self._after_tiles('retry_failed_tiles', keys)
+        self.missing_tiles = [k for k in keys if k not in self.processed_keys]    # also when the retry failed
+        self._after_tiles('remeasure_neighbours', keys)
         self._phase('Processing the scan...')
-        self.remove_images()
+        self._after_tiles('remove_images')
         try:
             self.mark_overlaps()
         except Exception:
@@ -1224,10 +1226,19 @@ class SampleCollection(JSONMixin):
                 else:
                     e.wait()
         self.scanning.clear()
-        self.report_pll()
-        self.report_overload()
+        self._after_tiles('report_pll')
+        self._after_tiles('report_overload')
         self.timing.write_report(timing_report_path(self.scanner))
         self.stopped.set()
+    def _after_tiles(self, name, *args):
+        """One step after the last tile. An error in it does not lose the measured scan: it is still
+        cropped, cleaned and saved, and Scanner.run_scan says that a step is missing."""
+        try:
+            getattr(self, name)(*args)
+        except Exception:
+            logger.exception('%s failed, the scan is kept without this step', name)
+            self.scanner.step_failed = True
+
     def reopen_dongle(self):
         """V20.4: after a USB error pyrtlsdr has closed the dongle. Open it
         again (it often comes back after a few seconds), at most MAX_REOPENS
@@ -1559,6 +1570,7 @@ class SampleCollection(JSONMixin):
             for i in range(fr.size):
                 where.setdefault(int(fr[i]), []).append((k, i, float(dl[i])))
         n = 0
+        seen = []       # M-5: it may have been an intermittent transmitter: not free, and kept in the export files
         for f, lst in where.items():
             if len(lst) < 2:
                 continue
@@ -1566,6 +1578,8 @@ class SampleCollection(JSONMixin):
             for k, i, v in lst:
                 s = self.sample_sets[k]
                 if v > ref + PRODUCT_DB and s.signal_mask is not None and s.signal_mask[i]:
+                    seen.append({'lo': f / 1e6 - .0125, 'hi': f / 1e6 + .0125,
+                                 'db': round(float(to_db(s.powers[i])), 1)})
                     s.powers[i] = self.sample_sets[kmin].powers[imin]
                     s.bin_weight[i] = PRODUCT_WEIGHT
                     if s.product_bins is None:
@@ -1573,6 +1587,9 @@ class SampleCollection(JSONMixin):
                     s.product_bins.append(i)
                     n += 1
         self.product_points = n
+        spectrum = getattr(getattr(self, 'scanner', None), 'spectrum', None)
+        if spectrum is not None:
+            spectrum.one_tile_bands = seen
         if n:
             logger.info('%d point(s) seen by one tile only next to strong carriers: taken from the other tiles', n)
 

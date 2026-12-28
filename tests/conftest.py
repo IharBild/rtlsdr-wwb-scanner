@@ -5,6 +5,20 @@ import types
 import pytest
 import numpy as np
 
+@pytest.fixture(scope='session', autouse=True)
+def qapp():
+    """T-1 (deep test of 27.12.2026): one full QApplication for the whole process. The first Qt application
+    object stays for good, and a test that had made a QCoreApplication or a QGuiApplication left the next one
+    without widgets (abort, segfault) - which one came first depended on the order of the tests."""
+    try:
+        from PySide6.QtWidgets import QApplication
+    except ImportError:                                 # the core tests run without Qt
+        yield None
+        return
+    args = ['pytest'] if os.environ.get('QT_QPA_PLATFORM') else ['pytest', '-platform', 'offscreen']
+    app = QApplication.instance() or QApplication(args)
+    yield app
+
 @pytest.fixture(autouse=True)
 def _forget_hung_usb_calls():
     """V18.1: a test that makes a USB call hang on purpose would make every
@@ -112,6 +126,17 @@ def _no_real_dongle_library(monkeypatch):
         return
     monkeypatch.setitem(scan_dll._cache, 'lib', None)
 
+
+@pytest.fixture(autouse=True)
+def _no_real_airspy(monkeypatch):
+    """PC run of 28.12.2026: with an Airspy Mini plugged in, 7 window tests failed - the window
+    took the real receiver. The library search (also in processes a test starts) points at
+    nothing; a test that wants a library names it itself."""
+    try:
+        from wwb_scanner.receivers import airspy
+    except ImportError:
+        return
+    monkeypatch.setenv(airspy.LIBRARY_ENV, os.path.join(os.path.dirname(__file__), 'no-libairspy-here'))
 
 
 def pytest_collection_modifyitems(config, items):

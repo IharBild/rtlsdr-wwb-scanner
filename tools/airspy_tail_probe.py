@@ -89,6 +89,7 @@ def open_raw(lib=None):
     from wwb_scanner.receivers import airspy
     rx = airspy.AirspyReceiver(lib=lib)
     rx._profile = dataclasses.replace(rx.profile, settle_samples=0)
+    rx.late_after = float('inf')      # nor the buffers queued during a pause (C-2)
     return rx
 
 

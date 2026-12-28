@@ -49,11 +49,11 @@ Item {
         property alias cleanRipple: model.cleanRipple
         property alias cleanSpurs: model.cleanSpurs
         property alias cleanImages: model.cleanImages
-        property alias markOverlaps: model.markOverlaps
         property alias cleanFloor: model.cleanFloor
         property alias autoGain: model.autoGain
         property alias verifyPeaks: model.verifyPeaks
         property alias bandGain: model.bandGain
         property alias scanRanges: model.scanRanges
+        property alias markOverlaps: model.markOverlaps
     }
 }

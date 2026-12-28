@@ -1,0 +1,149 @@
+From fdbc896f0425c640d43af3d96dda0dd2418c5de2 Mon Sep 17 00:00:00 2001
+From: rtlsdr-wwb-scanner <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 00:00:00 +0000
+Subject: [PATCH] scanner-v10: a failed USB read does not switch the bias tee
+ on
+
+The EEPROM bit that forces the bias tee was read from an uninitialised
+buffer when rtlsdr_read_eeprom() failed at open, and the GPIO functions
+wrote registers back from failed reads. Both could put 4.5 V on the
+antenna input. rtlsdr_set_bias_tee_gpio() now returns -1 on failure, so
+the V4 input switch is repeated.
+---
+ src/librtlsdr.c | 59 +++++++++++++++++++++++++++++++++++++------------
+ 1 file changed, 45 insertions(+), 14 deletions(-)
+
+diff --git a/src/librtlsdr.c b/src/librtlsdr.c
+index 56204a3..a295923 100644
+--- a/src/librtlsdr.c
++++ b/src/librtlsdr.c
+@@ -572,29 +572,45 @@ int rtlsdr_demod_write_reg(rtlsdr_dev_t *dev, uint8_t page, uint16_t addr, uint1
+ /* scanner-v7: rtlsdr_set_gpio_bit() and rtlsdr_set_gpio_output() are public
+  * now (the API of the librtlsdr fork that pyrtlsdr >= 0.4 binds), returning
+  * 0 or -1 (the write result); the register sequence is the same as before. */
++/* scanner-v10: read a GPIO register, -1 when the transfer failed. A register
++ * must not be written back from a failed read: the value would be whatever was
++ * on the stack, and bit 0 of GPO/GPOE is the bias tee. */
++static int rtlsdr_gpio_read(rtlsdr_dev_t *dev, uint16_t addr, uint8_t *val)
++{
++	int r = rtlsdr_read_array(dev, SYSB, addr, val, 1);
++
++	if (r == 1)
++		return 0;
++	fprintf(stderr, "%s failed with %d\n", __FUNCTION__, r);
++	return -1;
++}
++
+ int rtlsdr_set_gpio_bit(rtlsdr_dev_t *dev, uint8_t gpio, int val)
+ {
+-	uint16_t r;
++	uint8_t r;
+ 
+ 	if (!dev || gpio > 7)
+ 		return -1;
+ 	gpio = 1 << gpio;
+-	r = rtlsdr_read_reg(dev, SYSB, GPO, 1);
++	if (rtlsdr_gpio_read(dev, GPO, &r) < 0)
++		return -1;
+ 	r = val ? (r | gpio) : (r & ~gpio);
+ 	return rtlsdr_write_reg(dev, SYSB, GPO, r, 1) < 0 ? -1 : 0;
+ }
+ 
+ int rtlsdr_set_gpio_output(rtlsdr_dev_t *dev, uint8_t gpio)
+ {
+-	int r;
++	uint8_t r;
+ 
+ 	if (!dev || gpio > 7)
+ 		return -1;
+ 	gpio = 1 << gpio;
+-	r = rtlsdr_read_reg(dev, SYSB, GPD, 1);
++	if (rtlsdr_gpio_read(dev, GPD, &r) < 0)
++		return -1;
+ 	if (rtlsdr_write_reg(dev, SYSB, GPD, r & ~gpio, 1) < 0)
+ 		return -1;
+-	r = rtlsdr_read_reg(dev, SYSB, GPOE, 1);
++	if (rtlsdr_gpio_read(dev, GPOE, &r) < 0)
++		return -1;
+ 	return rtlsdr_write_reg(dev, SYSB, GPOE, r | gpio, 1) < 0 ? -1 : 0;
+ }
+ 
+@@ -602,25 +618,28 @@ int rtlsdr_set_gpio_output(rtlsdr_dev_t *dev, uint8_t gpio)
+  * GPD bit 1 = input, GPOE bit 1 = output enabled; GPI = pin levels) */
+ int rtlsdr_set_gpio_input(rtlsdr_dev_t *dev, uint8_t gpio)
+ {
+-	int r;
++	uint8_t r;
+ 
+ 	if (!dev || gpio > 7)
+ 		return -1;
+ 	gpio = 1 << gpio;
+-	r = rtlsdr_read_reg(dev, SYSB, GPD, 1);
++	if (rtlsdr_gpio_read(dev, GPD, &r) < 0)
++		return -1;
+ 	if (rtlsdr_write_reg(dev, SYSB, GPD, r | gpio, 1) < 0)
+ 		return -1;
+-	r = rtlsdr_read_reg(dev, SYSB, GPOE, 1);
++	if (rtlsdr_gpio_read(dev, GPOE, &r) < 0)
++		return -1;
+ 	return rtlsdr_write_reg(dev, SYSB, GPOE, r & ~gpio, 1) < 0 ? -1 : 0;
+ }
+ 
+ int rtlsdr_get_gpio_bit(rtlsdr_dev_t *dev, uint8_t gpio, int *val)
+ {
+-	uint16_t r;
++	uint8_t r;
+ 
+ 	if (!dev || !val || gpio > 7)
+ 		return -1;
+-	r = rtlsdr_read_reg(dev, SYSB, GPI, 1);
++	if (rtlsdr_gpio_read(dev, GPI, &r) < 0)
++		return -1;
+ 	*val = (r & (1 << gpio)) ? 1 : 0;
+ 	return 0;
+ }
+@@ -636,7 +655,13 @@ int rtlsdr_get_gpio_byte(rtlsdr_dev_t *dev, int *val)
+ {
+ 	if (!dev || !val)
+ 		return -1;
+-	*val = rtlsdr_read_reg(dev, SYSB, GPI, 1) & 0xff;
++	{
++		uint8_t r;
++
++		if (rtlsdr_gpio_read(dev, GPI, &r) < 0)
++			return -1;
++		*val = r;
++	}
+ 	return 0;
+ }
+ 
+@@ -1806,8 +1831,11 @@ found:
+ 	/* Hack to force the Bias T to always be on if we set the IR-Endpoint
+ 	* bit in the EEPROM to 0. Default on EEPROM is 1.
+ 	*/
++	/* scanner-v10: only an EEPROM that was read whole can ask for the bias
++	 * tee; after a failed read buf held nothing and could switch 4.5 V on */
++	memset(buf, 0xff, EEPROM_SIZE);
+ 	r = rtlsdr_read_eeprom(dev, buf, 0, EEPROM_SIZE);
+-	dev->force_bt = (buf[7] & 0x02) ? 0 : 1;
++	dev->force_bt = (r > 0 && !(buf[7] & 0x02)) ? 1 : 0;
+ 	if(dev->force_bt)
+ 		rtlsdr_set_bias_tee(dev, 1);
+ 
+@@ -2368,8 +2396,11 @@ int rtlsdr_set_bias_tee_gpio(rtlsdr_dev_t *dev, int gpio, int on)
+ 	if(gpio == 0 && dev->force_bt)
+ 		on = 1;
+ 
+-	rtlsdr_set_gpio_output(dev, gpio);
+-	rtlsdr_set_gpio_bit(dev, gpio, on);
++	/* scanner-v10: report a failure, so that the input switch of the V4
++	 * (GPIO 5, tuner_r82xx.c) is done again at the next tune */
++	if (rtlsdr_set_gpio_output(dev, gpio) < 0 ||
++	    rtlsdr_set_gpio_bit(dev, gpio, on) < 0)
++		return -1;
+ 
+ 	return 0;
+ }
+-- 
+2.43.0
+

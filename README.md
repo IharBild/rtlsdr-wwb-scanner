@@ -241,7 +241,7 @@ Then download the [same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/
 unpack it, open the unpacked folder in the same console and install the scanner's `rtlsdr.dll`:
 
 ```bat
-python drivers\rtlsdr-scanner-v8\install_dll.py
+python drivers\rtlsdr-scanner-v10\install_dll.py
 C:\wwb-scanner\Scripts\wwb_scanner-ui
 ```
 

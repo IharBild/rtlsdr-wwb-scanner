@@ -115,7 +115,7 @@ RowLayout {
             root.config.startFreq = value;
         }
     }
-    Label {
+    Label { textFormat: Text.PlainText
         text: '\u2013'                     // from - to: the two fields are one range
         opacity: 0.7
         horizontalAlignment: Text.AlignHCenter
@@ -361,7 +361,7 @@ RowLayout {
         running: root.scanRunning
         onTriggered: root.estimate(Date.now())
     }
-    Label {
+    Label { textFormat: Text.PlainText
         id: stateLabel
         objectName: 'scanStateLabel'
         // the text is shown once, on the bar of the scan (ScanProgress); this label only

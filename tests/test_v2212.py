@@ -26,18 +26,18 @@ def _tool(name):
     return mod
 
 
-# ---------------------------------------------------------------- driver v8
+# ---------------------------------------------------------------- the default driver
 
-def test_portable_build_takes_driver_v8():
+def test_portable_build_takes_driver_v10():
     p = os.path.join(ROOT, 'tools', 'portable', 'build.py')
     if not os.path.exists(p):
         pytest.skip('no tools/portable in this copy')
     src = open(p, encoding='utf-8').read()
-    assert "DRIVER = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'x64')" in src
-    assert os.path.exists(os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'x64', 'rtlsdr.dll'))
+    assert "DRIVER = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v10', 'x64')" in src
+    assert os.path.exists(os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v10', 'x64', 'rtlsdr.dll'))
     wf = os.path.join(ROOT, '.github', 'workflows', 'portable.yml')
     if os.path.exists(wf):
-        assert "drivers/rtlsdr-scanner-v8/x64/**" in open(wf, encoding='utf-8').read()
+        assert "drivers/rtlsdr-scanner-v10/x64/**" in open(wf, encoding='utf-8').read()
 
 
 def test_readme_of_v8_says_checked_on_the_dongle():

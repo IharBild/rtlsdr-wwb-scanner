@@ -59,8 +59,12 @@ def changes(reference, now, threshold_db=6.0, limit=LIMIT):
     step = max(rs, ns)
     base = nf if ns >= rs else rf
     other = rf if ns >= rs else nf
-    # the grid: the points of the coarser scan and, outside its range, those of the other one
-    outside = other[(other < base[0] - step / 2) | (other > base[-1] + step / 2)]
+    # the grid: the points of the coarser scan and, where it has none (outside its range, in a hole of it),
+    # those of the other one - what one scan did not measure is counted as not compared (F-4)
+    at = np.searchsorted(base, other)
+    near = np.minimum(np.abs(other - base[np.clip(at, 0, base.size - 1)]),
+                      np.abs(other - base[np.clip(at - 1, 0, base.size - 1)]))
+    outside = other[near > 0.75 * step]
     if outside.size:
         thin = [outside[0]]
         for v in outside[1:]:

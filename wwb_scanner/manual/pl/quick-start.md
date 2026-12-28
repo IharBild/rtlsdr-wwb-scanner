@@ -50,7 +50,7 @@ Kroki 2–5 dotyczą instalacji z Pythonem.
    i przy aktywnym środowisku uruchom w jego folderze:
 
    ```bat
-   python drivers\rtlsdr-scanner-v8\install_dll.py
+   python drivers\rtlsdr-scanner-v10\install_dll.py
    ```
 
 5. **Sprawdzenie i start:** `wwb_scanner-ui --selftest`, potem `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
@@ -122,6 +122,7 @@ wartości** przywraca parametry przebiegów i okna.
   zakresy poniżej niej i sprawdzenie Twoich częstotliwości. To, czego nie zeskanowano lub gdzie
   czułość spadła o 10 dB lub więcej, nie jest podawane jako wolne. Nadajnika wyłączonego podczas
   skanu nie widać. **Zapisz dla WWB...** zapisuje wolne zakresy: `.ils` — lista włączeń z zakresami; `.fxl` — reszta zeskanowanego zakresu jako wykluczenia, razem z niezmierzonym (poza skanem nic nie jest wykluczane); `.txt` — częstotliwości co 25 kHz. Wolne zakresy są zwężone o 100 kHz z obu stron.
+  Multipleks telewizyjny (cały kanał TV powyżej cichego poziomu) nie jest liczony jako wolny przy żadnym progu i jest wymieniony w raporcie. Jeśli skan nie ma cichej części, a zastosowano kalibrację podłogi szumu, próg pochodzi z kalibracji.
 - **Moje częstotliwości → Z pliku WWB lub WSM...**: pobiera częstotliwości z show, obszaru roboczego
   lub raportu koordynacji WWB, projektu WSM albo listy tekstowej. **Sprawdź** szuka intermodulacji
   między Twoimi częstotliwościami (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, odstępy w kHz). Wszystkie są

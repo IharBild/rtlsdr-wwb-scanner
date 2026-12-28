@@ -654,12 +654,12 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             color: root.receiverName ? colours.ok : colours.warning
         }
-        Label {
+        Label { textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             font.bold: true
             text: root.receiverName ? qsTr("Receiver connected") : qsTr("No receiver found yet")
         }
-        Label {
+        Label { textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             color: colours.muted
             font.pointSize: tsz.pt(9)
@@ -908,7 +908,7 @@ Item {
                             tone: '#40000000'
                             gap: 5
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             id: fullName
                             // in the middle of the part of the band that is on the screen (the item is that part)
                             x: (parent.width - width) / 2
@@ -918,7 +918,7 @@ Item {
                             color: root.textOnStrip(modelData.color)
                             font.pointSize: tsz.pt(9)
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             objectName: 'regShort'
                             x: (parent.width - width) / 2
                             anchors.verticalCenter: regBar.verticalCenter
@@ -974,7 +974,7 @@ Item {
                             color: root.darkUi ? '#f59e0b' : '#8a5a00'
                             opacity: 0.8
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             anchors.top: parent.top
                             anchors.topMargin: lossMarks.labelTop
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -1015,7 +1015,7 @@ Item {
                             color: '#d84040'
                             opacity: 0.9
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             anchors.top: parent.top
                             anchors.topMargin: lossMarks.labelTop + 12
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -1043,7 +1043,7 @@ Item {
                             color: root.darkUi ? '#9a7cd8' : '#6b4bb8'
                             opacity: 0.45
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             visible: parent.span < 100
                             // V20.9: an image is left in the scan unless hiding is switched on
                             text: (modelData.hidden ? qsTr("image of %1 (hidden)") : qsTr("image? of %1")).arg(modelData.of.toFixed(3))
@@ -1076,7 +1076,7 @@ Item {
                             color: root.darkUi ? '#e0569a' : '#b02a74'
                             opacity: 0.5
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             visible: parent.span < 100
                             text: qsTr("dongle product (-%1 dB at -%2 dB gain)").arg(modelData.delta.toFixed(0)).arg(modelData.drop.toFixed(0))
                             color: root.darkUi ? '#e0569a' : '#b02a74'
@@ -1109,8 +1109,24 @@ Item {
                         visible: span > 0 && modelData.mhz >= axisX.min && modelData.mhz <= axisX.max
                         x: span > 0 ? (modelData.mhz - axisX.min) / span * ownMarks.width : 0
                         height: ownMarks.height
-                        Rectangle { width: 2; x: -1; height: parent.height; color: '#43b05c'; opacity: 0.8 }
-                        Text {
+                        // W-10: many of them side by side would cover the curve (and green also means "free"):
+                        // closer than 14 px to another one they are short ticks at the top edge
+                        property real nearest: {
+                            var best = Infinity, list = root.ownFrequencies;
+                            for (var i = 0; i < list.length; i++)
+                                if (i !== index)
+                                    best = Math.min(best, Math.abs(list[i].mhz - modelData.mhz));
+                            return best;
+                        }
+                        property bool crowded: span > 0 && nearest / span * ownMarks.width < 14
+                        Rectangle {
+                            objectName: 'ownLine'
+                            width: 2; x: -1; height: parent.crowded ? 12 : parent.height
+                            color: '#43b05c'; opacity: 0.8
+                        }
+                        Text { textFormat: Text.PlainText
+                            objectName: 'ownName'
+                            visible: !parent.crowded
                             text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
                             color: root.darkUi ? '#43b05c' : '#1d7a35'
                             font.pointSize: tsz.pt(9)
@@ -1173,7 +1189,7 @@ Item {
                     radius: 3
                     color: colours.card
                     border.color: colours.threshold
-                    Label {
+                    Label { textFormat: Text.PlainText
                         id: tagLabel
                         anchors.centerIn: parent
                         text: root.thresholdLevel.toFixed(0)
@@ -1240,7 +1256,7 @@ Item {
                             color: parent.kept ? '#ff9d2e' : '#c8913a'
                             opacity: parent.kept ? 0.8 : 0.9
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             visible: parent.kept && parent.span <= spurMarks.fullLineSpan
                             // V20.9: a strong narrow carrier on the spur grid is not hidden
                             text: parent.kept
@@ -1308,7 +1324,7 @@ Item {
                             property string key: modelData.key
                             spacing: 8
                             Rectangle { width: 14; height: 8; radius: 1; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
-                            Label { text: modelData.text; color: colours.muted; font.pointSize: tsz.pt(9) }
+                            Label { textFormat: Text.PlainText; text: modelData.text; color: colours.muted; font.pointSize: tsz.pt(9) }
                         }
                     }
                 }
@@ -1369,7 +1385,7 @@ Item {
                                 }
                             }
                         }
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
@@ -1377,7 +1393,7 @@ Item {
                             font.pixelSize: tsz.pt(18)
                             text: qsTr("No scan yet")
                         }
-                        Label {
+                        Label { textFormat: Text.PlainText
                             objectName: 'emptyHint'
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
@@ -1451,7 +1467,7 @@ Item {
                         radius: 3
                         color: colours.raised
                         border.color: colours.marker
-                        Label {
+                        Label { textFormat: Text.PlainText
                             id: flag
                             anchors.centerIn: parent
                             text: 'M' + (index + 1)
@@ -1478,14 +1494,14 @@ Item {
                     anchors.centerIn: parent
                     Repeater {
                         model: root.markers
-                        Label {
+                        Label { textFormat: Text.PlainText
                             objectName: 'markerRow'
                             text: root.markerText(index, modelData)
                             font.family: colours.mono; font.pointSize: tsz.pt(9)
                             color: colours.marker
                         }
                     }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         objectName: 'markerDelta'
                         readonly property int n: root.markers.length
                         visible: n >= 2
@@ -1521,8 +1537,8 @@ Item {
                 Column {
                     id: plaque
                     anchors.centerIn: parent
-                    Label { text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: tsz.pt(9) }
-                    Label {
+                    Label { textFormat: Text.PlainText; text: crosshair.dataValue.x.toFixed(3) + ' ' + qsTr("MHz"); font.family: colours.mono; font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText
                         readonly property int channel: root.tvChannelAt(crosshair.dataValue.x)
                         visible: channel > 0
                         text: qsTr("TV %1").arg(channel)
@@ -1530,8 +1546,8 @@ Item {
                         font.pointSize: tsz.pt(9)
                         color: colours.muted
                     }
-                    Label { text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: tsz.pt(9); color: root.accent }
-                    Label {
+                    Label { textFormat: Text.PlainText; text: crosshair.dataValue.y.toFixed(1) + ' dBFS/Hz'; font.family: colours.mono; font.pointSize: tsz.pt(9); color: root.accent }
+                    Label { textFormat: Text.PlainText
                         objectName: 'floorLine'
                         // the level over the median of the scan chosen
                         readonly property real floorDb: root.activeSpectrum && crosshair.dataValue.x > 0
@@ -1544,7 +1560,7 @@ Item {
                     }
                     Repeater {
                         model: crosshair.dataValue.x > 0 ? root.cursorOtherLevels() : []
-                        Label {
+                        Label { textFormat: Text.PlainText
                             objectName: 'otherLevel'
                             text: modelData.name + '  ' + modelData.y.toFixed(1) + ' dBFS/Hz'
                             font.family: colours.mono
@@ -1552,7 +1568,7 @@ Item {
                             color: colours.muted
                         }
                     }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         objectName: 'tilePeakLine'
                         // V23.6: one tile read the point this much louder than the average of the tiles
                         readonly property point tp: root.activeSpectrum && cursorPlaque.visible
@@ -1572,12 +1588,12 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             color: parent.r ? parent.r.color : 'transparent'
                         }
-                        Label {
+                        Label { textFormat: Text.PlainText
                             text: parent.r ? root.country + ': ' + ruleNames.of(parent.r.status, parent.r.label) : ''
                             font.pointSize: tsz.pt(9)
                         }
                     }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         // a mark of a spur within 4 px of the cursor (a kept one has no text in a wide view)
                         readonly property var spur: {
                             var f = crosshair.dataValue.x, all = root.spurMarkModel();
@@ -1740,7 +1756,7 @@ Item {
               objectName: modelData.tick ? 'intermittentLegend' : ''
               spacing: 6
               Rectangle { width: modelData.tick ? 2 : 14; height: modelData.tick ? 12 : 3; color: modelData.c; anchors.verticalCenter: parent.verticalCenter }
-              Label {
+              Label { textFormat: Text.PlainText
                 text: modelData.t
                 font.pointSize: tsz.pt(9)
                 color: colours.muted

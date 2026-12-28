@@ -29,13 +29,13 @@ Item {
             width: 26; height: 26; radius: 13
             color: "#2563eb"
             Layout.alignment: Qt.AlignTop
-            Text { anchors.centerIn: parent; text: number; color: "#ffffff"; font.bold: true }
+            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: number; color: "#ffffff"; font.bold: true }
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Label { Layout.fillWidth: true; text: head; font.bold: true; wrapMode: Text.Wrap }
-            Label { Layout.fillWidth: true; text: line; opacity: 0.75; font.pointSize: tsz.pt(9); wrapMode: Text.Wrap }
+            Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: head; font.bold: true; wrapMode: Text.Wrap }
+            Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: line; opacity: 0.75; font.pointSize: tsz.pt(9); wrapMode: Text.Wrap }
         }
         Row { id: holder; spacing: 6 }
     }
@@ -52,7 +52,7 @@ Item {
             id: body
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
             spacing: 14
-            Label { text: qsTr("The first scan in three steps"); font.bold: true; font.pointSize: tsz.pt(13) }
+            Label { textFormat: Text.PlainText; text: qsTr("The first scan in three steps"); font.bold: true; font.pointSize: tsz.pt(13) }
             Step {
                 number: 1
                 head: root.receiver ? qsTr("Receiver connected") : qsTr("Plug the receiver in")

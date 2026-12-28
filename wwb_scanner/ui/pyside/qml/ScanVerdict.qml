@@ -59,7 +59,7 @@ Item {
         Rectangle {
             width: 18; height: 18; radius: 9
             color: root.tone
-            Text {
+            Text { textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: root.kind === 'gaps' ? '\u2715' : root.kind === 'remarks' ? '!'
                       : root.kind === 'clean' ? '\u2713' : 'i'
@@ -68,7 +68,7 @@ Item {
                 font.pointSize: tsz.pt(9)
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             id: verdictLabel
             objectName: 'verdictText'
             text: root.verdict
@@ -78,7 +78,7 @@ Item {
             Layout.fillWidth: true
             Layout.maximumWidth: implicitWidth + 1
         }
-        Label {
+        Label { textFormat: Text.PlainText
             id: shareLabel
             objectName: 'verdictShare'
             // how much of the asked range a stopped scan did measure: from the points, never guessed
@@ -89,7 +89,7 @@ Item {
             color: root.tone
             font.pointSize: tsz.pt(9)
         }
-        Label {
+        Label { textFormat: Text.PlainText
             id: whenLabel
             objectName: 'verdictWhen'
             text: root.when

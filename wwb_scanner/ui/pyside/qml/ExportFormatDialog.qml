@@ -58,6 +58,8 @@ AppDialog {
     }
     closePolicy: Popup.CloseOnEscape
 
+    property alias offsetField: offsetBox
+
     // the last format is remembered
     WwbSettings {
         id: remembered
@@ -70,7 +72,7 @@ AppDialog {
 
     contentItem: ColumnLayout {
         spacing: 8
-        Label {
+        Label { textFormat: Text.PlainText
             text: qsTr("Format for coordination")
             font.bold: true
         }
@@ -89,7 +91,7 @@ AppDialog {
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.topMargin: 8
             text: qsTr("Raw data for analysis")
             font.bold: true
@@ -100,15 +102,14 @@ AppDialog {
         }
         RowLayout {
             spacing: 8
-            Label {
+            Label { textFormat: Text.PlainText
                 text: qsTr("Level correction for WWB, dB")
             }
-            SpinBox {
+            IntBox {
                 id: offsetBox
                 objectName: 'levelOffset'
                 from: -100
                 to: 100
-                editable: true
                 value: root.levelOffset
                 Accessible.name: qsTr("Level correction for WWB, dB")
                 onValueModified: {
@@ -117,6 +118,18 @@ AppDialog {
                 }
             }
         }
+        // W-3: the correction stays from the last export, perhaps another event: said before the file is written
+        Label { textFormat: Text.PlainText
+            objectName: 'levelOffsetNote'
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: colours.warning
+            visible: root.levelOffset !== 0
+            text: ['sdb3', 'sdb2', 'sdb', 'csv'].some(function(k) { return root.coordFormats.some(
+                      function(f) { return f.key === k && f.filter === root.selected }) })
+                  ? qsTr("The levels in this file will be shifted by %1 dB").arg(root.levelOffset)
+                  : qsTr("The level correction is not used for this format")
+        }
         Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: 4
@@ -124,7 +137,7 @@ AppDialog {
             radius: 4
             color: colours.bg
             border.color: colours.line
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'exportSummary'
                 anchors.fill: parent
                 anchors.leftMargin: 10

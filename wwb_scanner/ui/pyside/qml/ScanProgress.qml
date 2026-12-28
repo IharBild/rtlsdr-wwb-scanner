@@ -26,7 +26,7 @@ Item {
         anchors.verticalCenter: words.verticalCenter
         color: colours.accent
     }
-    Label {
+    Label { textFormat: Text.PlainText
         id: words
         objectName: 'scanProgressText'
         x: dot.x + 16

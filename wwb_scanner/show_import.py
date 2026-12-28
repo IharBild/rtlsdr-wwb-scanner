@@ -79,18 +79,24 @@ def _pool(root):
 def _spacing(root):
     """The strictest of the spacings of the profiles in the file (kHz), or None."""
     best = None
-    for node in root.iter('compatibility_profile_settings'):
-        for s in node.iter('spacing'):
-            unit = (s.get('freq_units') or 'KHz').lower()
-            if unit != 'khz':
+    found, todo = [], [(root, False)]           # one walk: nested settings must not be read again and again (S-3)
+    while todo:
+        node, inside = todo.pop()
+        inside = inside or node.tag == 'compatibility_profile_settings'
+        if inside and node.tag == 'spacing':
+            found.append(node)
+        todo.extend((child, inside) for child in node)
+    for s in found:
+        unit = (s.get('freq_units') or 'KHz').lower()
+        if unit != 'khz':
+            continue
+        for key in SPACING_KEYS:
+            try:
+                value = int(float(s.findtext(key)))
+            except (TypeError, ValueError):
                 continue
-            for key in SPACING_KEYS:
-                try:
-                    value = int(float(s.findtext(key)))
-                except (TypeError, ValueError):
-                    continue
-                best = best or dict.fromkeys(SPACING_KEYS, 0)
-                best[key] = max(best[key], value)
+            best = best or dict.fromkeys(SPACING_KEYS, 0)
+            best[key] = max(best[key], value)
     return best
 
 

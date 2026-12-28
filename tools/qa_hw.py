@@ -163,7 +163,7 @@ def check_environment(args):
                 result('E2', 'PASS', 'версия pyrtlsdr', '%s, DLL с rtlsdr_set_dithering (scanner-v7+)' % v)
             else:
                 result('E2', 'WARN', 'версия pyrtlsdr', '%s: нужна DLL с rtlsdr_set_dithering - '
-                       'drivers\\rtlsdr-scanner-v8\\install_dll.py' % v)
+                       'drivers\\rtlsdr-scanner-v10\\install_dll.py' % v)
         else:
             result('E2', 'PASS', 'версия pyrtlsdr', v)
     except ValueError:

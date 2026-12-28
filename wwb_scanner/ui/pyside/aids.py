@@ -54,6 +54,8 @@ def _local(address):
     url = QtCore.QUrl(address)
     return url.toLocalFile() if url.isLocalFile() else str(address)
 
+MAX_SHOWN_RANGES = 500      # free ranges listed and painted in the window (audit P-2)
+
 
 class ScanAids(QtCore.QObject):
     @Slot(str, result='QVariantList')
@@ -143,14 +145,15 @@ class ScanAids(QtCore.QObject):
             return i18n.translate_message('Choose a scan on the graph first.')
         path = _local(address)
         if not path.lower().endswith(('.txt', '.csv', '.ils', '.fxl')):
-            path += next((e for e in ('.ils', '.fxl') if '*' + e in name_filter), '.txt')
+            # the dialog asked about the name without our extension: a file that has it is not replaced (W-8)
+            path = atomic.unused_path(path + next((e for e in ('.ils', '.fxl') if '*' + e in name_filter), '.txt'))
         kind = os.path.splitext(path)[1].lower()
         try:
             freqs, levels = _points(spectrum)
             unreliable, _weak = coordination.sensitivity_marks(spectrum)
             rules = bands.regions(country) if country else []
             ranges = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
-                                              unreliable, rules)
+                                              unreliable, rules, coordination.calibrated_floor(spectrum))
             if kind in ('.ils', '.fxl'):
                 found = wwb_lists.allowed_khz(ranges)
             else:
@@ -161,7 +164,11 @@ class ScanAids(QtCore.QObject):
                 name = os.path.splitext(os.path.basename(path))[0]
                 text, count = wwb_lists.ils_text(found, name), len(found)
             elif kind == '.fxl':
-                out = wwb_lists.excluded_khz(found, int(round(min(freqs) * 1000)), int(round(max(freqs) * 1000)))
+                # all that was asked for, also what a stopped scan did not read: not measured is not free (W-2)
+                asked = scan_summary.requested_ranges(spectrum)
+                lo = min([min(freqs)] + [r[0] for r in asked])
+                hi = max([max(freqs)] + [r[1] for r in asked])
+                out = wwb_lists.excluded_khz(found, int(round(lo * 1000)), int(round(hi * 1000)))
                 text, count = wwb_lists.fxl_text(out), len(out)
             else:
                 text, count = coordination.free_list_text(found), len(found)
@@ -181,10 +188,18 @@ class ScanAids(QtCore.QObject):
         spectrum = _scan(spectrum)
         if spectrum is None:
             return None
-        return coordination.suggest_threshold(*_points(spectrum))
+        return coordination.suggest_threshold(*_points(spectrum), cal_floor=coordination.calibrated_floor(spectrum))
 
     @Slot('QVariant', float, float, str, str, result=str)
     def report(self, spectrum, threshold, min_width_khz, country, own_text):
+        return self._report(spectrum, threshold, min_width_khz, country, own_text, MAX_SHOWN_RANGES)
+
+    @Slot('QVariant', float, float, str, str, result=str)
+    def fullReport(self, spectrum, threshold, min_width_khz, country, own_text):
+        """The report with every free range (Copy)."""
+        return self._report(spectrum, threshold, min_width_khz, country, own_text, None)
+
+    def _report(self, spectrum, threshold, min_width_khz, country, own_text, max_ranges):
         spectrum = _scan(spectrum)
         if spectrum is None:
             return i18n.translate_message('Choose a scan on the graph first.')
@@ -195,7 +210,8 @@ class ScanAids(QtCore.QObject):
             labels = {r['status']: i18n.window_text(bands.STATUS[r['status']][0]) for r in rules}
             text = coordination.report(
                 freqs, levels, threshold, min_width_khz / 1000., unreliable, rules,
-                coordination.parse_frequencies(own_text)[0], labels, weak)
+                coordination.parse_frequencies(own_text)[0], labels, weak,
+                coordination.calibrated_floor(spectrum), max_ranges)
         except Exception as exc:
             logger.exception('free ranges')
             return 'Free ranges: %s' % exc
@@ -213,8 +229,11 @@ class ScanAids(QtCore.QObject):
             unreliable, _weak = coordination.sensitivity_marks(spectrum)
             rules = bands.regions(country) if country else []
             got = coordination.free_ranges(freqs, levels, threshold, min_width_khz / 1000.,
-                                           unreliable, rules)
-            return [[float(r['lo']), float(r['hi'])] for r in got['free']]
+                                           unreliable, rules, coordination.calibrated_floor(spectrum))
+            spans = [[float(r['lo']), float(r['hi'])] for r in got['free']]
+            # P-2: the widest ones are painted. A free range left out looks occupied, never the other way
+            widest = sorted(spans, key=lambda s: s[0] - s[1])[:MAX_SHOWN_RANGES]
+            return sorted(widest)
         except Exception:
             logger.exception('free spans')
             return []
