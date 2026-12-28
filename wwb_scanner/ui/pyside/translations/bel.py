@@ -211,6 +211,7 @@ CATALOG = {
     'Click for the whole message': 'Пстрыкніце, каб адкрыць паведамленне цалкам',
     'Last message': 'Апошняе паведамленне',
     'Clear the status line': 'Ачысціць радок стану',
+    'Working with the session file...': 'Праца з файлам сесіі...',
     'Save session': 'Захаваць сесію',
     'The session holds the %1 scan(s) that are on the graph now.': 'У сесію ўвойдуць сканы, якія цяпер на графіку: %1.',
     'Venue': 'Месца',

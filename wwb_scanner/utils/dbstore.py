@@ -516,12 +516,14 @@ class DBStore(object):
             data['marks'] = marks
         sd = data.pop('sample_data', None)
         points = getattr(sd, 'data', sd)
-        self._counts = sd.counts_if_weighted() if hasattr(sd, 'counts_if_weighted') else None
-        self._peak = sd.peak_if_recorded() if hasattr(sd, 'peak_if_recorded') else None
+        counts = sd.counts_if_weighted() if hasattr(sd, 'counts_if_weighted') else None
+        peak = sd.peak_if_recorded() if hasattr(sd, 'peak_if_recorded') else None
         # V22.9 (external audit P3-03): number, points file and record under
         # one lock, with the index as it is on disk now
         with self.scan_db.lock:
             self.scan_db.refresh()
+            # under the lock: a session saved in the background writes through the same store (P-1)
+            self._counts, self._peak = counts, peak
             return self._add_scan_locked(spectrum, data, points)
     def _add_scan_locked(self, spectrum, data, points):
         table = self.scan_db.table('scans_performed')

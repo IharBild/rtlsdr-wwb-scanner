@@ -211,6 +211,7 @@ CATALOG = {
     'Click for the whole message': 'Kliknij, aby zobaczyć cały komunikat',
     'Last message': 'Ostatni komunikat',
     'Clear the status line': 'Wyczyść pasek stanu',
+    'Working with the session file...': 'Praca z plikiem sesji...',
     'Save session': 'Zapisz sesję',
     'The session holds the %1 scan(s) that are on the graph now.': 'W sesji znajdą się skany, które są teraz na wykresie: %1.',
     'Venue': 'Miejsce',

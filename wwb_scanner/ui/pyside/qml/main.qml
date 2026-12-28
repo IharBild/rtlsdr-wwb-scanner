@@ -911,6 +911,33 @@ ApplicationWindow {
     SessionFiles {
         id: sessionFiles
         objectName: 'sessionFiles'
+        onSaved: function(res) {
+            if (!res.ok)
+                window.sessionProblem(res.text);
+        }
+        onOpened: function(res) {
+            window.showSession(res);
+            if (res.ok) {
+                sessionVenue.text = res.venue;      // the next save starts from this card
+                sessionNotes.text = res.notes;
+            } else {
+                window.sessionProblem(res.text);
+            }
+        }
+    }
+
+    Popup {
+        objectName: 'sessionBusy'
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        visible: sessionFiles.busy
+        anchors.centerIn: Overlay.overlay
+        padding: 20
+        RowLayout {
+            spacing: 12
+            BusyIndicator { running: sessionFiles.busy }
+            Label { textFormat: Text.PlainText; text: qsTr("Working with the session file...") }
+        }
     }
 
     function sessionProblem(text) {
@@ -936,6 +963,10 @@ ApplicationWindow {
     // W-11: scans made now that are in no session and no file are not thrown away without a word
     property bool closeConfirmed: false
     onClosing: function(close) {
+        if (sessionFiles.busy) {
+            close.accepted = false;        // the file and the history are being written
+            return;
+        }
         if (closeConfirmed)
             return;
         var n = sessionFiles.unsavedCount(chartWrapper.sessionSpectra());
@@ -993,6 +1024,21 @@ ApplicationWindow {
 
     // returns {ok, text}; the window calls it from the file dialog
     function saveSessionTo(url, venue, notes) {
+        var what = sessionToSave(url);
+        return what.ok ? sessionFiles.save(what.spectra, venue, notes, what.target) : what;
+    }
+    // the file dialogs use these two (P-1): the window does not stand while the disk writes
+    function saveSessionInBackground(url, venue, notes) {
+        var what = sessionToSave(url);
+        if (what.ok)
+            sessionFiles.saveInBackground(what.spectra, venue, notes, what.target);
+        else
+            sessionProblem(what.text);
+    }
+    function openSessionInBackground(url) {
+        sessionFiles.openInBackground(Qt.resolvedUrl(url));
+    }
+    function sessionToSave(url) {
         if (chartWrapper.hasRunningScan())
             return {'ok': false, 'text': qsTr("a scan is still running")};
         var spectra = chartWrapper.sessionSpectra();
@@ -1001,12 +1047,14 @@ ApplicationWindow {
         var target = Qt.resolvedUrl(withSessionExtension(url));
         if (withSessionExtension(url) !== String(url))
             target = sessionFiles.unusedName(target);      // a file of that name is not replaced (W-8)
-        return sessionFiles.save(spectra, venue, notes, target);
+        return {'ok': true, 'spectra': spectra, 'target': target};
     }
 
     // returns {ok, text, venue, notes, eids}; shows the scans on the graph
     function openSessionFrom(url) {
-        var res = sessionFiles.open(Qt.resolvedUrl(url));
+        return showSession(sessionFiles.open(Qt.resolvedUrl(url)));
+    }
+    function showSession(res) {
         if (!res.ok)
             return res;
         chartWrapper.openFromHistory(res.eids);
@@ -1038,6 +1086,7 @@ ApplicationWindow {
             Label { textFormat: Text.PlainText; text: qsTr("Venue") }
             TextField {
                 id: sessionVenue
+                objectName: 'sessionVenue'
                 Layout.fillWidth: true
                 selectByMouse: true
             }
@@ -1065,7 +1114,7 @@ ApplicationWindow {
             property alias sessionFolder: sessionSaveFile.folder
         }
         onAccepted: {
-            window.saveSessionTo(sessionSaveFile.fileUrl, sessionVenue.text, sessionNotes.text);
+            window.saveSessionInBackground(sessionSaveFile.fileUrl, sessionVenue.text, sessionNotes.text);
             sessionSaveFile.close();
         }
         onRejected: sessionSaveFile.close()
@@ -1080,11 +1129,7 @@ ApplicationWindow {
             property alias sessionFolder: sessionOpenDialog.folder
         }
         onAccepted: {
-            var res = window.openSessionFrom(sessionOpenDialog.fileUrl);
-            if (res.ok) {
-                sessionVenue.text = res.venue;      // the next save starts from this card
-                sessionNotes.text = res.notes;
-            }
+            window.openSessionInBackground(sessionOpenDialog.fileUrl);
             sessionOpenDialog.close();
         }
         onRejected: sessionOpenDialog.close()
