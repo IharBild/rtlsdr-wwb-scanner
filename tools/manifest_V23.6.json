@@ -149,7 +149,7 @@
   "ui/pyside/qml/compat/WwbCompat/WwbFileDialog.qml": "b707ec2a01b5573c01c22759beb642e7e713acb9e4c912051bc492081cfe21ee",
   "ui/pyside/qml/compat/WwbCompat/WwbSettings.qml": "061f421950eeb36969b2d6399021de8806452b4a014f5b3d0e9bb25847e43d79",
   "ui/pyside/qml/compat/WwbCompat/qmldir": "ad3fc5b928ee1e614967a65626d486b11971feb8affdeb70ba33f2e75ee04184",
-  "ui/pyside/qml/main.qml": "302b82f31aaa81dff079dfbb9297906402559bca8d03dea61209b5027a2a7ec1",
+  "ui/pyside/qml/main.qml": "b1e1612b99799e86e8e9dd0a61b830f93d69f436a8642cab2f577ff9e62139a4",
   "ui/pyside/qt.py": "c0739fd4bc161ccd165fafbee1c12e5056f9a1d32d02e0ea1a4d41543a7f261a",
   "ui/pyside/scanner.py": "e792a8ff3cf863a4ba2fde68c8351b76544803ea39d485444021d0550ebe0fa1",
   "ui/pyside/single_instance.py": "62122635e8f56f37a902209d86b02eef153368231f0493872daa0aa7e72e1927",

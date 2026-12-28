@@ -1222,11 +1222,13 @@ ApplicationWindow {
             width: parent.width
             spacing: 10
             Label {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("The program can install the WinUSB driver for the dongle now. Windows asks for administrator rights. This is needed once on each computer.")
             }
             Label {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("What changes: the driver of the receiver interface of the dongle is replaced (TV programs will no longer see it), and a certificate made on this computer for this driver is added to the trusted certificates of Windows.")
