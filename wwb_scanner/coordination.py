@@ -26,6 +26,7 @@ TV_RASTERS = ((470., 694., 8.), (470., 608., 6.))      # (first, last MHz, chann
 OWN_HALF_WIDTH_MHZ = 0.1    # an own channel: +-100 kHz around its frequency
 MAX_OWN = 200
 LISTED_SPANS = 8
+MAX_LINE = 1024             # a longer line of own frequencies is not read (audit S-3)
 LIST_STEP_MHZ = 0.025       # the tuning step of the frequencies written for WWB
 DEAF_DB = 10.               # this much lost sensitivity: not counted (the scan warns from here)
 
@@ -42,6 +43,9 @@ def parse_frequencies(text):
     for line in str(text or '').splitlines():
         s = line.strip()
         if not s or s.startswith('#'):
+            continue
+        if len(s) > MAX_LINE:       # the expression below takes quadratic time on such a line
+            bad.append(s[:60] + '...')
             continue
         m = None if _SPLIT.match(s) else _LINE.match(s)
         f = float(m.group(1).replace(',', '.')) if m else float('nan')
@@ -172,6 +176,10 @@ def free_ranges(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=
         quiet = have & (y < threshold) & ~deaf & ~tv
     for a, b in _runs(f, quiet & ~forbidden, step, keys=status):
         lo, hi = f[a] - step / 2., f[b] + step / 2.
+        if a:                           # a nearer neighbour (a finer part of an imported scan): half way to it (F-6)
+            lo = max(lo, (f[a - 1] + f[a]) / 2.)
+        if b + 1 < f.size:
+            hi = min(hi, (f[b] + f[b + 1]) / 2.)
         for r in regions:               # not across the border of a rule
             if r['lo'] <= f[a] < r['hi']:
                 lo = max(lo, r['lo'])
@@ -210,6 +218,13 @@ def free_list_text(frequencies):
     return ''.join('%.3f\n' % f for f in frequencies)
 
 
+def _gap_in(f, lo, hi, step):
+    """True when points are missing from the grid ``f`` (sorted) somewhere in lo..hi (F-2)."""
+    a, b = np.searchsorted(f, lo, 'right'), np.searchsorted(f, hi, 'left')
+    d = np.diff(f[max(a - 1, 0):b + 1])
+    return bool(d.size) and float(d.max()) > 1.5 * step
+
+
 def check_frequencies(freqs, levels, threshold, frequencies, unreliable=(),
                       half_width=OWN_HALF_WIDTH_MHZ, cal_floor=None):
     """For every own frequency: dict(mhz, name, state, over). state 'above':
@@ -229,7 +244,8 @@ def check_frequencies(freqs, levels, threshold, frequencies, unreliable=(),
         top = float(y[seen].max()) if seen.any() else None
         if top is not None and top >= threshold:
             state = 'above'
-        elif seen.sum() >= need and not (near & (deaf | ~have)).any():
+        elif seen.sum() >= need and not (near & (deaf | ~have)).any() \
+                and not _gap_in(f, mhz - half_width, mhz + half_width, step):
             state = 'tv' if any(lo <= mhz + half_width and hi >= mhz - half_width for lo, hi in tv) else 'below'
         else:
             state = 'unknown'
