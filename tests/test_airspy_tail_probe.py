@@ -84,6 +84,17 @@ def test_on_the_stand_in_of_libairspy(stale):
     assert max(res.tails) >= (stale - 1) * 65536
 
 
+def test_late_buffers_are_not_thrown_away_by_the_measurement():
+    """The program drops the buffers queued during a pause (C-2); the tool has to see them: on a slow computer
+    every buffer is late and no old sample was left to measure (CI, macOS Intel, 28.12.2026)."""
+    from fake_airspy import FakeAirspyLib
+    rx = probe.open_raw(FakeAirspyLib())
+    try:
+        assert rx.late_after == float('inf')
+    finally:
+        rx.close()
+
+
 def test_recommendation_is_the_longest_tail_and_a_buffer_on_top():
     assert probe.recommended([0, 65536, 115000]) == 3
     assert probe.recommended([0, 0]) == 1

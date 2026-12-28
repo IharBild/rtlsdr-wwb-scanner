@@ -276,6 +276,18 @@ def _steps_info(gain_cal, sample_rate):
     return {'stepsState': state, 'stepsText': ' \u00b7 '.join(parts), 'stepsTip': tip}
 
 
+def _ppm_info():
+    """The saved frequency correction of the active receiver (scanner/cell_ppm.py)."""
+    from wwb_scanner.scanner import cell_ppm
+    saved = cell_ppm.load()
+    if saved is None:
+        return {'ppmState': 'none', 'ppmText': 'not measured - frequencies are not corrected'}
+    day = saved['measured']
+    if len(day) == 10 and day[4] == day[7] == '-':
+        day = '%s.%s.%s' % (day[8:], day[5:7], day[:4])
+    return {'ppmState': 'ok', 'ppmText': ' \u00b7 '.join(p for p in (day, '%+.2f ppm' % saved['correction']) if p)}
+
+
 MAX_PASSES = 20
 
 
@@ -311,6 +323,7 @@ class ScannerInterface(GenericQObject):
         self._gain_calibrating = False      # V20.5
         self._scale_checking = False        # V23.2: the FM check of the frequency scale
         self._scale_text = ''
+        self._scale_kind = ''        # whose text it is: 'fm' or 'ppm'
         self._scale_thread = None
         self._scale_scanner = None
         self._rechecking = False            # V23.6: the narrow re-read of candidates
@@ -389,6 +402,9 @@ class ScannerInterface(GenericQObject):
         if value == self._running:
             return
         self._running = value
+        if not value and getattr(self, '_dongle_waits', False) and self._deviceInfo is not None:
+            self._dongle_waits = False
+            self._use_dongle(self._deviceInfo)      # a dongle chosen while the scan ran (D-3)
         self._n_running.emit()
         self.scannerRunState.emit(value)
     running = Property(bool, _g_running, _s_running, notify='_n_running')
@@ -414,17 +430,23 @@ class ScannerInterface(GenericQObject):
         if changed:
             self._follow_receiver()
         if changed and value is not None:
-            # V22.4: the calibrations shown and used are those of this dongle
-            serial = getattr(value, 'device_serial', None)
-            if serial is not None and not self.running:
-                try:
-                    from wwb_scanner import dongles
-                    dongles.use(serial, getattr(value, 'tuner_type', None),
-                                getattr(value, 'model', None) or None,
-                                profile=_profile_key(value))
-                except Exception:
-                    logger.exception('dongle %r', serial)
-                self.calibrationChanged.emit()
+            self._dongle_waits = self.running       # the running scan keeps its own calibrations
+            if not self.running:
+                self._use_dongle(value)
+
+    def _use_dongle(self, value):
+        # V22.4: the calibrations shown and used are those of this dongle
+        serial = getattr(value, 'device_serial', None)
+        if serial is None:
+            return
+        try:
+            from wwb_scanner import dongles
+            dongles.use(serial, getattr(value, 'tuner_type', None),
+                        getattr(value, 'model', None) or None,
+                        profile=_profile_key(value))
+        except Exception:
+            logger.exception('dongle %r', serial)
+        self.calibrationChanged.emit()
     deviceInfo = Property(QtCore.QObject, _g_deviceInfo, _s_deviceInfo, notify=_n_deviceInfo)
 
     def _g_gain(self): return self._gain
@@ -619,17 +641,18 @@ class ScannerInterface(GenericQObject):
             serial = dongles.active() if other is None else other[1]
             if other is not None:
                 from wwb_scanner.receivers.profile import get_profile
-                text = 'Calibrations of the %s %s' % (get_profile(other[0]).name,
-                                                      serial or '(no serial number)')
+                parts = (get_profile(other[0]).name, serial or '(no serial number)')
+                name, text = '%s %s' % parts, 'Calibrations of the %s %s' % parts
             else:
                 # V22.15: the model of the RTL-SDR after its serial number
                 model = models.SHORT_NAMES.get(dongles.active_model())
-                text = 'Calibrations of the dongle %s%s' % (
-                    serial or '(no serial number)', ', %s' % model if model else '')
-            out['dongleText'] = (text
-                                 if serial is not None else 'No dongle seen yet')
+                parts = (serial or '(no serial number)', ', %s' % model if model else '')
+                name, text = '%s%s' % parts, 'Calibrations of the dongle %s%s' % parts
+            if serial is None:
+                text = name = 'No dongle seen yet'
+            out.update(dongleText=text, dongleName=name)       # name: next to the title of the block
         except Exception as exc:
-            out['dongleText'] = 'dongle: %s' % exc
+            out['dongleText'] = out['dongleName'] = 'dongle: %s' % exc
         try:
             out.update(_floor_info(cleanup, self.gain, sr, self._effective_window(), self._tile_period()))
         except Exception as exc:
@@ -643,6 +666,10 @@ class ScannerInterface(GenericQObject):
                 out.update(_steps_info(gain_cal, sr))
         except Exception as exc:
             out.update(stepsState='warn', stepsText='can not be read: %s' % exc, stepsTip='')
+        try:
+            out.update(_ppm_info())
+        except Exception as exc:
+            out.update(ppmState='warn', ppmText='can not be read: %s' % exc)
         # V23.1: the window shows these texts in its language
         from wwb_scanner.ui.pyside import i18n
         return {k: (i18n.translate_message(v) if isinstance(v, str) else v) for k, v in out.items()}
@@ -652,7 +679,8 @@ class ScannerInterface(GenericQObject):
         """V23: a gain with its unit; ``driver``: of the chosen device."""
         from wwb_scanner.receivers.profile import get_profile
         from wwb_scanner.ui.pyside import i18n
-        return i18n.with_units(get_profile('airspy_mini' if driver == 'airspy' else None).gain_text(gain))
+        return i18n.with_units(i18n.translate_message(
+            get_profile('airspy_mini' if driver == 'airspy' else None).gain_text(gain)))
 
     @Slot(bool, result='QVariantList')
     def suggestGain(self, auto_gain):
@@ -682,6 +710,8 @@ class ScannerInterface(GenericQObject):
     scaleChecking = Property(bool, _g_scaleChecking, notify=_n_scaleCheck)
     def _g_scaleCheckText(self): return self._scale_text
     scaleCheckText = Property(str, _g_scaleCheckText, notify=_n_scaleCheck)
+    def _g_scaleCheckKind(self): return self._scale_kind
+    scaleCheckKind = Property(str, _g_scaleCheckKind, notify=_n_scaleCheck)
 
     @Slot()
     def checkFrequencyScale(self):
@@ -691,6 +721,7 @@ class ScannerInterface(GenericQObject):
         from wwb_scanner.ui.pyside import i18n
         if self.running or self._scale_checking or self._rechecking:
             return
+        self._scale_kind = 'fm'
         why = self.start_problem()
         if why:
             logging.getLogger('wwb_scanner.ui').error(why)
@@ -719,6 +750,7 @@ class ScannerInterface(GenericQObject):
         from wwb_scanner.ui.pyside import i18n
         if self.running or self._scale_checking or self._rechecking:
             return
+        self._scale_kind = 'ppm'
         why = self.start_problem()
         if why:
             logging.getLogger('wwb_scanner.ui').error(why)

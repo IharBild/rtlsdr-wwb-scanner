@@ -108,21 +108,23 @@ win.setWidth(1920); win.setHeight(1030); pump(0.8)
 si = [o for o in win.findChildren(QtCore.QObject)
       if o.metaObject().indexOfMethod('measureFrequencyError()') >= 0][0]
 js('scanControlsDialog.open()'); pump(1.2)
+def ppm(t, checking):
+    si._scale_kind = 'ppm'; si._set_scale_text(t, checking)
 text = i18n.translate_message('Frequency error +0.19 ppm from 4 cells (spread 0.36 ppm). '
                               'Saved for this dongle: correction +0 ppm.', 'rus')
-si._set_scale_text(text, False); pump(0.8)
-label = named('checkScaleLabel')[0]
+ppm(text, False); pump(0.8)
+label = named('ppmLabel')[0]
 assert label.isVisible() and label.property('text') == text and not label.property('truncated')
 s = named('scanSettingsScroller')[0]
 assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
 other = i18n.translate_message('Frequency error not measured: the cells do not agree (0.15, 6.34 ppm). '
                                'Let the dongle warm up and measure again.', 'rus')
-si._set_scale_text(other, False); pump(0.8)
+ppm(other, False); pump(0.8)
 assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
-# the line "Gain now" makes room for the result, and comes back without one
-assert not named('suggestGainLabel')[0].isVisible()
-si._set_scale_text('', False); pump(0.5)
-assert named('suggestGainLabel')[0].isVisible()
+# 27.12.2026: every result has a row of its own; without a new result the row says what is saved
+ppm('', False); pump(0.5)
+assert label.isVisible() and label.property('text') == i18n.translate_message('not measured - frequencies are not corrected')
+assert named('suggestGainLabel')[0].isVisible() and named('checkScaleLabel')[0].isVisible()
 print('child ok', flush=True)
 '''
 
@@ -140,25 +142,22 @@ win.setWidth(1920); win.setHeight(1030); pump(0.8)
 si = [o for o in win.findChildren(QtCore.QObject)
       if o.metaObject().indexOfMethod('measureFrequencyError()') >= 0][0]
 js('scanControlsDialog.open()'); pump(1.2)
+def ppm(t, checking):
+    si._scale_kind = 'ppm'; si._set_scale_text(t, checking)
 note = ('Установлено: индекс 18: на 0.4 дБ ниже лучшей чувствительности, плиток в пределе 2 % · '
         'встроенный профиль Airspy Mini, Варшава, 12.2026, антенна у окна')
 js('scanControlsDialog.suggestNote = "%s"' % note); pump(0.5)
 text = i18n.translate_message('Frequency error -4.20 ppm from 4 cells (spread 0.28 ppm). '
                               'Saved for this receiver: correction -4.20 ppm.', 'rus')
-si._set_scale_text(text, False); pump(0.8)
-label = named('checkScaleLabel')[0]
+ppm(text, False); pump(0.8)
+label = named('ppmLabel')[0]
 assert label.isVisible() and label.property('text') == text and not label.property('truncated')
 gain = named('suggestGainLabel')[0]
 s = named('scanSettingsScroller')[0]
 fits = lambda: s.property('contentHeight') <= s.property('height') + 1
-# one of the two is shown, the newer one: both together do not fit
-assert not gain.isVisible() and fits(), (s.property('contentHeight'), s.property('height'))
-js('scanControlsDialog.suggestNote = ""'); js('scanControlsDialog.suggestNote = "%s"' % note); pump(0.5)
-assert gain.isVisible() and gain.property('lineCount') == 2 and not label.isVisible() and fits()
-si._set_scale_text(text + ' ', False); pump(0.8)
-assert label.isVisible() and not gain.isVisible() and fits()
-si._set_scale_text('', False); pump(0.5)
-assert gain.isVisible() and gain.property('text') == note
+# 27.12.2026: both are seen in full at the same time (before: only the newer one, cut at two lines)
+assert gain.isVisible() and gain.property('text') == note and not gain.property('truncated')
+assert fits(), (s.property('contentHeight'), s.property('height'))
 print('child ok', flush=True)
 '''
 

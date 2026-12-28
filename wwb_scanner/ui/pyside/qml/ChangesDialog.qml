@@ -76,7 +76,7 @@ AppDialog {
         anchors.fill: parent
         spacing: 6
         RowLayout {
-            Label { text: qsTr("Reference scan") }
+            Label { textFormat: Text.PlainText; text: qsTr("Reference scan") }
             ComboBox {
                 id: referenceBox
                 objectName: 'changesReference'
@@ -84,7 +84,7 @@ AppDialog {
                 Accessible.name: qsTr("Reference scan")
                 onActivated: root.compare()
             }
-            Label { text: qsTr("Step") }
+            Label { textFormat: Text.PlainText; text: qsTr("Step") }
             ComboBox {
                 id: stepBox
                 objectName: 'changesStep'
@@ -94,14 +94,14 @@ AppDialog {
                 onActivated: root.compare()
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'changesNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: root.tokens.muted
             text: root.summary()
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'changesWarning'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -126,14 +126,14 @@ AppDialog {
                 Row {
                     anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                     spacing: 10
-                    Label { id: kind; objectName: 'changesKind'; width: 90; text: modelData.appeared ? qsTr("Appeared") : qsTr("Gone"); font.pointSize: tsz.pt(9); font.bold: modelData.appeared }
-                    Label { id: where; objectName: 'changesWhere'; width: 150; text: root.rangeText(modelData.part); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
-                    Label { text: qsTr("MHz"); font.pointSize: tsz.pt(9); color: root.tokens.muted }
-                    Label { id: by; text: (modelData.part.delta_db > 0 ? '+' : '−') + Math.abs(modelData.part.delta_db).toFixed(0) + ' dB'; font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText; id: kind; objectName: 'changesKind'; width: 90; text: modelData.appeared ? qsTr("Appeared") : qsTr("Gone"); font.pointSize: tsz.pt(9); font.bold: modelData.appeared }
+                    Label { textFormat: Text.PlainText; id: where; objectName: 'changesWhere'; width: 150; text: root.rangeText(modelData.part); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText; text: qsTr("MHz"); font.pointSize: tsz.pt(9); color: root.tokens.muted }
+                    Label { textFormat: Text.PlainText; id: by; text: (modelData.part.delta_db > 0 ? '+' : '−') + Math.abs(modelData.part.delta_db).toFixed(0) + ' dB'; font.family: 'monospace'; font.pointSize: tsz.pt(9) }
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: root.tokens.muted

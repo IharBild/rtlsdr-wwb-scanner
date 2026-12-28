@@ -1,6 +1,7 @@
 import time
 import logging
 logger = logging.getLogger(__name__)
+from wwb_scanner.utils import atomic
 from wwb_scanner import events
 import os
 import sys
@@ -1008,12 +1009,13 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             logger.error('Could not save %s: %s', os.path.basename(filename), exc,
                          exc_info=not isinstance(exc, (ValueError, OSError)))
             return
+        self.spectrum.unsaved_to_file = False
         events.console('export done: %s' % filename)
         # V21.0 (audit A5, step 1): the export is confirmed in the window,
         # with what the numbers in the file are
         note = EXPORT_LEVEL_NOTE_WSM if fmt == 'wsm' else EXPORT_LEVEL_NOTE
         if offset:
-            note += '. Level correction: %+d dB' % round(offset)
+            note = '%s. Level correction: %+d dB' % (note, round(offset))
         _report_done('Exported %s. %s' % (os.path.basename(filename), note), warnings.texts)
 
     @Slot(QtCore.QUrl, str)
@@ -1032,6 +1034,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             fmt = 'wsm' if 'wsm' in (name_filter or '').lower() else CSV_FREQUENCY_FORMAT
             self.spectrum.export_to_file(filename=filename, frequency_format=fmt,
                                          level_offset=0. if fmt == 'wsm' else getattr(self, '_level_offset', 0.))
+            self.spectrum.unsaved_to_file = False
             events.console('export done: %s, %d bytes' % (filename, os.path.getsize(filename)))
         except Exception:
             import traceback
@@ -1126,6 +1129,8 @@ class LiveSpectrumGraphData(SpectrumGraphData):
             sd = getattr(self.spectrum, 'sample_data', None)
             if sd is None or not getattr(sd, 'size', 0):
                 self.scanEmpty.emit()
+            else:
+                self.spectrum.unsaved_to_file = True     # asked about when the window closes (W-11)
 
     def _g_update_interval(self): return self._update_interval
     def _s_update_interval(self, value):
@@ -1179,39 +1184,128 @@ class SessionFiles(QtCore.QObject):
     def _path(uri):
         return uri.toLocalFile() if hasattr(uri, 'toLocalFile') else str(uri)
 
+    @Slot('QVariantList', result=int)
+    def unsavedCount(self, spectra):
+        """Scans made in this run that are in no session and no exported file (W-11)."""
+        return sum(1 for sp in spectra if getattr(js_to_python(sp), 'unsaved_to_file', False))
+
+    @Slot(QtCore.QUrl, result=QtCore.QUrl)
+    def unusedName(self, uri):
+        """For a name the window added the extension to: the dialog did not ask about that file."""
+        return QtCore.QUrl.fromLocalFile(atomic.unused_path(uri.toLocalFile()))
+
+    # P-1: the window's dialogs write and read in a thread of their own (each scan is flushed to the disk:
+    # seconds on a slow stick); ``save`` and ``open`` do the same at once
+    saved = Signal('QVariantMap')
+    opened = Signal('QVariantMap')
+    _done = Signal()
+    _n_busy = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._job = None            # (finish on the window's thread, result of the thread)
+        self._busy = False
+        self._done.connect(self._on_done, QtCore.Qt.QueuedConnection)
+
+    def _g_busy(self): return self._busy
+    busy = Property(bool, _g_busy, notify=_n_busy)
+
+    def _start(self, work, finish):
+        if self._busy:
+            return False
+        self._busy = True
+        self._n_busy.emit()
+
+        def run():
+            try:
+                result = work()
+            except Exception as exc:
+                logger.exception('session')
+                result = exc
+            self._job = (finish, result)
+            try:
+                self._done.emit()
+            except RuntimeError:            # the window is gone
+                pass
+        # not a daemon: a program that ends waits for the file and the history to be whole
+        threading.Thread(target=run, name='wwb-session').start()
+        return True
+
+    def _on_done(self):
+        finish, result = self._job
+        self._job = None
+        self._busy = False
+        self._n_busy.emit()
+        finish(result)
+
     @Slot('QVariantList', str, str, QtCore.QUrl, result='QVariantMap')
     def save(self, spectra, venue, notes, uri):
-        from wwb_scanner import session
+        spectra = self._objects(spectra)
         path = self._path(uri)
-        name = os.path.basename(path)
+        return self._saved(spectra, path, self._write(spectra, str(venue or ''), str(notes or ''), path))
+
+    @Slot('QVariantList', str, str, QtCore.QUrl, result=bool)
+    def saveInBackground(self, spectra, venue, notes, uri):
+        spectra = self._objects(spectra)
+        path = self._path(uri)
+        venue, notes = str(venue or ''), str(notes or '')
+        return self._start(lambda: self._write(spectra, venue, notes, path),
+                           lambda got: self.saved.emit(self._saved(spectra, path, got)))
+
+    @staticmethod
+    def _objects(spectra):
+        return [sp for sp in (js_to_python(sp) for sp in spectra) if sp is not None]
+
+    @staticmethod
+    def _write(spectra, venue, notes, path):
+        """The number of scans written, or the reason why none were."""
+        from wwb_scanner import session
         try:
             eids = []
             for sp in spectra:
-                sp = js_to_python(sp)
-                if sp is None:
-                    continue
                 if sp.eid is None:
                     sp.save_to_dbstore()
-                if sp.eid not in eids:
-                    eids.append(sp.eid)
-            session.save(path, eids, venue=str(venue or ''), notes=str(notes or ''))
+                eids.append(sp.eid)
+            session.save(path, eids, venue=venue, notes=notes)
         except (ValueError, OSError) as exc:
-            logger.error('Could not save session %s: %s', name, exc)
-            return {'ok': False, 'text': str(exc)}
-        _report_done('Saved session %s: %d scan(s)' % (name, len(eids)), [])
-        return {'ok': True, 'text': '', 'count': len(eids)}
+            return exc
+        return len(eids)
+
+    def _saved(self, spectra, path, got):
+        name = os.path.basename(path)
+        if isinstance(got, Exception):
+            logger.error('Could not save session %s: %s', name, got)
+            return {'ok': False, 'text': str(got)}
+        for sp in spectra:
+            sp.unsaved_to_file = False
+        _report_done('Saved session %s: %d scan(s)' % (name, got), [])
+        return {'ok': True, 'text': '', 'count': got}
 
     @Slot(QtCore.QUrl, result='QVariantMap')
     def open(self, uri):
         """Adds the scans of the file to the history; QML shows them
         (SpectrumGraph.load_from_history)."""
-        from wwb_scanner import session
         path = self._path(uri)
+        return self._opened(path, self._read(path))
+
+    @Slot(QtCore.QUrl, result=bool)
+    def openInBackground(self, uri):
+        path = self._path(uri)
+        return self._start(lambda: self._read(path),
+                           lambda got: self.opened.emit(self._opened(path, got)))
+
+    @staticmethod
+    def _read(path):
+        from wwb_scanner import session
         try:
-            got = session.load(path)
+            return session.load(path)
         except (ValueError, OSError) as exc:
-            logger.error('Could not open session %s: %s', os.path.basename(path), exc)
-            return {'ok': False, 'text': str(exc)}
+            return exc
+
+    def _opened(self, path, got):
+        if isinstance(got, Exception):
+            logger.error('Could not open session %s: %s', os.path.basename(path), got)
+            return {'ok': False, 'text': str(got)}
         _report_done('Opened session %s%s: %d scan(s)' % (
             '"%s" ' % got['venue'] if got['venue'] else '', os.path.basename(path), len(got['eids'])), [])
         return {'ok': True, 'text': '', 'venue': got['venue'], 'notes': got['notes'],

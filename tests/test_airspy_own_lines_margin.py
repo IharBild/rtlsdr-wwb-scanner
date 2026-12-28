@@ -1,5 +1,6 @@
-"""A line on the grid of the Airspy's clocks is hidden up to 6 dB over its calibrated
-level, another one up to 4 dB (owner's decision 17.12.2026)."""
+"""A line on the grid of the Airspy's clocks is hidden up to 9 dB over its calibrated
+level (owner's decision 27.12.2026, L-2: without antenna such a line moved by up to 8.5 dB between
+scans; 6 dB before), another one up to 4 dB (17.12.2026)."""
 import numpy as np
 import pytest
 
@@ -25,7 +26,7 @@ def hidden(mhz, over):
 
 
 @pytest.mark.parametrize('mhz', [600., 480., 510., 630.])
-@pytest.mark.parametrize('over, gone', [(-3., True), (3.5, True), (5.8, True), (6.3, False), (15., False)])
+@pytest.mark.parametrize('over, gone', [(-3., True), (3.5, True), (5.8, True), (8.5, True), (8.8, True), (9.3, False), (15., False)])
 def test_grid_line(mhz, over, gone):
     assert hidden(mhz, over) is gone
 

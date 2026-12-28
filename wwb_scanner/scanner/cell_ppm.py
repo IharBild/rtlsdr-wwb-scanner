@@ -41,6 +41,10 @@ MAX_PPM = 50.                   # above this the carrier raster is ambiguous
 CAPTURE_S = 0.25                # read on every carrier
 SETTLE = 16384                  # samples thrown away after the retune
 MAX_SPREAD_PPM = 0.5            # of the cells that agree
+# PSS z of a cell that has a vote. Owner's V4 and Airspy Mini, 25-27.12.2026: false detections
+# 15 to 20 (they read -5 to -13 ppm off), real cells used for the result 76 to 351 and some real
+# ones also 16 to 18.
+STRONG_PSS_Z = 30.
 PER_RAT = 3                     # cells of one technology are enough
 CLIP = 0.99                     # a sample this close to full scale is clipped
 CLIP_PART = 0.001
@@ -74,21 +78,27 @@ CANDIDATES = tuple([_lte(791.0 + 2.5 * k) for k in range(1, 12)]
 
 
 def combine(found):
-    """(status, ppm, cells used). 'ok': two or more cells within MAX_SPREAD_PPM, the largest
-    such group and more than half of all cells; 'one': a single cell; 'disagree'; 'none'."""
+    """(status, ppm, cells used). Only cells with PSS z >= STRONG_PSS_Z have a vote: 'ok' is a
+    group within MAX_SPREAD_PPM of two or more cells that holds more than half of the strong ones
+    (a weak cell inside it counts as confirmation); 'one': a single strong cell; 'weak': only weak
+    cells; 'disagree'; 'none'."""
     if not found:
         return 'none', float('nan'), []
-    if len(found) == 1:
-        return 'one', found[0].ppm, list(found)
+    strong = [f for f in found if f.pss_z >= STRONG_PSS_Z]
+    if not strong:
+        return 'weak', float('nan'), list(found)
     ordered = sorted(found, key=lambda f: f.ppm)
-    best = []
+    best, votes = [], (0, 0)
     for i, low in enumerate(ordered):
         group = [f for f in ordered[i:] if f.ppm - low.ppm <= MAX_SPREAD_PPM]
-        if len(group) > len(best):
-            best = group
-    if len(best) < 2 or 2 * len(best) <= len(found):
-        return 'disagree', float('nan'), list(found)
-    return 'ok', float(np.median([f.ppm for f in best])), best
+        here = (sum(f.pss_z >= STRONG_PSS_Z for f in group), len(group))
+        if here > votes:
+            best, votes = group, here
+    if len(best) >= 2 and 2 * votes[0] > len(strong):
+        return 'ok', float(np.median([f.ppm for f in best])), best
+    if len(strong) == 1:
+        return 'one', strong[0].ppm, strong
+    return 'disagree', float('nan'), list(found)
 
 
 # ------------------------------------------------------------------ storage
@@ -113,8 +123,12 @@ def load():
         return None
 
 
-def save(ppm, cells):
-    path = file_path(create=True)
+def save(ppm, cells, path=None):
+    """``path``: the file of the receiver that was measured (default: of the active one)."""
+    if path is None:
+        path = file_path(create=True)
+    else:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
     data = dict(version=1, ppm=round(float(ppm), 3), correction=round(float(ppm), 2),
                 measured=datetime.date.today().isoformat(),
                 cells=[dict(rat=c.rat, mhz=c.mhz, ppm=round(c.ppm, 3), pci=c.pci) for c in cells])
@@ -156,6 +170,10 @@ def _result(found):
     if status == 'none':
         return Result(status, ppm, None, cells,
                       'Frequency error not measured: no 4G/5G cell found (antenna on, near a window helps).')
+    if status == 'weak':
+        return Result(status, ppm, None, cells,
+                      'Frequency error not measured: only weak 4G/5G cells found, nothing saved (antenna '
+                      'on, near a window helps).')
     if status == 'disagree':
         return Result(status, ppm, None, cells,
                       'Frequency error not measured: the cells do not agree (%s ppm). Let the dongle warm up '
@@ -163,6 +181,11 @@ def _result(found):
     if status == 'one':
         return Result(status, ppm, None, cells,
                       'Frequency error %+.2f ppm from one cell only: not saved, two are needed.' % ppm)
+    # D-1: what load() would not take is not saved and not said to be saved
+    if abs(ppm) > MAX_PPM:
+        return Result('large', ppm, None, cells,
+                      'Frequency error %+.2f ppm: more than the %d ppm that can be corrected, nothing saved.'
+                      % (ppm, MAX_PPM))
     spread = max(f.ppm for f in cells) - min(f.ppm for f in cells)
     correction = round(ppm, 2)
     return Result(status, ppm, correction, cells,
@@ -230,6 +253,8 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
                 if saved is None or not saved['correction']:
                     return Result('nothing', float('nan'), None, [],
                                   'Nothing to check: there is no saved correction of this receiver.')
+            # D-2: this receiver's folder, also when another one is chosen in the window meanwhile
+            target = file_path()
             # measured without the saved correction; a check measures with it
             wrapper.sdr.correction_ppm = saved['correction'] if check else 0.
             applied = 0. if airspy else float(scanner.freq_correction or 0.)   # of the settings
@@ -277,7 +302,7 @@ def run(base, scanner_class=None, should_stop=None, on_progress=None, candidates
         if check:
             return _checked(result, saved['correction'])
         if result.status == 'ok' and store:
-            save(result.ppm, result.cells)
+            save(result.ppm, result.cells, target)
         return result
     except Exception as exc:
         logger.exception('frequency error measurement')

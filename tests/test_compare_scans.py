@@ -76,3 +76,24 @@ def test_the_largest_changes_first_and_limited():
     got = compare.changes(scan(), scan(pts), threshold_db=6, limit=10)
     assert len(got['appeared']) == 10 and got['more_appeared'] == 79
     assert got['appeared'][0]['delta_db'] >= got['appeared'][-1]['delta_db']
+
+
+def test_the_highest_point_on_the_grid_is_the_same_as_point_by_point():
+    """27.12.2026: the loop over the points held the window for 0.7 s; the fast way gives the same numbers."""
+    import numpy as np
+    from wwb_scanner.scanner.compare import _on_grid
+    rng = np.random.default_rng(5)
+    f = np.sort(rng.uniform(470, 480, 900))
+    f = f[(f < 473) | (f > 474)]                    # a gap
+    y = rng.normal(-100, 5, f.size)
+    y[rng.integers(0, f.size, 60)] = np.nan
+    y[100:140] = np.nan                             # points of the grid with nothing measured
+    for grid, half in ((np.arange(469, 481, 0.0125), 0.00625), (np.arange(469, 481, 0.05), 0.025), (f, 0.02)):
+        slow = np.full(grid.size, np.nan)
+        for i, g in enumerate(grid):
+            part = y[(f >= g - half - 1e-6) & (f <= g + half + 1e-6)]
+            part = part[np.isfinite(part)]
+            if part.size:
+                slow[i] = part.max()
+        assert np.array_equal(_on_grid(f, y, grid, half), slow, equal_nan=True)
+        assert np.isnan(slow).any() and np.isfinite(slow).any()

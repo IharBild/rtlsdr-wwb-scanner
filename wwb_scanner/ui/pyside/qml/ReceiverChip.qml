@@ -46,7 +46,7 @@ ToolButton {
             anchors.verticalCenter: parent.verticalCenter
             color: root.name === '' ? colours.warning : colours.ok
         }
-        Label {
+        Label { textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
             font: root.font

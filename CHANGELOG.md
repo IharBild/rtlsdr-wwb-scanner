@@ -2,6 +2,129 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
+Free frequencies of an imported scan: a frequency on a hole of the grid reads "not measured", not "below the
+threshold" (F-2); next to a part with a finer grid a free range no longer runs over an occupied point (F-6).
+
+A session or a list for WWB saved under a name typed without the extension no longer replaces a file that is
+there: it gets "-2" in its name, as exports do (W-8).
+
+The window asks before it closes while scans made in it are in no session and no exported file (W-11). In the
+questions before an export the safe button has the keyboard focus: a space at once no longer exports (W-4).
+
+Calibration at a large Window Size (Precise on the Airspy Mini) was refused with a terminator: "55 strong signals
+are received". A line is now counted as strong by its power, not by its height over the floor in a narrow point.
+
+A floor calibration made before V23.2 at a Window Size other than the standard one is used again (F-5).
+
+`sampling.retune_settle_samples` can not be set below 4096 (it was 1024): a smaller value is ignored with a warning.
+
+GitHub builds: only the jobs that attach the files to a release may write to the repository, and every action is
+pinned to a commit (audit S-4).
+
+View > Narrow check finds its candidates on a full scan about 10 times faster (audit P-3).
+
+Bands > Free ranges with thousands of ranges (a threshold in the noise): the window lists the first 500 and paints
+the 500 widest, so it keeps answering; Copy and Save for WWB have all of them (audit P-2).
+
+File > Save session and Open session write and read in the background: the window says so and keeps answering on a
+slow disk; an error is shown in a window (audit P-1).
+
+With "Larger" text the Free ranges window is as wide as its buttons need, they no longer go past the edge of the
+screen (audit W-12).
+
+Many own frequencies close together (an imported show) no longer cover the curve: there they are short ticks at
+the top of the graph, without names (audit W-10).
+
+tools/airspy_tail_probe.py no longer lets the program drop the late buffers: on a slow computer it measured 0.
+
+A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
+
+A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
+
+Airspy Mini: after a pause of the program (a long export, "Changes since a scan") the buffers queued by the library
+could hold the previous frequency and a whole tile was wrong without a word (C-2). A buffer that comes late now
+means the queue may be full, and all of it is thrown away (9 buffers instead of 3).
+
+An error in a step after the last tile no longer leaves a measured scan uncropped and out of the history: it is
+kept without that step, with a warning (C-4).
+
+A scan name, zone or venue of a foreign file is shown as plain text: "<img src=http://...>" in it made the program
+contact the author of the file (S-1).
+
+Free frequencies: a TV channel that holds a multiplex (nearly all of it above the quiet level of the TV band) is
+never free, whatever the threshold - on recorded scans a weak faded multiplex had up to several MHz "free" (L-1).
+A scan with no quiet part takes its threshold, and the zero of the WSM file, from the floor calibration when the
+quiet part is 20 dB or more above it (M-3); a WSM file of a band with 7 of 8 channels taken no longer puts its zero
+on a multiplex.
+
+Floor calibration: a raised block in 470-960 MHz wider than 24 MHz (four TV multiplexes side by side, LTE 800) is
+left out of the floor shape like a narrower one and named in the message; before, every later scan was lowered
+there by the level of that block (M-4).
+
+A point that one tile alone showed next to strong carriers is still taken from the other tiles on the screen, but
+it is no longer called free (a slotted transmitter such as DMR looks the same), and the WWB/WSM files keep the
+level that was seen (M-5).
+
+Audit S-2: new driver rtlsdr-scanner-v10 (Windows x64). A failed USB read at open or in a GPIO function no longer switches the 4.5 V bias tee on, and a failed input switch of the V4 is reported and repeated. Default on Windows since 28.12.2026, after a run on a V4; the failure itself is checked on the USB model only. Linux and macOS stay on v8.
+
+Audit E-4: a dongle with a failed register write at open or in its set-up is opened anew; when the write keeps failing the scan stops with an error. Before, one failed write could leave for example the spectrum inversion off for the whole scan, without a word. Needs driver scanner-v10 (the check of failed tuner transfers also works with v8).
+
+Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
+owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
+a transmitter exactly on such a frequency and weaker than that is hidden too.
+
+Occupied or unmeasured frequencies that could read as free:
+- Free frequencies: a new scan gets its own threshold; a threshold typed without its minus is a level below zero.
+- A list for WWB saved after a stopped scan excludes what was asked for and not read.
+- Watch frequencies and Narrow check: a reading that measured nothing says "Not measured", not "Quiet".
+- A coarse imported scan no longer calls an unmeasured own frequency "below the threshold"; changes between two
+  scans count a hole of either scan as not compared.
+
+Receiver:
+- A dongle the driver set up wrong after a USB error (no tuner, a Blog V4 with the crystal of another tuner) is
+  opened anew; one USB error while it is set up no longer ends the scan; a failed open leaves no open handle.
+- Frequency error: above 50 ppm it is refused (before: "Saved", then not used); it is saved for the receiver that
+  was measured, also when another one is chosen in the window meanwhile.
+
+Window and files:
+- Number boxes take what is typed ("3,5" was 35); "518 200" is not read as 518.
+- Narrow check works on a scan made in the window.
+- The level correction also acts on `.sdb2` and `.sdb`; a correction kept from the last export is said before the
+  file is written.
+- Settings are no longer reset on the second start after an update (Max hold, spur marks, TV plan).
+- Portable program: a full or pulled out stick no longer ends a scan.
+- A curly quote in a path no longer breaks the desktop shortcut; a broken character in a scan name no longer stops
+  the WSM export.
+
+Checked on the dongle simulator and the USB model of the driver only: no receiver, no Windows, no WWB or WSM.
+
+Watch keeps the computer awake, opens the receiver again after a USB error (3 tries), and when it gives up no row stays "Quiet": every row says "Not measured" (audit C-3).
+
+## Unreleased (window audit, quick items D3-D6, branch `window-audit-quick`, 27.12.2026)
+- Graph: a line left in the scan on a frequency of the dongle's own noise is marked with a tick at the bottom; the
+  full line with its text comes when the view is 100 MHz or narrower. Before, up to 90 lines stood over the curve.
+  The cursor names a kept line too.
+- The switch of these marks moved from View > Theme to View, next to "Marks of hidden spurs". The two no longer depend
+  on each other.
+- Scan settings with an Airspy: "Hide images", "Remove tile ripple" and "Own gain per band" are greyed out and marked
+  (RTL): a scan with this receiver skips them. The stored settings are kept for the RTL-SDR.
+- Changes since a scan: about 15 times faster (133 000 points: 0.35 s -> 0.02 s in the sandbox), the same numbers.
+- The status line after a scan, a calibration and an export is translated as a whole (it was partly English). A
+  warning has the "Full scan report" button too.
+- The legend over the list of scans wraps instead of running over the edge of the window.
+
+## Unreleased (Scan settings: the calibrations can be read, branch `settings-calibration-layout`, 27.12.2026)
+- "Dongle calibrations": five rows of one shape (floor, gain steps, frequency correction, frequency scale, gain): the
+  state in full under the name, one button at the right edge. Before, the serial number and the result of "Suggest
+  gain" ended in "...", and only one result was seen at a time.
+- The row of the frequency correction shows the saved value and its date, not only the result of a measurement made
+  just now.
+- The window type and size are in the card of the sweep parameters (a profile sets the size too); the number fields
+  of this window have an edge. With the largest text the window has one column.
+- "index 18" of the Airspy Mini is translated.
+- The buttons are now "Measure", "Check", "Suggest" next to the name of the row; screen readers get the full name.
+
 ## Unreleased (portable Windows build: drivers inside, 24.12.2026)
 - The portable program carries `airspy.dll` (libairspy 1.0.10, built from source): an Airspy Mini needs no file of
   its own any more.
@@ -11,6 +134,8 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - Not tried on a real Windows PC or with a receiver: the installation of the driver and this build of `airspy.dll`.
 
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
+- Fix (branch `ppm-weak-cells`, 27.12): weak false cells no longer outvote strong ones. Only cells with PSS z of 30
+  or more vote; a weaker one can only confirm a strong one, and nothing is saved from weak cells alone.
 - New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py` (`--airspy` for the Airspy Mini).
   The frequency error of the receiver is measured on LTE cells (bands 20 and 8) and 5G NR cells (band n28) by their
   synchronisation signals. Two or more cells within 0.5 ppm give a correction that is saved for this receiver.
@@ -58,6 +183,10 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
   overload has its own card without advice about the gain (with translations).
 - V4, V4L and an unknown dongle as before.
 - Checked on the USB model and the simulator only, not on a V3 dongle.
+
+## Unreleased (RTL-SDR Blog V3: Suggest gain below 24 MHz, 25.12.2026)
+- "Suggest gain" chooses no step for the part of a scan below 24 MHz on a V3 (the gain does not act there) and
+  says so. Other dongles as before. Checked with the profile only, not on a V3 dongle.
 
 ## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by

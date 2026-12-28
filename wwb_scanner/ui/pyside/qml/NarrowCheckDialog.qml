@@ -43,6 +43,8 @@ AppDialog {
         return (hz >= 0 ? '+' : '−') + (Math.abs(hz) / 1000).toFixed(2) + ' ' + qsTr("kHz");
     }
     function verdictText(row) {
+        if (row.verdict === 'unmeasured')
+            return qsTr("Not measured");
         var t = row.verdict === 'carrier' ? qsTr("Narrow carrier")
               : row.verdict === 'own' ? qsTr("Own spur of the dongle (likely)")
               : row.verdict === 'wide' ? qsTr("Wide or modulated signal") : qsTr("Nothing over the floor");
@@ -57,7 +59,7 @@ AppDialog {
     ColumnLayout {
         anchors.fill: parent
         spacing: 6
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'narrowNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -66,7 +68,7 @@ AppDialog {
                   : root.candidates.length === 0 ? qsTr("Nothing to check: make a scan or put a marker.")
                   : qsTr("%1 frequencies to read again: markers, hidden spurs, weak peaks. Keep the antenna and the transmitters as they were in the scan.").replace('%1', root.candidates.length)
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'narrowStatus'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -91,13 +93,13 @@ AppDialog {
                     anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                     Row {
                         spacing: 10
-                        Label { width: 96; text: modelData.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
-                        Label { width: 88; text: root.whyText(modelData.why); font.pointSize: tsz.pt(9); color: root.tokens.muted }
-                        Label { objectName: 'narrowVerdict'; width: 250; elide: Text.ElideRight; text: root.verdictText(modelData); font.pointSize: tsz.pt(9) }
-                        Label { width: 74; text: root.offsetText(modelData.offset_hz); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
-                        Label { text: modelData.over_db === null || modelData.over_db === undefined ? '' : '+' + modelData.over_db.toFixed(0) + ' dB'; font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                        Label { textFormat: Text.PlainText; width: 96; text: modelData.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                        Label { textFormat: Text.PlainText; width: 88; text: root.whyText(modelData.why); font.pointSize: tsz.pt(9); color: root.tokens.muted }
+                        Label { textFormat: Text.PlainText; objectName: 'narrowVerdict'; width: 250; elide: Text.ElideRight; text: root.verdictText(modelData); font.pointSize: tsz.pt(9) }
+                        Label { textFormat: Text.PlainText; width: 74; text: root.offsetText(modelData.offset_hz); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                        Label { textFormat: Text.PlainText; text: modelData.over_db === null || modelData.over_db === undefined ? '' : '+' + modelData.over_db.toFixed(0) + ' dB'; font.family: 'monospace'; font.pointSize: tsz.pt(9) }
                     }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         id: warn
                         visible: modelData.why === 'hidden' && modelData.verdict === 'carrier'
                         text: qsTr("Hidden in the scan and in the export: treat it as occupied.")
@@ -107,7 +109,7 @@ AppDialog {
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: root.tokens.muted

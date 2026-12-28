@@ -18,7 +18,7 @@ from wwb_scanner.core import JSONMixin
 from wwb_scanner import events, models
 from wwb_scanner.receivers import as_receiver
 events.install_log_bridge()       # V22.1: status records -> events
-from wwb_scanner.scanner.sdrwrapper import SdrWrapper
+from wwb_scanner.scanner.sdrwrapper import SdrWrapper, usb_transfer_failed
 from wwb_scanner.scanner.config import ScanConfig, tile_samples, window_size_for
 from wwb_scanner.scanner.sample_processing import (
     tile_keep,
@@ -126,6 +126,9 @@ def tile_period(rs, overlap, nfft, keep):
 # after USB errors between the bands (probe, setting the gain)
 MAX_SCAN_REOPENS = 3
 
+
+STEP_FAILED_TEXT = ('A step after the last tile failed: the scan is kept without it (see the log). '
+                    'Scan again before you rely on it.')
 
 class ScanFailed(Exception):
     """V22.8: the scan can not give a result; the text says why (for the
@@ -346,9 +349,12 @@ class ScannerBase(JSONMixin):
         self._begin_run()
         running = self._running
         self.error = None
+        self.step_failed = False        # a step after the last tile (SampleCollection._after_tiles)
         try:
             self._check_ranges()
             self._run_scan(running)
+            if self.step_failed:        # last, so that "Scan done" does not replace it
+                logging.getLogger('wwb_scanner.status').warning(STEP_FAILED_TEXT)
         except Exception as exc:
             self.error = exc
             # shown in the window (status line + dialog) and in the log file
@@ -831,8 +837,20 @@ class Scanner(ScannerBase):
         if rx is None:
             raise NoDongle('the dongle is not open: the step of the tiles needs its sample rate')
         self._equal_spacing = None
-        rx.sample_rate = c.sample_rate
-        rs = int(round(rx.sample_rate))
+        try:
+            rx.sample_rate = c.sample_rate
+            rs = int(round(rx.sample_rate))
+        except IOError as exc:
+            if not usb_transfer_failed(exc):
+                raise
+            # one USB error here ended the scan before its first tile (E-6): once more, newly opened
+            logger.warning('the sample rate could not be set, the dongle is opened anew', exc_info=True)
+            self.sdr_wrapper.open_sdr()
+            rx = self.receiver
+            if rx is None:
+                raise
+            rx.sample_rate = c.sample_rate
+            rs = int(round(rx.sample_rate))
 
         self.sample_rate = rs
         nfft = self.window_size
@@ -1495,9 +1513,9 @@ def stitch_note(infos):
             missed.append('%g-%g: %s' % (lo, hi, i['floor_not_stitched']))
     out = ''
     if done:
-        out += '; floor stitched to the scan gain (levels there read higher): ' + ', '.join(done)
+        out += '; floor stitched to the scan gain (levels there read higher): %s' % ', '.join(done)
     if missed:
-        out += '; floor not stitched: ' + '; '.join(missed)
+        out += '; floor not stitched: %s' % '; '.join(missed)
     return out
 
 

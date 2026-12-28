@@ -30,7 +30,7 @@ AppDialog {
         checked: root.darkWindow
         onToggled: root.darkWindow = checked
     }
-    Label { text: qsTr("TV channels on the graph") }
+    Label { textFormat: Text.PlainText; text: qsTr("TV channels on the graph") }
     ComboBox {
         id: tvCombo
         Layout.preferredWidth: 220
@@ -38,11 +38,6 @@ AppDialog {
         property var values: ['EU', 'US', 'off']
         currentIndex: Math.max(0, values.indexOf(root.tvPlan))
         onActivated: function(index) { root.tvPlan = values[index] }
-    }
-    BoxCheck {
-        text: qsTr("Mark the dongle's own spurs (k x 14.4 MHz)")
-        checked: root.showSpurs
-        onToggled: root.showSpurs = checked
     }
     }
 

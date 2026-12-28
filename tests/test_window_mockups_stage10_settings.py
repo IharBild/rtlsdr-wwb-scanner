@@ -13,9 +13,10 @@ def one(name):
 
 js('scanControlsDialog.open()'); pump(1.2)
 assert js('scanControlsDialog.width') == 920 and js('scanControlsDialog.height') == 650
-sweep, window_, cal, clean = [box(one(n)) for n in ('sweepCard', 'windowCard', 'calibrationCard', 'cleanScanBox')]
-assert sweep[0] == window_[0] == cal[0] and clean[0] >= sweep[0] + sweep[2] + 8, (sweep, clean)
-assert abs(clean[1] - sweep[1]) <= 2 and sweep[1] < window_[1] < cal[1]
+# 27.12.2026: the window parameters are in the first card, the calibrations have the room
+sweep, cal, clean = [box(one(n)) for n in ('sweepCard', 'calibrationCard', 'cleanScanBox')]
+assert sweep[0] == cal[0] and clean[0] >= sweep[0] + sweep[2] + 8, (sweep, clean)
+assert abs(clean[1] - sweep[1]) <= 2 and sweep[1] + sweep[3] <= cal[1]
 s = one('scanSettingsScroller')
 assert s.property('contentHeight') <= s.property('height') + 1, (s.property('contentHeight'), s.property('height'))
 top, h = js('scanControlsDialog.y'), 650

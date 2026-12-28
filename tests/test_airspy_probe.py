@@ -1,5 +1,6 @@
 """V23, stage 7: tools/airspy_probe.py measures on a real Airspy what the code
 only assumes (here on the stand-in for libairspy; no Airspy was used)."""
+import threading
 import os
 import subprocess
 import sys
@@ -16,6 +17,16 @@ from wwb_scanner.receivers import airspy     # noqa: E402
 def test_measures_the_old_samples_the_losses_and_the_first_buffer():
     lib = FakeAirspyLib(air=probe.SimAir(), stale=8)
     rx = probe.open_raw(lib)
+    # T-3 (28.12.2026): under load the stand-in delivered an old buffer while tune() was still running, the
+    # program dropped it with the rest of the old ones and 7 were left of 8. No delivery during tune().
+    hold, push, tune = threading.Lock(), lib.push, rx.tune
+
+    def held(fn):
+        def call(*args, **kwargs):
+            with hold:
+                return fn(*args, **kwargs)
+        return call
+    lib.push, rx.tune = held(push), held(tune)
     try:
         r = probe.measure(rx, 6000000, 600e6, 500e6, trials=2, seconds=0.5)
     finally:
@@ -37,7 +48,6 @@ def test_lost_samples_are_counted():
     lib = FakeAirspyLib(air=probe.SimAir(), auto=False)
     rx = probe.open_raw(lib)
 
-    import threading
     import time
     stop = threading.Event()
 

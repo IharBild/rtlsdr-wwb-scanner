@@ -15,7 +15,8 @@ libairspy calls ``_on_samples`` from its own thread with float32 I/Q for as
 long as the stream runs. The callback only copies the buffer into a ring.
 After a retune, a new gain or a new sample rate the ring starts again (a new
 generation) and the first ``profile.settle_samples`` received are thrown
-away: the library still holds buffers of the old setting in its own queue.
+away: the library still holds buffers of the old setting in its own queue. A
+buffer that comes late means the queue may be full; then more is thrown away.
 
 Every call into the library goes through gate.call (gate.py); closing stops
 the stream first. The library is not part of this package: drivers/README.md
@@ -42,6 +43,12 @@ STREAMING = 1                       # AIRSPY_TRUE
 BYTES_PER_SAMPLE = 8                # float32 I, float32 Q
 # kept while nothing reads (16 MB); a read that needs more keeps twice what it needs
 RING_SAMPLES = 2 * 1024 * 1024
+# While the callback is held up (another thread of the program keeps the interpreter) the
+# library queues buffers: 8 (RAW_BUFFER_COUNT in airspy.c) and the one being converted. A
+# buffer this many buffer times after the one before means that happened, and after a retune
+# all that could wait there is thrown away, not only profile.settle_samples.
+QUEUE_BUFFERS = 9
+LATE_BUFFERS = 1.5                  # TODO-HW: not measured with a device
 # a read waits this long on top of the time the samples take
 WAIT_S = 3.0
 MAX_RATES = 64
@@ -178,6 +185,13 @@ class AirspyReceiver(Receiver):
         self.buffered = 0            # samples in the ring
         self._generation = 0
         self._skip = 0               # samples still to throw away
+        self._discard = 0            # samples to throw away in this generation, all told
+        self._arrived = 0            # buffers received in this generation
+        self.late_after = LATE_BUFFERS   # buffer periods; inf: tools/airspy_probe.py, which measures the queue
+        self._behind = 0             # buffers that may still wait in the library's queue
+        self._buffer = 65536         # samples of one buffer of the library
+        self._arrival = None         # when the last buffer came, by self._clock
+        self._clock = time.perf_counter     # fine on Windows too, unlike monotonic before 3.13
         self._wanted = 0             # samples the running read needs
         self._dropped = 0            # samples lost since the last read looked
         self._callback_error = None
@@ -295,7 +309,9 @@ class AirspyReceiver(Receiver):
             self._ring.clear()
             self._head = 0
             self.buffered = 0
-            self._skip = self._profile.settle_samples
+            self._skip = max(self._profile.settle_samples, self._behind * self._buffer)
+            self._discard = self._skip
+            self._arrived = 0
             self._dropped = 0
 
     def _usb(self, fn, *args):
@@ -316,6 +332,7 @@ class AirspyReceiver(Receiver):
         if not self._streaming:
             self._callback_error = None
             self._transfers = 0
+            self._arrival, self._behind = None, 0
             self._started_at = self._last_transfer = time.monotonic()
             jobs = queue.Queue()
             owner = threading.Thread(target=_serve, args=(jobs,), daemon=True,
@@ -358,9 +375,25 @@ class AirspyReceiver(Receiver):
             data = ctypes.string_at(t.samples, t.sample_count * BYTES_PER_SAMPLE)
             self._transfers += 1
             self._last_transfer = time.monotonic()
+            now, before = self._clock(), self._arrival
+            self._arrival = now
             with self._cond:
+                late = (before is not None and self._sample_rate
+                        and now - before > self.late_after * t.sample_count / float(self._sample_rate))
+                self._buffer = t.sample_count
+                if late:
+                    self._behind = QUEUE_BUFFERS
+                    logger.debug('an Airspy buffer came %.0f ms after the one before', 1000 * (now - before))
+                elif self._behind:
+                    self._behind -= 1
                 if self._closing or generation != self._generation:
                     return 0
+                if late and self._arrived * t.sample_count < self._profile.settle_samples:
+                    more = (self._arrived + QUEUE_BUFFERS) * t.sample_count - self._discard
+                    if more > 0:
+                        self._skip += more
+                        self._discard += more
+                self._arrived += 1
                 self._ring.append(data)
                 self.buffered += t.sample_count
                 self._dropped += t.dropped_samples

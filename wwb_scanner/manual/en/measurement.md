@@ -92,7 +92,7 @@ power of the tone does not change), so the limits grow with it: lines every 4.16
 35 kHz nothing is hidden and the status line says so. Tile ripple is removed at every Window Size.
 
 **Airspy Mini.** The receiver's own lines come from the calibration with a 50 ohm load and are replaced by the level
-around them: at multiples of 6 MHz up to the higher level of the last two calibrations + 6 dB, the others up to the
+around them: at multiples of 6 MHz up to the higher level of the last two calibrations + 9 dB, the others up to the
 level in the calibration + 4 dB. Lines off the 6 MHz grid in 791–821 and 925–960 MHz are not taken for own lines: base
 stations work there.
 

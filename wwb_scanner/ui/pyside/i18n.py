@@ -138,6 +138,68 @@ def with_units(text):
     return _units(text, _STATE['code'] or DEFAULT)
 
 
+def _balanced(text):
+    depth = 0
+    for ch in text:
+        depth += (ch == '(') - (ch == ')')
+        if depth < 0:
+            return False
+    return depth == 0
+
+
+def _outside(text, mark):
+    """The parts of a text between the marks that stand outside parentheses."""
+    out, depth, last, i = [], 0, 0, 0
+    while i < len(text):
+        depth += (text[i] == '(') - (text[i] == ')')
+        if depth <= 0 and text.startswith(mark, i):
+            out.append(text[last:i])
+            i += len(mark)
+            last = i
+            continue
+        i += 1
+    return out + [text[last:]]
+
+
+def _by_template(text, code):
+    """The translation of a text that is one message of the code, or None."""
+    whole = _balanced(text)
+    for regex, translation, _ in _compile(code):
+        m = regex.fullmatch(text)
+        # 27.12.2026: " (clean: a); b (c)" is not one pair of parentheses
+        if m and not (whole and not all(_balanced(v) for v in m.groups())):
+            values = [_units(translate_message(v, code), code) for v in m.groups()]
+            return re.sub(r'%(\d)', lambda n: values[int(n.group(1)) - 1] if int(n.group(1)) <= len(values) else n.group(0),
+                          translation)
+    return None
+
+
+def _joined(parts, mark, code):
+    """Each part translated; a message that has the mark inside takes up to three parts. [(text, found)]"""
+    out, i = [], 0
+    while i < len(parts):
+        for n in range(1, min(3, len(parts) - i) + 1):
+            piece = mark.join(parts[i:i + n])
+            got = _by_template(piece, code)
+            if got is None and mark == '; ':          # "; %d own lines ...": the note with its mark
+                got = _by_template(mark + piece, code)
+                got = got[len(mark):] if got is not None and got.startswith(mark) else None
+            if got is None and mark == '; ' and piece.endswith('.') and i + n == len(parts):
+                got = _by_template(mark + piece[:-1], code)      # the last note, with the full stop of the message
+                got = got[len(mark):] + '.' if got is not None and got.startswith(mark) else None
+            if got is not None:
+                break
+        else:
+            n, piece = 1, parts[i]
+            got = translate_message(piece, code)
+            out.append((_units(got, code), got != piece or not re.search('[A-Za-z]{2}', piece)))
+            i += 1
+            continue
+        out.append((got, True))
+        i += n
+    return out
+
+
 def translate_message(text, code=None):
     """A message of the program code in the language of the window. An English
     message that has no translation is returned as it is. The values inside
@@ -145,18 +207,23 @@ def translate_message(text, code=None):
     code = code or _STATE['code'] or DEFAULT
     if code == DEFAULT or not isinstance(text, str) or not text:
         return text
-    for regex, translation, _ in _compile(code):
-        m = regex.fullmatch(text)
-        if m:
-            values = [_units(translate_message(v, code), code) for v in m.groups()]
-            return re.sub(r'%(\d)', lambda n: values[int(n.group(1)) - 1] if int(n.group(1)) <= len(values) else n.group(0),
-                          translation)
+    got = _by_template(text, code)
+    if got is not None:
+        return got
     if ' \u00b7 ' in text:                 # the parts of a calibration line
         return ' \u00b7 '.join(_units(translate_message(part, code), code) for part in text.split(' \u00b7 '))
     if '; ' in text:                       # a message with a note after it (V23.2)
-        return '; '.join(translate_message(part, code) for part in text.split('; '))
+        parts = _outside(text, '; ')
+        if len(parts) == 1:                # all of them inside parentheses
+            parts = text.split('; ')
+        return '; '.join(got for got, _ in _joined(parts, '; ', code))
     if ' | ' in text:                      # the warnings of a file in front of its message ("Opened a.csv")
         return ' | '.join(translate_message(part, code) for part in text.split(' | '))
+    if ', ' in text:                       # 27.12.2026: a list of notes, only when every one is known
+        parts = _outside(text, ', ')
+        parts = _joined(parts, ', ', code) if len(parts) > 1 else []     # one part: the commas are in parentheses
+        if parts and all(found for _, found in parts):
+            return ', '.join(got for got, _ in parts)
     if '\n' in text:                       # several lines (the watchdog, the long hints)
         return '\n'.join(translate_message(line, code) for line in text.split('\n'))
     return text

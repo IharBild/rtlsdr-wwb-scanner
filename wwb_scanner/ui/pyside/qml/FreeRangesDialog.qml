@@ -17,6 +17,8 @@ AppDialog {
     property string reportText: ''
     property var spans: []              // [[lo, hi]] MHz, painted on the graph
     property string saveNote: ''
+    property alias thresholdField: levelBox
+    property alias widthField: widthBox
     property var scan: spectrumGraph ? spectrumGraph.spectrum : null
     // Stitch mockups, stage 5: the threshold stays on the graph (a line and a row above it) after the
     // window is closed, until the cross of the row takes it off
@@ -35,7 +37,10 @@ AppDialog {
     modal: false
     closePolicy: Popup.CloseOnEscape
     parent: Overlay.overlay
-    width: Math.min(400, parent ? parent.width - 20 : 400)
+    // W-12: as wide as the rows of numbers and of buttons need (larger text), 400 at least
+    readonly property real wanted: Math.max(400, Math.max(numbers.implicitWidth, buttons.implicitWidth)
+                                            + leftPadding + rightPadding)
+    width: Math.min(wanted, parent ? parent.width - 20 : wanted)
     height: Math.min(440, parent ? parent.height - 20 : 440)
     x: parent ? parent.width - width - 10 : 0
     y: parent ? parent.height - height - 10 : 0
@@ -87,10 +92,12 @@ AppDialog {
         else
             suggest();
     }
-    onScanChanged: if (visible) suggest(); else if (pinned) refresh()
+    // a new scan gets its own threshold, also when the line stays on the graph with the window closed: one
+    // kept from a scan made with more gain painted the transmitters of the next one as free (W-9)
+    onScanChanged: if (visible || pinned) suggest()
     onScanRunningChanged: {
-        if (visible) { if (scanRunning) refresh(); else suggest(); }
-        else if (pinned) refresh();
+        if (!visible && !pinned) return;
+        if (scanRunning) refresh(); else suggest();
     }
     onUiLanguageChanged: refresh()
     Connections {
@@ -102,28 +109,28 @@ AppDialog {
     ColumnLayout {
         anchors.fill: parent
         GridLayout {
+            id: numbers
             columns: 3
-            Label { text: qsTr("Threshold, dBFS/Hz:") }
-            SpinBox {
+            Label { textFormat: Text.PlainText; text: qsTr("Threshold, dBFS/Hz:") }
+            IntBox {
                 id: levelBox
                 objectName: 'thresholdBox'
                 from: -250
-                to: 50
-                editable: true
+                to: 0
+                negativeOnly: true
                 onValueModified: root.setThreshold(value)
             }
             Button {
                 text: qsTr("Suggest")
                 onClicked: root.suggest()
             }
-            Label { text: qsTr("Narrowest range, kHz:") }
-            SpinBox {
+            Label { textFormat: Text.PlainText; text: qsTr("Narrowest range, kHz:") }
+            IntBox {
                 id: widthBox
                 from: 25
                 to: 20000
                 stepSize: 25
                 value: 200
-                editable: true
                 onValueModified: root.refresh()
             }
         }
@@ -139,7 +146,7 @@ AppDialog {
                 text: root.reportText
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'saveNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -147,6 +154,7 @@ AppDialog {
             text: root.saveNote
         }
         RowLayout {
+            id: buttons
             Item { Layout.fillWidth: true }
             Button {
                 objectName: 'saveFree'
@@ -158,7 +166,9 @@ AppDialog {
             }
             Button {
                 text: qsTr("Copy")
-                onClicked: root.aids.copy(root.reportText)
+                onClicked: root.aids.copy(root.scanRunning ? root.reportText : root.aids.fullReport(
+                                                 root.scan, root.threshold, widthBox.value, settings.country,
+                                                 settings.own))
             }
             Button {
                 text: qsTr("Close")

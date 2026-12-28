@@ -38,6 +38,8 @@ AppDialog {
         scanner.watchFrequencies(candidates);
     }
     function stateText(row) {
+        if (row.verdict === 'unmeasured')
+            return qsTr("Not measured");
         if (row.busy) {
             var t = row.verdict === 'wide' ? qsTr("Wide or modulated signal") : qsTr("Signal");
             return row.over_db === null || row.over_db === undefined ? t : t + ' +' + row.over_db.toFixed(0) + ' dB';
@@ -60,7 +62,7 @@ AppDialog {
     ColumnLayout {
         anchors.fill: parent
         spacing: 6
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'watchNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -69,7 +71,7 @@ AppDialog {
                   : root.candidates.length === 0 ? qsTr("Nothing to watch: write frequencies in Bands > My frequencies or put a marker.")
                   : qsTr("%1 frequencies: My frequencies and markers. Each is listened to for 0.1 s a round; a signal shorter than a round can be missed.").replace('%1', root.candidates.length)
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'watchStatus'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -97,22 +99,22 @@ AppDialog {
                 Rectangle {
                     objectName: 'watchAlert'
                     anchors.fill: parent
-                    visible: parent.row.busy === true
+                    visible: parent.row.busy === true || parent.row.verdict === 'unmeasured' 
                     color: root.tokens.error
                     opacity: 0.25
                 }
                 Row {
                     anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                     spacing: 10
-                    Label { width: 96; text: row.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
-                    Label { width: 90; elide: Text.ElideRight; text: row.name; font.pointSize: tsz.pt(9) }
-                    Label { objectName: 'watchState'; width: 180; elide: Text.ElideRight; text: root.stateText(row); font.pointSize: tsz.pt(9); font.bold: row.busy === true }
-                    Label { width: 100; text: root.historyText(row); font.pointSize: tsz.pt(9); color: root.tokens.muted }
-                    Label { text: root.lastText(row); font.pointSize: tsz.pt(9); color: root.tokens.muted }
+                    Label { textFormat: Text.PlainText; width: 96; text: row.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText; width: 90; elide: Text.ElideRight; text: row.name; font.pointSize: tsz.pt(9) }
+                    Label { textFormat: Text.PlainText; objectName: 'watchState'; width: 180; elide: Text.ElideRight; text: root.stateText(row); font.pointSize: tsz.pt(9); font.bold: row.busy === true }
+                    Label { textFormat: Text.PlainText; width: 100; text: root.historyText(row); font.pointSize: tsz.pt(9); color: root.tokens.muted }
+                    Label { textFormat: Text.PlainText; text: root.lastText(row); font.pointSize: tsz.pt(9); color: root.tokens.muted }
                 }
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: root.tokens.muted

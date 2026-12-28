@@ -92,7 +92,7 @@ przy 10 kHz, 16 dB przy 2,5 kHz; własne tony 20, 24 i 30 dB. Przy punktach szer
 nie jest ukrywane i pasek stanu o tym mówi. Falowanie kafli jest usuwane przy każdym rozmiarze okna.
 
 **Airspy Mini.** Własne linie odbiornika pochodzą z kalibracji z obciążeniem 50 Ω i są zastępowane poziomem wokół:
-na wielokrotnościach 6 MHz do wyższego poziomu z dwóch ostatnich kalibracji + 6 dB, pozostałe do poziomu z kalibracji
+na wielokrotnościach 6 MHz do wyższego poziomu z dwóch ostatnich kalibracji + 9 dB, pozostałe do poziomu z kalibracji
 + 4 dB. Linie poza siatką 6 MHz w pasmach 791–821 i 925–960 MHz nie są uznawane za własne: pracują tam stacje bazowe.
 
 ## 7. Falowanie kafli i równy poziom szumu

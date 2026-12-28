@@ -25,13 +25,10 @@ def _on_grid(f, y, grid, half):
     """The highest level of ``f``/``y`` within ``half`` of every point of ``grid``; NaN where there is none."""
     lo = np.searchsorted(f, grid - half - 1e-6, side='left')
     hi = np.searchsorted(f, grid + half + 1e-6, side='right')
-    out = np.full(grid.size, np.nan)
-    for i in np.flatnonzero(hi > lo):
-        part = y[lo[i]:hi[i]]
-        part = part[np.isfinite(part)]
-        if part.size:
-            out[i] = part.max()
-    return out
+    # 27.12.2026: without a loop over the points (it held the window for 0.7 s at 133 000 points)
+    level = np.append(np.where(np.isfinite(y), y, -np.inf), -np.inf)
+    top = np.maximum.reduceat(level, np.column_stack([lo, hi]).ravel())[::2]
+    return np.where((hi > lo) & np.isfinite(top), top, np.nan)
 
 
 def _parts(grid, delta, mask, step, limit):
@@ -62,8 +59,12 @@ def changes(reference, now, threshold_db=6.0, limit=LIMIT):
     step = max(rs, ns)
     base = nf if ns >= rs else rf
     other = rf if ns >= rs else nf
-    # the grid: the points of the coarser scan and, outside its range, those of the other one
-    outside = other[(other < base[0] - step / 2) | (other > base[-1] + step / 2)]
+    # the grid: the points of the coarser scan and, where it has none (outside its range, in a hole of it),
+    # those of the other one - what one scan did not measure is counted as not compared (F-4)
+    at = np.searchsorted(base, other)
+    near = np.minimum(np.abs(other - base[np.clip(at, 0, base.size - 1)]),
+                      np.abs(other - base[np.clip(at - 1, 0, base.size - 1)]))
+    outside = other[near > 0.75 * step]
     if outside.size:
         thin = [outside[0]]
         for v in outside[1:]:

@@ -305,7 +305,7 @@ class JsonDB(object):
 # V22.8 (external audit B1): marks a scan puts on its spectrum for the graph
 # (sample_processing.report_overload), kept in the history with the scan
 MARK_KEYS = ('image_marks', 'product_marks', 'loss_bands', 'unmeasurable_bands', 'overload_bands',
-             'overlap_marks', 'ppm_marks')
+             'overlap_marks', 'ppm_marks', 'one_tile_bands')
 
 
 def scan_marks(spectrum):
@@ -516,12 +516,14 @@ class DBStore(object):
             data['marks'] = marks
         sd = data.pop('sample_data', None)
         points = getattr(sd, 'data', sd)
-        self._counts = sd.counts_if_weighted() if hasattr(sd, 'counts_if_weighted') else None
-        self._peak = sd.peak_if_recorded() if hasattr(sd, 'peak_if_recorded') else None
+        counts = sd.counts_if_weighted() if hasattr(sd, 'counts_if_weighted') else None
+        peak = sd.peak_if_recorded() if hasattr(sd, 'peak_if_recorded') else None
         # V22.9 (external audit P3-03): number, points file and record under
         # one lock, with the index as it is on disk now
         with self.scan_db.lock:
             self.scan_db.refresh()
+            # under the lock: a session saved in the background writes through the same store (P-1)
+            self._counts, self._peak = counts, peak
             return self._add_scan_locked(spectrum, data, points)
     def _add_scan_locked(self, spectrum, data, points):
         table = self.scan_db.table('scans_performed')

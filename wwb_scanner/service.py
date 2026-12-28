@@ -208,8 +208,12 @@ def finish_floor_calibration(scanner, serial=None):
     except Exception as exc:
         logging.getLogger('wwb_scanner').error('Calibration failed: %s', exc, exc_info=True)
         return False, 'Calibration failed: %s' % exc
+    if not ok:
+        # the window size was not in the log when the owner's refusals were looked into (28.12.2026)
+        logging.getLogger('wwb_scanner').warning('floor calibration refused: Window Size %d, gain %g, %g S/s',
+                                                 meta['window_size'], meta['gain'], meta['sample_rate'])
     if ok and serial:
-        text += ' - dongle %s' % serial          # V22.4: calibrations are kept per dongle
+        text = '%s - dongle %s' % (text, serial)          # V22.4: calibrations are kept per dongle
     (status.info if ok else status.warning)(text)
     return ok, text
 

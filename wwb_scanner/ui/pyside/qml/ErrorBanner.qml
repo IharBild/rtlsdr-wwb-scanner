@@ -47,7 +47,7 @@ Rectangle {
             Layout.alignment: Qt.AlignTop
             width: 18; height: 18; radius: 9
             color: colours.error
-            Label {
+            Label { textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: '!'
                 font.bold: true
@@ -58,13 +58,13 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'errorHeading'
                 text: root.heading
                 font.bold: true
                 color: colours.error
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'errorText'
                 Layout.fillWidth: true
                 text: root.text

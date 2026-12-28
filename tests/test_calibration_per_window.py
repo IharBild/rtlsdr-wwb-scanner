@@ -108,8 +108,8 @@ def test_old_file_of_another_window_is_not_taken_for_the_standard_one():
     cleanup.save_profile(prof, cleanup.profile_path(33.8, FS))
     prof, why = cleanup.find_profile(33.8, FS, window=96)
     assert prof is None and 'Window Size 128' in why, why
-    # at 128 the old file is not found under the new name: calibrate again
-    assert cleanup.find_profile(33.8, FS, window=128)[0] is None
+    # 28.12.2026 (owner): at 128 it is used (F-5)
+    assert cleanup.find_profile(33.8, FS, window=128)[0] is not None
 
 
 def test_status_text_tells_the_window():
@@ -167,3 +167,15 @@ def test_the_scanner_asks_for_the_calibration_of_its_window(monkeypatch, window)
     assert asked and set(asked) == {window}, asked
     info = getattr(sc.spectrum, 'cleanup_info', None) or {}
     assert 'no calibration' in str(info.get('floor_skipped', '')), info
+
+
+def test_a_calibration_of_the_window_under_the_standard_name_is_used():
+    """F-5: made before V23.2 at Window Size 128, it is under the standard name and still belongs to 128."""
+    f, y, step = _scan(128)
+    period = int(round(step / (FS / 128 / 1e6)))
+    meta = dict(gain=33.8, sample_rate=FS, window_size=128, created='2026-12-01 20:00:00')
+    prof = cleanup.build_profile(f, y, 0.5, period, meta=meta)
+    cleanup.save_profile(prof, cleanup.profile_path(33.8, FS))
+    got, why = cleanup.find_profile(33.8, FS, period, window=128)
+    assert why == '' and got['meta']['window_size'] == 128
+    assert cleanup.find_profile(33.8, FS, window=192)[0] is None

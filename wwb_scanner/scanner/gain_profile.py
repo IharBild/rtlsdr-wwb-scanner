@@ -210,6 +210,15 @@ def suggest(ranges, auto_gain, gains=None, profile=None):
     if profile is None:
         return None, 'no gain profile (run gain_survey.py --analyze)'
     pg = [float(g) for g in profile['gains']]
+    direct = ''
+    if dongles.active_model() == models.R820T:
+        # direct sampling: the gain has no effect below this, so only the rest chooses the step
+        edge = models.DIRECT_SAMPLING_BELOW_MHZ
+        if any(lo < edge for lo, _ in ranges):
+            direct = 'below %.0f MHz this dongle reads in direct sampling: the gain has no effect there' % edge
+            ranges = [(max(lo, edge), hi) for lo, hi in ranges if hi > edge]
+            if not ranges:
+                return None, direct
     w = _weights(profile, ranges)
     loss = np.array([b['loss'] for b in profile['bands']], dtype=np.float64)
     clip = np.array([b['clip'] for b in profile['bands']], dtype=np.float64)
@@ -245,6 +254,8 @@ def suggest(ranges, auto_gain, gains=None, profile=None):
     if lo_all < profile['bands'][0]['lo'] or hi_all > profile['bands'][-1]['hi']:
         text += '; the profile covers %d-%d MHz, beyond it the nearest band is used' % (
             profile['bands'][0]['lo'], profile['bands'][-1]['hi'])
+    if direct:
+        text += '; ' + direct
     text += ' \u00b7 %s' % ('your gain survey ' + profile.get('date', '?')[:10] if profile.get('_own')
                        else _built_in_text())
     return g, text

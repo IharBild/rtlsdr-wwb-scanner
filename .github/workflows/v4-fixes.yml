@@ -24,7 +24,7 @@ jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50         # macOS Intel took 24-29 of the 30 minutes it had, and some runs were cut off
+    timeout-minutes: 60         # macOS Intel took 40 of 50 minutes, and a slower runner was cut off
     strategy:
       fail-fast: false
       matrix:
@@ -74,9 +74,9 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7
         with:
           python-version: ${{ matrix.python }}
 
@@ -116,9 +116,9 @@ jobs:
     env:
       PYTHONIOENCODING: utf-8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7
         with:
           python-version: '3.15.3'
 
@@ -181,7 +181,7 @@ jobs:
     env:
       WWB_REF: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
 
       - name: Folders for the test install
         run: |
@@ -206,7 +206,7 @@ jobs:
           base64 < "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
           echo "LIB-END $(uname -m)"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
         with:
           name: librtlsdr-macos-${{ matrix.os }}
           path: ${{ runner.temp }}/driver-out

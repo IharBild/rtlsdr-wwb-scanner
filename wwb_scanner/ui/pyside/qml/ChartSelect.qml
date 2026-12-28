@@ -132,14 +132,14 @@ Item {
         dynamicRoles: true
     }
 
-    Label {
+    Label { textFormat: Text.PlainText
         id: title
         objectName: 'scanListTitle'
         text: qsTr("Scans")
         font.bold: true
         leftPadding: 4
     }
-    Label {
+    Label { textFormat: Text.PlainText
         objectName: 'scanListCount'
         visible: title.visible
         anchors { right: parent.right; rightMargin: 8; baseline: title.baseline }
@@ -156,7 +156,7 @@ Item {
         radius: 8
         color: 'transparent'
         border.color: Qt.rgba(root.palette.text.r, root.palette.text.g, root.palette.text.b, 0.2)
-        Label {
+        Label { textFormat: Text.PlainText
             id: emptyText
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 16 }
             horizontalAlignment: Text.AlignHCenter
@@ -237,7 +237,7 @@ Item {
         }
         ColumnLayout {
             width: parent.width
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 font.pointSize: tsz.pt(9)
@@ -277,7 +277,7 @@ Item {
                 qsTr("Remove \"%1\" from the graph? A scan that was not exported to a file is lost.").arg(spectrum.name);
             deleteDialog.open();
         }
-        Label {
+        Label { textFormat: Text.PlainText
             id: deleteLbl
             width: parent.width
             wrapMode: Text.Wrap

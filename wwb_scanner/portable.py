@@ -101,6 +101,29 @@ def note():
     return _state['why']
 
 
+class _Console(object):
+    """The console file of the portable program. A full or pulled out USB stick loses its lines; a print()
+    must not end the scan that prints (deep test of 27.12.2026, C-7)."""
+
+    def __init__(self, fh):
+        self._fh = fh
+
+    def write(self, text):
+        try:
+            return self._fh.write(text)
+        except OSError:
+            return len(text)
+
+    def flush(self):
+        try:
+            self._fh.flush()
+        except OSError:
+            pass
+
+    def __getattr__(self, name):
+        return getattr(self._fh, name)
+
+
 def _console_to_file():
     """A windowed exe has sys.stdout / sys.stderr None: print() is lost and
     a crash leaves no trace. Both go to data/logs/console.txt."""
@@ -113,6 +136,7 @@ def _console_to_file():
         fh = io.open(path, 'a', encoding='utf-8', errors='replace', buffering=1)
     except OSError:
         fh = io.open(os.devnull, 'w', encoding='utf-8')
+    fh = _Console(fh)
     if sys.stdout is None:
         sys.stdout = fh
     if sys.stderr is None:

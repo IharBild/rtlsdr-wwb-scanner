@@ -62,7 +62,7 @@ class DeviceProfile:
         """A gain for the window and the messages, with its unit."""
         if self.gain_unit == 'dB':
             return '%.1f dB' % float(gain)
-        return '%s %d' % (self.gain_unit, round(float(gain)))
+        return 'index %d' % round(float(gain))
 
     @property
     def gain_unit(self):
