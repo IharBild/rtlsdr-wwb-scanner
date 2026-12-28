@@ -19,6 +19,9 @@ A floor calibration made before V23.2 at a Window Size other than the standard o
 
 `sampling.retune_settle_samples` can not be set below 4096 (it was 1024): a smaller value is ignored with a warning.
 
+GitHub builds: only the jobs that attach the files to a release may write to the repository, and every action is
+pinned to a commit (audit S-4).
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).

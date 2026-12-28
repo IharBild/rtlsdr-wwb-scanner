@@ -53,17 +53,15 @@ jobs:
     name: Windows x64, Python 3.15.3, PySide6 6.12.1
     runs-on: windows-2025
     timeout-minutes: 40
-    permissions:
-      contents: write          # attach the zip to a published release
     env:
       PYTHONIOENCODING: utf-8
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
         with:
           ref: ${{ inputs.release_tag || github.sha }}
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7
         with:
           python-version: '3.15.3'
 
@@ -100,7 +98,7 @@ jobs:
           du -sh "$app" || true
 
       - name: Keep the zip (artifact of this run)
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
         with:
           name: WWB-Scanner-portable-win64
           path: |
@@ -110,33 +108,12 @@ jobs:
             dist/size_report.txt
           retention-days: 30
 
-      - name: Attach the zip to the release
-        if: github.event_name == 'release' || inputs.release_tag != ''
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
-        run: |
-          set -e
-          tag="$RELEASE_TAG"
-          gh release upload "$tag" dist/WWB-Scanner-*-win64-portable.zip dist/WWB-Scanner-*-win64-portable.zip.sha256 --clobber
-          # SHA-256 of the zip in the release text (external audit 22.11), once
-          line=$(cat dist/WWB-Scanner-*-win64-portable.zip.sha256)
-          body=$(gh release view "$tag" --json body -q .body)
-          case "$body" in
-            *"$line"*) ;;
-            *) printf '%s\n\nSHA-256:\n```\n%s\n```\n' "$body" "$line" > "$RUNNER_TEMP/notes.md"
-               gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md" ;;
-          esac
-
   # V23.2: the macOS app. The dongle library and the program come from install-macos.sh (the
   # sources of this very commit), so the app is built from what a user installs.
   macos:
     name: macOS app, ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    permissions:
-      contents: write          # attach the .dmg to a published release
     strategy:
       fail-fast: false
       matrix:
@@ -148,7 +125,7 @@ jobs:
     env:
       WWB_REF: ${{ inputs.release_tag || github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
         with:
           ref: ${{ inputs.release_tag || github.sha }}
 
@@ -219,7 +196,7 @@ jobs:
           QT_QPA_PLATFORM=cocoa "$WWB_HOME/venv/bin/python" tools/ui_shot.py dist/window-on-mac.png
 
       - name: Keep the .dmg (artifact of this run)
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
         with:
           name: WWB-Scanner-mac-${{ matrix.os }}
           path: |
@@ -229,12 +206,65 @@ jobs:
             dist/window-on-mac.png
           retention-days: 30
 
+  # Audit S-4 (28.12.2026): only these two jobs may write. They run no code of the repository and install
+  # nothing: they take the files of a build and attach them to the release.
+  attach-windows:
+    name: Attach the zip to the release
+    needs: build
+    if: github.event_name == 'release' || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write          # attach the files to a published release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8
+        with:
+          name: WWB-Scanner-portable-win64
+          path: dist
+
+      - name: Attach the zip to the release
+        shell: bash
+        run: |
+          set -e
+          gh release upload "$RELEASE_TAG" dist/WWB-Scanner-*-win64-portable.zip dist/WWB-Scanner-*-win64-portable.zip.sha256 --clobber
+          # SHA-256 of the zip in the release text (external audit 22.11), once
+          line=$(cat dist/WWB-Scanner-*-win64-portable.zip.sha256)
+          body=$(gh release view "$RELEASE_TAG" --json body -q .body)
+          case "$body" in
+            *"$line"*) ;;
+            *) printf '%s\n\nSHA-256:\n```\n%s\n```\n' "$body" "$line" > "$RUNNER_TEMP/notes.md"
+               gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md" ;;
+          esac
+
+  attach-mac:
+    name: Attach the .dmg files to the release
+    needs: macos
+    # also when one Mac build got no runner: what was built is attached, the rest by the rerun
+    # (the steps ask whether this is a release)
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write          # attach the files to a published release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - if: ${{ github.event_name == 'release' || inputs.release_tag != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8
+        with:
+          pattern: WWB-Scanner-mac-*
+          path: dist
+          merge-multiple: true
+
       - name: Attach the .dmg to the release
         if: github.event_name == 'release' || inputs.release_tag != ''
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -e
           gh release upload "$RELEASE_TAG" \
