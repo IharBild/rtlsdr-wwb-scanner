@@ -12,6 +12,9 @@ there: it gets "-2" in its name, as exports do (W-8).
 The window asks before it closes while scans made in it are in no session and no exported file (W-11). In the
 questions before an export the safe button has the keyboard focus: a space at once no longer exports (W-4).
 
+Calibration at a large Window Size (Precise on the Airspy Mini) was refused with a terminator: "55 strong signals
+are received". A line is now counted as strong by its power, not by its height over the floor in a narrow point.
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).

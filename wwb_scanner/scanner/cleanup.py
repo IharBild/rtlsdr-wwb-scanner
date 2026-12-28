@@ -1324,7 +1324,10 @@ def check_calibration_scan(f, y, prof, clipped_share=None, receiver=None):
         floor = np.interp(f[fm], prof['freq'], prof['floor_db'])
         if np.percentile(np.asarray(y)[fm] - floor, 95) > 6.0:
             return 'FM radio stations are received: the antenna seems to be connected'
-    strong = [e for e in prof.get('external') or [] if e[1] >= 6.0]
+    # 6 dB at a point of 25 kHz; a narrower point shows the same line higher over the floor (28.12.2026: the
+    # Airspy at Window Size 480 was refused with a terminator, 55 lines against the limit of 50)
+    over = max(6.0, scaled_db(6.0, float(np.median(np.diff(f))) if f.size > 1 else BIN_MHZ))
+    strong = [e for e in prof.get('external') or [] if e[1] >= over]
     limit = CAL_STRONG_MAX
     grid = CAL_GRID_MHZ.get(getattr(receiver, 'key', None))
     if grid:
