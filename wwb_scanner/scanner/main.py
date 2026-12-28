@@ -386,7 +386,7 @@ class ScannerBase(JSONMixin):
         return ScanFailed('The scan measured nothing: no tile gave data (tuner not locked or USB '
                           'errors, see the log). Unplug the dongle, plug it back in and start again')
     def _run_scan(self, running):
-        t_start = time.time()
+        t_start = time.monotonic()
         self.build_sample_sets()
         self.events.emit('scan_started', name=self.spectrum.name, ranges=[list(s) for s in self.segments],
                          tiles=len(self.sample_collection.sample_sets))
@@ -408,7 +408,7 @@ class ScannerBase(JSONMixin):
         if not self.spectrum.sample_data.size:
             raise self._nothing_measured(self.sample_collection)
         if running.is_set() or stopped_by_user:
-            t0 = time.time()
+            t0 = time.monotonic()
             events.console('scan finished, cropping...')
             self.crop_spectrum()
             # V22.14 (AUD23-09): End 500.001 above Start 500 gave a "finished"
@@ -430,11 +430,11 @@ class ScannerBase(JSONMixin):
             except Exception:
                 logger.exception('clean scan failed, the scan is kept as measured')
             if self.history is not None:
-                events.console('cropped in %.1f s, saving...' % (time.time() - t0))
+                events.console('cropped in %.1f s, saving...' % (time.monotonic() - t0))
                 self.save_to_dbstore()
                 # V22.14 (audit rel-04): "saved" only when it was saved
                 events.console('%s, total %.1f s' % (
-                    'saved' if self.history_error is None else 'not saved', time.time() - t0))
+                    'saved' if self.history_error is None else 'not saved', time.monotonic() - t0))
             what = self.range_text()
             coll = self.sample_collection
             if stopped_by_user and not getattr(coll, 'aborted', False):
@@ -443,20 +443,20 @@ class ScannerBase(JSONMixin):
                 sd = self.spectrum.sample_data
                 logging.getLogger('wwb_scanner.status').info(
                     'Scan %s stopped after %.0f s at %.1f MHz (%d of %d tiles), measured part kept%s',
-                    what, time.time() - t_start,
+                    what, time.monotonic() - t_start,
                     float(np.max(sd['frequency'])) if sd.size else 0., done, total, clean_note)
             elif getattr(coll, 'aborted', False):
                 # V22.8: the reason when the scan knows it (the gain did not come back)
                 reason = getattr(coll, 'abort_reason', '') or 'dongle error'
                 logging.getLogger('wwb_scanner.status').warning(
                     'Scan %s stopped after %.0f s (%s), measured part kept',
-                    what, time.time() - t_start, reason)
+                    what, time.monotonic() - t_start, reason)
             elif getattr(coll, 'missing_tiles', None):
                 # V22.8 (external audit B7): a gap in the scan is a warning
                 # (it was an info line): WWB shows a straight line there
                 logging.getLogger('wwb_scanner.status').warning(
                     'Scan %s done in %.0f s, %d tile(s) without data: the scan has a gap at %s MHz%s',
-                    what, time.time() - t_start, len(coll.missing_tiles),
+                    what, time.monotonic() - t_start, len(coll.missing_tiles),
                     ', '.join('%.1f' % (k / 1e6) for k in sorted(coll.missing_tiles)[:4]) +
                     (' ...' if len(coll.missing_tiles) > 4 else ''),
                     self._model_note()[0] + self._reopen_note(coll))
@@ -468,7 +468,7 @@ class ScannerBase(JSONMixin):
                 limit, warn = self._model_note()
                 warn = warn or bool(note and getattr(coll, 'overload_warn', False))
                 (st.warning if warn else st.info)(
-                    'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, clean_note,
+                    'Scan %s done in %.0f s%s%s%s', what, time.monotonic() - t_start, clean_note,
                     ('; ' + note) if note else '', limit + self._reopen_note(coll))
     @staticmethod
     def _reopen_note(coll):
@@ -481,7 +481,7 @@ class ScannerBase(JSONMixin):
         model = getattr(getattr(self, 'sdr_wrapper', None), 'model', None)
         text = models.result_note(model, self.segments)
         return text, bool(text)
-    def request_stop(self):
+    def request_stop(self, before_run=False):
         """V21.1 (audit B4): ask the scan to end and return at once. The scan
         thread finishes the tile it is reading (a hanging USB read: up to
         READ_TIMEOUT), then crops, cleans and saves what was measured.
@@ -489,8 +489,13 @@ class ScannerBase(JSONMixin):
         V22.8 (external audit A6): a Stop while the scan is starting (the
         dongle is being opened, ~1.6 s on the PC) is kept, and the scan ends
         before its first tile; before, it was lost and the whole range was
-        scanned."""
+        scanned.
+        ``before_run`` (C-8): a pass of Max hold whose run has not begun keeps the request too."""
         with self._stop_lock:
+            if before_run and not self._run_begun:
+                self.stop_requested = True
+                self.stopped_early = True
+                return True
             if self._running.is_set():
                 self.stop_requested = True
                 self._running.clear()
@@ -1166,7 +1171,7 @@ class Scanner(ScannerBase):
         that gain), then the levels are brought to the gain of the scan and
         the bands are put together into this scan's spectrum."""
         from wwb_scanner.scanner import gain_plan, gain_cal
-        t_start = time.time() - plan.seconds
+        t_start = time.monotonic() - plan.seconds
         st = logging.getLogger('wwb_scanner.status')
         main = self.spectrum
         conf = self.config
@@ -1279,16 +1284,16 @@ class Scanner(ScannerBase):
         what = self.range_text()
         note = ' (gain per band: %s%s%s)' % (plan.text(), stitch_note(infos), self._clean_note(info))
         if stopped_by_user:
-            st.info('Scan %s stopped after %.0f s, measured part kept%s', what, time.time() - t_start, note)
+            st.info('Scan %s stopped after %.0f s, measured part kept%s', what, time.monotonic() - t_start, note)
         elif getattr(coll, 'aborted', False):
             st.info('Scan %s stopped after %.0f s (dongle error), measured part kept', what,
-                    time.time() - t_start)
+                    time.monotonic() - t_start)
         else:
             over = getattr(coll, 'overload_note', '')
             limit, warn = self._model_note()
             warn = warn or bool(over and getattr(coll, 'overload_warn', False))
             (st.warning if warn else st.info)(
-                'Scan %s done in %.0f s%s%s%s', what, time.time() - t_start, note,
+                'Scan %s done in %.0f s%s%s%s', what, time.monotonic() - t_start, note,
                 ('; ' + over) if over else '', limit)
     def _band_step_check(self, plan, drop):
         """K-4 stage 2: where two bands of different gain touch, read one tile at the border at both gains
@@ -1495,9 +1500,9 @@ class Scanner(ScannerBase):
         done = coll.processed_keys
         tiles = [self._tile_kwargs(coll.sample_sets[k]) for k in sorted(coll.sample_sets)
                  if k in done and coll.sample_sets[k].powers is not None]
-        t0 = time.time()
+        t0 = time.monotonic()
         self.spectrum.rebuild(tiles)
-        logger.info('spectrum rebuilt from %d tiles in %.2f s', len(tiles), time.time() - t0)
+        logger.info('spectrum rebuilt from %d tiles in %.2f s', len(tiles), time.monotonic() - t0)
 
 def stitch_note(infos):
     """V23.2: the raised bands whose floor was stitched to the scan gain

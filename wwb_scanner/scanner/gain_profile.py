@@ -58,10 +58,8 @@ def profile_path():
 def save_profile(profile, path=None):
     path = path or profile_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + '.tmp'
-    with io.open(tmp, 'w', encoding='utf-8') as fh:
+    with atomic.writing(path, encoding='utf-8') as fh:
         json.dump(profile, fh, indent=1)
-    atomic.commit(tmp, path)
     return path
 
 

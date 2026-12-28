@@ -3,6 +3,7 @@
 The calibrations were written to ``name.tmp`` and renamed without a flush to disk, and a rename that Windows refused
 (Defender or the indexer holds the file for a moment) lost the result of a three-minute calibration. ``commit``
 flushes the temporary file to the disk and tries the rename again for a few seconds."""
+import contextlib
 import os
 import time
 
@@ -31,6 +32,23 @@ def commit(tmp, dst, tries=None, pause=None):
                 raise
             time.sleep(pause)
     return dst
+
+
+@contextlib.contextmanager
+def writing(dst, mode='w', **kwargs):
+    """Opens ``dst``.tmp to be written and puts it in the place of ``dst`` when the block ends. A block that fails
+    (a full disk) leaves no temporary file behind. A rename that fails keeps it: it holds the whole result."""
+    tmp = dst + '.tmp'
+    try:
+        with open(tmp, mode, **kwargs) as fh:
+            yield fh
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    commit(tmp, dst)
 
 
 def unused_path(path):

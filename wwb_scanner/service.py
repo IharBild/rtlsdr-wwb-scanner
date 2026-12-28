@@ -246,9 +246,9 @@ def run(scanner, kind=SCAN, serial=None, bus=None):
     """Run a prepared scanner to the end (in the calling thread) and finish
     it. Never raises. Returns the ScanResult (also sent as scan_finished)."""
     bus = bus or events.bus
-    t0 = time.time()
+    t0 = time.monotonic()
     _run_one(scanner)
-    result = _collect(scanner, kind, time.time() - t0)
+    result = _collect(scanner, kind, time.monotonic() - t0)
     result.passes = 1
     if kind == FLOOR_CALIBRATION:
         try:
@@ -280,7 +280,7 @@ def run_passes(first, passes, view, new_scanner, should_stop, history='default',
     done so far (so a live graph shows it grow). Never raises."""
     from wwb_scanner.scan_objects.passes import ScanPasses
     bus = bus or events.bus
-    t0 = time.time()
+    t0 = time.monotonic()
     kept, spectra = ScanPasses(), []
     scanner = first
     for i in range(passes):
@@ -310,7 +310,7 @@ def run_passes(first, passes, view, new_scanner, should_stop, history='default',
         if scanner.error is not None or scanner.stop_requested or \
                 getattr(scanner.sample_collection, 'aborted', False):
             break
-    result = _collect(scanner, SCAN, time.time() - t0)
+    result = _collect(scanner, SCAN, time.monotonic() - t0)
     try:
         sp = first.spectrum
         if len(kept):
@@ -337,7 +337,7 @@ def run_passes(first, passes, view, new_scanner, should_stop, history='default',
     if len(kept) > 1 and result.error is None:
         # UX research N1: each pass says "done in 15 s"; the one the person
         # sees last is the total (the verdict above the graph shows the same)
-        status.info('Max hold: %d passes, %.0f s in all', len(kept), time.time() - t0)
+        status.info('Max hold: %d passes, %.0f s in all', len(kept), time.monotonic() - t0)
     bus.emit('scan_finished', result=result)
     return result
 

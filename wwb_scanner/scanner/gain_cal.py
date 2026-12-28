@@ -94,10 +94,8 @@ def table_path(sample_rate):
 def save_table(table, sample_rate):
     path = table_path(sample_rate)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as fh:
+    with atomic.writing(path, encoding='utf-8') as fh:
         json.dump(table, fh, indent=1)
-    atomic.commit(tmp, path)
     _cache.pop(path, None)
     return path
 
