@@ -1569,6 +1569,7 @@ class SampleCollection(JSONMixin):
             for i in range(fr.size):
                 where.setdefault(int(fr[i]), []).append((k, i, float(dl[i])))
         n = 0
+        seen = []       # M-5: it may have been an intermittent transmitter: not free, and kept in the export files
         for f, lst in where.items():
             if len(lst) < 2:
                 continue
@@ -1576,6 +1577,8 @@ class SampleCollection(JSONMixin):
             for k, i, v in lst:
                 s = self.sample_sets[k]
                 if v > ref + PRODUCT_DB and s.signal_mask is not None and s.signal_mask[i]:
+                    seen.append({'lo': f / 1e6 - .0125, 'hi': f / 1e6 + .0125,
+                                 'db': round(float(to_db(s.powers[i])), 1)})
                     s.powers[i] = self.sample_sets[kmin].powers[imin]
                     s.bin_weight[i] = PRODUCT_WEIGHT
                     if s.product_bins is None:
@@ -1583,6 +1586,9 @@ class SampleCollection(JSONMixin):
                     s.product_bins.append(i)
                     n += 1
         self.product_points = n
+        spectrum = getattr(getattr(self, 'scanner', None), 'spectrum', None)
+        if spectrum is not None:
+            spectrum.one_tile_bands = seen
         if n:
             logger.info('%d point(s) seen by one tile only next to strong carriers: taken from the other tiles', n)
 

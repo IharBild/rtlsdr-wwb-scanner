@@ -213,7 +213,9 @@ def export_dbFS(spectrum):
     sd = spectrum.sample_data
     y = np.array(sd['dbFS'], dtype=np.float64)
     info = getattr(spectrum, 'cleanup_info', None)
-    pts = info.get('unhidden') if isinstance(info, dict) else None
+    pts = list(info.get('unhidden') or []) if isinstance(info, dict) else []
+    # M-5: what one tile alone showed goes into the files at the level it was seen
+    pts += [[(m['lo'] + m['hi']) / 2., m['db']] for m in getattr(spectrum, 'one_tile_bands', None) or [] if 'db' in m]
     if not pts or y.size == 0:
         return y
     f = np.asarray(sd['frequency'], dtype=np.float64)
@@ -230,7 +232,7 @@ def export_dbFS(spectrum):
     left = np.maximum(pos - 1, 0)
     right = np.minimum(pos, fs.size - 1)
     nearest = np.where(np.abs(fs[left] - arr[:, 0]) <= np.abs(fs[right] - arr[:, 0]), left, right)
-    ok = np.abs(fs[nearest] - arr[:, 0]) < 1e-6          # the very point (the scan was cropped since?)
+    ok = np.abs(fs[nearest] - arr[:, 0]) < 1e-4          # the very point (the scan was cropped since?)
     idx = order[nearest[ok]]
     np.maximum.at(y, idx, arr[ok, 1])
     return y

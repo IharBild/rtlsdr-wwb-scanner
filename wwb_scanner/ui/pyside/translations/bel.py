@@ -836,7 +836,7 @@ MESSAGES = {
     '%s: below the threshold, but on a TV multiplex': '%1: ніжэй за парог, але на ТБ-мультыплексе',
     'No quiet part in this scan: judged by the noise floor of the calibration.': 'У гэтым скане няма ціхай часткі: ацэнка па ўзроўні шуму з каліброўкі.',
     'TV multiplex, not counted: %s': 'ТБ-мультыплекс, не ўлічваецца: %1',
-    'Sensitivity lost or clipped, not counted: %s': 'Страта адчувальнасці або перагрузка, не ўлічваецца: %1',
+    'Sensitivity lost, clipped or unsure reading, not counted: %s': 'Страта адчувальнасці, перагрузка або ненадзейны адлік, не ўлічваецца: %1',
     'Not allowed in this country, left out: %s': 'Забаронена ў гэтай краіне, прапушчана: %1',
     'A transmitter that was switched off during the scan is not in it.': 'Перадатчыка, выключанага падчас скана, у ім няма.',
     '%s (+%d more)': '%1 (і яшчэ %2)',

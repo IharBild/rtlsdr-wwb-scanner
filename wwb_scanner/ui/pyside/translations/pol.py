@@ -836,7 +836,7 @@ MESSAGES = {
     '%s: below the threshold, but on a TV multiplex': '%1: poniżej progu, ale na multipleksie telewizyjnym',
     'No quiet part in this scan: judged by the noise floor of the calibration.': 'W tym skanie nie ma cichej części: ocena według poziomu szumu z kalibracji.',
     'TV multiplex, not counted: %s': 'Multipleks telewizyjny, nie liczony: %1',
-    'Sensitivity lost or clipped, not counted: %s': 'Utrata czułości lub przesterowanie, nie liczone: %1',
+    'Sensitivity lost, clipped or unsure reading, not counted: %s': 'Utrata czułości, przesterowanie lub niepewny odczyt, nie liczone: %1',
     'Not allowed in this country, left out: %s': 'Niedozwolone w tym kraju, pominięte: %1',
     'A transmitter that was switched off during the scan is not in it.': 'Nadajnika wyłączonego podczas skanu w nim nie ma.',
     '%s (+%d more)': '%1 (i jeszcze %2)',

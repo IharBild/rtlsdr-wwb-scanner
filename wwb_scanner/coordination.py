@@ -257,6 +257,8 @@ def sensitivity_marks(spectrum):
     # 16.12.2026 (owner): a band where the receiver clipped is as unreliable as an unmeasurable one - the
     # levels are kept as measured, but a level under the threshold there does not make the range free
     unreliable += [(m['lo'], m['hi']) for m in getattr(spectrum, 'overload_bands', None) or []]
+    # M-5: points that one tile alone showed, replaced on the screen: a slotted transmitter looks like that too
+    unreliable += [(m['lo'], m['hi']) for m in getattr(spectrum, 'one_tile_bands', None) or []]
     return unreliable, weak
 
 
@@ -299,7 +301,7 @@ def report(freqs, levels, threshold, min_width_mhz, unreliable=(), regions=(),
     if got['not_measured']:
         lines.append('Not measured: %s' % _list(got['not_measured']))
     if got['unreliable']:
-        lines.append('Sensitivity lost or clipped, not counted: %s' % _list(got['unreliable']))
+        lines.append('Sensitivity lost, clipped or unsure reading, not counted: %s' % _list(got['unreliable']))
     if got['tv']:
         lines.append('TV multiplex, not counted: %s' % _list(got['tv']))
     if got['not_allowed']:
