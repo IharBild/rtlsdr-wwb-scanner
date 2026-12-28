@@ -127,6 +127,17 @@ def _no_real_dongle_library(monkeypatch):
     monkeypatch.setitem(scan_dll._cache, 'lib', None)
 
 
+@pytest.fixture(autouse=True)
+def _no_real_airspy(monkeypatch):
+    """PC run of 28.12.2026: with an Airspy Mini plugged in, 7 window tests failed - the window
+    took the real receiver. The library search (also in processes a test starts) points at
+    nothing; a test that wants a library names it itself."""
+    try:
+        from wwb_scanner.receivers import airspy
+    except ImportError:
+        return
+    monkeypatch.setenv(airspy.LIBRARY_ENV, os.path.join(os.path.dirname(__file__), 'no-libairspy-here'))
+
 
 def pytest_collection_modifyitems(config, items):
     """V23: mark the tests of slow_tests.txt as "slow" (tools/check.py --fast),
