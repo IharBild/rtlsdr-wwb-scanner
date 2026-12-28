@@ -12,6 +12,8 @@ there: it gets "-2" in its name, as exports do (W-8).
 The window asks before it closes while scans made in it are in no session and no exported file (W-11). In the
 questions before an export the safe button has the keyboard focus: a space at once no longer exports (W-4).
 
+A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
+
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
 
 Airspy Mini: after a pause of the program (a long export, "Changes since a scan") the buffers queued by the library

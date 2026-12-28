@@ -402,6 +402,9 @@ class ScannerInterface(GenericQObject):
         if value == self._running:
             return
         self._running = value
+        if not value and getattr(self, '_dongle_waits', False) and self._deviceInfo is not None:
+            self._dongle_waits = False
+            self._use_dongle(self._deviceInfo)      # a dongle chosen while the scan ran (D-3)
         self._n_running.emit()
         self.scannerRunState.emit(value)
     running = Property(bool, _g_running, _s_running, notify='_n_running')
@@ -427,17 +430,23 @@ class ScannerInterface(GenericQObject):
         if changed:
             self._follow_receiver()
         if changed and value is not None:
-            # V22.4: the calibrations shown and used are those of this dongle
-            serial = getattr(value, 'device_serial', None)
-            if serial is not None and not self.running:
-                try:
-                    from wwb_scanner import dongles
-                    dongles.use(serial, getattr(value, 'tuner_type', None),
-                                getattr(value, 'model', None) or None,
-                                profile=_profile_key(value))
-                except Exception:
-                    logger.exception('dongle %r', serial)
-                self.calibrationChanged.emit()
+            self._dongle_waits = self.running       # the running scan keeps its own calibrations
+            if not self.running:
+                self._use_dongle(value)
+
+    def _use_dongle(self, value):
+        # V22.4: the calibrations shown and used are those of this dongle
+        serial = getattr(value, 'device_serial', None)
+        if serial is None:
+            return
+        try:
+            from wwb_scanner import dongles
+            dongles.use(serial, getattr(value, 'tuner_type', None),
+                        getattr(value, 'model', None) or None,
+                        profile=_profile_key(value))
+        except Exception:
+            logger.exception('dongle %r', serial)
+        self.calibrationChanged.emit()
     deviceInfo = Property(QtCore.QObject, _g_deviceInfo, _s_deviceInfo, notify=_n_deviceInfo)
 
     def _g_gain(self): return self._gain
