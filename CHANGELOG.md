@@ -29,6 +29,8 @@ level that was seen (M-5).
 
 Audit S-2: new trial driver rtlsdr-scanner-v10 (Windows x64, v8 plus one patch). A failed USB read at open or in a GPIO function no longer switches the 4.5 V bias tee on, and a failed input switch of the V4 is reported and repeated. Not the default yet; checked on the USB model only. Linux and macOS stay on v8.
 
+Audit E-4: a dongle with a failed register write at open or in its set-up is opened anew; when the write keeps failing the scan stops with an error. Before, one failed write could leave for example the spectrum inversion off for the whole scan, without a word. Needs driver scanner-v10 (the check of failed tuner transfers also works with v8).
+
 Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
 owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
 a transmitter exactly on such a frequency and weaker than that is hidden too.

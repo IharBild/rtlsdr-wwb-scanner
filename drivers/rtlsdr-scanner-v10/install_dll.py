@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Установка rtlsdr.dll scanner-v10 (v8 плюс защита bias tee при сбое чтения USB)
+"""Установка rtlsdr.dll scanner-v10 (v8 плюс защита bias tee и счёт неудачных записей регистров)
 для pyrtlsdr 0.3 (Python 3.7) и 0.4-0.5 (Python 3.10+).
 
     python install_dll.py            установить (сканер должен быть закрыт)

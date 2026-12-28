@@ -22,6 +22,8 @@ REOPEN_AFTER_FAULT_S = 0.5
 
 _OPEN_FAULTS = {
     'tuner': 'The tuner of the dongle was not recognised (a USB error while it was opened)',
+    'setup': 'A setting of the dongle was not written (a USB error while it was opened): it is not set '
+             'up as it should be',
     'crystal': 'The driver set up the RTL-SDR Blog V4 with the wrong tuner crystal (a USB error while it '
                'was opened): every frequency would be wrong',
 }
@@ -239,6 +241,12 @@ class SdrWrapper(object):
                 if learn is not None and self.enable_scanner_updates:
                     learn(dev)
                 self.set_sdr_values()
+                # scanner-v10: the driver raises nothing for a write of a setting that failed
+                if scan_dll.write_failures(dev):
+                    exc = IOError('A setting of the dongle was not written (a USB error while it was '
+                                  'set up). Unplug the dongle, plug it back in and start again')
+                    exc.errno = -1                  # a failed transfer: opened once more
+                    raise exc
         try:
             run_with_timeout(set_up, OPEN_TIMEOUT_S)
         except SdrTimeout:

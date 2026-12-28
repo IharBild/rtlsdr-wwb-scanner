@@ -1,4 +1,4 @@
-"""The delivered folder of scanner-v10 (v8 plus patch 0011) is complete and
+"""The delivered folder of scanner-v10 (v8 plus patches 0011 and 0012) is complete and
 consistent, has the functions of v8 and is known to qa_pc."""
 import hashlib
 import importlib.util
@@ -43,16 +43,17 @@ def test_sha256sums_match():
 def test_dll_is_v10_with_the_functions_of_v8():
     with open(DLL, 'rb') as f:
         data = f.read()
-    assert b'(scanner-v10)' in data and b'libusb 1.0.30' in data and b'fdbc896' in data
+    assert b'(scanner-v10)' in data and b'libusb 1.0.30' in data and b'ac3bcf3' in data
     assert b'scanner-v8' not in data          # the v8 installer must not take it for v8
     # 'rtlsdr_gpio_read' is the name in the message of a static function, not an export
-    assert _names(DLL) - {b'rtlsdr_gpio_read'} == _names(os.path.join(V8, 'x64', 'rtlsdr.dll'))
+    v8 = _names(os.path.join(V8, 'x64', 'rtlsdr.dll'))
+    assert _names(DLL) - {b'rtlsdr_gpio_read'} - v8 == {b'rtlsdr_get_write_failures'} and v8 <= _names(DLL)
 
 
 def test_the_v8_patches_are_unchanged():
     a = sorted(os.listdir(os.path.join(V8, 'source', 'patches')))
     b = sorted(os.listdir(os.path.join(V10, 'source', 'patches')))
-    assert b[:len(a)] == a and len(b) == len(a) + 1 and b[-1].startswith('0011-')
+    assert b[:len(a)] == a and [n[:5] for n in b[len(a):]] == ['0011-', '0012-']
     for n in a:
         assert _sha(os.path.join(V8, 'source', 'patches', n)) == _sha(os.path.join(V10, 'source', 'patches', n)), n
 

@@ -24,7 +24,7 @@ else
 	DATE=$(date -u +%Y-%m-%d)
 fi
 LIBUSB_VER=${LIBUSB_VER:-1.0.30}
-INFO="rtl-sdr-blog aed0ea1 + osmocom fast retune (f5978e8 0b64f07 2acb75c) + scanner-v4 + i2c retry (scanner-v5) + tuner restore, read timeout (scanner-v6) + dithering, GPIO API (scanner-v7) + libusb 1.0.30 + no bias tee after a failed USB read (scanner-v10) $REV, libusb $LIBUSB_VER, mingw-w64 $HOST, $DATE"
+INFO="rtl-sdr-blog aed0ea1 + osmocom fast retune (f5978e8 0b64f07 2acb75c) + scanner-v4 + i2c retry (scanner-v5) + tuner restore, read timeout (scanner-v6) + dithering, GPIO API (scanner-v7) + libusb 1.0.30 + no bias tee after a failed USB read, failed register writes counted (scanner-v10) $REV, libusb $LIBUSB_VER, mingw-w64 $HOST, $DATE"
 
 # Export exactly the public API declared with RTLSDR_API in rtl-sdr.h
 {

@@ -31,6 +31,8 @@ int mock_eeprom_ok = -1;        /* EEPROM bytes delivered before reads fail; -1:
 int mock_eeprom_short;          /* failed EEPROM reads return 0 bytes instead of an error */
 int mock_fail_sys_reads;        /* fail this many system block (GPIO) reads */
 int mock_sys_writes;
+int mock_fail_nth_out = -1;     /* fail this register write (0 = next; tuner / EEPROM I2C not counted) */
+int mock_out_fired;
 int mock_skip_sys_reads;          /* ... after this many successful ones */
 static uint8_t last_reg_ptr;
 
@@ -133,6 +135,10 @@ int LIBUSB_CALL libusb_control_transfer(libusb_device_handle *h, uint8_t rt, uin
 		return len;
 	}
 	mock_ctrl_out++;
+	if (wIndex != 0x0610 && mock_fail_nth_out >= 0 && mock_fail_nth_out-- == 0) {
+		mock_out_fired++;
+		return LIBUSB_ERROR_IO;
+	}
 	if (wIndex == 0x0210 && wValue >= 0x3000 && wValue < 0x3100 && len >= 1)   /* SYSB write */
 	{
 		mock_sys[wValue - 0x3000] = data[0];

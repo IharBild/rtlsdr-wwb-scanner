@@ -84,11 +84,12 @@ same registers as in v8 (VGA code 8), checked on the USB model (`T16`), not on a
 Two builds gave bit-identical DLLs. It is for the measurement `tools/vga_probe.py`; macOS
 and Linux stay on v8. `install_dll.py` keeps `.before-v9` for `rollback`.
 
-`rtlsdr-scanner-v10/` (28.12.2026) - Windows x64, **not** the default yet: v8 plus patch
-0011 (audit S-2). A failed EEPROM read at open no longer switches the bias tee on, the GPIO
+`rtlsdr-scanner-v10/` (28.12.2026) - Windows x64, **not** the default yet: v8 plus patches
+0011 (audit S-2) and 0012 (audit E-4). A failed EEPROM read at open no longer switches the bias tee on, the GPIO
 functions write nothing after a failed read, and `rtlsdr_set_bias_tee_gpio()` returns -1 on
-failure, so the input switch of the V4 is repeated. Patch 0010 of v9 is not part of it. Same
-51 exports as v8. Checked on the USB model (`tests/test_dll_v10_bias_tee.py`), NOT on a
+failure, so the input switch of the V4 is repeated. Patch 0012 counts failed register writes
+(`rtlsdr_get_write_failures()`); the program opens the dongle again when there are any. Patch
+0010 of v9 is not part of it. The 51 exports of v8 and the new one. Checked on the USB model (`tests/test_dll_v10_bias_tee.py`), NOT on a
 dongle or on Windows. Linux and macOS stay on v8, where the defect is not fixed.
 `install_dll.py` keeps `.before-v10` for `rollback`.
 

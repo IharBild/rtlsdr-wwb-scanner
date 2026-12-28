@@ -120,3 +120,54 @@ assert freq(10000000) != 0, 'the failed switch was reported as done'
 assert freq(10000000) == 0
 assert not gpo(5) and not bias()
 ''' % (nth, nth - 1))
+
+
+# -- E-4: the driver does not check the register writes; scanner-v10 counts the failed ones
+
+FAILURES = r'''
+def failures():
+    n = ctypes.c_uint32(999)
+    assert L.rtlsdr_get_write_failures(dev, ctypes.byref(n)) == 0
+    return n.value
+'''
+
+
+def test_a_clean_open_and_clean_settings_count_no_failed_write(lib):
+    run(lib, FAILURES + '''
+open_dev()
+assert failures() == 0
+assert L.rtlsdr_set_sample_rate(dev, ctypes.c_uint32(2400000)) == 0
+assert L.rtlsdr_set_center_freq(dev, ctypes.c_uint32(500000000)) == 0
+assert failures() == 0
+''')
+
+
+def test_every_failed_register_write_of_the_open_is_counted(lib):
+    # register write 0 is the probe of the driver: it resets the dongle when that fails
+    run(lib, FAILURES + '''
+nth, missed, fired = var('mock_fail_nth_out'), [], var('mock_out_fired')
+i = 0
+while True:
+    nth.value, fired.value = i, 0
+    open_dev()
+    hit, n = fired.value, failures()
+    nth.value = -1
+    L.rtlsdr_close(dev)
+    ctypes.memset(sys_reg, 0, 256)
+    if not hit:
+        break
+    if (n > 0) != (i > 0):
+        missed.append((i, n))
+    i += 1
+assert i > 20, i
+assert not missed, missed
+''')
+
+
+def test_a_failed_write_of_a_later_setting_is_counted(lib):
+    run(lib, FAILURES + '''
+open_dev()
+var('mock_fail_nth_out').value = 0
+L.rtlsdr_set_sample_rate(dev, ctypes.c_uint32(2400000))
+assert failures() == 1, failures()
+''')

@@ -1,7 +1,8 @@
 #!/bin/sh
 # scanner-v10: every build step from the sources, reproducible.
-# v10 = v8 plus patch 0011: a failed USB read at open or in a GPIO function
-# does not switch the bias tee on (audit S-2). Patch 0010 (scanner-v9, trial
+# v10 = v8 plus patches 0011 (a failed USB read at open or in a GPIO function
+# does not switch the bias tee on, audit S-2) and 0012 (failed register writes
+# are counted, rtlsdr_get_write_failures(), audit E-4). Patch 0010 (scanner-v9, trial
 # VGA gain) is not part of it.
 # Checked on Ubuntu 24.04 with the mingw-w64 package (gcc-mingw-w64 13.2.0,
 # x86_64-w64-mingw32-gcc "13-win32"); needs git, autotools, network access
@@ -10,7 +11,7 @@
 #   sh build_all.sh [work dir]      -> <work dir>/out/rtlsdr.dll + tools
 #
 # Pinned sources:
-#   rtl-sdr-blog  aed0ea19f3a273370a13c9009b96313c75d54c7b + patches/0001-0009, 0011
+#   rtl-sdr-blog  aed0ea19f3a273370a13c9009b96313c75d54c7b + patches/0001-0009, 0011-0012
 #   libusb        v1.0.30 = LIBUSB_COMMIT below
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -48,7 +49,7 @@ export SOURCE_DATE_EPOCH
 sh "$HERE/build_win.sh" drv libusb-win out
 
 {
-	echo "rtl-sdr-blog $RTL_COMMIT + patches 0001-0009, 0011 -> $(git -C drv rev-parse HEAD)"
+	echo "rtl-sdr-blog $RTL_COMMIT + patches 0001-0009, 0011-0012 -> $(git -C drv rev-parse HEAD)"
 	echo "libusb $LIBUSB_TAG $LIBUSB_COMMIT"
 	echo "$(x86_64-w64-mingw32-gcc --version | head -1)"
 	echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
