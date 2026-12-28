@@ -24,7 +24,7 @@ jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50         # macOS Intel took 24-29 of the 30 minutes it had, and some runs were cut off
+    timeout-minutes: 60         # macOS Intel took 40 of 50 minutes, and a slower runner was cut off
     strategy:
       fail-fast: false
       matrix:
