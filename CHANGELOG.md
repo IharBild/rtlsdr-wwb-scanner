@@ -27,6 +27,8 @@ A point that one tile alone showed next to strong carriers is still taken from t
 it is no longer called free (a slotted transmitter such as DMR looks the same), and the WWB/WSM files keep the
 level that was seen (M-5).
 
+Audit S-2: new trial driver rtlsdr-scanner-v10 (Windows x64, v8 plus one patch). A failed USB read at open or in a GPIO function no longer switches the 4.5 V bias tee on, and a failed input switch of the V4 is reported and repeated. Not the default yet; checked on the USB model only. Linux and macOS stay on v8.
+
 Airspy Mini: an own line on a multiple of 6 MHz is hidden up to 9 dB over its calibrated level (6 dB before; L-2,
 owner's decision). Without antenna such lines moved by up to 8.5 dB between scans and showed as occupied. The price:
 a transmitter exactly on such a frequency and weaker than that is hidden too.
