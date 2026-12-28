@@ -15,6 +15,8 @@ questions before an export the safe button has the keyboard focus: a space at on
 Calibration at a large Window Size (Precise on the Airspy Mini) was refused with a terminator: "55 strong signals
 are received". A line is now counted as strong by its power, not by its height over the floor in a narrow point.
 
+A floor calibration made before V23.2 at a Window Size other than the standard one is used again (F-5).
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).

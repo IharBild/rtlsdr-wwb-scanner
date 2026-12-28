@@ -1218,6 +1218,14 @@ def find_profile(gain, sample_rate, period_bins=None, window=None):
     except (TypeError, ValueError):
         return None, 'gain unknown'
     key = _window_key(window, sample_rate)
+    if key is not None and not os.path.exists(path):
+        # before V23.2 a calibration of any window was written under the standard name (F-5)
+        old = profile_path(gain, sample_rate)
+        try:
+            if os.path.exists(old) and int(load_profile(old).get('meta', {}).get('window_size') or 0) == key:
+                path = old
+        except Exception as exc:
+            logger.warning('calibration file %s can not be read: %s', old, exc)
     if not os.path.exists(path):
         gain_text = receiver_profile().gain_text(gain)
         if key is None:
