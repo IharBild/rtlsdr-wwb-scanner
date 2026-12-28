@@ -35,20 +35,17 @@ def commit(tmp, dst, tries=None, pause=None):
 
 
 @contextlib.contextmanager
-def writing(dst, mode='w', **kwargs):
-    """Opens ``dst``.tmp to be written and puts it in the place of ``dst`` when the block ends. A block that fails
-    (a full disk) leaves no temporary file behind. A rename that fails keeps it: it holds the whole result."""
-    tmp = dst + '.tmp'
+def no_leftover(tmp):
+    """Around the writing of the temporary file: a block that fails (a full disk) removes it. ``commit`` stays
+    outside: a rename that fails keeps the file, it holds the whole result."""
     try:
-        with open(tmp, mode, **kwargs) as fh:
-            yield fh
+        yield tmp
     except BaseException:
         try:
             os.remove(tmp)
         except OSError:
             pass
         raise
-    commit(tmp, dst)
 
 
 def unused_path(path):

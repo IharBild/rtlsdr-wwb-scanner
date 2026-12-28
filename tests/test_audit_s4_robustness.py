@@ -38,7 +38,7 @@ def test_a_failed_write_leaves_no_temporary_file(tmp_path):
     dst = tmp_path / 'table.json'
     dst.write_text('old')
     with pytest.raises(OSError):
-        with atomic.writing(str(dst)) as fh:
+        with atomic.no_leftover(str(dst) + '.tmp'), open(str(dst) + '.tmp', 'w') as fh:
             fh.write('half')
             _disk_full()
     assert [p.name for p in tmp_path.iterdir()] == ['table.json'] and dst.read_text() == 'old'

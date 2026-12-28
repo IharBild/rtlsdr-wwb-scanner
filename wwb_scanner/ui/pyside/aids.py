@@ -172,8 +172,10 @@ class ScanAids(QtCore.QObject):
                 text, count = wwb_lists.fxl_text(out), len(out)
             else:
                 text, count = coordination.free_list_text(found), len(found)
-            with atomic.writing(path, encoding='utf-8', newline='\n') as f:
+            tmp = path + '.tmp'
+            with atomic.no_leftover(tmp), open(tmp, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(text)
+            atomic.commit(tmp, path)
         except Exception as exc:
             logger.exception('list of free frequencies')
             return i18n.translate_message('The list is not written: %s' % exc)

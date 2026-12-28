@@ -132,8 +132,10 @@ def save(ppm, cells, path=None):
     data = dict(version=1, ppm=round(float(ppm), 3), correction=round(float(ppm), 2),
                 measured=datetime.date.today().isoformat(),
                 cells=[dict(rat=c.rat, mhz=c.mhz, ppm=round(c.ppm, 3), pci=c.pci) for c in cells])
-    with atomic.writing(path, encoding='utf-8') as fh:
+    tmp = path + '.tmp'
+    with atomic.no_leftover(tmp), io.open(tmp, 'w', encoding='utf-8') as fh:
         json.dump(data, fh, indent=1)
+    atomic.commit(tmp, path)
     return path
 
 
