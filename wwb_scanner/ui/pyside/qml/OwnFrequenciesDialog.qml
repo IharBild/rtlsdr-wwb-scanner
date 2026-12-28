@@ -7,6 +7,7 @@ import WwbCompat 1.0
 // 25.12.2026: taken from WWB and WSM files, and checked for intermodulation.
 AppDialog {
     id: root
+    Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
     property var aids
     property var settings
     title: qsTr("My frequencies")
@@ -90,6 +91,9 @@ AppDialog {
                 TextArea {
                     id: area
                     objectName: 'ownText'
+                    Accessible.name: qsTr("My frequencies")
+                    Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+                    Keys.onBacktabPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
                     selectByMouse: true
                     onTextChanged: root.answer = ''
                 }
@@ -99,7 +103,7 @@ AppDialog {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 visible: bad !== ''
-                color: '#f59e0b'
+                color: colours.warning
                 text: qsTr("Not understood: %1").arg(bad)
             }
             Button {
@@ -169,6 +173,7 @@ AppDialog {
                 clip: true
                 TextArea {
                     objectName: 'ownResult'
+                    Accessible.name: root.title
                     readOnly: true
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap

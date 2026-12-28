@@ -336,6 +336,7 @@ AppDialog {
                             spacing: 6
                             BoxCheck {
                                 checked: model.on
+                                Accessible.name: (model.band || '') + ' ' + (model.ranges || '')
                                 onClicked: Qt.callLater(root.setChosen, model.id, checked)
                             }
                             Label { textFormat: Text.PlainText

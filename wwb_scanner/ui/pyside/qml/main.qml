@@ -852,6 +852,7 @@ ApplicationWindow {
     function openExport() {
         var graph = chartWrapper.activeSpectrum;
         exportFormatDialog.summary = graph ? graph.exportSummary() : ({});
+        exportFormatDialog.scanHidden = !!graph && graph.graphVisible === false;
         exportFormatDialog.open();
     }
 

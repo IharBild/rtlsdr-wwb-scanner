@@ -5,6 +5,7 @@ import QtQuick.Controls 2.12
 // My frequencies from a WWB or WSM file: the file holds several lists, the user says which
 AppDialog {
     id: root
+    Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
     title: qsTr("Frequencies from a file")
     modal: true
     parent: Overlay.overlay
@@ -77,7 +78,7 @@ AppDialog {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: root.devicesNotSet
-            color: '#f59e0b'
+            color: colours.warning
             text: qsTr("Several device channels are on one frequency: the devices look not set.")
         }
         CheckBox {

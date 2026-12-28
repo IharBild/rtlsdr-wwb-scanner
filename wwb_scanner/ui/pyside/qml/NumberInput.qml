@@ -92,6 +92,7 @@ Frame {
           spacing: root.fieldHeight > 0 ? 4 : 8
         TextField {
             id: txtField
+            Accessible.name: lbl.text + (root.unit !== '' ? ', ' + root.unit : '')
             Layout.fillWidth: true
             inputMethodHints: Qt.ImhDigitsOnly
             hoverEnabled: true

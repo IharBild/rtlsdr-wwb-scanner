@@ -15,6 +15,7 @@ AppDialog {
     objectName: 'exportFormatDialog'
     // {points, lo, hi, stepKhz} of the scan (graph.exportSummary())
     property var summary: ({})
+    property bool scanHidden: false
     property bool darkUi: true
     // the name filter of the file dialog that belongs to the chosen card
     property string selected: remembered.lastFilter
@@ -117,6 +118,15 @@ AppDialog {
                     remembered.levelOffset = value;
                 }
             }
+        }
+        // W-14: a hidden scan is exported all the same
+        Label { textFormat: Text.PlainText
+            objectName: 'exportHiddenNote'
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: colours.warning
+            visible: root.scanHidden
+            text: qsTr("This scan is hidden on the graph; it is the one that is exported")
         }
         // W-3: the correction stays from the last export, perhaps another event: said before the file is written
         Label { textFormat: Text.PlainText
