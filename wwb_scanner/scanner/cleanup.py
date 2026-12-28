@@ -634,7 +634,9 @@ def combine_own_lines(current, previous, step, grid_mhz):
         a = int(round(first / step))
         for line in out:
             b = int(round(line[0] / step))
-            if _on_grid(line[0], line[1], step, grid_mhz) and a < b + len(line[1]) and b < a + len(levels):
+            # overlap first: the grid test for every pair of lines stopped the window
+            if (a < b + len(line[1]) and b < a + len(levels)
+                    and _on_grid(line[0], line[1], step, grid_mhz)):
                 lo = min(a, b)
                 both = np.full(max(a + len(levels), b + len(line[1])) - lo, -np.inf)
                 both[b - lo:b - lo + len(line[1])] = line[1]
