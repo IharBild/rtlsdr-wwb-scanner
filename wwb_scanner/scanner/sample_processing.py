@@ -59,7 +59,8 @@ RETUNE_SAMPLES_DISCARDED = None
 # the levels differ by 0.13 dB, within the noise between two scans. TODO-HW: one receiver and one place. Other receivers
 # (Airspy Mini) keep NUM_SAMPLES_DISCARDED here and their own profile.settle_samples.
 RETUNE_SETTLE_DEFAULT = 4096
-RETUNE_SETTLE_RANGE = (1024, NUM_SAMPLES_DISCARDED)
+# 28.12.2026 (owner): nothing below the measured 4096 (audit L-4: a shorter wait leaves old samples in the read)
+RETUNE_SETTLE_RANGE = (RETUNE_SETTLE_DEFAULT, NUM_SAMPLES_DISCARDED)
 
 
 def retune_discard(sampling_config=None, other=None):

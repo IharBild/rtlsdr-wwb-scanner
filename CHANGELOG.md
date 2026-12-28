@@ -17,6 +17,8 @@ are received". A line is now counted as strong by its power, not by its height o
 
 A floor calibration made before V23.2 at a Window Size other than the standard one is used again (F-5).
 
+`sampling.retune_settle_samples` can not be set below 4096 (it was 1024): a smaller value is ignored with a warning.
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
