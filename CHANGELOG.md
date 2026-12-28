@@ -36,6 +36,8 @@ screen (audit W-12).
 Many own frequencies close together (an imported show) no longer cover the curve: there they are short ticks at
 the top of the graph, without names (audit W-10).
 
+tools/airspy_tail_probe.py no longer lets the program drop the late buffers: on a slow computer it measured 0.
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
