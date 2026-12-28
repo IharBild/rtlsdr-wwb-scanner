@@ -20,6 +20,8 @@ AppDialog {
     readonly property bool needed: !!summary && summary.state !== 'empty' && (cards.length > 0 || outdated)
 
     title: qsTr("Check before export")
+    // `focus: true` in the footer is not enough for a popup: a space at once exported (W-4)
+    onOpened: backButton.forceActiveFocus()
     modal: true
     anchors.centerIn: Overlay.overlay
     width: Math.min(560, (parent ? parent.width : 600) - 40)
@@ -90,6 +92,7 @@ AppDialog {
     // the safe answer is the one with the focus
     footer: ButtonBox {
         Button {
+            id: backButton
             objectName: 'exportCheckBack'
             text: qsTr("Back to the scan")
             highlighted: true

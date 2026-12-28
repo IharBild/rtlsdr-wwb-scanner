@@ -1009,6 +1009,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             logger.error('Could not save %s: %s', os.path.basename(filename), exc,
                          exc_info=not isinstance(exc, (ValueError, OSError)))
             return
+        self.spectrum.unsaved_to_file = False
         events.console('export done: %s' % filename)
         # V21.0 (audit A5, step 1): the export is confirmed in the window,
         # with what the numbers in the file are
@@ -1033,6 +1034,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             fmt = 'wsm' if 'wsm' in (name_filter or '').lower() else CSV_FREQUENCY_FORMAT
             self.spectrum.export_to_file(filename=filename, frequency_format=fmt,
                                          level_offset=0. if fmt == 'wsm' else getattr(self, '_level_offset', 0.))
+            self.spectrum.unsaved_to_file = False
             events.console('export done: %s, %d bytes' % (filename, os.path.getsize(filename)))
         except Exception:
             import traceback
@@ -1127,6 +1129,8 @@ class LiveSpectrumGraphData(SpectrumGraphData):
             sd = getattr(self.spectrum, 'sample_data', None)
             if sd is None or not getattr(sd, 'size', 0):
                 self.scanEmpty.emit()
+            else:
+                self.spectrum.unsaved_to_file = True     # asked about when the window closes (W-11)
 
     def _g_update_interval(self): return self._update_interval
     def _s_update_interval(self, value):
@@ -1180,6 +1184,11 @@ class SessionFiles(QtCore.QObject):
     def _path(uri):
         return uri.toLocalFile() if hasattr(uri, 'toLocalFile') else str(uri)
 
+    @Slot('QVariantList', result=int)
+    def unsavedCount(self, spectra):
+        """Scans made in this run that are in no session and no exported file (W-11)."""
+        return sum(1 for sp in spectra if getattr(js_to_python(sp), 'unsaved_to_file', False))
+
     @Slot(QtCore.QUrl, result=QtCore.QUrl)
     def unusedName(self, uri):
         """For a name the window added the extension to: the dialog did not ask about that file."""
@@ -1201,6 +1210,10 @@ class SessionFiles(QtCore.QObject):
                 if sp.eid not in eids:
                     eids.append(sp.eid)
             session.save(path, eids, venue=str(venue or ''), notes=str(notes or ''))
+            for sp in spectra:
+                sp = js_to_python(sp)
+                if sp is not None:
+                    sp.unsaved_to_file = False
         except (ValueError, OSError) as exc:
             logger.error('Could not save session %s: %s', name, exc)
             return {'ok': False, 'text': str(exc)}

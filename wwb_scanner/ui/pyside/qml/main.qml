@@ -933,6 +933,57 @@ ApplicationWindow {
         sessionSaveDialog.open();
     }
 
+    // W-11: scans made now that are in no session and no file are not thrown away without a word
+    property bool closeConfirmed: false
+    onClosing: function(close) {
+        if (closeConfirmed)
+            return;
+        var n = sessionFiles.unsavedCount(chartWrapper.sessionSpectra());
+        if (n === 0)
+            return;
+        close.accepted = false;
+        closeUnsavedDialog.count = n;
+        closeUnsavedDialog.open();
+    }
+    function closeWithoutSaving() {
+        closeConfirmed = true;
+        window.close();
+    }
+
+    AppDialog {
+        id: closeUnsavedDialog
+        objectName: 'closeUnsavedDialog'
+        property int count: 0
+        title: qsTr("Scans not saved")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, window.width - 40)
+        onOpened: stayButton.forceActiveFocus()
+        footer: ButtonBox {
+            Button {
+                id: stayButton
+                text: qsTr("Back")
+                highlighted: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                text: qsTr("Close without saving")
+                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
+                onClicked: window.closeWithoutSaving()
+            }
+            Button {
+                text: qsTr("Save session")
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: { closeUnsavedDialog.close(); window.askSessionSave(); }
+            }
+        }
+        Label { textFormat: Text.PlainText
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: qsTr("%1 scan(s) made now are in no session and no file. The window cannot open them again after it is closed.").arg(closeUnsavedDialog.count)
+        }
+    }
+
     function withSessionExtension(url) {
         var s = String(url);
         return s.toLowerCase().slice(-11) === '.wwbsession' ? s : s + '.wwbsession';
@@ -1058,12 +1109,14 @@ ApplicationWindow {
         id: exportUnfinishedDialog
         objectName: 'exportUnfinishedDialog'
         title: qsTr("Scan not finished")
+        onOpened: waitButton.forceActiveFocus()
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
         // buttons say what they do ("Yes / Cancel" did not)
         footer: ButtonBox {
             Button {
+                id: waitButton
                 text: qsTr("Wait")
                 highlighted: true
                 focus: true
