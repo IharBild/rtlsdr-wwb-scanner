@@ -958,7 +958,9 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
-        onOpened: stayButton.forceActiveFocus()
+        // at once is not enough on Qt 6.11 (Python 3.11): the focus ends on another button
+        onOpened: stayFocus.start()
+        Timer { id: stayFocus; interval: 50; onTriggered: stayButton.forceActiveFocus() }
         footer: ButtonBox {
             Button {
                 id: stayButton
