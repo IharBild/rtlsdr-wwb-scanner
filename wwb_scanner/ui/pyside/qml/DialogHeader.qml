@@ -17,7 +17,7 @@ Item {
         anchors { fill: parent; leftMargin: 16; rightMargin: 8; bottomMargin: 1 }
         spacing: 10
         Rectangle { width: 4; height: 20; radius: 2; color: colours.accent }
-        Label {
+        Label { textFormat: Text.PlainText
             Layout.fillWidth: true
             text: root.title
             font.bold: true

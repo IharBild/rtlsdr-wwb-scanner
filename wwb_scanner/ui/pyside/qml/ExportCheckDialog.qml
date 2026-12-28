@@ -20,6 +20,8 @@ AppDialog {
     readonly property bool needed: !!summary && summary.state !== 'empty' && (cards.length > 0 || outdated)
 
     title: qsTr("Check before export")
+    // `focus: true` in the footer is not enough for a popup: a space at once exported (W-4)
+    onOpened: backButton.forceActiveFocus()
     modal: true
     anchors.centerIn: Overlay.overlay
     width: Math.min(560, (parent ? parent.width : 600) - 40)
@@ -37,7 +39,7 @@ AppDialog {
             id: column
             width: scroll.availableWidth
             spacing: 8
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("The file will hold the scan as it is. What to check first:")
@@ -61,13 +63,13 @@ AppDialog {
                         id: inner
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6; leftMargin: 14 }
                         spacing: 2
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: texts.title(modelData)
                             font.bold: true
                             wrapMode: Text.Wrap
                         }
-                        Label {
+                        Label { textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: texts.body(modelData)
                             opacity: 0.85
@@ -76,7 +78,7 @@ AppDialog {
                     }
                 }
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'exportCheckOutdated'
                 visible: root.outdated
                 Layout.fillWidth: true
@@ -90,6 +92,7 @@ AppDialog {
     // the safe answer is the one with the focus
     footer: ButtonBox {
         Button {
+            id: backButton
             objectName: 'exportCheckBack'
             text: qsTr("Back to the scan")
             highlighted: true

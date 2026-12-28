@@ -40,10 +40,10 @@ CI only (simulator, library build); no scan with a dongle was made there.**
 5. **The scanner's `rtlsdr.dll`.** Unpack the same archive and run, with the environment active:
 
    ```bat
-   python drivers\rtlsdr-scanner-v8\install_dll.py
+   python drivers\rtlsdr-scanner-v10\install_dll.py
    ```
 
-   Expected: `OK - scanner-v8 installed`. `... install_dll.py where` shows which DLL is
+   Expected: `OK - scanner-v10 installed`. `... install_dll.py where` shows which DLL is
    loaded; `... install_dll.py rollback` puts the previous one back.
 6. **Check without a scan:** `wwb_scanner-ui --selftest` (first line `all right`),
    then start the program: `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
@@ -82,7 +82,7 @@ Then start **WWB Scanner** from the `Applications` folder in your home folder (S
 - **Update:** run the same command again. **Fixed version:** `WWB_REF=v23.6` before `bash`
   (`... | WWB_REF=v23.6 bash`). **Remove:** `... | bash -s -- --uninstall` (data are kept).
 - No dongle driver is needed on a Mac. The dongle library is made from the same patched
-  sources as the Windows DLL, with libusb 1.0.30 inside it (`drivers/rtlsdr-scanner-v8/macos-*`).
+  sources as the Windows DLL of scanner-v8, with libusb 1.0.30 inside it (`drivers/rtlsdr-scanner-v8/macos-*`).
 - The icon is made on your Mac, so Gatekeeper does not ask anything. There is no downloaded,
   signed `.app` yet. The program keeps the Mac from idle sleep while it runs (`caffeinate`);
   closing the lid still sleeps it.

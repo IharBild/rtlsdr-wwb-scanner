@@ -37,7 +37,7 @@ Item {
         anchors.rightMargin: 16
         spacing: 8
         Rectangle { width: 8; height: 8; radius: 4; color: colours.threshold }
-        Label {
+        Label { textFormat: Text.PlainText
             id: label
             objectName: 'thresholdText'
             text: qsTr("Threshold %1 dBFS/Hz").arg(root.level.toFixed(0))

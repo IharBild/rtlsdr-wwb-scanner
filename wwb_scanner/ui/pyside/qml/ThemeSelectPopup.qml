@@ -30,7 +30,7 @@ AppDialog {
         checked: root.darkWindow
         onToggled: root.darkWindow = checked
     }
-    Label { text: qsTr("TV channels on the graph") }
+    Label { textFormat: Text.PlainText; text: qsTr("TV channels on the graph") }
     ComboBox {
         id: tvCombo
         Layout.preferredWidth: 220

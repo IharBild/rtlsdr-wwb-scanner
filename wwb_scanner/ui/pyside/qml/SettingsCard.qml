@@ -16,14 +16,14 @@ GroupBox {
         y: 10
         width: card.width - 24
         implicitHeight: titleLbl.implicitHeight
-        Label {
+        Label { textFormat: Text.PlainText
             id: titleLbl
             width: Math.min(implicitWidth, parent.width)
             text: card.title
             font.bold: true
             elide: Text.ElideRight
         }
-        Label {
+        Label { textFormat: Text.PlainText
             id: noteLbl
             anchors { right: parent.right; left: titleLbl.right; leftMargin: 12; baseline: titleLbl.baseline }
             horizontalAlignment: Text.AlignRight

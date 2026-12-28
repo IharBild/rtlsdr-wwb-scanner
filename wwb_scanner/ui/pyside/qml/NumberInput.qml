@@ -75,7 +75,7 @@ Frame {
         id: col
         anchors.fill: parent
         spacing: root.labelGap
-        Label {
+        Label { textFormat: Text.PlainText
             id: lbl
             visible: !root.nameInside
             Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
@@ -118,7 +118,7 @@ Frame {
             }
         }
         // the unit stands right of the field, outside it
-        Label {
+        Label { textFormat: Text.PlainText
             visible: root.unit !== '' && root.showHint
             text: root.unit
             opacity: 0.7

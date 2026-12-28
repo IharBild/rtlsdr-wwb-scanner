@@ -473,7 +473,7 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent
 
-            Label {
+            Label { textFormat: Text.PlainText
                 visible: false          // shown beside the cursor
                 text: chartWrapper.mouseDataPoint.x > 0
                       ? chartWrapper.mouseDataPoint.x.toFixed(3) + ' MHz'
@@ -486,7 +486,7 @@ ApplicationWindow {
                 horizontalAlignment: Qt.AlignLeft
             }
 
-            Label {
+            Label { textFormat: Text.PlainText
                 visible: false          // shown beside the cursor
                 text: chartWrapper.mouseDataPoint.x > 0
                       ? chartWrapper.mouseDataPoint.y.toFixed(1) + ' dBFS/Hz'
@@ -514,7 +514,7 @@ ApplicationWindow {
             Item { Layout.preferredWidth: 12 }
 
             // V18: rule of the chosen country at the cursor
-            Label {
+            Label { textFormat: Text.PlainText
                 id: regLabel
                 property var r: {
                     var rr = chartWrapper.regRegions, f = chartWrapper.mouseDataPoint.x;
@@ -550,7 +550,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true; visible: reportButton.alone }
 
             // V16: last warning / error / info of the scanner (click clears)
-            Label {
+            Label { textFormat: Text.PlainText
                 id: statusLine
                 objectName: 'statusLine'
                 visible: !reportButton.alone
@@ -564,7 +564,7 @@ ApplicationWindow {
                      : statusHub.level == 'warning' ? tokens.warning : palette.windowText
                 verticalAlignment: Text.AlignVCenter
                 ToolTip.visible: statusMouse.containsMouse && text.length > 0
-                ToolTip.text: text + '\n' + qsTr("Click for the whole message")
+                ToolTip.text: (text + '\n' + qsTr("Click for the whole message")).replace(/</g, '\u2039')
                 MouseArea {
                     id: statusMouse
                     anchors.fill: parent
@@ -574,7 +574,7 @@ ApplicationWindow {
             }
 
             // the keys that work (Stitch mockups: the hints stand at the right of the status bar)
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'keyHints'
                 Layout.rightMargin: tokens.margin
                 text: tokens.keys(qsTr("F5: Start/Stop \u00b7 Ctrl +/\u2212: Zoom \u00b7 Ctrl+0: Reset view"))
@@ -662,7 +662,7 @@ ApplicationWindow {
         standardButtons: Dialog.Ok
         parent: Overlay.overlay
         anchors.centerIn: parent
-        Label { text: qsTr("The new text size is used after the program is restarted.") }
+        Label { textFormat: Text.PlainText; text: qsTr("The new text size is used after the program is restarted.") }
     }
     PeakTableDialog {
         id: peakDialog
@@ -757,7 +757,7 @@ ApplicationWindow {
         width: 540
         footer: ButtonBox {}
         standardButtons: Dialog.Ok | Dialog.Cancel
-        Label {
+        Label { textFormat: Text.PlainText
             width: wsmGapConfirm.availableWidth
             wrapMode: Text.Wrap
             text: qsTr("This scan has no data in: %1 MHz.\n\nWSM has no mark for \"not scanned\". These ranges are written as OCCUPIED, and WSM treats everything outside the file as free, so it may place a microphone there. Scan the whole range you need before you coordinate in WSM.\n\nOK writes the file, Cancel does not.").replace('%1', wsmGapConfirm.gaps)
@@ -913,6 +913,33 @@ ApplicationWindow {
     SessionFiles {
         id: sessionFiles
         objectName: 'sessionFiles'
+        onSaved: function(res) {
+            if (!res.ok)
+                window.sessionProblem(res.text);
+        }
+        onOpened: function(res) {
+            window.showSession(res);
+            if (res.ok) {
+                sessionVenue.text = res.venue;      // the next save starts from this card
+                sessionNotes.text = res.notes;
+            } else {
+                window.sessionProblem(res.text);
+            }
+        }
+    }
+
+    Popup {
+        objectName: 'sessionBusy'
+        modal: true
+        closePolicy: Popup.NoAutoClose
+        visible: sessionFiles.busy
+        anchors.centerIn: Overlay.overlay
+        padding: 20
+        RowLayout {
+            spacing: 12
+            BusyIndicator { running: sessionFiles.busy }
+            Label { textFormat: Text.PlainText; text: qsTr("Working with the session file...") }
+        }
     }
 
     function sessionProblem(text) {
@@ -935,6 +962,63 @@ ApplicationWindow {
         sessionSaveDialog.open();
     }
 
+    // W-11: scans made now that are in no session and no file are not thrown away without a word
+    property bool closeConfirmed: false
+    onClosing: function(close) {
+        if (sessionFiles.busy) {
+            close.accepted = false;        // the file and the history are being written
+            return;
+        }
+        if (closeConfirmed)
+            return;
+        var n = sessionFiles.unsavedCount(chartWrapper.sessionSpectra());
+        if (n === 0)
+            return;
+        close.accepted = false;
+        closeUnsavedDialog.count = n;
+        closeUnsavedDialog.open();
+    }
+    function closeWithoutSaving() {
+        closeConfirmed = true;
+        window.close();
+    }
+
+    AppDialog {
+        id: closeUnsavedDialog
+        objectName: 'closeUnsavedDialog'
+        property int count: 0
+        title: qsTr("Scans not saved")
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(560, window.width - 40)
+        // at once is not enough on Qt 6.11 (Python 3.11): the focus ends on another button
+        onOpened: stayFocus.start()
+        Timer { id: stayFocus; interval: 50; onTriggered: stayButton.forceActiveFocus() }
+        footer: ButtonBox {
+            Button {
+                id: stayButton
+                text: qsTr("Back")
+                highlighted: true
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+            Button {
+                text: qsTr("Close without saving")
+                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
+                onClicked: window.closeWithoutSaving()
+            }
+            Button {
+                text: qsTr("Save session")
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: { closeUnsavedDialog.close(); window.askSessionSave(); }
+            }
+        }
+        Label { textFormat: Text.PlainText
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: qsTr("%1 scan(s) made now are in no session and no file. The window cannot open them again after it is closed.").arg(closeUnsavedDialog.count)
+        }
+    }
+
     function withSessionExtension(url) {
         var s = String(url);
         return s.toLowerCase().slice(-11) === '.wwbsession' ? s : s + '.wwbsession';
@@ -942,17 +1026,37 @@ ApplicationWindow {
 
     // returns {ok, text}; the window calls it from the file dialog
     function saveSessionTo(url, venue, notes) {
+        var what = sessionToSave(url);
+        return what.ok ? sessionFiles.save(what.spectra, venue, notes, what.target) : what;
+    }
+    // the file dialogs use these two (P-1): the window does not stand while the disk writes
+    function saveSessionInBackground(url, venue, notes) {
+        var what = sessionToSave(url);
+        if (what.ok)
+            sessionFiles.saveInBackground(what.spectra, venue, notes, what.target);
+        else
+            sessionProblem(what.text);
+    }
+    function openSessionInBackground(url) {
+        sessionFiles.openInBackground(Qt.resolvedUrl(url));
+    }
+    function sessionToSave(url) {
         if (chartWrapper.hasRunningScan())
             return {'ok': false, 'text': qsTr("a scan is still running")};
         var spectra = chartWrapper.sessionSpectra();
         if (spectra.length === 0)
             return {'ok': false, 'text': qsTr("there are no scans on the graph")};
-        return sessionFiles.save(spectra, venue, notes, Qt.resolvedUrl(withSessionExtension(url)));
+        var target = Qt.resolvedUrl(withSessionExtension(url));
+        if (withSessionExtension(url) !== String(url))
+            target = sessionFiles.unusedName(target);      // a file of that name is not replaced (W-8)
+        return {'ok': true, 'spectra': spectra, 'target': target};
     }
 
     // returns {ok, text, venue, notes, eids}; shows the scans on the graph
     function openSessionFrom(url) {
-        var res = sessionFiles.open(Qt.resolvedUrl(url));
+        return showSession(sessionFiles.open(Qt.resolvedUrl(url)));
+    }
+    function showSession(res) {
         if (!res.ok)
             return res;
         chartWrapper.openFromHistory(res.eids);
@@ -976,18 +1080,19 @@ ApplicationWindow {
         standardButtons: Dialog.Ok | Dialog.Cancel
         ColumnLayout {
             width: parent.width
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("The session holds the %1 scan(s) that are on the graph now.").arg(sessionSaveDialog.count)
             }
-            Label { text: qsTr("Venue") }
+            Label { textFormat: Text.PlainText; text: qsTr("Venue") }
             TextField {
                 id: sessionVenue
+                objectName: 'sessionVenue'
                 Layout.fillWidth: true
                 selectByMouse: true
             }
-            Label { text: qsTr("Notes") }
+            Label { textFormat: Text.PlainText; text: qsTr("Notes") }
             ScrollView {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 110
@@ -1011,7 +1116,7 @@ ApplicationWindow {
             property alias sessionFolder: sessionSaveFile.folder
         }
         onAccepted: {
-            window.saveSessionTo(sessionSaveFile.fileUrl, sessionVenue.text, sessionNotes.text);
+            window.saveSessionInBackground(sessionSaveFile.fileUrl, sessionVenue.text, sessionNotes.text);
             sessionSaveFile.close();
         }
         onRejected: sessionSaveFile.close()
@@ -1026,11 +1131,7 @@ ApplicationWindow {
             property alias sessionFolder: sessionOpenDialog.folder
         }
         onAccepted: {
-            var res = window.openSessionFrom(sessionOpenDialog.fileUrl);
-            if (res.ok) {
-                sessionVenue.text = res.venue;      // the next save starts from this card
-                sessionNotes.text = res.notes;
-            }
+            window.openSessionInBackground(sessionOpenDialog.fileUrl);
             sessionOpenDialog.close();
         }
         onRejected: sessionOpenDialog.close()
@@ -1046,7 +1147,7 @@ ApplicationWindow {
         width: Math.min(560, window.width - 40)
         footer: ButtonBox {}
         standardButtons: Dialog.Ok
-        Label {
+        Label { textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
             text: sessionNotesDialog.notes
@@ -1057,12 +1158,14 @@ ApplicationWindow {
         id: exportUnfinishedDialog
         objectName: 'exportUnfinishedDialog'
         title: qsTr("Scan not finished")
+        onOpened: waitButton.forceActiveFocus()
         modal: true
         anchors.centerIn: Overlay.overlay
         width: Math.min(560, window.width - 40)
         // buttons say what they do ("Yes / Cancel" did not)
         footer: ButtonBox {
             Button {
+                id: waitButton
                 text: qsTr("Wait")
                 highlighted: true
                 focus: true
@@ -1073,7 +1176,7 @@ ApplicationWindow {
                 DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
             text: qsTr("The scan is still running: the file would hold only the part measured so far. Wait until the scan ends, or export this part anyway?")
@@ -1092,7 +1195,7 @@ ApplicationWindow {
         width: Math.min(560, window.width - 40)
         footer: ButtonBox {}
         standardButtons: Dialog.Ok
-        Label {
+        Label { textFormat: Text.PlainText
             id: errorText
             width: parent.width
             wrapMode: Text.Wrap

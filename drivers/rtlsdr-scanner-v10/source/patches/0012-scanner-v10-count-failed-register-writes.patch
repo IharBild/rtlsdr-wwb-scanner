@@ -1,0 +1,96 @@
+From ac3bcf3a4485bc37a768537ee60ce0146df5e1a6 Mon Sep 17 00:00:00 2001
+From: rtlsdr-wwb-scanner <noreply@example.invalid>
+Date: Mon, 28 Dec 2026 11:00:00 +0000
+Subject: [PATCH] scanner-v10: count failed register writes
+
+A failed write at open leaves for example the spectrum inversion off and
+nothing says so. rtlsdr_get_write_failures() lets the program see it and
+open the dongle again.
+---
+ include/rtl-sdr.h | 11 +++++++++++
+ src/librtlsdr.c   | 19 +++++++++++++++++++
+ 2 files changed, 30 insertions(+)
+
+diff --git a/include/rtl-sdr.h b/include/rtl-sdr.h
+index 7ec96f6..c52c236 100644
+--- a/include/rtl-sdr.h
++++ b/include/rtl-sdr.h
+@@ -443,6 +443,17 @@ RTLSDR_API const char *rtlsdr_get_build_info(void);
+  */
+ RTLSDR_API int rtlsdr_get_i2c_stats(rtlsdr_dev_t *dev, uint32_t *retries, uint32_t *failures);
+ 
++/*!
++ * scanner-v10: how many register writes (USB, system and demodulator blocks,
++ * not the tuner: see rtlsdr_get_i2c_stats) failed since the device was
++ * opened. Not zero after rtlsdr_open(): close the device and open it again.
++ *
++ * \param dev the device handle given by rtlsdr_open()
++ * \param failures number of failed writes
++ * \return 0 on success
++ */
++RTLSDR_API int rtlsdr_get_write_failures(rtlsdr_dev_t *dev, uint32_t *failures);
++
+ /*!
+  * scanner-v6: how many times all tuner registers were written again from
+  * the driver's copy since the device was opened: after a tuner transfer
+diff --git a/src/librtlsdr.c b/src/librtlsdr.c
+index a295923..07a7d15 100644
+--- a/src/librtlsdr.c
++++ b/src/librtlsdr.c
+@@ -120,6 +120,9 @@ struct rtlsdr_dev {
+ 	/* scanner-v5: tuner I2C transfers retried / failed after all retries */
+ 	uint32_t i2c_retries;
+ 	uint32_t i2c_failures;
++	/* scanner-v10: register writes (USB, system and demodulator blocks)
++	 * that failed; librtlsdr itself goes on without them */
++	uint32_t write_failures;
+ 	/* scanner-v6: 1 after LIBUSB_ERROR_NO_DEVICE on a tuner transfer (the
+ 	 * dongle was unplugged): further tuner transfers fail at once */
+ 	int i2c_gone;
+@@ -515,6 +518,8 @@ int rtlsdr_write_reg(rtlsdr_dev_t *dev, uint8_t block, uint16_t addr, uint16_t v
+ 
+ 	r = libusb_control_transfer(dev->devh, CTRL_OUT, 0, addr, index, data, len, CTRL_TIMEOUT);
+ 
++	if (r != len)
++		dev->write_failures++;
+ 	if (r < 0)
+ 		fprintf(stderr, "%s failed with %d\n", __FUNCTION__, r);
+ 
+@@ -561,6 +566,8 @@ int rtlsdr_demod_write_reg(rtlsdr_dev_t *dev, uint8_t page, uint16_t addr, uint1
+ 
+ 	r = libusb_control_transfer(dev->devh, CTRL_OUT, 0, addr, index, data, len, CTRL_TIMEOUT);
+ 
++	if (r != len)
++		dev->write_failures++;
+ 	if (r < 0)
+ 		fprintf(stderr, "%s failed with %d\n", __FUNCTION__, r);
+ 
+@@ -1726,6 +1733,10 @@ int rtlsdr_open(rtlsdr_dev_t **out_dev, uint32_t index)
+ 		libusb_reset_device(dev->devh);
+ 	}
+ 
++	/* scanner-v10: the write above only probes whether the dongle needs a
++	 * reset; failures count from here */
++	dev->write_failures = 0;
++
+ 	rtlsdr_init_baseband(dev);
+ 	dev->dev_lost = 0;
+ 
+@@ -2350,6 +2361,14 @@ int rtlsdr_get_i2c_stats(rtlsdr_dev_t *dev, uint32_t *retries, uint32_t *failure
+ 	return 0;
+ }
+ 
++int rtlsdr_get_write_failures(rtlsdr_dev_t *dev, uint32_t *failures)
++{
++	if (!dev || !failures)
++		return -1;
++	*failures = dev->write_failures;
++	return 0;
++}
++
+ /* scanner-v7: PLL dithering of the R820T/R828D (bit 4 of tuner register
+  * 0x12, as in the librtlsdr fork). On by default, as before; pyrtlsdr >= 0.4
+  * calls this with 1 when it opens the device, which changes nothing. Takes
+-- 
+2.43.0
+

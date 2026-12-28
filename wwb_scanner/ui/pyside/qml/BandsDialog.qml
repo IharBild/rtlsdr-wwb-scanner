@@ -165,7 +165,7 @@ AppDialog {
 
         RowLayout {
             Layout.fillWidth: true
-            Label { text: qsTr("Country:") }
+            Label { textFormat: Text.PlainText; text: qsTr("Country:") }
             ComboBox {
                 id: countryCombo
                 Layout.preferredWidth: 230
@@ -183,7 +183,7 @@ AppDialog {
                 color: colours.bg
                 border.color: colours.line
                 visible: regulatorText.text.length > 0
-            Label {
+            Label { textFormat: Text.PlainText
                 id: regulatorText
                 anchors.fill: parent
                 anchors.leftMargin: 8
@@ -224,7 +224,7 @@ AppDialog {
                 Layout.maximumWidth: root.narrow ? 190 : 200
                 Layout.fillHeight: true
                 spacing: 4
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: qsTr("Manufacturer and model")
                 font.pointSize: tsz.pt(9)
@@ -251,7 +251,7 @@ AppDialog {
                         onClicked: root.showFamily(model.name)
                         contentItem: RowLayout {
                             spacing: 4
-                            Label {
+                            Label { textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: model.name || ''
                                 elide: Text.ElideRight
@@ -260,7 +260,7 @@ AppDialog {
                                 color: !root.filterText && model.name === root.family
                                        ? root.palette.highlightedText : colours.text
                             }
-                            Label {
+                            Label { textFormat: Text.PlainText
                                 visible: model.chosen > 0
                                 text: model.chosen || ''
                                 color: !root.filterText && model.name === root.family
@@ -280,14 +280,14 @@ AppDialog {
                 spacing: 4
             RowLayout {
                 Layout.fillWidth: true
-                Label {
+                Label { textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: root.filterText ? '' : root.family
                     font.pointSize: tsz.pt(9)
                     font.bold: true
                     elide: Text.ElideRight
                 }
-                Label {
+                Label { textFormat: Text.PlainText
                     objectName: 'bandsCount'
                     text: qsTr("bands: %1").arg(shownModel.count)
                     font.pointSize: tsz.pt(9)
@@ -309,7 +309,7 @@ AppDialog {
                     ScrollBar.vertical: ScrollBar { }
                     // the system is named above the list; a filter shows several
                     section.property: root.filterText ? 'section' : ''
-                    section.delegate: Label {
+                    section.delegate: Label { textFormat: Text.PlainText
                         text: section
                         font.bold: true
                         topPadding: 6
@@ -338,13 +338,13 @@ AppDialog {
                                 checked: model.on
                                 onClicked: Qt.callLater(root.setChosen, model.id, checked)
                             }
-                            Label {
+                            Label { textFormat: Text.PlainText
                                 text: model.band || ''
                                 Layout.preferredWidth: root.narrow ? 54 : 70
                                 elide: Text.ElideRight
                                 font.bold: model.on
                             }
-                            Label {
+                            Label { textFormat: Text.PlainText
                                 // the frequencies are the point of the row: the unit
                                 // goes first when the window is narrow
                                 text: (model.ranges || '') + (root.narrow ? '' : ' ' + qsTr("MHz"))
@@ -358,7 +358,7 @@ AppDialog {
                                 Layout.preferredHeight: 18
                                 radius: 3
                                 color: model.color || 'transparent'
-                                Label {
+                                Label { textFormat: Text.PlainText
                                     id: badge
                                     anchors.centerIn: parent
                                     text: model.status ? ruleNames.icon(model.status) + ' ' + ruleNames.of(model.status, model.label)
@@ -379,7 +379,7 @@ AppDialog {
                 Layout.fillHeight: true
                 RowLayout {
                     Layout.fillWidth: true
-                    Label {
+                    Label { textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: qsTr("%1 band(s) chosen").arg(chosenModel.count)
                         wrapMode: Text.Wrap
@@ -423,14 +423,14 @@ AppDialog {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Label {
+                                    Label { textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: (model.section || '') + ' ' + (model.band || '')
                                         elide: Text.ElideRight
                                         font.pointSize: tsz.pt(9)
                                         font.bold: true
                                     }
-                                    Label {
+                                    Label { textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: (model.ranges || '') + ' ' + qsTr("MHz") + ' \u00b7 ' + ruleNames.of(model.status, model.label)
                                         wrapMode: Text.Wrap
@@ -447,7 +447,7 @@ AppDialog {
                                     onClicked: Qt.callLater(root.setChosen, model.id, false)
                                 }
                             }
-                            Label {
+                            Label { textFormat: Text.PlainText
                                 objectName: 'bandWarning'
                                 visible: parent.parent.forbidden
                                 Layout.fillWidth: true
@@ -482,7 +482,7 @@ AppDialog {
                             id: planBody
                             width: parent.width
                             spacing: 6
-                            Label {
+                            Label { textFormat: Text.PlainText
                                 text: root.info.count > 0
                                       ? qsTr("Scan plan: %1 range(s), about %2").arg(root.info.count).arg(root.timeText(root.info.seconds * root.passes))
                                         + (root.passes > 1 ? ' ' + qsTr("(Max hold: %1 passes)").arg(root.passes) : '')
@@ -508,7 +508,7 @@ AppDialog {
                     }
                 }
                 Item { Layout.fillHeight: true }
-                Label {
+                Label { textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     font.pointSize: tsz.pt(9)
@@ -526,7 +526,7 @@ AppDialog {
                 Row {
                     spacing: 4
                     Rectangle { width: 12; height: 12; radius: 2; color: modelData.color; anchors.verticalCenter: parent.verticalCenter }
-                    Label {
+                    Label { textFormat: Text.PlainText
                         text: ruleNames.of(modelData.status, modelData.label)
                         font.pointSize: tsz.pt(9)
                         ToolTip.visible: legendMouse.containsMouse

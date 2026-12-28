@@ -39,7 +39,10 @@ AppDialog {
     modal: false
     closePolicy: Popup.CloseOnEscape
     parent: Overlay.overlay
-    width: Math.min(400, parent ? parent.width - 20 : 400)
+    // W-12: as wide as the rows of numbers and of buttons need (larger text), 400 at least
+    readonly property real wanted: Math.max(400, Math.max(numbers.implicitWidth, buttons.implicitWidth)
+                                            + leftPadding + rightPadding)
+    width: Math.min(wanted, parent ? parent.width - 20 : wanted)
     height: Math.min(440, parent ? parent.height - 20 : 440)
     x: parent ? parent.width - width - 10 : 0
     y: parent ? parent.height - height - 10 : 0
@@ -118,8 +121,9 @@ AppDialog {
     ColumnLayout {
         anchors.fill: parent
         GridLayout {
+            id: numbers
             columns: 3
-            Label { text: qsTr("Threshold, dBFS/Hz:") }
+            Label { textFormat: Text.PlainText; text: qsTr("Threshold, dBFS/Hz:") }
             IntBox {
                 id: levelBox
                 objectName: 'thresholdBox'
@@ -132,7 +136,7 @@ AppDialog {
                 text: qsTr("Suggest")
                 onClicked: root.suggest()
             }
-            Label { text: qsTr("Narrowest range, kHz:") }
+            Label { textFormat: Text.PlainText; text: qsTr("Narrowest range, kHz:") }
             IntBox {
                 id: widthBox
                 from: 25
@@ -155,7 +159,7 @@ AppDialog {
                 onReleased: if (selectedText === '') root.goToLine(cursorPosition)
             }
         }
-        Label {
+        Label { textFormat: Text.PlainText
             objectName: 'saveNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -163,6 +167,7 @@ AppDialog {
             text: root.saveNote
         }
         RowLayout {
+            id: buttons
             Item { Layout.fillWidth: true }
             Button {
                 objectName: 'saveFree'
@@ -174,7 +179,9 @@ AppDialog {
             }
             Button {
                 text: qsTr("Copy")
-                onClicked: root.aids.copy(root.reportText)
+                onClicked: root.aids.copy(root.scanRunning ? root.reportText : root.aids.fullReport(
+                                                 root.scan, root.threshold, widthBox.value, settings.country,
+                                                 settings.own))
             }
             Button {
                 text: qsTr("Close")

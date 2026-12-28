@@ -29,7 +29,7 @@ RadioDelegate {
     property real progress: 0
     ToolTip.visible: hovered && (age !== '' || nameLabel.truncated)
     ToolTip.delay: 900
-    ToolTip.text: nameLabel.truncated ? control.itemName + (age !== '' ? '\n' + age : '') : age
+    ToolTip.text: (nameLabel.truncated ? control.itemName + (age !== '' ? '\n' + age : '') : age).replace(/</g, '\u2039')
 
     // the card of the mockup: accent bar of the selected scan, the box in the curve colour (V23.6, UX-14: no separate dot),
     // the name over the range and the date
@@ -39,7 +39,7 @@ RadioDelegate {
             x: visibleCheckBox.x + visibleCheckBox.width + 8 - control.leftPadding
             width: parent.width - x - (control.live ? liveLabel.width + 8 : menuBtn.width)
             spacing: 1
-            Label {
+            Label { textFormat: Text.PlainText
                 id: nameLabel
                 width: parent.width
                 text: control.live ? qsTr("Current scan") + ' \u00b7 ' + Math.round(100 * Math.max(0, Math.min(1, control.progress))) + '%'
@@ -49,7 +49,7 @@ RadioDelegate {
                 color: control.live ? tk.accent : tk.text
                 elide: Text.ElideRight
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'scanCardMeta'
                 width: parent.width
                 visible: text !== ''
@@ -67,7 +67,7 @@ RadioDelegate {
             }
         }
     }
-    Label {
+    Label { textFormat: Text.PlainText
         id: liveLabel
         objectName: 'scanCardLive'
         visible: control.live
@@ -98,7 +98,7 @@ RadioDelegate {
             color: visibleCheckBox.checked ? visibleCheckBox.curveColour : "transparent"
             border.width: 2
             border.color: visibleCheckBox.curveColour
-            Text {
+            Text { textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: visibleCheckBox.checked
                 text: '\u2713'

@@ -49,7 +49,7 @@ The steps 2–5 are for an installation with Python.
    and, with the environment active, run in its folder:
 
    ```bat
-   python drivers\rtlsdr-scanner-v8\install_dll.py
+   python drivers\rtlsdr-scanner-v10\install_dll.py
    ```
 
 5. **Check and start:** `wwb_scanner-ui --selftest`, then `C:\wwb-scanner\Scripts\wwb_scanner-ui`.
@@ -119,6 +119,7 @@ and window parameters.
   eye) and the ranges below it, with your frequencies checked. What was not scanned or lost 10 dB
   of sensitivity or more is not listed as free. A transmitter that was off during the scan is not
   seen. **Save for WWB...** writes the free ranges: `.ils` — an inclusion list with ranges; `.fxl` — everything else in the scanned range as exclusions, parts that were not measured included (nothing outside the scan is excluded); `.txt` — frequencies every 25 kHz. Free ranges are narrowed by 100 kHz on both sides. With a country chosen, the sum and the green bands count only what its rules allow; ranges without a rule are listed after those, painted grey and not in the sum (the saved files still include them). A click on a range in the list puts the cursor there.
+  A TV multiplex (a whole TV channel above the quiet level) is never counted as free, whatever the threshold, and is named in the report. If the scan has no quiet part and a floor calibration was applied, the threshold comes from the calibration.
 - **My frequencies → From a WWB or WSM file...**: takes frequencies from a WWB show, workspace or
   coordination report, a WSM project or a text list. **Check** looks for intermodulation between your
   own frequencies (2T3O, 2T5O, 2T7O, 2T9O, 3T3O, spacings in kHz). All of them count as switched on

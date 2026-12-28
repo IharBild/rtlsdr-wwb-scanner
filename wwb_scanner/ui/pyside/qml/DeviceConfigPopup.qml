@@ -286,7 +286,7 @@ AppDialog {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            Label { text: qsTr("Device Select"); font.bold: true; font.pointSize: tsz.pt(9) }
+            Label { textFormat: Text.PlainText; text: qsTr("Device Select"); font.bold: true; font.pointSize: tsz.pt(9) }
             ComboBox {
                 id: device_select
                 objectName: 'deviceSelect'
@@ -324,7 +324,7 @@ AppDialog {
             Layout.alignment: Qt.AlignTop
             spacing: 4
             // V21.1 (audit D2): the value is kHz (the title said Msps)
-            Label { text: qsTr("Sample Rate (kHz)"); font.bold: true; font.pointSize: tsz.pt(9) }
+            Label { textFormat: Text.PlainText; text: qsTr("Sample Rate (kHz)"); font.bold: true; font.pointSize: tsz.pt(9) }
                 // V23: the Airspy Mini has fixed sample rates
                 ComboBox {
                     id: sampleRateList
@@ -365,7 +365,7 @@ AppDialog {
                         sampleRateField.text = root.sampleRate.toString();
                     }
                 }
-                Label {
+                Label { textFormat: Text.PlainText
                     id: sampleRateNote
                     objectName: 'sampleRateNote'
                     Layout.fillWidth: true
@@ -374,7 +374,7 @@ AppDialog {
                     font.pointSize: tsz.pt(9)
                     wrapMode: Text.Wrap
                 }
-                Label {
+                Label { textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     font.pointSize: tsz.pt(9)
@@ -391,7 +391,7 @@ AppDialog {
             spacing: 4
             RowLayout {
                 spacing: 6
-                Label { text: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain"); font.bold: true; font.pointSize: tsz.pt(9) }
+                Label { textFormat: Text.PlainText; text: root.airspy ? qsTr("Gain (index, not dB)") : qsTr("Gain"); font.bold: true; font.pointSize: tsz.pt(9) }
                 InfoTip {
                     // V20.7
                     text: root.airspy ?
@@ -417,7 +417,7 @@ AppDialog {
                     color: gainSelect.down.pressed || gainSelect.down.hovered ? tk.high : tk.raised
                     border.color: tk.line
                     opacity: gainSelect.value > gainSelect.from ? 1 : 0.5
-                    Text { anchors.centerIn: parent; text: '\u2212'; color: tk.text; font.pixelSize: tsz.pt(16) }
+                    Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: '\u2212'; color: tk.text; font.pixelSize: tsz.pt(16) }
                 }
                 up.indicator: Rectangle {
                     x: gainSelect.width - width
@@ -425,7 +425,7 @@ AppDialog {
                     color: gainSelect.up.pressed || gainSelect.up.hovered ? tk.high : tk.raised
                     border.color: tk.line
                     opacity: gainSelect.value < gainSelect.to ? 1 : 0.5
-                    Text { anchors.centerIn: parent; text: '+'; color: tk.text; font.pixelSize: tsz.pt(16) }
+                    Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: '+'; color: tk.text; font.pixelSize: tsz.pt(16) }
                 }
                 property var items: [0]
                 from: 0
@@ -480,7 +480,7 @@ AppDialog {
                         root.gain = gainSelect.items[gainSelect.value];
                 }
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 objectName: 'gainMaxLabel'
                 font.family: tk.mono
                 color: tk.muted
@@ -489,7 +489,7 @@ AppDialog {
                 text: root.airspy ? qsTr("/ %1").arg(last) : qsTr("/ %1 dB").arg(last)
             }
             }
-            Label {
+            Label { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 font.pointSize: tsz.pt(9)
@@ -509,13 +509,13 @@ AppDialog {
                 id: advice
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
                 spacing: 2
-                Label {
+                Label { textFormat: Text.PlainText
                     text: qsTr("About the gain")
                     font.bold: true
                     font.pointSize: tsz.pt(9)
                     color: tk.warning
                 }
-                Label {
+                Label { textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     font.pointSize: tsz.pt(9)

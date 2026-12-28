@@ -130,6 +130,9 @@ def open_fault(sdr):
         return None
     if tuner == 0:
         return 'tuner'
+    i2c = i2c_stats(sdr)
+    if write_failures(sdr) or (i2c is not None and i2c[1]):
+        return 'setup'
     if tuner == models.TUNER_R828D:
         xtal = tuner_xtal(sdr)
         if xtal is not None and abs(xtal - V4_XTAL_HZ) > 1e5:
@@ -152,7 +155,7 @@ def is_scanner_build():
 
 STOCK_WARNING = ('The dongle library is not the scanner build: tuning errors (PLL not locked) are not '
                  'checked and tiles may be measured on a wrong frequency without a word. Install it: '
-                 'python drivers\\rtlsdr-scanner-v8\\install_dll.py')
+                 'python drivers\\rtlsdr-scanner-v10\\install_dll.py')
 
 
 def warn_stock_once(platform=None):
@@ -196,6 +199,23 @@ def tuner_locked(sdr):
     if res is None or res[0] < 0:
         return None
     return bool(res[0])
+
+
+def write_failures(sdr):
+    """scanner-v10: register writes that failed since the device was opened, or None with an older
+    library. The driver itself goes on without them: the dongle is then not set up as asked."""
+    lib = _lib()
+    dev = _dev(sdr)
+    if lib is None or dev is None or not getattr(sdr, 'device_opened', True) \
+            or not hasattr(lib, 'rtlsdr_get_write_failures'):
+        return None
+    get = lib.rtlsdr_get_write_failures
+    get.restype = ctypes.c_int
+    get.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    failures = ctypes.c_uint32(0)
+    if get(dev, ctypes.byref(failures)) != 0:
+        return None
+    return failures.value
 
 
 def i2c_stats(sdr):

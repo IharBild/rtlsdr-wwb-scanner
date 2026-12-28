@@ -31,3 +31,13 @@ def commit(tmp, dst, tries=None, pause=None):
                 raise
             time.sleep(pause)
     return dst
+
+
+def unused_path(path):
+    """``path``, or with "-2", "-3"... before the extension when the file is already there."""
+    stem, ext = os.path.splitext(path)
+    n = 1
+    while os.path.exists(path):
+        n += 1
+        path = '%s-%d%s' % (stem, n, ext)
+    return path
