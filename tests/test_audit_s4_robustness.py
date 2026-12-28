@@ -103,3 +103,65 @@ def test_waiting_for_the_tiles_ends_when_their_thread_is_gone():
     t.start()
     t.join(5)
     assert not t.is_alive() and got
+
+
+def _session_with(tmp_path, key, value):
+    import json
+    import zipfile
+    import numpy as np
+    from wwb_scanner import session
+    from wwb_scanner.scan_objects import Spectrum
+    sp = Spectrum(name='a')
+    f = np.arange(470, 480, .025)
+    sp.add_sample_set(frequency=f, dbFS=np.full(f.size, -100.))
+    good = str(tmp_path / 'good.wwbsession')
+    session.save(good, [sp.save_to_dbstore()])
+    bad = str(tmp_path / 'bad.wwbsession')
+    with zipfile.ZipFile(good) as z, zipfile.ZipFile(bad, 'w') as out:
+        card = json.loads(z.read('session.json'))
+        card['scans'][0][key] = value
+        for name in z.namelist():
+            out.writestr(name, json.dumps(card) if name == 'session.json' else z.read(name))
+    return bad
+
+
+@pytest.mark.parametrize('key,value', [
+    ('scan_config', {'sampling': [None]}),
+    ('color', {'r': 'x', 'g': 1, 'b': 0, 'a': 1}),
+    ('color', 'red'),
+    ('color', {'r': 7, 'g': 1, 'b': 0, 'a': 1}),
+], ids=['config', 'letter', 'text', 'out_of_range'])
+def test_a_wrong_value_in_the_session_card_is_a_value_error(tmp_path, tmp_db_store, key, value):
+    """F-8: TypeError went past the window, a wrong colour broke the export later."""
+    from wwb_scanner import session
+    from wwb_scanner.utils import dbstore
+    path = _session_with(tmp_path, key, value)
+    before = len(dbstore.db_store.get_all_scans())
+    with pytest.raises(ValueError):
+        session.load(path)
+    assert len(dbstore.db_store.get_all_scans()) == before
+
+
+@pytest.mark.parametrize('ext', ['sdb', 'sdb2', 'sdb3'])
+def test_a_control_character_in_a_name_does_not_break_the_file(tmp_path, ext):
+    """F-9."""
+    import json
+    from xml.dom import minidom
+    import numpy as np
+    from wwb_scanner.scan_objects import Spectrum
+    sp = Spectrum(name='a\x01b\tc', step_size=0.025)
+    f = np.arange(470, 480, .025)
+    sp.add_sample_set(frequency=f, dbFS=np.full(f.size, -100.))
+    path = tmp_path / ('s\x02x.%s' % ext)
+    try:
+        path.write_bytes(b'')
+        path.unlink()
+    except (OSError, ValueError):
+        pytest.skip('this system has no such file names')
+    sp.export_to_file(filename=str(path))
+    data = path.read_bytes()
+    if ext == 'sdb3':
+        head = data.split(b'\n@Binary:')[0].split(b'//@ShureScan\n')[1]
+        assert json.loads(head.decode('utf-8'))['Title'] == 's\x02x.sdb3'
+    else:
+        minidom.parseString(data)
