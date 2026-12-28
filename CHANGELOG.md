@@ -33,6 +33,9 @@ slow disk; an error is shown in a window (audit P-1).
 With "Larger" text the Free ranges window is as wide as its buttons need, they no longer go past the edge of the
 screen (audit W-12).
 
+Many own frequencies close together (an imported show) no longer cover the curve: there they are short ticks at
+the top of the graph, without names (audit W-10).
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).

@@ -1109,8 +1109,24 @@ Item {
                         visible: span > 0 && modelData.mhz >= axisX.min && modelData.mhz <= axisX.max
                         x: span > 0 ? (modelData.mhz - axisX.min) / span * ownMarks.width : 0
                         height: ownMarks.height
-                        Rectangle { width: 2; x: -1; height: parent.height; color: '#43b05c'; opacity: 0.8 }
+                        // W-10: many of them side by side would cover the curve (and green also means "free"):
+                        // closer than 14 px to another one they are short ticks at the top edge
+                        property real nearest: {
+                            var best = Infinity, list = root.ownFrequencies;
+                            for (var i = 0; i < list.length; i++)
+                                if (i !== index)
+                                    best = Math.min(best, Math.abs(list[i].mhz - modelData.mhz));
+                            return best;
+                        }
+                        property bool crowded: span > 0 && nearest / span * ownMarks.width < 14
+                        Rectangle {
+                            objectName: 'ownLine'
+                            width: 2; x: -1; height: parent.crowded ? 12 : parent.height
+                            color: '#43b05c'; opacity: 0.8
+                        }
                         Text { textFormat: Text.PlainText
+                            objectName: 'ownName'
+                            visible: !parent.crowded
                             text: modelData.name ? modelData.name : modelData.mhz.toFixed(3)
                             color: root.darkUi ? '#43b05c' : '#1d7a35'
                             font.pointSize: tsz.pt(9)
