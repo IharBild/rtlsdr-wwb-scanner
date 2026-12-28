@@ -126,6 +126,7 @@ def test_a_new_sample_rate_restarts_the_stream(opened):
 
 def test_settle_samples_are_thrown_away_and_n_are_returned(opened):
     rx, lib = opened(auto=False)
+    rx._clock = lambda: 0.          # the buffers come in step: a slow feed() is no pause
     rx.tune(475e6)
     t = feed(rx, lib, 12)
     x = rx.read(5000)
