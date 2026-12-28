@@ -37,7 +37,10 @@ AppDialog {
     modal: false
     closePolicy: Popup.CloseOnEscape
     parent: Overlay.overlay
-    width: Math.min(400, parent ? parent.width - 20 : 400)
+    // W-12: as wide as the rows of numbers and of buttons need (larger text), 400 at least
+    readonly property real wanted: Math.max(400, Math.max(numbers.implicitWidth, buttons.implicitWidth)
+                                            + leftPadding + rightPadding)
+    width: Math.min(wanted, parent ? parent.width - 20 : wanted)
     height: Math.min(440, parent ? parent.height - 20 : 440)
     x: parent ? parent.width - width - 10 : 0
     y: parent ? parent.height - height - 10 : 0
@@ -106,6 +109,7 @@ AppDialog {
     ColumnLayout {
         anchors.fill: parent
         GridLayout {
+            id: numbers
             columns: 3
             Label { textFormat: Text.PlainText; text: qsTr("Threshold, dBFS/Hz:") }
             IntBox {
@@ -150,6 +154,7 @@ AppDialog {
             text: root.saveNote
         }
         RowLayout {
+            id: buttons
             Item { Layout.fillWidth: true }
             Button {
                 objectName: 'saveFree'

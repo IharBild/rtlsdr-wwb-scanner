@@ -106,7 +106,7 @@
   "ui/pyside/qml/ExportFormatCard.qml": "b0c53cadd9c1e0576b61bbda8596b3987bbdbecd44469a480d856895377b382c",
   "ui/pyside/qml/ExportFormatDialog.qml": "7b4ec0f97ff78f3975f757c5a274842e83c4921d85e88765700ddfd237983aa5",
   "ui/pyside/qml/FitMenu.qml": "e86a4979d1fc9bb6210816d6b1a5481683128bf3a4758923abba918c8d4f080e",
-  "ui/pyside/qml/FreeRangesDialog.qml": "f4028cf052137354f703fcb8d063a7338da79dd90b26df9829b325f5238bc662",
+  "ui/pyside/qml/FreeRangesDialog.qml": "68dba0c136349e39403983fe91b16de4bfdbbe06fb050e33a6fcad69a01d29c4",
   "ui/pyside/qml/Graph.qml": "48e05f05a54a3c2981eb37c6920946b1a9f638ecec5fb95f5212b8063a0e8b15",
   "ui/pyside/qml/GraphHViewControls.qml": "a157ff18f631ea87306b347d0aff5c4d7eaf7e278aa5728199cf16756f245857",
   "ui/pyside/qml/GraphViewController.qml": "ebc5555f2ca5824c36c8659c1112c3004641cdaaaacd7c263390af3813395f6e",

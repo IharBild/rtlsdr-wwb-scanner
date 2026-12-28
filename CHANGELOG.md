@@ -30,6 +30,9 @@ the 500 widest, so it keeps answering; Copy and Save for WWB have all of them (a
 File > Save session and Open session write and read in the background: the window says so and keeps answering on a
 slow disk; an error is shown in a window (audit P-1).
 
+With "Larger" text the Free ranges window is as wide as its buttons need, they no longer go past the edge of the
+screen (audit W-12).
+
 A dongle chosen while a scan runs: after the scan its calibrations are shown and used (D-3).
 
 A small crafted show or own-frequencies file no longer freezes the window for many seconds (S-3).
