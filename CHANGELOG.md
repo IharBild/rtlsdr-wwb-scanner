@@ -125,6 +125,14 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
 - "index 18" of the Airspy Mini is translated.
 - The buttons are now "Measure", "Check", "Suggest" next to the name of the row; screen readers get the full name.
 
+## Unreleased (portable Windows build: drivers inside, 24.12.2026)
+- The portable program carries `airspy.dll` (libairspy 1.0.10, built from source): an Airspy Mini needs no file of
+  its own any more.
+- When an RTL-SDR dongle is plugged in without a usable driver, the window offers "Install the driver": Windows asks
+  for administrator rights and the WinUSB driver is set, as by hand in Zadig. A certificate made on the PC is added to
+  its trusted certificates (`drivers/winusb-helper/README.md`).
+- Not tried on a real Windows PC or with a receiver: the installation of the driver and this build of `airspy.dll`.
+
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
 - Fix (branch `ppm-weak-cells`, 27.12): weak false cells no longer outvote strong ones. Only cells with PSS z of 30
   or more vote; a weaker one can only confirm a strong one, and nothing is saved from weak cells alone.
