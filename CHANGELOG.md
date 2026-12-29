@@ -16,6 +16,9 @@ it read as "not measured". Not changed: the suggested threshold, and the files o
 the ranges without a rule).
 
 ## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
+The window no longer stops for about a second after scans and calibrations with an Airspy Mini: joining the
+own lines of two calibrations tests the receiver's grid only for lines that overlap.
+
 Free frequencies of an imported scan: a frequency on a hole of the grid reads "not measured", not "below the
 threshold" (F-2); next to a part with a finer grid a free range no longer runs over an occupied point (F-6).
 
