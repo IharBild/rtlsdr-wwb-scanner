@@ -296,13 +296,17 @@ def _spectrum(Spectrum, rec, points, label):
     if ts is not None and (isinstance(ts, bool) or not isinstance(ts, (int, float))):
         raise ValueError('%s: the time of the scan is not a number' % label)
     data.update(points)
+    color = data.get('color')
+    if isinstance(color, dict):     # F-8: a wrong value here broke the export of the scan later
+        if not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in color.values()):
+            raise ValueError('%s: the colour is not a colour' % label)
     cfg = rec.get('scan_config')
-    if isinstance(cfg, dict):
-        from wwb_scanner.scanner.config import ScanConfig
-        cfg = dict(cfg)
-        cfg.pop('eid', None)
-        data['scan_config'] = ScanConfig(cfg)
     try:
+        if isinstance(cfg, dict):
+            from wwb_scanner.scanner.config import ScanConfig
+            cfg = dict(cfg)
+            cfg.pop('eid', None)
+            data['scan_config'] = ScanConfig(cfg)
         sp = Spectrum.from_json(data)
     except Exception as exc:
         raise ValueError('%s can not be opened: %s' % (label, exc))

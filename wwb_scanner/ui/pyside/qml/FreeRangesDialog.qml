@@ -127,6 +127,7 @@ AppDialog {
             IntBox {
                 id: levelBox
                 objectName: 'thresholdBox'
+                Accessible.name: qsTr("Threshold, dBFS/Hz:")
                 from: -250
                 to: 0
                 negativeOnly: true
@@ -139,6 +140,7 @@ AppDialog {
             Label { textFormat: Text.PlainText; text: qsTr("Narrowest range, kHz:") }
             IntBox {
                 id: widthBox
+                Accessible.name: qsTr("Narrowest range, kHz:")
                 from: 25
                 to: 20000
                 stepSize: 25
@@ -152,6 +154,7 @@ AppDialog {
             clip: true
             TextArea {
                 objectName: 'freeReport'
+                Accessible.name: root.title
                 readOnly: true
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap

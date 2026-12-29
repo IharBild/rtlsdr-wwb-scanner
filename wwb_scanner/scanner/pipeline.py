@@ -38,7 +38,12 @@ class TilePipeline(object):
 
     def drain(self):
         """Wait until every accepted tile is processed."""
-        self._queue.join()
+        q = self._queue
+        with q.all_tasks_done:
+            while q.unfinished_tasks:
+                if not self._thread.is_alive():
+                    raise RuntimeError('the thread that processes the tiles has ended')
+                q.all_tasks_done.wait(self.WAIT_S)
 
     def close(self):
         """Process what was accepted, then end the worker."""

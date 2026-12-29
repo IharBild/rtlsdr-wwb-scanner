@@ -8,6 +8,7 @@ import GraphUtils 1.0
 AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
+    Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
     readonly property Theme tokens: Theme { dark: root.palette.window.hslLightness < 0.5 }
     property var aids
     property var spectrumGraph          // the scan chosen on the graph
@@ -106,7 +107,7 @@ AppDialog {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: text.length > 0
-            color: '#f59e0b'
+            color: colours.warning
             text: (root.outcome.warnings || []).join(' ')
         }
         ListView {

@@ -7,6 +7,8 @@ import QtQuick.Controls 2.12
 SpinBox {
     id: root
     editable: true
+    // the focus is in the text of the box: a screen reader reads the name from there
+    Component.onCompleted: if (contentItem) contentItem.Accessible.name = Qt.binding(function() { return root.Accessible.name })
     property bool negativeOnly: false       // a level in dBFS: "95" is -95 (W-5)
     validator: RegularExpressionValidator { regularExpression: /\s*[-+]?\d{0,6}([.,]\d{0,3})?\s*/ }
     textFromValue: function(value) { return String(value); }

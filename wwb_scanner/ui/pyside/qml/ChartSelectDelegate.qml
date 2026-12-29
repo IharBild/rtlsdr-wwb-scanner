@@ -24,6 +24,8 @@ RadioDelegate {
     onDoubleClicked: control.renameRequested(control.itemIndex)
 
     objectName: 'scanCard'
+    // chosen from the keyboard too: Tab reaches the card, Space selects it
+    focusPolicy: Qt.StrongFocus
     property string meta: ''
     property bool live: false
     property real progress: 0
@@ -81,6 +83,7 @@ RadioDelegate {
     BoxCheck {
         id: visibleCheckBox
         objectName: 'scanShowBox'
+        Accessible.name: tip + ': ' + control.itemName
         readonly property string tip: qsTr("Show on the graph")
         ToolTip.visible: hovered
         ToolTip.delay: 600

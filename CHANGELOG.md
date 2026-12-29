@@ -2,6 +2,21 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (the smaller items of the deep test of 27.12.2026, branch `audit-s4`)
+From the keyboard: Tab reaches the scan cards (Space selects one) and leaves the list in My frequencies instead of
+writing a tab into it. A screen reader now reads the names of the number fields, of the check boxes in Bands and on
+the scan cards, and of the text areas (W-13). On the light theme the "Not understood" lines and the peak table are
+readable (they were as faint as 1.5:1).
+
+Export of a scan that is hidden on the graph says that it is hidden (W-14).
+
+Stop pressed before a scan has started running is not lost (C-6). A tile calculation whose thread has died ends the
+scan with an error instead of waiting for ever (C-5). Durations are measured with a clock that a change of the
+system time does not move (C-8). A calibration or list that can not be written leaves no temporary file (CODE-1).
+
+A damaged session file is refused with a message in two more cases (F-8). Control characters in a scan name no longer
+spoil the files for WWB (F-9).
+
 ## Unreleased (window audit of 27.12.2026, D1 and D2: Free ranges)
 With a country chosen, "free" in the row above the graph, the green bands and the sum of the list count only what its
 rules allow. Ranges for which the country has no rule are listed after those, under their own heading, and painted

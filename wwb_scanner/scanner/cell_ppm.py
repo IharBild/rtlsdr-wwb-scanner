@@ -133,10 +133,8 @@ def save(ppm, cells, path=None):
                 measured=datetime.date.today().isoformat(),
                 cells=[dict(rat=c.rat, mhz=c.mhz, ppm=round(c.ppm, 3), pci=c.pci) for c in cells])
     tmp = path + '.tmp'
-    with io.open(tmp, 'w', encoding='utf-8') as fh:
+    with atomic.no_leftover(tmp), io.open(tmp, 'w', encoding='utf-8') as fh:
         json.dump(data, fh, indent=1)
-        fh.flush()
-        os.fsync(fh.fileno())
     atomic.commit(tmp, path)
     return path
 

@@ -983,7 +983,7 @@ class ScannerInterface(GenericQObject):
             attach(sc)
             self.scanner = sc
             if self._stop_passes:   # Stop came while it was made
-                sc.request_stop()
+                sc.request_stop(before_run=True)
             self.scan_thread.passStarted.emit(done[0] + 1)
             return sc
         def work():
@@ -1011,7 +1011,7 @@ class ScannerInterface(GenericQObject):
         # the end of the scan arrives through on_scanner_finished as always.
         self._stop_passes = True
         if self.scanner is not None:
-            if self.scanner.request_stop():
+            if self.scanner.request_stop(before_run=True):
                 logging.getLogger('wwb_scanner.status').info('Stopping the scan...')
 
     @Slot(int)
