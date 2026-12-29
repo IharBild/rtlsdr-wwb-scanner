@@ -17,7 +17,6 @@ def test_a_microphone_at_the_start_of_a_narrow_range_is_seen(monkeypatch, tmpdir
     assert y[near].max() > np.median(y) + 20.
 
 
-@pytest.mark.xfail(strict=True, reason='QA-2: only a new name goes to the history, not a new colour')
 def test_the_colour_of_a_scan_opened_from_a_session_is_kept(tmp_db_store):
     """File > Open session shows the scans of the history (load_from_history); Save session writes them from
     the history again, so a colour chosen in between has to be there."""
@@ -36,7 +35,6 @@ def test_the_colour_of_a_scan_opened_from_a_session_is_kept(tmp_db_store):
     del app
 
 
-@pytest.mark.xfail(strict=True, reason='QA-3: BaseExporter.__call__ and write_file both build the data')
 @pytest.mark.parametrize('ext', ['sdb2', 'sdb', 'sdb3'])
 def test_an_export_warns_once(tmp_path, caplog, ext):
     from wwb_scanner.scan_objects.spectrum import Spectrum

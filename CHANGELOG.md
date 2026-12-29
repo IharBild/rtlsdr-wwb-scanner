@@ -12,6 +12,7 @@ Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 - The cursor follows a zoom made with the keys or buttons; the zoom stops at 50 kHz.
 - A text that is not a number no longer sets a frequency to NaN.
 - The default range is no longer shared between configurations; an export builds its file once.
+- A new colour of a scan is kept in the history (and so in a saved session).
 
 ## Unreleased (fixes before the release, 29.12.2026)
 - "Cancel" and Esc of View > Theme put back the theme and the TV plan.
