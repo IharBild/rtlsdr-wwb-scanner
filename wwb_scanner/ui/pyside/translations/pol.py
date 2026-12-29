@@ -434,6 +434,7 @@ CATALOG = {
     'Several device channels are on one frequency: the devices look not set.': 'Kilka kanałów urządzeń ma tę samą częstotliwość: urządzenia wyglądają na nieustawione.',
     'Take the spacings of this file, kHz: %1': 'Weź odstępy z tego pliku, kHz: %1',
     'Save for WWB...': 'Zapisz dla WWB...',
+    'This scan is hidden on the graph; it is the one that is exported': 'Ten skan jest ukryty na wykresie; to on zostanie wyeksportowany',
     'Level correction for WWB, dB': 'Poprawka poziomu dla WWB, dB',
     'The levels in this file will be shifted by %1 dB': 'Poziomy w tym pliku zostaną przesunięte o %1 dB',
     'The level correction is not used for this format': 'Dla tego formatu poprawka poziomu nie jest używana',

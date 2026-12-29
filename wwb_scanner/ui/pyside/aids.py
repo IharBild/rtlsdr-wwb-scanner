@@ -173,7 +173,7 @@ class ScanAids(QtCore.QObject):
             else:
                 text, count = coordination.free_list_text(found), len(found)
             tmp = path + '.tmp'
-            with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+            with atomic.no_leftover(tmp), open(tmp, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(text)
             atomic.commit(tmp, path)
         except Exception as exc:

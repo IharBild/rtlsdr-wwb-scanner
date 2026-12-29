@@ -7,6 +7,7 @@ import GraphUtils 1.0
 AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
+    Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
     property ScanConfig config
     property ScannerInterface scanner
     property real sampleRate
@@ -31,7 +32,7 @@ AppDialog {
     readonly property Theme tokens: Theme { dark: root.palette.window.hslLightness < 0.5 }
 
     function stateColor(st){
-        return st === 'ok' ? '#3fb950' : (st === 'warn' ? '#d29922' : root.palette.mid);
+        return st === 'ok' ? colours.ok : (st === 'warn' ? colours.warning : colours.muted);
     }
     readonly property string floorCalHelp: qsTr("Scan without antenna (about 3 minutes) that records the floor shape and the dongle's own tones. Valid only for the gain and sample rate it was made at: repeat it after changing the gain, the dongle or the driver.")
     readonly property string stepsCalHelp: qsTr("With the antenna connected (about 2 minutes): strong broadcast signals are read at every gain step, up and down. The real steps of a dongle differ from the nominal ones by up to 3-4 dB; Overload re-measuring uses the real ones.")

@@ -8,6 +8,7 @@ import GraphUtils 1.0
 AppDialog {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
+    Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
     property var spectrumGraph          // the scan chosen on the graph
     property bool scanRunning: false
     property int count: 10
@@ -40,7 +41,7 @@ AppDialog {
             objectName: 'peakNote'
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: palette.mid
+            color: colours.muted
             text: root.scanRunning ? qsTr("A scan is running: the table comes when it ends.")
                   : root.rows.length === 0 ? qsTr("No peaks over the floor.") : qsTr("Click a row to put a marker there.")
         }
@@ -60,7 +61,7 @@ AppDialog {
                 Row {
                     anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8 }
                     spacing: 12
-                    Label { textFormat: Text.PlainText; width: 22; text: (index + 1); font.family: 'monospace'; font.pointSize: tsz.pt(9); color: palette.mid }
+                    Label { textFormat: Text.PlainText; width: 22; text: (index + 1); font.family: 'monospace'; font.pointSize: tsz.pt(9); color: colours.muted }
                     Label { textFormat: Text.PlainText; width: 110; text: modelData.f.toFixed(3) + ' ' + qsTr("MHz"); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
                     Label { textFormat: Text.PlainText; width: 130; text: modelData.y.toFixed(1) + ' dBFS/Hz'; font.family: 'monospace'; font.pointSize: tsz.pt(9) }
                     Label { textFormat: Text.PlainText; text: root.overText(modelData.over); font.family: 'monospace'; font.pointSize: tsz.pt(9) }
@@ -68,7 +69,7 @@ AppDialog {
             }
         }
         RowLayout {
-            Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: root.note; color: palette.mid; elide: Text.ElideRight }
+            Label { textFormat: Text.PlainText; Layout.fillWidth: true; text: root.note; color: colours.muted; elide: Text.ElideRight }
             Button {
                 objectName: 'peakCopy'
                 text: qsTr("Copy as CSV")

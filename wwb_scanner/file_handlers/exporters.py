@@ -634,7 +634,7 @@ class BaseWWBExporter(BaseExporter):
                 ver='0.0.0.1',
                 id='{%s}' % (uuid.uuid4()),
                 model=SCANNER_MODEL,
-                name=os.path.abspath(self.filename).replace('\\', '/'),   # WWB writes '/'
+                name=_printable(os.path.abspath(self.filename).replace('\\', '/')),   # WWB writes '/'
                 device_id='00000000-0000-0000-0000-000000000000',
                 device_type_id='00000000-0000-0000-0000-000000000000',
                 band='',
@@ -713,6 +713,11 @@ class BaseWWBExporter(BaseExporter):
         # V20.8: the header says UTF-8 (a folder with Cyrillic or Polish letters
         # is in the name attribute), so the bytes are UTF-8, not the code page.
         write_atomic(self.filename, s.rstrip('\n').encode('utf-8'))
+
+
+def _printable(text):
+    """XML can not hold control characters (F-9: a file name may, outside Windows)."""
+    return ''.join(' ' if c < ' ' else c for c in text)
 
 
 def _xml_text(text):
@@ -821,7 +826,8 @@ def _json_wwb(obj, indent=0):
     if obj is False:
         return 'false'
     if isinstance(obj, str):
-        return '"%s"' % obj.replace('\\', '\\\\').replace('"', '\\"')
+        text = obj.replace('\\', '\\\\').replace('"', '\\"')
+        return '"%s"' % ''.join('\\u%04x' % ord(c) if c < ' ' else c for c in text)      # F-9
     return '%d' % obj if isinstance(obj, int) else repr(obj)
 
 

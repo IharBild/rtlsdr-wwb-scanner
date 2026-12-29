@@ -888,12 +888,12 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._check_decimation()
         if self.model is None:
             return
-        t0 = time.time()
+        t0 = time.monotonic()
         step = self._check_decimation()
         pts = self._chart_points(step)
         if not self._replace_series(pts):
             self.model.set_from_graph_dtype(pts)
-        dt = time.time() - t0
+        dt = time.monotonic() - t0
         if dt > 0.5:
             events.console('chart update took %.1f s (%d points)' % (dt, self.xy_data.size))
         follow = getattr(self, '_follow_cost', None)
