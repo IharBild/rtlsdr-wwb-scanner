@@ -2,6 +2,13 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (window audit of 27.12.2026, D1 and D2: Free ranges)
+With a country chosen, "free" in the row above the graph, the green bands and the sum of the list count only what its
+rules allow. Ranges for which the country has no rule are listed after those, under their own heading, and painted
+grey. A click on a range in the list puts the cursor of the graph there. The status "No data" is now "Rule unknown":
+it read as "not measured". Not changed: the suggested threshold, and the files of "Save for WWB" (they still include
+the ranges without a rule).
+
 ## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
 Free frequencies of an imported scan: a frequency on a hole of the grid reads "not measured", not "below the
 threshold" (F-2); next to a part with a finer grid a free range no longer runs over an occupied point (F-6).

@@ -121,7 +121,7 @@ wartości** przywraca parametry przebiegów i okna.
 - **Zakresy → Wolne zakresy...**: linia progu (proponowana 10 dB nad podłogą szumu, popraw na oko),
   zakresy poniżej niej i sprawdzenie Twoich częstotliwości. To, czego nie zeskanowano lub gdzie
   czułość spadła o 10 dB lub więcej, nie jest podawane jako wolne. Nadajnika wyłączonego podczas
-  skanu nie widać. **Zapisz dla WWB...** zapisuje wolne zakresy: `.ils` — lista włączeń z zakresami; `.fxl` — reszta zeskanowanego zakresu jako wykluczenia, razem z niezmierzonym (poza skanem nic nie jest wykluczane); `.txt` — częstotliwości co 25 kHz. Wolne zakresy są zwężone o 100 kHz z obu stron.
+  skanu nie widać. **Zapisz dla WWB...** zapisuje wolne zakresy: `.ils` — lista włączeń z zakresami; `.fxl` — reszta zeskanowanego zakresu jako wykluczenia, razem z niezmierzonym (poza skanem nic nie jest wykluczane); `.txt` — częstotliwości co 25 kHz. Wolne zakresy są zwężone o 100 kHz z obu stron. Po wybraniu kraju suma i zielone pasy obejmują tylko to, co dopuszczają jego przepisy; zakresy bez przepisu są na liście po nich, na wykresie szare i nie wchodzą do sumy (do zapisywanych plików trafiają jak dotąd). Kliknięcie zakresu na liście ustawia tam kursor.
   Multipleks telewizyjny (cały kanał TV powyżej cichego poziomu) nie jest liczony jako wolny przy żadnym progu i jest wymieniony w raporcie. Jeśli skan nie ma cichej części, a zastosowano kalibrację podłogi szumu, próg pochodzi z kalibracji.
 - **Moje częstotliwości → Z pliku WWB lub WSM...**: pobiera częstotliwości z show, obszaru roboczego
   lub raportu koordynacji WWB, projektu WSM albo listy tekstowej. **Sprawdź** szuka intermodulacji
