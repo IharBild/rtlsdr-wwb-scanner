@@ -14,6 +14,10 @@ AppDialog {
     anchors.centerIn: Overlay.overlay
     width: Math.min(860, Overlay.overlay ? Overlay.overlay.width - 40 : 860)
     height: Math.min(660, Overlay.overlay ? Overlay.overlay.height - 40 : 660)
+    header: DialogHeader {
+        title: root.title
+        onDismiss: root.reject()
+    }
     footer: ButtonBox {}
     standardButtons: Dialog.Close
 

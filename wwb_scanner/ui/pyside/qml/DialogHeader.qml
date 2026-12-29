@@ -9,9 +9,24 @@ Item {
     id: root
     property string title
     signal dismiss()
+    // a window that lets the graph be used beside it is moved by its head
+    property bool movable: false
+    signal moved(real dx, real dy)
     implicitWidth: row.implicitWidth + 24
     implicitHeight: 49
     Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
+    MouseArea {             // under the row: the cross stays on top
+        objectName: 'dialogDrag'
+        anchors.fill: parent
+        enabled: root.movable
+        visible: root.movable
+        cursorShape: Qt.SizeAllCursor
+        preventStealing: true       // the popup would take the grab after the first move
+        property real fromX: 0
+        property real fromY: 0
+        onPressed: function(mouse) { fromX = mouse.x; fromY = mouse.y }
+        onPositionChanged: function(mouse) { if (pressed) root.moved(mouse.x - fromX, mouse.y - fromY) }
+    }
     RowLayout {
         id: row
         anchors { fill: parent; leftMargin: 16; rightMargin: 8; bottomMargin: 1 }

@@ -570,6 +570,7 @@ Item {
     // The first-steps card is switched off for now (08.12.2026: to come back to later)
     property bool showStartGuide: false
     property bool driverMissing: false
+    readonly property real sidePanelWidth: sidePanel.width
     signal installDriver()
 
     StartGuide {
@@ -1780,7 +1781,6 @@ Item {
               var m = [];
               if (root.highlightSelected && chartSelect.count > 1) {
                 m.push({c: colours.traceActive, t: qsTr("selected scan")});
-                m.push({c: colours.traceCompareA, t: qsTr("other scans")});
               }
               if (root.intermittentVisible)
                 m.push({c: '#2dd4bf', t: qsTr("peak 3 dB or more over the average (intermittent)"), tick: true});
