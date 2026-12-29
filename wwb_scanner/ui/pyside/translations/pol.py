@@ -305,7 +305,6 @@ CATALOG = {
     'What do you use at the venue?': 'Czego używasz na miejscu?',
     'Without a choice of systems: the range of the From and To fields': 'Bez wyboru systemów: zakres z pól „od” i „do”',
     'just now': 'przed chwilą',
-    'other scans': 'pozostałe skany',
     'selected scan': 'wybrany skan',
     'peak in one tile': 'szczyt w jednym kafelku',
     '(Max hold: %1 passes)': '(Max hold: %1 przebiegów)',

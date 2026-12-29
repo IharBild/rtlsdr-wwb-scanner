@@ -305,7 +305,6 @@ CATALOG = {
     'What do you use at the venue?': 'Што ў вас на пляцоўцы?',
     'Without a choice of systems: the range of the From and To fields': 'Без выбару сістэм: дыяпазон з палёў «ад» і «да»',
     'just now': 'толькі што',
-    'other scans': 'астатнія сканы',
     'selected scan': 'выбраны скан',
     'peak in one tile': 'пік у адной пліце',
     '(Max hold: %1 passes)': '(Max hold: праходаў %1)',
