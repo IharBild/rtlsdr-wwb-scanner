@@ -1,0 +1,95 @@
+diff --git a/libairspy/src/airspy.c b/libairspy/src/airspy.c
+index a2caf38..b523cf0 100644
+--- a/libairspy/src/airspy.c
++++ b/libairspy/src/airspy.c
+@@ -107,6 +107,7 @@ typedef struct airspy_device
+ 	iqconverter_int16_t *cnv_i;
+ 	void* ctx;
+ 	enum airspy_sample_type sample_type;
++	int wwb_raw_io;
+ } airspy_device_t;
+ 
+ static const uint16_t airspy_usb_vid = 0x1d50;
+@@ -296,6 +297,57 @@ static int prepare_transfers(airspy_device_t* device, const uint_fast8_t endpoin
+ 	}
+ }
+ 
++/* rtlsdr-wwb-scanner: RAW_IO of WinUSB on the sample endpoint, for an A/B
++ * test. Off unless the environment variable WWB_AIRSPY_RAW_IO is 1 when the
++ * stream starts. airspy_wwb_raw_io() tells what happened: 1 on, 0 off, a
++ * negative libusb error code, or -100 when the buffer does not fit. */
++static int wwb_raw_io_wanted(void)
++{
++#ifdef _WIN32
++	char v[4];
++	return GetEnvironmentVariableA("WWB_AIRSPY_RAW_IO", v, sizeof(v)) == 1 && v[0] == '1';
++#else
++	const char* v = getenv("WWB_AIRSPY_RAW_IO");
++	return v != NULL && strcmp(v, "1") == 0;
++#endif
++}
++
++/* Called with no transfer in flight, before the first submit of a stream. */
++static void wwb_apply_raw_io(airspy_device_t* device)
++{
++	const uint8_t ep = LIBUSB_ENDPOINT_IN | 1;
++	int wanted = wwb_raw_io_wanted();
++	int result;
++
++	if (wanted == (device->wwb_raw_io == 1))
++	{
++		if (!wanted)
++			device->wwb_raw_io = 0;
++		return;
++	}
++	if (wanted)
++	{
++		result = libusb_get_max_raw_io_transfer_size(device->usb_device, ep);
++		if (result < 0)
++		{
++			device->wwb_raw_io = result;
++			return;
++		}
++		if (device->buffer_size > (uint32_t)result || device->buffer_size % 512 != 0)
++		{
++			device->wwb_raw_io = -100;
++			return;
++		}
++	}
++	result = libusb_endpoint_set_raw_io(device->usb_device, ep, wanted);
++	device->wwb_raw_io = result != 0 ? result : wanted;
++}
++
++int ADDCALL airspy_wwb_raw_io(airspy_device_t* device)
++{
++	return device->wwb_raw_io;
++}
++
+ static void convert_samples_int16(uint16_t *src, int16_t *dest, int count)
+ {
+ 	int i;
+@@ -1207,6 +1259,11 @@ int airspy_list_devices(uint64_t *serials, int count)
+ 
+ 		libusb_clear_halt(device->usb_device, LIBUSB_ENDPOINT_IN | 1);
+ 
++		if (!device->streaming)
++		{
++			wwb_apply_raw_io(device);
++		}
++
+ 		result = airspy_set_receiver_mode(device, RECEIVER_MODE_RX);
+ 		if (result == AIRSPY_SUCCESS)
+ 		{
+diff --git a/libairspy/src/airspy.h b/libairspy/src/airspy.h
+index 573298b..b27f17e 100644
+--- a/libairspy/src/airspy.h
++++ b/libairspy/src/airspy.h
+@@ -128,6 +128,8 @@ extern ADDAPI int ADDCALL airspy_list_devices(uint64_t *serials, int count);
+ 
+ extern ADDAPI int ADDCALL airspy_open_sn(struct airspy_device** device, uint64_t serial_number);
+ extern ADDAPI int ADDCALL airspy_open_fd(struct airspy_device** device, int fd);
++/* rtlsdr-wwb-scanner test build: see airspy.c */
++extern ADDAPI int ADDCALL airspy_wwb_raw_io(struct airspy_device* device);
+ extern ADDAPI int ADDCALL airspy_open(struct airspy_device** device);
+ extern ADDAPI int ADDCALL airspy_close(struct airspy_device* device);
+ 

@@ -2,6 +2,12 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (airspy.dll from libairspy master and libusb 1.0.30, branch `airspy-dll-master`)
+The `airspy.dll` of the portable Windows build is now libairspy master `fc61ab6` (was 1.0.10): a control request to a
+hung Airspy ends after 500 ms, libusb 1.0.30 is linked in. The sample converters stay those of 1.0.10 (MIT). WinUSB
+RAW_IO is in the file but off (`WWB_AIRSPY_RAW_IO=1` turns it on). On the owner's PC: no samples lost in 8 x 60 s,
+one scan without antenna; the portable build with this file is not checked.
+
 ## Unreleased (window audit of 27.12.2026, D1 and D2: Free ranges)
 With a country chosen, "free" in the row above the graph, the green bands and the sum of the list count only what its
 rules allow. Ranges for which the country has no rule are listed after those, under their own heading, and painted

@@ -1,0 +1,5 @@
+OK off: the endpoint is not touched
+OK on: switched once, nothing in flight
+OK restart: stays on
+OK off again
+OK close

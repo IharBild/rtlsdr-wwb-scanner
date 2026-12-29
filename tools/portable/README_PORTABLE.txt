@@ -66,7 +66,7 @@ the exact revision is in VERSION.txt. The original program:
     https://github.com/nocarryr/rtlsdr-wwb-scanner
 Inside: Python, Qt for Python (PySide6, LGPL v3), numpy (BSD),
 librtlsdr (GPL v2), libusb (LGPL v2.1, the file COPYING.libusb.LGPL-2.1),
-libairspy (BSD, LICENSE.libairspy) and, in usb-driver, libwdi (LGPL v3,
+libairspy (BSD and MIT, LICENSE.libairspy) and, in usb-driver, libwdi (LGPL v3,
 COPYING.libwdi.LGPL-3.0 with COPYING.GPL-3.0).
 
 Checking the download
@@ -127,7 +127,7 @@ WWB Scanner - свободная программа под лицензией GN
 в этой папке): её можно копировать и передавать. Исходный код этой версии
 вместе с патчами библиотеки донгла: https://github.com/IharBild/rtlsdr-wwb-scanner
 (ветка v4-fixes), точная ревизия - в VERSION.txt.
-Лицензии: libusb (LGPL v2.1) - COPYING.libusb.LGPL-2.1; libairspy (BSD) -
+Лицензии: libusb (LGPL v2.1) - COPYING.libusb.LGPL-2.1; libairspy (BSD, MIT) -
 LICENSE.libairspy; libwdi (LGPL v3, папка usb-driver) -
 COPYING.libwdi.LGPL-3.0 и COPYING.GPL-3.0.
 
