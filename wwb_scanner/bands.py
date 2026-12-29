@@ -52,7 +52,7 @@ STATUS = {
     'licence': ('Licence', 'needs a licence / frequency assignment', '#de9623'),
     'limited': ('Limited', 'only part of the band, lower power or indoor only', '#bd6600'),
     'no':      ('Not allowed', 'not for wireless mics here (mobile network, military...)', '#ab2202'),
-    'unknown': ('No data', 'no reliable data: check with the regulator', '#6f7680'),
+    'unknown': ('Rule unknown', 'no reliable data: check with the regulator', '#6f7680'),
 }
 # for a warning the worst part counts
 SEVERITY = ['free', 'light', 'allowed', 'licence', 'limited', 'unknown', 'no']

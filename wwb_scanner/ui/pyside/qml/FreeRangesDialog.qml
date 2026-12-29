@@ -15,7 +15,9 @@ AppDialog {
     property real threshold: 0
     property bool hasThreshold: false
     property string reportText: ''
-    property var spans: []              // [[lo, hi]] MHz, painted on the graph
+    property var spans: []              // [[lo, hi]] MHz, painted on the graph; their sum is "free"
+    property var noRuleSpans: []        // the same for places without a rule of the country
+    signal markRequested(real lo, real hi)
     property string saveNote: ''
     property alias thresholdField: levelBox
     property alias widthField: widthBox
@@ -64,6 +66,14 @@ AppDialog {
         pinned = false;
         hasThreshold = false;
         spans = [];
+        noRuleSpans = [];
+    }
+    // a click on a line "518.000-520.000 (2000 kHz) ..." of the list puts the cursor of the graph there
+    function goToLine(position) {
+        var from = reportText.lastIndexOf('\n', position - 1) + 1;
+        var m = /^(\d+\.\d{3})-(\d+\.\d{3}) \(/.exec(reportText.substring(from));
+        if (m)
+            markRequested(parseFloat(m[1]), parseFloat(m[2]));
     }
     function save(address) {
         saveNote = aids.saveFreeList(scan, threshold, widthBox.value, settings.country, address,
@@ -78,11 +88,13 @@ AppDialog {
             if (open)
                 reportText = qsTr("A scan is running: the list comes when it ends.");
             spans = [];
+            noRuleSpans = [];
             return;
         }
         if (open)
             reportText = aids.report(scan, threshold, widthBox.value, settings.country, settings.own);
         spans = hasThreshold ? aids.freeSpans(scan, threshold, widthBox.value, settings.country) : [];
+        noRuleSpans = hasThreshold ? aids.noRuleSpans(scan, threshold, widthBox.value, settings.country) : [];
     }
 
     onOpened: {
@@ -147,6 +159,7 @@ AppDialog {
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap
                 text: root.reportText
+                onReleased: if (selectedText === '') root.goToLine(cursorPosition)
             }
         }
         Label { textFormat: Text.PlainText

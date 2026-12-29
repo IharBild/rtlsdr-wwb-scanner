@@ -33,9 +33,9 @@ Core and service
 - `wwb_scanner/core.py`: JSON base classes.
 - `wwb_scanner/service.py`: runs a scan for the window or a script.
 - `wwb_scanner/events.py`: event bus of the core.
-- `wwb_scanner/limits.py`: frequency range of the dongle.
-- `wwb_scanner/paths.py`: data folders.
+- `wwb_scanner/limits.py`: frequency range of the dongle. `wwb_scanner/paths.py`: data folders.
 - `wwb_scanner/portable.py`: the portable program; `wwb_scanner/shortcut.py`: the shortcut with the icon (Windows, pip).
+- `wwb_scanner/usb_driver.py`, `wwb_scanner/ui/pyside/usb_driver_qt.py`: dongle driver button (`drivers/winusb-helper`).
 - `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
   librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle and model (`wwb_scanner/models.py`: V3 / V4 / V4L).

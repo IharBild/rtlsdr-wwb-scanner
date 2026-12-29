@@ -17,6 +17,13 @@ system time does not move (C-8). A calibration or list that can not be written l
 A damaged session file is refused with a message in two more cases (F-8). Control characters in a scan name no longer
 spoil the files for WWB (F-9).
 
+## Unreleased (window audit of 27.12.2026, D1 and D2: Free ranges)
+With a country chosen, "free" in the row above the graph, the green bands and the sum of the list count only what its
+rules allow. Ranges for which the country has no rule are listed after those, under their own heading, and painted
+grey. A click on a range in the list puts the cursor of the graph there. The status "No data" is now "Rule unknown":
+it read as "not measured". Not changed: the suggested threshold, and the files of "Save for WWB" (they still include
+the ranges without a rule).
+
 ## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
 Free frequencies of an imported scan: a frequency on a hole of the grid reads "not measured", not "below the
 threshold" (F-2); next to a part with a finer grid a free range no longer runs over an occupied point (F-6).
@@ -139,6 +146,14 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
   of this window have an edge. With the largest text the window has one column.
 - "index 18" of the Airspy Mini is translated.
 - The buttons are now "Measure", "Check", "Suggest" next to the name of the row; screen readers get the full name.
+
+## Unreleased (portable Windows build: drivers inside, 24.12.2026)
+- The portable program carries `airspy.dll` (libairspy 1.0.10, built from source): an Airspy Mini needs no file of
+  its own any more.
+- When an RTL-SDR dongle is plugged in without a usable driver, the window offers "Install the driver": Windows asks
+  for administrator rights and the WinUSB driver is set, as by hand in Zadig. A certificate made on the PC is added to
+  its trusted certificates (`drivers/winusb-helper/README.md`).
+- Not tried on a real Windows PC or with a receiver: the installation of the driver and this build of `airspy.dll`.
 
 ## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
 - Fix (branch `ppm-weak-cells`, 27.12): weak false cells no longer outvote strong ones. Only cells with PSS z of 30

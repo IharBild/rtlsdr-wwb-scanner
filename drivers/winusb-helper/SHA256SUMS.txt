@@ -1,0 +1,1 @@
+db623c4160c5da0d85c1215c194bc191432b7e40fec55cf3f65e30dab34e5086  x64/wwb_usb_driver.exe

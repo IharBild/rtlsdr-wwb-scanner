@@ -95,9 +95,15 @@ under Windows (normal work; the USB failure itself on the model only). Linux and
 where the two defects are not fixed.
 `install_dll.py` keeps `.before-v10` for `rollback`.
 
+## The WinUSB driver of the dongle (portable Windows build)
+
+[winusb-helper/](winusb-helper/README.md): the program of the button "Install the driver", which
+does what is otherwise done in Zadig. Not yet tried on a real PC.
+
 ## libairspy (V23: Airspy Mini)
 
-Not part of this repository: no binaries are stored here. The program loads it at run time
+For the portable Windows build there is a binary in [libairspy/](libairspy/README.md) (not yet
+tried with a device); a pip install brings none. The program loads it at run time
 (`wwb_scanner/receivers/airspy.py`); without it the RTL-SDR works as before and no Airspy
 is listed. `WWB_AIRSPY_LIB` names the library file when it is not found by itself.
 Source: https://github.com/airspy/airspyone_host (folder `libairspy`, BSD licence in the

@@ -97,6 +97,7 @@ Item {
     }
     property real thresholdLevel: 0
     property var freeSpans: []            // [[lo, hi]] MHz: free ranges of Bands > Free ranges
+    property var noRuleSpans: []          // [[lo, hi]] MHz: below the threshold, no rule of the country
     property var spectrumGraphs: []
     readonly property int scanCount: chartSelect.count      // V23.6: Changes since a scan refills its list
     // V23.6 (expert review UX-2): markers M1..M4 put with the cursor, "next peak", keys for the cursor
@@ -134,6 +135,12 @@ Item {
         var at = chart.mapToPosition(p, series);
         crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), p);
         return true;
+    }
+    // the middle of a range of "Free ranges": scrolled into a zoomed view first
+    function goToRange(lo, hi) {
+        var middle = (lo + hi) / 2;
+        viewController.reveal(middle, middle);
+        return placeCursor(middle, 0);
     }
     function pixelMhz() { return chart.plotArea.width > 0 ? (axisX.max - axisX.min) / chart.plotArea.width : 0 }
     function cursorOrMiddle() { return crosshair.dataValue.x > 0 ? crosshair.dataValue.x : (axisX.min + axisX.max) / 2 }
@@ -562,6 +569,8 @@ Item {
 
     // The first-steps card is switched off for now (08.12.2026: to come back to later)
     property bool showStartGuide: false
+    property bool driverMissing: false
+    signal installDriver()
 
     StartGuide {
         z: 10
@@ -573,6 +582,8 @@ Item {
         visible: root.showStartGuide && chartSelect.count === 0
         darkUi: root.darkUi
         receiver: root.receiverName
+        driverMissing: root.driverMissing
+        onInstallDriver: root.installDriver()
         onOpenDevice: root.openDevice()
         onLookAgain: root.lookForDevice()
         onOpenBands: root.openBands()
@@ -1137,6 +1148,21 @@ Item {
                             x: 3
                             y: 24 + implicitWidth       // under the TV channel numbers
                         }
+                    }
+                }
+                // below the threshold, but no rule of the country: grey, so that green stays "free and allowed"
+                Repeater {
+                    objectName: 'noRuleSpanRepeater'
+                    model: root.showThreshold ? root.noRuleSpans : []
+                    Rectangle {
+                        objectName: 'noRuleBand'
+                        property real span: axisX.max - axisX.min
+                        visible: span > 0 && modelData[1] > axisX.min && modelData[0] < axisX.max
+                        x: span > 0 ? Math.max(0, (modelData[0] - axisX.min) / span * ownMarks.width) : 0
+                        width: span > 0 ? Math.max(2, Math.min(ownMarks.width, (modelData[1] - axisX.min) / span * ownMarks.width) - x) : 0
+                        height: ownMarks.height
+                        color: '#8a93a0'
+                        opacity: 0.14
                     }
                 }
                 // UX research R5: the free ranges as green bands, as WSM shows them
