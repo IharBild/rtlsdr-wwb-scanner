@@ -2,6 +2,15 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (fixes before the release, 29.12.2026)
+- "Cancel" and Esc of View > Theme put back the theme and the TV plan.
+- A second dongle with other gain steps no longer overwrites the saved gain: the scan takes the step nearest to the
+  chosen value.
+- A WWB `.sdb2` / `.sdb` with several data sets is read whole (the maximum of each frequency); before, only the first.
+- An error while the marks of the graph are updated is written to the log.
+- Before the first scan the window says that the antenna coax must carry no DC voltage.
+- The manual says that the Airspy Mini reads a clipped tile again (it does since 24.12.2026).
+
 ## Unreleased (airspy.dll from libairspy master and libusb 1.0.30, branch `airspy-dll-master`)
 The `airspy.dll` of the portable Windows build is now libairspy master `fc61ab6` (was 1.0.10): a control request to a
 hung Airspy ends after 500 ms, libusb 1.0.30 is linked in. The sample converters stay those of 1.0.10 (MIT). WinUSB

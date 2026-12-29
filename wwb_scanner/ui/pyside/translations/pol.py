@@ -76,6 +76,7 @@ CATALOG = {
     'The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.': 'Odbiornik był przesterowany na %1 MHz. Poziomy zostały tam takie, jak zmierzono, i mogą być błędne. Zmniejsz wzmocnienie albo odsuń antenę od nadajników.',
     'The receiver clipped at %1 MHz. This dongle reads there in direct sampling: the gain setting has no effect. The levels may be wrong. Move the antenna away from the transmitters.': 'Odbiornik przesterowany na %1 MHz. Ten dongle pracuje tam w trybie próbkowania bezpośredniego: ustawienie wzmocnienia nie działa. Poziomy mogą być błędne. Odsuń antenę od nadajników.',
     'waiting for the first scan': 'oczekiwanie na pierwszy skan',
+    'No DC voltage on the antenna coax': 'Bez napięcia stałego na kablu antenowym',
     'No scan yet': 'Nie ma jeszcze skanu',
     'Start the first scan, or choose the bands of the systems you bring.': 'Uruchom pierwszy skan albo wybierz pasma systemów, które przywozisz.',
     'Plug the receiver in. Then start the first scan, or choose the bands of the systems you bring.': 'Podłącz odbiornik. Potem uruchom pierwszy skan albo wybierz pasma systemów, które przywozisz.',

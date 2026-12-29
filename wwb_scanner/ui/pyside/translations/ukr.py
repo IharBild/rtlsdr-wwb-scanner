@@ -76,6 +76,7 @@ CATALOG = {
     'The receiver clipped at %1 MHz. The levels there are kept as measured and may be wrong. Lower the gain or move the antenna away from the transmitters.': 'Приймач перевантажений на %1 МГц. Рівні там залишені як виміряні й можуть бути хибними. Зменште підсилення або відсуньте антену від передавачів.',
     'The receiver clipped at %1 MHz. This dongle reads there in direct sampling: the gain setting has no effect. The levels may be wrong. Move the antenna away from the transmitters.': 'Приймач перевантажений на %1 МГц. Цей донгл працює там у режимі прямої дискретизації: налаштування підсилення не діє. Рівні можуть бути неправильними. Приберіть антену далі від передавачів.',
     'waiting for the first scan': 'очікування першого скану',
+    'No DC voltage on the antenna coax': 'Жодної постійної напруги на коаксі антени',
     'No scan yet': 'Скан ще не знято',
     'Start the first scan, or choose the bands of the systems you bring.': 'Запустіть перший скан або виберіть діапазони систем, які привезли.',
     'Plug the receiver in. Then start the first scan, or choose the bands of the systems you bring.': 'Підключіть приймач. Потім запустіть перший скан або виберіть діапазони систем, які привезли.',

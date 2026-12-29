@@ -43,8 +43,9 @@ Przełącznik **„Przesterowanie: zmierz ponownie z mniejszym wzmocnieniem”**
 - Pasmo ze stratą czułości ma znacznik `-NN dB czułości`: słaby sygnał mógł w nim zniknąć.
 - `nie do zmierzenia` — przesterowanie nawet przy 0 dB. Dane zostają w pliku.
 - Gdy 80 % lub więcej kafli obcina przy najmniejszym wzmocnieniu, wynik jest uznany za nieważny.
-- **Airspy Mini** nie czyta kafla ponownie z mniejszym wzmocnieniem: przesterowane kafle zostają tak, jak zmierzono,
-  trafiają na kartę **Do sprawdzenia** i nie liczą się jako wolne.
+- **Airspy Mini** także czyta przesterowany kafel ponownie z mniejszym wzmocnieniem (ten sam przełącznik) i przelicza
+  poziom według swojej tabeli stopni; sąsiednich kafli nie czyta ponownie. Kafel, który nadal jest przesterowany,
+  trafia na kartę **Do sprawdzenia** i nie liczy się jako wolny.
 
 ## 4. Rzeczywiste stopnie wzmocnienia
 

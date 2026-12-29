@@ -676,6 +676,14 @@ Item {
             font.pointSize: tsz.pt(9)
             text: '\u00b7  ' + qsTr("waiting for the first scan")
         }
+        // the receiver can be destroyed by the supply of an active antenna or of a distribution system
+        Label { textFormat: Text.PlainText
+            objectName: 'dcWarning'
+            anchors.verticalCenter: parent.verticalCenter
+            color: colours.warning
+            font.pointSize: tsz.pt(9)
+            text: '\u00b7  ' + qsTr("No DC voltage on the antenna coax")
+        }
     }
 
     // The chart keeps its place and size when the progress bar and the verdict bar appear: a change of

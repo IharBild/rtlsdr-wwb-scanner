@@ -33,7 +33,21 @@ AppDialog {
     readonly property bool airspy: isAirspy(root.device)
     // what the next scan uses
     readonly property real scanSampleRate: root.airspy ? root.airspySampleRate : root.sampleRate
-    readonly property real scanGain: root.airspy ? root.airspyGain : root.gain
+    // ``gain`` is what the user chose and what is saved; the scan takes the step of the connected tuner nearest
+    // to it. Another dongle with other steps must not overwrite the choice (audit 22.12.2026, B-6).
+    property var rtlSteps: []
+    function nearestStep(v){
+        var best = v, bestDiff = 1e9;
+        for (var i=0;i<root.rtlSteps.length;i++){
+            var d = Math.abs(root.rtlSteps[i] - v);
+            if (d < bestDiff){
+                bestDiff = d;
+                best = root.rtlSteps[i];
+            }
+        }
+        return best;
+    }
+    readonly property real scanGain: root.airspy ? root.airspyGain : root.nearestStep(root.gain)
 
     function isAirspy(d){
         return !!d && d.driver === 'airspy';
@@ -203,12 +217,16 @@ AppDialog {
     }
 
     function showGain(g){
-        var items = gainSelect.items;
+        var items = gainSelect.items, best = -1, bestDiff = 1e9;
         for (var i=0;i<items.length;i++){
-            if (Math.abs(items[i] - g) < 0.05){
-                gainSelect.value = i;
+            var d = Math.abs(items[i] - g);
+            if (d < bestDiff){
+                bestDiff = d;
+                best = i;
             }
         }
+        if (best >= 0)
+            gainSelect.value = best;
     }
 
     // V22.14 (INFRA2-01): the stored dongle - by its serial number, and of two
@@ -437,6 +455,8 @@ AppDialog {
                         var airspy = root.isAirspy(root.device);
                         var wanted = airspy ? root.airspyGain : root.gain;
                         gainSelect.items = root.device.gains;
+                        if (!airspy)
+                            root.rtlSteps = root.device.gains;
                         // V20.8: the step of this tuner nearest to the wanted
                         // gain. An exact match was needed before: without it
                         // the box showed the first step and the scan used
@@ -451,12 +471,10 @@ AppDialog {
                         }
                         if (best >= 0){
                             gainSelect.value = best;
-                            if (bestDiff > 0.05){
-                                if (airspy)
-                                    root.airspyGain = gainSelect.items[best];
-                                else
-                                    root.gain = gainSelect.items[best];
-                            }
+                            // the Airspy value is an index of one fixed list; the RTL-SDR one stays as
+                            // chosen (scanGain takes the nearest step)
+                            if (bestDiff > 0.05 && airspy)
+                                root.airspyGain = gainSelect.items[best];
                         }
                     }
                 }

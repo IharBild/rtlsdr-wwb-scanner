@@ -517,7 +517,9 @@ class WWBImporter(BaseWWBImporter):
         if name is not None:
             spectrum.name = name
         freq_set = root.find('*/freq_set')
-        data_set = root.find('*/data_set')
+        # every <data_set> is one sweep of the file (audit 22.12.2026, B-8: only the first was read)
+        data_sets = root.findall('*/data_set')
+        data_set = data_sets[0] if data_sets else None
         if data_set is None or (freq_set is None and not self.grid_in_data_set):
             raise ValueError('%s: the file is damaged or not a supported scan file (no frequency '
                              'or data set)' % os.path.basename(self.filename))
@@ -541,6 +543,32 @@ class WWBImporter(BaseWWBImporter):
                 logger.warning('%s: date %r not understood', self.filename, dt_str)
         else:
             logger.warning('%s: the file has no date of the scan', self.filename)
+        # V22.9 (external audit P3-18): a point without data (no_data_value,
+        # -140 in the files of WWB and of this program) is a gap, not a level
+        nodata = root.find('data_sets')
+        nodata = nodata.get('no_data_value') if nodata is not None else None
+        parts, total = [], 0
+        for one in data_sets:
+            total += len(one)         # all <v> of all sets, before any array is built
+            if total > MAX_IMPORT_POINTS:
+                raise too_many_points(self.filename, total)
+            parts.append(self._one_data_set(freq_set, one, nodata))
+        freqs = np.concatenate([f for f, _ in parts])
+        dB = np.concatenate([v for _, v in parts])
+        if not freqs.size:
+            raise ValueError('%s: no measured point in the file' % os.path.basename(self.filename))
+        if len(parts) > 1:
+            # peak hold, as for the sweeps of a .sdb3: the maximum of each frequency (compared in whole Hz)
+            keys, index = np.unique(np.round(freqs * 1e6).astype(np.int64), return_inverse=True)
+            peak = np.full(keys.size, -np.inf)
+            np.maximum.at(peak, index, dB)
+            first = np.zeros(keys.size)
+            first[index[::-1]] = freqs[::-1]
+            freqs, dB = first, peak
+        spectrum.add_sample_set(frequency=freqs, dbFS=dB)
+
+    def _one_data_set(self, freq_set, data_set, nodata):
+        """(MHz, level) of the measured points of one <data_set>."""
         # V22.14 (FMT-02): the unit of the frequencies the file names
         unit = str(data_set.get('freq_units') or 'KHz').strip().lower()
         div = {'khz': 1000., 'mhz': 1., 'hz': 1e6}.get(unit)
@@ -554,19 +582,13 @@ class WWBImporter(BaseWWBImporter):
         dB = np.fromiter((float(t.text) for t in data_set), dtype=np.float64)
         n = min(freqs.size, dB.size)
         freqs, dB = freqs[:n], dB[:n]
-        # V22.9 (external audit P3-18): a point without data (no_data_value,
-        # -140 in the files of WWB and of this program) is a gap, not a level
-        nodata = root.find('data_sets')
-        nodata = nodata.get('no_data_value') if nodata is not None else None
         keep = np.isfinite(freqs) & (freqs >= 0) & (dB >= MIN_LEVEL_DB) & (dB <= MAX_LEVEL_DB)
         if nodata is not None:
             try:
                 keep &= dB > float(nodata) + 0.05
             except ValueError:
                 pass
-        if not keep.any():
-            raise ValueError('%s: no measured point in the file' % os.path.basename(self.filename))
-        spectrum.add_sample_set(frequency=freqs[keep], dbFS=dB[keep])
+        return freqs[keep], dB[keep]
 
 
 class WWBLegacyImporter(WWBImporter):
