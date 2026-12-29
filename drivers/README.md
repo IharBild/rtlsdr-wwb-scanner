@@ -102,8 +102,9 @@ does what is otherwise done in Zadig. Not yet tried on a real PC.
 
 ## libairspy (V23: Airspy Mini)
 
-For the portable Windows build there is a binary in [libairspy/](libairspy/README.md) (not yet
-tried with a device); a pip install brings none. The program loads it at run time
+For Windows there is a binary in [libairspy/](libairspy/README.md): master `fc61ab6` with
+libusb 1.0.30, tried with an Airspy Mini on one PC (29.12.2026). The portable build carries it;
+a pip install does not: copy `libairspy/x64/airspy.dll` to `<venv>\Scripts\airspy.dll`. The program loads it at run time
 (`wwb_scanner/receivers/airspy.py`); without it the RTL-SDR works as before and no Airspy
 is listed. `WWB_AIRSPY_LIB` names the library file when it is not found by itself.
 Source: https://github.com/airspy/airspyone_host (folder `libairspy`, BSD licence in the
