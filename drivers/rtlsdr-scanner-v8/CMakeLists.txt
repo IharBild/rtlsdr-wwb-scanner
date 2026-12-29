@@ -1,6 +1,7 @@
 # V23: librtlsdr with the scanner patches for Linux and macOS, from the same
-# sources as the Windows DLL (source/build_all.sh, which stays the way to
-# build that DLL).
+# sources as the Windows DLL (scanner-v10: source/patches of this folder and
+# patches 0011 and 0012 of ../rtlsdr-scanner-v10; the DLL itself is built by
+# ../rtlsdr-scanner-v10/source/build_all.sh).
 #
 #   cmake -S drivers/rtlsdr-scanner-v8 -B build-driver
 #   cmake --build build-driver
@@ -62,7 +63,10 @@ else()
         run_git(clone -q -c core.autocrlf=false ${RTL_REPOSITORY} "${src}")
         run_git(-C "${src}" checkout -q ${RTL_COMMIT})
         file(GLOB patches "${CMAKE_CURRENT_SOURCE_DIR}/source/patches/*.patch")
+        file(GLOB fixes "${CMAKE_CURRENT_SOURCE_DIR}/../rtlsdr-scanner-v10/source/patches/001[12]-*.patch")
         list(SORT patches)
+        list(SORT fixes)
+        list(APPEND patches ${fixes})
         run_git(-C "${src}" am -q --committer-date-is-author-date ${patches})
         file(WRITE "${stamp}" "${RTL_COMMIT}\n")
     endif()
@@ -71,7 +75,8 @@ if(NOT EXISTS "${src}/src/librtlsdr.c")
     message(FATAL_ERROR "No librtlsdr sources in ${src}")
 endif()
 file(STRINGS "${src}/include/rtl-sdr.h" patched REGEX "rtlsdr_set_dithering")
-if(NOT patched)
+file(STRINGS "${src}/include/rtl-sdr.h" counted REGEX "rtlsdr_get_write_failures")
+if(NOT patched OR NOT counted)
     message(FATAL_ERROR "${src} does not have the scanner patches (source/patches/*.patch)")
 endif()
 
@@ -118,7 +123,7 @@ add_library(rtlsdr SHARED "${src}/src/librtlsdr.c" ${tuners})
 set_target_properties(rtlsdr PROPERTIES C_VISIBILITY_PRESET hidden)
 target_include_directories(rtlsdr PRIVATE "${src}/include" "${src}/src")
 target_compile_definitions(rtlsdr PRIVATE rtlsdr_EXPORTS
-    "RTLSDR_BUILD_INFO=\"rtl-sdr-blog aed0ea1 + patches of scanner-v8 ${revision}, libusb ${LIBUSB_VERSION} (${LIBUSB_SOURCE}), CMake ${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}\"")
+    "RTLSDR_BUILD_INFO=\"rtl-sdr-blog aed0ea1 + patches of scanner-v8 + scanner-v10 ${revision}, libusb ${LIBUSB_VERSION} (${LIBUSB_SOURCE}), CMake ${CMAKE_SYSTEM_NAME} ${CMAKE_SYSTEM_PROCESSOR}\"")
 target_link_libraries(rtlsdr PRIVATE ${LIBUSB_TARGET} Threads::Threads m)
 
 install(TARGETS rtlsdr LIBRARY DESTINATION lib/rtlsdr-scanner)

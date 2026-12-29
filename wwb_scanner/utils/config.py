@@ -7,6 +7,7 @@ that no longer exist (``dropped_keys`` lists them); setting an unknown key
 in code is an error (KeyError), so a typo can not silently create a new
 setting that nothing reads.
 """
+import copy
 import logging
 
 from wwb_scanner.core import JSONMixin
@@ -41,7 +42,9 @@ class Config(JSONMixin):
         object.__setattr__(self, 'dropped_keys', [])
         object.__setattr__(self, 'unknown_keys', [])
         for key, val in self.DEFAULTS.items():
-            data.setdefault(key, val)
+            if key not in data:
+                # a list of the defaults must not be shared: a change of one config changed them all
+                data[key] = copy.deepcopy(val) if isinstance(val, (list, dict)) else val
         for key, val in data.items():
             if not self._known(key):
                 self.dropped_keys.append(key)

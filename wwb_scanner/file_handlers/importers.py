@@ -1,5 +1,6 @@
 import os
 import os.path
+import json
 import logging
 import datetime
 import re
@@ -235,7 +236,37 @@ class NumpyImporter(BaseImporter):
     own .npz export); before only the points were read."""
     _extension = 'npz'
     KEYS = ('sample_data', 'raw_dbFS', 'pass_freqs', 'pass_levels', 'pass_times', 'timestamp_utc',
-            'counts', 'peak_dbFS', 'device_key', 'sample_rate', 'bits', 'gain')
+            'counts', 'peak_dbFS', 'device_key', 'sample_rate', 'bits', 'gain', 'marks')
+    @staticmethod
+    def _marks(stored, name):
+        """{key: [mark, ...]} of the ``marks`` entry of the file. A damaged one refuses the file:
+        read without them, an overloaded place would look free."""
+        if stored is None:
+            return {}
+        from wwb_scanner.utils.dbstore import MARK_KEYS
+        damaged = ValueError('%s: the file is damaged (the marks of the scan)' % name)
+
+        def number(v):
+            return isinstance(v, (int, float)) and np.isfinite(v)
+
+        try:
+            marks = json.loads(str(np.ravel(stored)[0]))
+            if not isinstance(marks, dict):
+                raise damaged
+            out = {}
+            for key in MARK_KEYS:
+                value = marks.get(key)
+                if value is None:
+                    continue
+                if not isinstance(value, list) or not all(isinstance(m, dict) for m in value):
+                    raise damaged
+                if key.endswith('_bands') and not all(number(m.get('lo')) and number(m.get('hi')) for m in value):
+                    raise damaged
+                out[key] = value
+        except (IndexError, ValueError, RecursionError):
+            raise damaged
+        return out
+
     def __call__(self):
         from wwb_scanner.utils.numpyjson import load_npz_members
         from wwb_scanner.scan_objects.passes import ScanPasses
@@ -273,8 +304,11 @@ class NumpyImporter(BaseImporter):
                 raw = raw[good]
             if peak is not None and np.shape(peak) == good.shape:
                 peak = peak[good]
+        marks = self._marks(arrays.get('marks'), name)
         spectrum = self.spectrum
         spectrum.name = name
+        for key, value in marks.items():
+            setattr(spectrum, key, value)
         spectrum.add_sample_set(data=data)
         # V22.13: the time of the scan and the weights of the points
         ts = arrays.get('timestamp_utc')

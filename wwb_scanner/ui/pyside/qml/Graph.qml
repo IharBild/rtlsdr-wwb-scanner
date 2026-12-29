@@ -1698,6 +1698,29 @@ Item {
                 onPressed: function(mouse) { mouse.accepted = false }
                 onReleased: function(mouse) { mouse.accepted = false }
 
+                // a zoom or a scroll without the mouse (keys, buttons): the cursor under the mouse reads the
+                // new view; one placed with the keys keeps its frequency and moves (audit 22.12.2026, B-7)
+                function followView() {
+                    if (crosshair.dataValue.x <= 0)
+                        return;
+                    if (mouseArea.containsMouse && timedMouse.point) {
+                        timedMouse.setPoint(timedMouse.point);
+                        return;
+                    }
+                    var value = Qt.point(crosshair.dataValue.x, crosshair.dataValue.y);
+                    if (value.x < axisX.min || value.x > axisX.max) {
+                        crosshair.setData(Qt.point(-1, -1), Qt.point(-1, -1));
+                        return;
+                    }
+                    var at = chart.mapToPosition(value, series);
+                    crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), value);
+                }
+                Connections {
+                    target: axisX
+                    function onMinChanged() { Qt.callLater(mouseArea.followView) }
+                    function onMaxChanged() { Qt.callLater(mouseArea.followView) }
+                }
+
                 // 17.12.2026 (expert review UX-2a): another scan was chosen (or none): the plate is made again
                 // from it; it kept the level of the scan chosen before until the mouse moved
                 Connections {

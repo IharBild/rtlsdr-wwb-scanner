@@ -3,8 +3,8 @@
 ## librtlsdr by platform
 
 - Windows: `python drivers\rtlsdr-scanner-v10\install_dll.py` with the environment of the
-  scanner active (see `rtlsdr-scanner-v10/README_RU.txt`). Linux and macOS stay on the
-  CMake build of `rtlsdr-scanner-v8` (below).
+  scanner active (see `rtlsdr-scanner-v10/README_RU.txt`). Linux and macOS use the
+  CMake build of `rtlsdr-scanner-v8` with patches 0011 and 0012 of v10 (below).
 - Linux and macOS (V23): the same patched sources, built on the computer. Needs a C compiler,
   cmake, git, pkg-config and libusb 1.0 (Debian / Ubuntu: `apt install build-essential cmake
   git pkg-config libusb-1.0-0-dev`; macOS: `brew install cmake pkg-config libusb`):
@@ -91,8 +91,8 @@ functions write nothing after a failed read, and `rtlsdr_set_bias_tee_gpio()` re
 failure, so the input switch of the V4 is repeated. Patch 0012 counts failed register writes
 (`rtlsdr_get_write_failures()`); the program opens the dongle again when there are any. Patch
 0010 of v9 is not part of it. The 51 exports of v8 and the new one. Checked on the USB model (`tests/test_dll_v10_bias_tee.py`) and on a V4
-under Windows (normal work; the USB failure itself on the model only). Linux and macOS stay on v8,
-where the two defects are not fixed.
+under Windows (normal work; the USB failure itself on the model only). Since 29.12.2026 the CMake build of Linux and
+macOS applies 0011 and 0012 too (checked: it builds on Linux and passes the library tests; no dongle).
 `install_dll.py` keeps `.before-v10` for `rollback`.
 
 ## The WinUSB driver of the dongle (portable Windows build)

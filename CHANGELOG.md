@@ -2,6 +2,17 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (rare cases of the audit of 22.12.2026, 29.12.2026)
+- A scan exported to `.npz` keeps its marks (overloaded, not measurable, less sensitive ...): after File > Import such
+  a place looked like any other, and free.
+- Linux and macOS: the dongle library has patches 0011 and 0012 of scanner-v10 (a failed USB read at open does not
+  switch the bias tee on; failed register writes are counted).
+- With two dongles of one serial number, a scan no longer goes on with the other one after its own drops out.
+- A lost settings database no longer gives old scans the settings of new ones.
+- The cursor follows a zoom made with the keys or buttons; the zoom stops at 50 kHz.
+- A text that is not a number no longer sets a frequency to NaN.
+- The default range is no longer shared between configurations; an export builds its file once.
+
 ## Unreleased (fixes before the release, 29.12.2026)
 - "Cancel" and Esc of View > Theme put back the theme and the TV plan.
 - A second dongle with other gain steps no longer overwrites the saved gain: the scan takes the step nearest to the

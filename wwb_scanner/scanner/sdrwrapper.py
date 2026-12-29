@@ -132,6 +132,7 @@ class SdrWrapper(object):
         self.device_lock = threading.RLock()
         self._rx = (None, None)       # V22.3: (device, its Receiver)
         self.serial = None            # V22.4: serial number of the open dongle (None: unknown)
+        self._twins = 0               # how many dongles reported that number when it was opened
         self.model = None             # V22.15: its model (wwb_scanner/models.py), None: unknown
     def set_sdr_values(self):
         if not self.enable_scanner_updates:
@@ -305,10 +306,18 @@ class SdrWrapper(object):
         # V22.4: which dongle this opens (its calibrations are used); two
         # dongles with one serial number are opened by the chosen index
         serial, kwargs = dongles.resolve(cls, serial_number, dc.get('device_index'))
+        twins = dongles.listed_count(cls, serial)
+        # a reopen after a USB error: with one of two dongles of one number gone, the other one
+        # would take its place without a word (audit 22.12.2026, B-3)
+        if self._twins > 1 and serial == self.serial and twins is not None and twins < self._twins:
+            logger.warning('One of the %d dongles with serial number %s is gone: the other one is not '
+                           'used for this scan', self._twins, serial)
+            return None
         self.model = None
         sdr = self._open_checked(cls, kwargs) if rtl else _construct(cls, kwargs)
         # (V23: for another receiver the text of libairspy goes to the user)
         if sdr is not None:
+            self._twins = twins or 0
             if not rtl:
                 self.serial = serial or getattr(sdr, 'serial', None)
                 dongles.use(self.serial, profile=key)
