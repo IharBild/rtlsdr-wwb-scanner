@@ -36,8 +36,7 @@ Core and service
 - `wwb_scanner/limits.py`: frequency range of the dongle. `wwb_scanner/paths.py`: data folders.
 - `wwb_scanner/portable.py`: the portable program; `wwb_scanner/shortcut.py`: the shortcut with the icon (Windows, pip).
 - `wwb_scanner/usb_driver.py`, `wwb_scanner/ui/pyside/usb_driver_qt.py`: dongle driver button (`drivers/winusb-helper`).
-- `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built
-  librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
+- `wwb_scanner/dllpath.py`: finds the dongle DLL on Windows; on Linux and macOS our built librtlsdr (`drivers/rtlsdr-scanner-v8/CMakeLists.txt`), when installed.
 - `wwb_scanner/dongles.py`: serial numbers and calibrations per dongle and model (`wwb_scanner/models.py`: V3 / V4 / V4L).
 - `wwb_scanner/bands.py`: country and system bands; `wwb_scanner/coordination.py`: free ranges and own frequencies (unmeasured is never "free"); `wwb_scanner/scan_summary.py`: what to check in a scan (gaps, overload, marks, calibration) ; an imported file is never "clean". `wwb_scanner/show_import.py`: own frequencies from WWB and WSM files; `wwb_scanner/intermod.py`: intermodulation between them (no Qt). `wwb_scanner/wwb_lists.py`: `.ils` and `.fxl` of free ranges for WWB.
 - `wwb_scanner/log_config.py`: logging.
@@ -46,10 +45,8 @@ Receivers and driver
 - `wwb_scanner/receivers/__init__.py`: the `Receiver` interface.
 - `wwb_scanner/receivers/gate.py`: no dongle is closed under a USB call.
 - `wwb_scanner/receivers/rtlsdr.py`: RTL-SDR backend, IF filter.
-- `wwb_scanner/receivers/librtlsdr.py`: finds and calls the dongle library (ctypes); the program does not use pyrtlsdr
-  (GPL v3).
-- `wwb_scanner/receivers/airspy.py`: Airspy Mini backend (ctypes to libairspy); the stream is
-  started by a thread of its own that lives as long as the stream (see the module).
+- `wwb_scanner/receivers/librtlsdr.py`: finds and calls the dongle library (ctypes); no pyrtlsdr (GPL v3).
+- `wwb_scanner/receivers/airspy.py`: Airspy Mini backend (ctypes to libairspy); the stream is started by a thread of its own that lives as long as the stream (see the module).
 - `wwb_scanner/receivers/profile.py`: what each kind of receiver can do (limits, gain unit).
 - `wwb_scanner/scan_dll/__init__.py`: extra functions of the scanner DLL.
 
@@ -98,8 +95,7 @@ Window (PySide6; QML in `wwb_scanner/ui/pyside/qml`)
 - `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/graphics_choice.py`: --graphics back end; `wwb_scanner/ui/pyside/single_instance.py`: one copy at a time (lock file); `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s) and which frame phase is slow. `wwb_scanner/crash_trace.py`: `logs/crash.txt` (stacks of all threads after a native crash) and the flag `logs/running.flag` (the next start logs a run that did not end normally).
 - `wwb_scanner/ui/pyside/scanner.py`: scan controls and scan thread.
 - `wwb_scanner/ui/pyside/graph.py`: scans on the graph, decimation, export calls.
-- `wwb_scanner/ui/pyside/plot_item.py`, `qml/PlotView.qml`: axes and curves (no Qt Charts or Qt Graphs: GPL v3 only).
-  Every curve is painted in the window thread into an image of its own; no Python runs in the render thread.
+- `wwb_scanner/ui/pyside/plot_item.py`, `qml/PlotView.qml`: axes and curves (no Qt Charts, no Qt Graphs: GPL v3), painted in the window thread.
 - `wwb_scanner/ui/pyside/bands_qt.py`: bands for QML; `wwb_scanner/ui/pyside/aids.py`: `coordination.py` and `scan_summary.py` for QML; `wwb_scanner/ui/pyside/hatch_item.py`: hatching of the graph (no Canvas).
 - `wwb_scanner/ui/pyside/device_config.py`: dongle list.
 - `wwb_scanner/ui/pyside/status.py`: status line and error dialog.

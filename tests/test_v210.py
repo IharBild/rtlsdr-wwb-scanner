@@ -155,7 +155,7 @@ def test_graph_and_history_hold_the_same_scan_whatever_old_settings_say():
 def test_unit_is_named_in_the_window_files():
     graph = _read(QML, 'Graph.qml')
     assert "readonly property string levelUnit: 'dBFS/Hz'" in graph
-    assert 'titleText: root.levelUnit' in graph
+    assert 'titleY: root.levelUnit' in graph             # PlotView.qml (30.12.2026)
     assert 'labelFormat: "%.0f dB"' not in graph
     assert 'labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"' in graph      # no "-98, -98, -99, -99"
     main = _read(QML, 'main.qml')

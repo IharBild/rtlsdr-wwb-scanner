@@ -2,7 +2,6 @@
 window, the thinning of the plot is quick, the probe of the render thread is off in a normal run, a crash leaves a
 trace, the Qt texts of the portable build are kept, the retry of the Mac jobs does not hide a real failure."""
 import os
-import re
 import sys
 import time
 
@@ -281,17 +280,15 @@ def test_retry_of_a_release_does_not_look_at_the_branch(tmpdir):
 # --- ARCH-8: the portable build keeps the texts of Qt that the program loads ----------------------------------
 
 def _spec_used():
-    """The ``used`` function of the PyInstaller spec, taken out of the file without running PyInstaller."""
-    import ast
-    src = _read('tools', 'portable', 'wwb_scanner.spec')
-    tree = ast.parse(src)
-    keep = [n for n in tree.body
-            if (isinstance(n, ast.Assign) and any(getattr(t, 'id', '') in (
-                'UNUSED_QML', 'UNUSED_LIB', 'UNUSED_QML_RE', 'UNUSED_FILES', 'KEEP_QT_TEXTS') for t in n.targets))
-            or (isinstance(n, ast.FunctionDef) and n.name == 'used')]
-    ns = {'re': re}
-    exec(compile(ast.Module(body=keep, type_ignores=[]), 'wwb_scanner.spec', 'exec'), ns)
-    return ns['used']
+    """What the PyInstaller spec asks about every file of a build (tools/portable/contents.py, 30.12.2026)."""
+    import sys
+    folder = os.path.join(ROOT, 'tools', 'portable')
+    sys.path.insert(0, folder)
+    try:
+        import contents
+    finally:
+        sys.path.remove(folder)
+    return lambda entry: contents.keep(entry[0])
 
 
 @pytest.mark.parametrize('sep', ['/', '\\'])
