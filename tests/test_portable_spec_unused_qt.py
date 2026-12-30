@@ -89,7 +89,7 @@ def test_what_gpl2_does_not_allow_stays_out(path):
 @pytest.mark.parametrize('path', [
     'PySide6/QtCore.abi3.so', 'PySide6/QtQuick.pyd', 'PySide6/Qt/plugins/platforms/libqcocoa.dylib',
     'PySide6/plugins/platforms/qwindows.dll', 'PySide6/plugins/imageformats/qico.dll', 'rtlsdr.dll', 'Scripts/airspy.dll',
-    'lib/rtlsdr-scanner/librtlsdr.dylib', 'wwb_scanner/ui/pyside/qml/PlotView.qml', 'python315.dll', 'vcruntime140.dll',
+    'lib/rtlsdr-scanner/librtlsdr.dylib', 'wwb_scanner/ui/pyside/qml/PlotView.qml', 'python315.dll',
     'PySide6/qml/QtQuick/Controls/Fusion/Button.qml', 'PySide6/Qt/qml/QtQml/Models/qmldir', 'PySide6/Qt/qml/jsroot.qmltypes',
     'PySide6/translations/qtbase_pl.qm', '_socket.pyd', 'usb-driver/wwb_usb_driver.exe'])
 def test_what_the_program_needs_stays(path):

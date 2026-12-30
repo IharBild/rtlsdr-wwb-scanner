@@ -16,6 +16,9 @@ commercial). Both are gone.
 - Portable builds: OpenSSL, the run-time hooks of PyInstaller (both Apache-2.0) and the parts of Qt under GPL v3 only are
   left out; the build stops when one of them is there (`tools/portable/contents.py`). Trial build on Linux: self-test
   passed. Windows and macOS: not built yet.
+- The portable Windows build brings no libraries of Microsoft any more (GPL v2, section 3). It needs the
+  [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe), once per PC; the program says so
+  when a file is missing or too old, and a shortcut to the download is next to the exe (`tools/portable/msvc.py`).
 - The .dmg is made with the Python of setup-python; the one of `install-macos.sh` has OpenSSL built in.
 - New in the builds: `licenses/` with THIRD-PARTY-NOTICES.txt. New on the page of a release: the source code of the
   program and of its GPL and LGPL parts (`WWB-Scanner-<version>-sources.tar.gz`).

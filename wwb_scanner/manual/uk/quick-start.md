@@ -26,7 +26,9 @@ macOS і Linux з приймачем не перевіряли.
 
 **Найпростіше — портативна версія:** zip на
 [сторінці релізів](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). Python їй не потрібен, лише крок 1
-(драйвер): розпакуйте й запустіть `wwb_scanner.exe`. **Mac:** файл `.dmg` там само (macOS 14.4 і новіша) або одна
+(драйвер): розпакуйте й запустіть `wwb_scanner.exe`.
+Якщо вона не запускається, встановіть безкоштовний пакет [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe) — один раз на кожному ПК.
+**Mac:** файл `.dmg` там само (macOS 14.4 і новіша) або одна
 команда в Терміналі, див. [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
 Кроки 2–5 — для встановлення з Python.
 

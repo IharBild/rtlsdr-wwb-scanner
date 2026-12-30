@@ -52,7 +52,9 @@ CI only (simulator, library build); no scan with a dongle was made there.**
    in the Start menu (add `--console` for one that keeps a console window for the messages). The portable build
    and the macOS app have the icon in the program.
 
-The portable Windows build needs only step 2 (Zadig); it brings its own Python and DLL.
+The portable Windows build needs only step 2 (Zadig) and the
+[Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe), which many PCs have already; it
+brings its own Python and dongle DLL. The files of Microsoft are not in it because of GPL v2.
 
 ## macOS, Apple silicon and Intel (not checked with a dongle)
 

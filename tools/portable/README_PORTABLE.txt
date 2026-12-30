@@ -4,6 +4,18 @@ WWB Scanner - portable version (Windows 10/11, 64-bit)
 Runs without installing Python. Unpack the folder anywhere you can write to
 (a USB stick, Documents, the Desktop) and start wwb_scanner.exe.
 
+First, once per PC: Microsoft Visual C++ Redistributable (x64)
+--------------------------------------------------------------
+The program needs this free package of Microsoft, version 14.44 or newer. Many
+PCs have it already. If the program does not start, or shows the message
+    Failed to load Python DLL ... python3xx.dll
+open "Install Microsoft Visual C++" in this folder or
+    https://aka.ms/vc14/vc_redist.x64.exe
+install it (administrator rights) and start the program again. For a USB stick:
+take vc_redist.x64.exe along, a PC without internet can not download it.
+The files of Microsoft are not in this folder because the license of the
+program (GPL version 2) does not let them be given out together with it.
+
 WARNING: no DC voltage on the antenna cable
 -------------------------------------------
 Never connect the dongle to a coax line that carries DC. Wireless-mic receivers
@@ -81,6 +93,17 @@ WWB Scanner - портативная версия (Windows 10/11, 64 бит)
 
 Работает без установки Python. Распакуйте папку туда, где есть право записи
 (флешка, Документы, Рабочий стол), и запустите wwb_scanner.exe.
+
+Сначала, один раз на каждом ПК: Microsoft Visual C++ Redistributable (x64)
+Программе нужен этот бесплатный пакет Microsoft версии 14.44 или новее. На многих
+ПК он уже есть. Если программа не запускается или пишет
+    Failed to load Python DLL ... python3xx.dll
+откройте в этой папке "Install Microsoft Visual C++" или
+    https://aka.ms/vc14/vc_redist.x64.exe
+установите пакет (нужны права администратора) и запустите программу снова. Если
+работаете с флешки, возьмите vc_redist.x64.exe с собой: без интернета его не скачать.
+Файлов Microsoft в папке нет, потому что лицензия программы (GPL версии 2) не
+разрешает раздавать их вместе с ней.
 
 ВНИМАНИЕ: никакого постоянного напряжения на антенном кабеле
 Не подключайте донгл к коаксу с постоянным напряжением. Приёмники и антенные

@@ -95,6 +95,9 @@ jobs:
           test -f "$app/rtl-tools/rtl_eeprom.exe"
           test -f "$app/LICENSE"
           test -s "$app/licenses/THIRD-PARTY-NOTICES.txt"
+          cat "$app/_internal/visual_cpp.txt"
+          test -f "$app/Install Microsoft Visual C++.url"
+          test -z "$(find "$app" -iname 'msvcp*' -o -iname 'vcruntime*' -o -iname 'ucrtbase*' -o -iname 'api-ms-win*')"
           grep -q "GNU General Public License" "$app/README_PORTABLE.txt"
           (cd dist && sha256sum -c WWB-Scanner-*-win64-portable.zip.sha256)
           ls "$app"

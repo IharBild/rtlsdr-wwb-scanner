@@ -4,13 +4,16 @@ may be under a licence that GPL v2 does not allow beside it:
 * parts of Qt that exist only under GPL v3 (Charts, Graphs, Virtual Keyboard, Quick Timeline, Wayland
   Compositor, Lottie ...). The rest of Qt can be used under GPL v2;
 * OpenSSL 3 and the run-time hooks of PyInstaller (Apache License 2.0);
-* pyrtlsdr (GPL v3).
+* pyrtlsdr (GPL v3);
+* the run-time library of Microsoft Visual C++: GPL v2 lets a program use it, but not bring it (msvc.py).
 
 wwb_scanner.spec leaves them out with ``keep()``; build.py and build_macos.py look through the finished
 program with ``problems()`` and stop when something is there after all. The list of the Qt libraries says what
 is allowed, not what is forbidden: a library that a later Qt adds stays out until somebody has looked at it."""
 import os
 import re
+
+import msvc
 
 # Libraries of qtbase, qtdeclarative, qtsvg and qtwayland (client) that the program or the parts of Qt Quick it
 # uses need: LGPL v3, GPL v2 or GPL v3, as the user of Qt chooses.
@@ -49,6 +52,9 @@ UNUSED_FILES = {'opengl32sw.dll'}
 # random work without _hashlib
 EXCLUDED_MODULES = ('ssl', '_ssl', '_hashlib', 'rtlsdr')
 
+# the library of Visual C++ and the C library of Windows 10 and later (also under the names NumPy gives them)
+_MICROSOFT = re.compile(r'^(msvc[pr]|vcruntime|concrt|vcomp|vcamp|vccorlib|mfcm?)\d+.*\.dll$|^ucrtbased?\.dll$|'
+                        r'^api-ms-win-.*\.dll$|^d3dcompiler_\d+\.dll$', re.I)
 _OPENSSL = re.compile(r'^(lib)?(ssl|crypto)([-.]\d.*)?\.(dll|so|dylib)|^_(ssl|hashlib)\b', re.I)
 _OPENSSL_INSIDE = re.compile(rb'OpenSSL [1-9]\.\d+\.\d+')
 _QT_FILE = re.compile(r'^(?:lib)?Qt6?(?P<name>[A-Z]\w*?)(?:_debug)?(?:\.dll|\.so(?:\.\d+)*|\.\d*\.?dylib)$')
@@ -72,6 +78,8 @@ def why_not(path):
     name = path.rsplit('/', 1)[-1]
     if _OPENSSL.match(name):
         return 'OpenSSL (Apache-2.0)'
+    if _MICROSOFT.match(name):
+        return 'library of Microsoft: comes with Windows or the Visual C++ Redistributable (msvc.py)'
     if 'virtualkeyboard' in name.lower():
         return 'Qt Virtual Keyboard (GPL-3.0)'
     library = qt_library(path)
@@ -120,4 +128,8 @@ def problems(folder):
                 with open(full, 'rb') as fh:            # some builds of Python have OpenSSL built in
                     if _OPENSSL_INSIDE.search(fh.read()):
                         out.append('%s: OpenSSL (Apache-2.0) is built into this Python' % path)
+            elif name.lower().endswith(('.pyd', '.dll')):
+                with open(full, 'rb') as fh:
+                    if msvc.asks_for_renamed(fh.read()):
+                        out.append('%s: asks for a renamed Visual C++ library that is not in the build' % path)
     return out

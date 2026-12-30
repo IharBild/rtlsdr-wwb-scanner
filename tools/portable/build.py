@@ -26,6 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import contents  # noqa: E402
 import licences  # noqa: E402
+import msvc  # noqa: E402
 
 WIN = sys.platform == 'win32'
 # scanner-v10 (v8 plus the protection against USB failures), checked on the V4 28.12.2026
@@ -132,6 +133,9 @@ def main(argv=None):
         for src, dest in WINDOWS_EXTRAS:
             os.makedirs(os.path.dirname(os.path.join(app, dest)), exist_ok=True)
             shutil.copy2(src, os.path.join(app, dest))
+    if WIN:                             # the library of Visual C++ is not in the build: what the PC needs
+        needed = msvc.write_needs(app)
+        print('Visual C++ %d.%d or newer: %s' % (needed[0] + (', '.join(needed[1]),)))
     shutil.copy2(os.path.join(HERE, 'README_PORTABLE.txt'), os.path.join(app, 'README_PORTABLE.txt'))
     # GPL v2: the license text goes with the program (external audit 22.11)
     shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(app, 'LICENSE'))

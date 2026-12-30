@@ -25,7 +25,9 @@ dongle's bias tee (4.5 V, never switched on by this program) is no substitute fo
 
 **The simplest way is the portable version:** the zip on the
 [releases page](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). It needs no Python, only step 1
-(driver); unpack it and start `wwb_scanner.exe`. **Mac:** the `.dmg` on the same page (macOS 14.4 or newer)
+(driver); unpack it and start `wwb_scanner.exe`.
+If it does not start, install the free [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe), once per PC.
+**Mac:** the `.dmg` on the same page (macOS 14.4 or newer)
 or one command in Terminal, see [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
 The steps 2–5 are for an installation with Python.
 

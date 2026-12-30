@@ -61,7 +61,9 @@ Inter and JetBrains Mono (fonts)
 wsm-wwb-bridge (how the files of Wireless Workbench and WSM with frequencies are read)
   Copyright (c) 2026 Stoatworks Labs. MIT (MIT-Stoatworks-wsm-wwb-bridge.txt)
 
-Windows: the run-time library of Microsoft Visual C++ (msvcp140.dll, vcruntime140.dll and others) comes with
-Python, Qt and NumPy and stays under the terms of Microsoft.
+Windows: the run-time library of Microsoft Visual C++ (msvcp140.dll, vcruntime140.dll and others) is NOT in this
+program. It belongs to the system and is installed with the Visual C++ Redistributable of Microsoft. The modules
+of NumPy that asked for a renamed copy of msvcp140.dll ask for the one of the system here (changed 30.12.2026 by
+tools/portable/msvc.py).
 
 Shure and Wireless Workbench, Sennheiser and WSM are names of their owners. This program does not come from them.

@@ -9,6 +9,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy
 HERE = os.path.abspath(SPECPATH)
 sys.path.insert(0, HERE)
 import contents                                      # what may go into the build, and why
+import msvc                                          # Visual C++: the library of the system
 
 datas = collect_data_files('wwb_scanner')            # QML, band lists, gain profile
 datas += copy_metadata('rtlsdr-wwb-scanner')         # --version, selftest
@@ -42,6 +43,8 @@ a = Analysis(
 dropped = len(a.binaries) + len(a.datas)
 a.binaries = [b for b in a.binaries if contents.keep(b[0])]
 a.datas = [d for d in a.datas if contents.keep(d[0])]
+if sys.platform == 'win32':
+    a.binaries = msvc.use_system_names(a.binaries, os.path.join(workpath, 'visual_cpp'))
 print('wwb_scanner.spec: %d files left out' % (dropped - len(a.binaries) - len(a.datas)))
 # launcher.py does the little the run-time hooks did for this program
 a.scripts = [s for s in a.scripts if not contents.is_runtime_hook(s[0])]
