@@ -154,11 +154,11 @@ jobs:
         run: |
           python - <<'EOF'
           import wwb_scanner
-          from rtlsdr.librtlsdr import librtlsdr
+          from wwb_scanner.receivers.librtlsdr import loaded_path
           from wwb_scanner import scan_dll
-          print(librtlsdr._name)
+          print(loaded_path())
           print(scan_dll.build_info())
-          assert 'rtlsdr-scanner' in librtlsdr._name
+          assert 'rtlsdr-scanner' in loaded_path()
           assert scan_dll.is_scanner_build() and 'CMake' in scan_dll.build_info()
           EOF
 
@@ -243,11 +243,11 @@ jobs:
           test -s "$WWB_APP_DIR/WWB Scanner.app/Contents/Resources/AppIcon.icns"
           "$WWB_HOME/venv/bin/python" - <<'PY'
           import wwb_scanner
-          from rtlsdr.librtlsdr import librtlsdr
+          from wwb_scanner.receivers.librtlsdr import loaded_path
           from wwb_scanner import scan_dll
-          print(librtlsdr._name)
+          print(loaded_path())
           print(scan_dll.build_info())
-          assert 'rtlsdr-scanner' in librtlsdr._name
+          assert 'rtlsdr-scanner' in loaded_path()
           assert scan_dll.is_scanner_build() and 'static' in scan_dll.build_info()
           PY
 

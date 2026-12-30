@@ -233,11 +233,11 @@ def main(argv=None):
     vgas = [int(v) for v in args.vga.split(',') if v.strip()]
     if not freqs or any(v < 0 or v > 15 for v in vgas) or args.rounds < 1:
         ap.error('--freqs needs a frequency, --vga codes 0..15, --rounds 1 or more')
-    import wwb_scanner  # noqa: F401  (finds the DLL before pyrtlsdr is imported)
+    import wwb_scanner  # noqa: F401  (finds the DLL)
     tuner = None
     if args.simulate:
         sys.path.insert(0, os.path.join(KIT, 'tests'))
-        import conftest  # noqa: F401  (rtlsdr stub if needed)
+        import conftest  # noqa: F401
         import sim
         from wwb_scanner import scan_dll
         scan_dll._cache['lib'] = None
@@ -246,7 +246,7 @@ def main(argv=None):
         sdr = sim.FakeRtlSdr(air=air, gain_affects=True)
         tuner = SimTuner()
     else:
-        from rtlsdr import RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr
         sdr = RtlSdr()
     try:
         sdr.sample_rate = FS

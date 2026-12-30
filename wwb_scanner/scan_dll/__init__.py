@@ -1,7 +1,7 @@
 """Extra functions of the scanner build of rtlsdr.dll ("scanner-v4").
 
 The scanner-v4 build (RTL-SDR Blog aed0ea1 + osmocom fast retune + scanner
-patches) is installed by replacing the rtlsdr.dll that pyrtlsdr loads (see
+patches) is installed by replacing the rtlsdr.dll that the program loads (see
 README_RU.txt of rtlsdr-scanner-v4). This module only detects it and uses
 its extra functions; with the stock library everything here returns None
 and the scanner works as before.
@@ -22,7 +22,7 @@ _cache = {}
 
 
 def _lib():
-    """pyrtlsdr's library if it is the scanner build, else None.
+    """The dongle library if it is the scanner build, else None.
     V22.14 (drv-04): only an answer of a loaded library is remembered - a load
     that failed once (the file in use) switched the PLL check off until the
     program was closed."""
@@ -30,7 +30,8 @@ def _lib():
         return _cache['lib']
     lib = None
     try:
-        from rtlsdr.librtlsdr import librtlsdr
+        from wwb_scanner.receivers.librtlsdr import load
+        librtlsdr = load()
         if hasattr(librtlsdr, 'rtlsdr_get_tuner_pll_lock'):
             f = librtlsdr.rtlsdr_get_tuner_pll_lock
             f.restype = ctypes.c_int

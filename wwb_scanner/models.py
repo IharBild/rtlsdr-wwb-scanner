@@ -15,7 +15,7 @@ another R820T stick: both are the model ``r820t``.
 """
 from collections import namedtuple
 
-# pyrtlsdr / librtlsdr: enum rtlsdr_tuner
+# librtlsdr: enum rtlsdr_tuner
 TUNER_R820T = 5
 TUNER_R828D = 6
 

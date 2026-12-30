@@ -46,19 +46,3 @@ def test_abandoned_dongle_log_names_the_count(monkeypatch, caplog):
     with caplog.at_level(logging.ERROR, logger=sdrwrapper.logger.name):
         w._drop_sdr()
     assert any('2 ' in r.getMessage() for r in caplog.records)
-
-
-def test_unix_loader_warns_when_pyrtlsdrlib_is_already_imported(monkeypatch, caplog, tmp_path):
-    import sys
-    import types
-    name = dllpath.UNIX_LIBRARY_NAMES.get('linux')
-    folder = tmp_path / dllpath.UNIX_LIBRARY_DIR
-    folder.mkdir(parents=True)
-    (folder / name).write_bytes(b'')
-    monkeypatch.setattr(dllpath.sys, 'platform', 'linux')
-    monkeypatch.setattr(dllpath.sys, 'prefix', str(tmp_path))
-    monkeypatch.delitem(sys.modules, 'rtlsdr.librtlsdr', raising=False)
-    monkeypatch.setitem(sys.modules, 'pyrtlsdrlib', types.ModuleType('pyrtlsdrlib'))
-    with caplog.at_level(logging.WARNING, logger=dllpath.logger.name):
-        assert dllpath._offer_unix_library() == str(folder)
-    assert any('already imported' in r.getMessage() for r in caplog.records)

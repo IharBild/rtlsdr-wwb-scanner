@@ -1,5 +1,9 @@
 # Drivers
 
+The program loads the library itself (`wwb_scanner/receivers/librtlsdr.py`); since 30.12.2026 the
+Python package pyrtlsdr is not used any more. `install_dll.py` of `rtlsdr-scanner-v10` works without
+it; those of v4 to v9 still ask for it and are kept only for old installations.
+
 ## librtlsdr by platform
 
 - Windows: `python drivers\rtlsdr-scanner-v10\install_dll.py` with the environment of the

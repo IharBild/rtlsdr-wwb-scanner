@@ -43,10 +43,10 @@ TESTS = os.path.join(KIT, 'tests')
 
 
 def dll_has(name):
-    """True when the rtlsdr library pyrtlsdr loads exports ``name``."""
+    """True when the dongle library the program loads exports ``name``."""
     try:
-        from rtlsdr.librtlsdr import librtlsdr
-        getattr(librtlsdr, name)
+        from wwb_scanner.receivers.librtlsdr import load
+        getattr(load(), name)
         return True
     except Exception:
         return False
@@ -54,9 +54,9 @@ def dll_has(name):
 
 def prepare_dll_search():
     """V21.3: Python 3.8+ on Windows does not search PATH or the Scripts folder
-    of a virtual environment for DLLs, so pyrtlsdr 0.4+ would not find the
-    rtlsdr.dll that install_dll.py put there. The scanner package (V21.3+) adds
-    that folder when it is imported; do it before any 'import rtlsdr' here.
+    of a virtual environment for DLLs, so the rtlsdr.dll that install_dll.py
+    put there would not be found. The scanner package (V21.3+) adds
+    that folder when it is imported; do it before the library is loaded here.
     Older installed versions have no dllpath: nothing changes for them."""
     try:
         from wwb_scanner import dllpath
@@ -138,36 +138,25 @@ def check_environment(args):
     except ImportError:
         info['scipy'] = 'нет (не нужна с V22.6)'
 
-    for mod in ('rtlsdr', 'PySide6', 'pytest'):
+    for mod in ('PySide6', 'pytest'):
         try:
             m = __import__(mod)
             info[mod] = getattr(m, '__version__', 'есть')
         except Exception as exc:
             info[mod] = 'нет (%s)' % type(exc).__name__
-    try:
-        from importlib.metadata import version as _v
-        info['pyrtlsdr'] = _v('pyrtlsdr')
-    except Exception:
-        info['pyrtlsdr'] = '?'
     import wwb_scanner
     info['wwb_scanner'] = os.path.dirname(wwb_scanner.__file__)
     result('E1', 'INFO', 'окружение', ', '.join('%s %s' % kv for kv in info.items()))
 
-    # pyrtlsdr >= 0.4 needs rtlsdr_set_dithering (not in RTL-SDR Blog / scanner-v4 DLL)
-    v = info.get('pyrtlsdr', '?')
-    try:
-        major_minor = tuple(int(x) for x in v.split('.')[:2])
-        if major_minor >= (0, 4):
-            # V21.3.1: fine with DLL scanner-v7+ (it exports rtlsdr_set_dithering)
-            if dll_has('rtlsdr_set_dithering'):
-                result('E2', 'PASS', 'версия pyrtlsdr', '%s, DLL с rtlsdr_set_dithering (scanner-v7+)' % v)
-            else:
-                result('E2', 'WARN', 'версия pyrtlsdr', '%s: нужна DLL с rtlsdr_set_dithering - '
-                       'drivers\\rtlsdr-scanner-v10\\install_dll.py' % v)
-        else:
-            result('E2', 'PASS', 'версия pyrtlsdr', v)
-    except ValueError:
-        result('E2', 'INFO', 'версия pyrtlsdr', v)
+    # 30.12.2026: no pyrtlsdr any more; E2 now says whether the library is a recent build of ours
+    if dll_has('rtlsdr_get_write_failures'):
+        result('E2', 'PASS', 'библиотека донгла', 'scanner-v10 или новее')
+    elif dll_has('rtlsdr_get_tuner_pll_lock'):
+        result('E2', 'WARN', 'библиотека донгла', 'старая сборка сканера - '
+               'drivers\\rtlsdr-scanner-v10\\install_dll.py')
+    else:
+        result('E2', 'WARN', 'библиотека донгла', 'не найдена или не наша - '
+               'drivers\\rtlsdr-scanner-v10\\install_dll.py')
 
     # which V-version of the scanner files is installed (markers of V9/V10 fixes)
     base = info['wwb_scanner']
@@ -233,15 +222,16 @@ def check_environment(args):
     miss11 = [k for k, v in m11.items() if not v]
     result('E3b', 'WARN' if miss11 else 'PASS', 'установлены файлы V11.2 (график, экспорт)',
            ('нет: ' + ', '.join(miss11) + ' - поставьте fix-V11.2-pip-files.zip') if miss11 else 'все отметки найдены')
-    result('E4', 'INFO', 'какую DLL загружает pyrtlsdr', loaded_dll())
+    result('E4', 'INFO', 'какую DLL загружает программа', loaded_dll())
     return info
 
 
 def loaded_dll():
-    """Path of the rtlsdr library pyrtlsdr loaded (Windows), and its build."""
+    """Path of the dongle library the program loaded, and its build."""
     try:
         import ctypes
-        from rtlsdr.librtlsdr import librtlsdr as L
+        from wwb_scanner.receivers.librtlsdr import load
+        L = load()
         path = '?'
         if os.name == 'nt':
             buf = ctypes.create_unicode_buffer(1024)
@@ -598,7 +588,7 @@ def h0_warmup(lab, seconds=90):
         return
     print('\n--- прогрев донгла %d с (ничего не меряется)' % seconds, flush=True)
     try:
-        from rtlsdr import RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr
         sdr = RtlSdr()
         try:
             sdr.sample_rate = 2.4e6
@@ -1017,7 +1007,7 @@ def h10_gain_steps(lab, s):
         import sim
         sdr = sim.FakeRtlSdr(air=lab.sim_air, gain_affects=True)
     else:
-        from rtlsdr import RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr
         sdr = RtlSdr()
     rows = []
     try:
@@ -1306,7 +1296,7 @@ def h14_open(lab):
     a) Stop 0.2 s after Start (the dongle is still being opened): the scan
        ends before its first tile, within a few seconds (V22.7: the whole
        range was scanned);
-    b) a set-up the dongle refuses (8 MS/s: LibUSBError -22 in the audit's
+    b) a set-up the dongle refuses (8 MS/s: error -22 in the audit's
        run): the scan ends with an error and the next scan opens the dongle
        (V22.7: the next open waited for ever)."""
     from wwb_scanner import service

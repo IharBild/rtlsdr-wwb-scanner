@@ -90,10 +90,8 @@ def test_the_library_inside_the_app_is_found_when_prefix_does_not_hold_it(monkey
     monkeypatch.setattr(dllpath.sys, 'platform', 'darwin')
     monkeypatch.setattr(dllpath.sys, 'prefix', str(tmpdir.join('elsewhere')))
     monkeypatch.setattr(dllpath.sys, '_MEIPASS', str(tmpdir.join('meipass')), raising=False)
-    for name in ('rtlsdr.librtlsdr', 'pyrtlsdrlib'):
-        monkeypatch.setitem(sys.modules, name, None)
-        monkeypatch.delitem(sys.modules, name)
     assert dllpath.prepare() == str(inside.dirpath())
+    assert dllpath.own_libraries() == [str(inside)]
 
 
 # ------------------------------------------------------------- the build files

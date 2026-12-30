@@ -70,19 +70,16 @@ def _isolated(code):
                QT_QPA_PLATFORM='offscreen')
     prelude = textwrap.dedent('''
         import sys, types
-        try:
-            import rtlsdr
-        except ImportError:          # no librtlsdr here (sandbox): same stand-in as conftest.py
-            m = types.ModuleType('rtlsdr')
-            class RtlSdr(object):
-                def __init__(self, *a, **k):
-                    raise IOError('No devices found')
-                @staticmethod
-                def get_device_serial_addresses():
-                    return []
-            m.RtlSdr = RtlSdr
-            m.RtlSdrTcpClient = None
-            sys.modules['rtlsdr'] = m
+        m = types.ModuleType('wwb_scanner.receivers.librtlsdr')
+        class RtlSdr(object):
+            def __init__(self, *a, **k):
+                raise IOError('No devices found')
+            @staticmethod
+            def get_device_serial_addresses():
+                return []
+        m.RtlSdr = RtlSdr
+        m.RtlSdrTcpClient = None
+        sys.modules['wwb_scanner.receivers.librtlsdr'] = m
     ''')
     r = subprocess.run([sys.executable, '-c', prelude + textwrap.dedent(code)], env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)

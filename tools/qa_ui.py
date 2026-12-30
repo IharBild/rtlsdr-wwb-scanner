@@ -32,7 +32,7 @@ def _ui_air():
 
 
 class UIFakeRtlSdr(sim.FakeRtlSdr):
-    """pyrtlsdr RtlSdr as the window uses it (device list, tuner type)."""
+    """RtlSdr as the window uses it (device list, tuner type)."""
     gain_values = sim.R828D_GAINS
     air = None
     extra_kw = {}               # V20.5 (U25): e.g. gain_affects
@@ -58,13 +58,13 @@ class UIFakeRtlSdr(sim.FakeRtlSdr):
         return 6
 
 
-# QA_UI_REAL=1: the real dongle through the installed pyrtlsdr (system test
+# QA_UI_REAL=1: the real dongle through the installed library (system test
 # on the user's PC); otherwise the simulator
 REAL = os.environ.get('QA_UI_REAL') == '1'
 if not REAL:
-    fake_mod = types.ModuleType('rtlsdr')
+    fake_mod = types.ModuleType('wwb_scanner.receivers.librtlsdr')
     fake_mod.RtlSdr = UIFakeRtlSdr
-    sys.modules['rtlsdr'] = fake_mod
+    sys.modules['wwb_scanner.receivers.librtlsdr'] = fake_mod
 
 # V22.0: everything the window writes (history, logs, settings.ini) goes
 # into the temporary folder, also on Windows (where HOME is not the home)

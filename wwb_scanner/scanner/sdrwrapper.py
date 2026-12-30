@@ -30,7 +30,7 @@ _OPEN_FAULTS = {
 
 # V22.8 (external audit B3): dongles left open because a USB call on them
 # still hangs. Closing frees the handle under that call (memory corruption,
-# 0xC0000374 on the PC); pyrtlsdr closes in __del__, so they are kept here.
+# 0xC0000374 on the PC); RtlSdr closes in __del__, so they are kept here.
 _ABANDONED = []
 
 
@@ -49,7 +49,7 @@ def _usb_stuck(dev):
     except Exception:
         return False
 
-# V22.0: pyrtlsdr (and with it the dongle library) is loaded when a dongle
+# V22.0: the dongle library is loaded when a dongle
 # is opened, not when the scanner is imported: the core, its tests and the
 # file tools work on a computer without the library. Tests put a simulated
 # dongle class here.
@@ -59,7 +59,7 @@ RtlSdr = None
 def rtlsdr_class():
     global RtlSdr
     if RtlSdr is None:
-        from rtlsdr import RtlSdr as _RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr as _RtlSdr
         RtlSdr = _RtlSdr
     return RtlSdr
 
@@ -77,7 +77,7 @@ def airspy_class():
 
 
 def _is_open(dev):
-    """pyrtlsdr: device_opened; a Receiver (V22.3): is_open."""
+    """RtlSdr: device_opened; a Receiver (V22.3): is_open."""
     v = getattr(dev, 'device_opened', None)
     return getattr(dev, 'is_open', True) if v is None else v
 
@@ -88,39 +88,12 @@ USB_TRANSFER_ERRORS = (-1, -7, -9)
 
 
 def usb_transfer_failed(exc):
-    """``exc`` is a failed transfer, or a call on a handle that pyrtlsdr closed because of one."""
+    """``exc`` is a failed transfer, or a call on a dongle that was closed because of one."""
     return isinstance(exc, gate.DongleClosed) or getattr(exc, 'errno', None) in USB_TRANSFER_ERRORS
 
 
 class _SetUpHangs(IOError):
     """The time limit of the set-up: such a dongle is not opened again."""
-
-
-def _close_handle(dev_p):
-    """rtlsdr_close for a handle no pyrtlsdr object owns."""
-    from rtlsdr.librtlsdr import librtlsdr
-    librtlsdr.rtlsdr_close(dev_p)
-
-
-def _construct(cls, kwargs):
-    """``cls(**kwargs)`` which does not leave the dongle taken when it raises: pyrtlsdr can fail after
-    rtlsdr_open succeeded (test mode, reset of the buffers) and then nobody closes the handle - the
-    dongle stayed "busy" until the program was closed."""
-    if not isinstance(cls, type):
-        return cls(**kwargs)
-    sdr = cls.__new__(cls)
-    try:
-        sdr.__init__(**kwargs)
-    except Exception:
-        dev_p = sdr.__dict__.get('dev_p')
-        # once 'device_opened' was set, pyrtlsdr closes by itself; never close a handle twice
-        if dev_p and 'device_opened' not in sdr.__dict__:
-            try:
-                _close_handle(dev_p)
-            except Exception:
-                logger.warning('closing the half open dongle failed', exc_info=True)
-        raise
-    return sdr
 
 
 class SdrWrapper(object):
@@ -314,7 +287,7 @@ class SdrWrapper(object):
                            'used for this scan', self._twins, serial)
             return None
         self.model = None
-        sdr = self._open_checked(cls, kwargs) if rtl else _construct(cls, kwargs)
+        sdr = self._open_checked(cls, kwargs) if rtl else cls(**kwargs)
         # (V23: for another receiver the text of libairspy goes to the user)
         if sdr is not None:
             self._twins = twins or 0
@@ -339,7 +312,7 @@ class SdrWrapper(object):
         """An RTL-SDR the driver set up as it should (None: not found or busy), with ``self.model``."""
         for attempt in range(1, OPEN_ATTEMPTS + 1):
             try:
-                sdr = _construct(cls, kwargs)
+                sdr = cls(**kwargs)
             except IOError:
                 return None
             self.model = scan_dll.identify(sdr)

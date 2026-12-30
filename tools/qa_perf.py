@@ -239,27 +239,18 @@ def median_ms(values):
 
 
 def conversion_rtl(n, discard, repeats):
-    """Bytes of the dongle -> complex128, as pyrtlsdr does it: the discarded
+    """Bytes of the dongle -> complex128 (librtlsdr.to_complex): the discarded
     reading and the tile."""
-    try:
-        from rtlsdr.rtlsdr import BaseRtlSdr
-        convert, how = (lambda raw: BaseRtlSdr.packed_bytes_to_iq(None, raw)), 'pyrtlsdr itself'
-    except Exception:
-        def convert(raw):
-            iq = np.ctypeslib.as_array(raw).astype(np.float64).view(np.complex128)
-            iq /= 127.5
-            iq -= (1 + 1j)
-            return iq
-        how = 'the operations of pyrtlsdr 0.5.1, copied (pyrtlsdr could not be loaded)'
+    from wwb_scanner.receivers.librtlsdr import to_complex as convert
     rng = np.random.RandomState(1)
-    raws = [(ctypes.c_ubyte * (2 * k)).from_buffer_copy(rng.bytes(2 * k)) for k in (discard, n)]
+    raws = [np.frombuffer(rng.bytes(2 * k), dtype=np.uint8) for k in (discard, n)]
     times = []
     for _ in range(repeats):
         t0 = time.perf_counter()
         for raw in raws:
             convert(raw)
         times.append(time.perf_counter() - t0)
-    return median_ms(times), how
+    return median_ms(times)
 
 
 def conversion_airspy(n, settle, repeats, dtype=None):
@@ -444,9 +435,8 @@ def p13_engine(quick=False):
             settle = (sp.NUM_SAMPLES_DISCARDED if key is None else
                       get_profile(key).settle_samples)
             if key is None:
-                conv, how = conversion_rtl(c['samples'], settle, repeats)
+                conv = conversion_rtl(c['samples'], settle, repeats)
                 convert = '%.2f' % conv
-                notes.append('RTL-SDR conversion: %s.' % how)
             else:
                 copy, read = conversion_airspy(c['samples'], settle, repeats)
                 conv = copy + read
@@ -558,7 +548,7 @@ def p13_backends(quick=False):
             settle = (sp.NUM_SAMPLES_DISCARDED if key is None else
                       get_profile(key).settle_samples)
             if key is None:
-                conv = conversion_rtl(c['samples'], settle, repeats)[0] + c['cast']
+                conv = conversion_rtl(c['samples'], settle, repeats) + c['cast']
             else:
                 conv = sum(conversion_airspy(c['samples'], settle, repeats,
                                              dsp.get_backend(engine).sample_dtype))

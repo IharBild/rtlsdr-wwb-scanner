@@ -1,13 +1,13 @@
 import enum
 from wwb_scanner import models, scan_dll
-# V22.0: pyrtlsdr is loaded when the device list is first read, not on import
+# V22.0: the dongle library is loaded when the device list is first read, not on import
 RtlSdr = None
 
 
 def _rtlsdr():
     global RtlSdr
     if RtlSdr is None:
-        from rtlsdr import RtlSdr as _RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr as _RtlSdr
         RtlSdr = _RtlSdr
     return RtlSdr
 

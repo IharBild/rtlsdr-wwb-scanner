@@ -64,13 +64,13 @@ def test_the_measurement_and_the_scan_exclude_each_other():
             import wwb_scanner.ui.pyside.qt
         except ImportError:
             print('NO_PYSIDE'); raise SystemExit(0)
-        m = types.ModuleType('rtlsdr')
+        m = types.ModuleType('wwb_scanner.receivers.librtlsdr')
         class RtlSdr(object):
             def __init__(self, *a, **k): raise IOError('No devices found')
             @staticmethod
             def get_device_serial_addresses(): return []
         m.RtlSdr = RtlSdr; m.RtlSdrTcpClient = None
-        sys.modules['rtlsdr'] = m
+        sys.modules['wwb_scanner.receivers.librtlsdr'] = m
         from wwb_scanner.ui.pyside import scanner as ui
         from wwb_scanner.scanner import cell_ppm
         s = ui.ScannerInterface()

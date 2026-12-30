@@ -110,15 +110,12 @@ try:
     from wwb_scanner.ui.pyside import qt
 except ImportError:
     print('NO_QT'); raise SystemExit(0)
-try:
-    import rtlsdr
-except Exception:
-    m = types.ModuleType('rtlsdr')
-    class RtlSdr(object):
-        def __init__(self, *a, **k): raise IOError('No devices found')
-        @staticmethod
-        def get_device_serial_addresses(): return []
-    m.RtlSdr = RtlSdr; sys.modules['rtlsdr'] = m
+m = types.ModuleType('wwb_scanner.receivers.librtlsdr')
+class RtlSdr(object):
+    def __init__(self, *a, **k): raise IOError('No devices found')
+    @staticmethod
+    def get_device_serial_addresses(): return []
+m.RtlSdr = RtlSdr; sys.modules['wwb_scanner.receivers.librtlsdr'] = m
 from wwb_scanner import scan_dll
 scan_dll._cache['lib'] = None
 from wwb_scanner.ui.pyside import main as M

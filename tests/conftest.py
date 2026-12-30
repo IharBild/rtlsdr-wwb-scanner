@@ -1,6 +1,4 @@
 import os
-import sys
-import types
 
 import pytest
 import numpy as np
@@ -105,12 +103,6 @@ def data_files():
 
 
 # The dongle driver is not needed by the tests; use a stub if it is not installed.
-try:
-    import rtlsdr  # noqa: F401
-except Exception:
-    _stub = types.ModuleType('rtlsdr')
-    _stub.RtlSdr = object
-    sys.modules['rtlsdr'] = _stub
 
 
 @pytest.fixture(autouse=True)

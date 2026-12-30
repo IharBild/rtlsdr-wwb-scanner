@@ -18,7 +18,7 @@ hidden = collect_submodules('wwb_scanner')           # file handlers etc. are im
 driver = []
 if sys.platform == 'darwin' and os.environ.get('WWB_DRIVER_LIB'):
     driver = [(os.environ['WWB_DRIVER_LIB'], 'lib/rtlsdr-scanner')]
-hidden += ['rtlsdr', 'PySide6.QtCharts', 'PySide6.QtQuickControls2']
+hidden += ['PySide6.QtCharts', 'PySide6.QtQuickControls2']
 
 a = Analysis(
     [os.path.join(HERE, 'launcher.py')],

@@ -29,7 +29,7 @@ for spec in 315:3.15 313qt:3.13 311:3.11; do
 	name=${spec%%:*}; py=${spec##*:}
 	# the Qt version that constraints.txt gives this Python (older for 3.11, see setup.cfg)
 	want=6.12.1; [ "$py" = 3.11 ] && want=6.10.1
-	PKGS="numpy scipy pyrtlsdr PySide6-Essentials PySide6-Addons pytest pyflakes vermin coverage"
+	PKGS="numpy scipy PySide6-Essentials PySide6-Addons pytest pyflakes vermin coverage"
 	v=/tmp/venv$name
 	if [ ! -x "$v/bin/python" ]; then
 		uv venv -q -p "$py" "$v"

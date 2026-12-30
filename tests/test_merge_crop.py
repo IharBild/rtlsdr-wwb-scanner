@@ -1,6 +1,4 @@
 """Merging of overlapping scan tiles and cropping (plan steps A3, A4, A7)."""
-import sys
-import types
 
 import numpy as np
 import pytest
@@ -59,17 +57,7 @@ def test_crop_keeps_range_inclusive_and_samples_in_sync():
     assert f.size == 41
 
 
-def fake_rtlsdr():
-    try:
-        import rtlsdr  # noqa: F401
-    except Exception:
-        stub = types.ModuleType('rtlsdr')
-        stub.RtlSdr = object
-        sys.modules['rtlsdr'] = stub
-
-
 def test_scan_centre_frequencies_are_whole_hz_and_unique(tmp_db_store):
-    fake_rtlsdr()
     from wwb_scanner.scanner.main import ScannerBase
 
     class FakeScanner(ScannerBase):

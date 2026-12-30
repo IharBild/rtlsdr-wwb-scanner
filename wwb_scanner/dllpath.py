@@ -1,27 +1,24 @@
-"""V21.3: where pyrtlsdr finds the dongle DLL on Windows.
+"""Where the libraries of the receivers are (rtlsdr.dll / librtlsdr, airspy.dll).
 
 Since Python 3.8, Windows ctypes no longer searches PATH for a DLL given by
 name; it searches the folder of python.exe (for a virtual environment that
 is the base installation, not the venv), System32 and folders added with
-os.add_dll_directory(). pyrtlsdr 0.4+ asks for ``rtlsdr.dll`` by name, so
-a DLL put into the ``Scripts`` folder of a venv is not found. This module
-adds that folder (and the folder of the environment itself) when it holds
-the DLL. It is called by ``wwb_scanner/__init__.py``, before anything
-imports ``rtlsdr``.
+os.add_dll_directory(). ``prepare()`` adds the ``Scripts`` folder of the
+environment (and the folder of the environment itself) when it holds the
+dongle DLL. It is called by ``wwb_scanner/__init__.py``.
 
 Nothing happens on Windows when no DLL is there.
 
-V23: Linux and macOS. pyrtlsdr searches the system for librtlsdr there. A
-library built from our sources (drivers/rtlsdr-scanner-v8/CMakeLists.txt)
-and installed into ``<environment>/lib/rtlsdr-scanner`` comes first: it is
-offered to pyrtlsdr through the loader it asks before its own search (the
-``pyrtlsdrlib`` module). Without that library nothing changes.
+Linux and macOS: a library built from our sources
+(drivers/rtlsdr-scanner-v8/CMakeLists.txt) and installed into
+``<environment>/lib/rtlsdr-scanner`` comes before the one of the system.
+
+30.12.2026: ``own_libraries()`` gives the files of our own builds in the
+order receivers/librtlsdr.py tries them (before, pyrtlsdr did the search).
 """
-import ctypes
 import logging
 import os
 import sys
-import types
 
 logger = logging.getLogger(__name__)
 
@@ -46,45 +43,30 @@ def find_dll_dir(prefix=None):
     return None
 
 
-def _offer_unix_library():
-    """Linux and macOS: make pyrtlsdr load our library when it is installed.
-    Returns its folder, or None (not installed, or pyrtlsdr already loaded)."""
-    name = UNIX_LIBRARY_NAMES.get(sys.platform)
-    if name is None or 'rtlsdr.librtlsdr' in sys.modules:
-        return None
-    # V23.2: in the frozen macOS app the files are in sys._MEIPASS (Contents/Frameworks)
-    for base in (sys.prefix, getattr(sys, '_MEIPASS', None)):
-        if not base:
-            continue
-        folder = os.path.join(base, UNIX_LIBRARY_DIR)
-        path = os.path.join(folder, name)
-        if os.path.isfile(path):
-            break
+def own_libraries(platform=None):
+    """Full paths of the builds of ours that are installed, the first one first."""
+    platform = platform or sys.platform
+    # V23.2: in a frozen program the files are in sys._MEIPASS (macOS: Contents/Frameworks)
+    frozen = getattr(sys, '_MEIPASS', None)
+    if platform == 'win32':
+        folders = candidate_dirs() + ([frozen] if frozen else [])
+        names = DLL_NAMES
     else:
-        return None
-
-    def load_librtlsdr():
-        try:
-            return ctypes.CDLL(path)
-        except OSError as exc:
-            logger.warning('%s can not be loaded (%s): looking for a system librtlsdr', path, exc)
-            return None
-
-    if 'pyrtlsdrlib' in sys.modules:
-        # V23.2 (audit 04.12.2026): said in the log, what happens stays as before (ours replaces it)
-        logger.warning('pyrtlsdrlib was already imported: it is replaced by the loader of %s', path)
-    loader = types.ModuleType('pyrtlsdrlib')
-    loader.load_librtlsdr = load_librtlsdr
-    sys.modules['pyrtlsdrlib'] = loader
-    return folder
+        name = UNIX_LIBRARY_NAMES.get('linux' if platform.startswith('linux') else platform)
+        if name is None:
+            return []
+        folders = [os.path.join(base, UNIX_LIBRARY_DIR) for base in (sys.prefix, frozen) if base]
+        names = (name,)
+    paths = [os.path.join(folder, name) for folder in folders for name in names]
+    return [p for p in dict.fromkeys(paths) if os.path.isfile(p)]
 
 
 def prepare():
-    """Make the dongle library findable: on Windows (Python 3.8+) add the
-    folder with the DLL to the DLL search path, on Linux and macOS offer our
-    library to pyrtlsdr. Returns the folder, or None."""
+    """Windows (Python 3.8+): add the folder with the DLL to the DLL search
+    path. Returns the folder of our library, or None."""
     if sys.platform != 'win32':
-        return _offer_unix_library()
+        own = own_libraries()
+        return os.path.dirname(own[0]) if own else None
     if not hasattr(os, 'add_dll_directory'):
         return None
     d = find_dll_dir()
