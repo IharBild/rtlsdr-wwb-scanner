@@ -134,9 +134,14 @@ def main(argv=None):
             os.makedirs(os.path.dirname(os.path.join(app, dest)), exist_ok=True)
             shutil.copy2(src, os.path.join(app, dest))
     if WIN:                             # the library of Visual C++ is not in the build: what the PC needs
-        needed = msvc.write_needs(app)
-        print('Visual C++ %d.%d or newer: %s' % (needed[0] + (', '.join(needed[1]),)))
-    shutil.copy2(os.path.join(HERE, 'README_PORTABLE.txt'), os.path.join(app, 'README_PORTABLE.txt'))
+        needed, names = msvc.write_needs(app)
+        print('Visual C++ %d.%d or newer: %s' % (needed + (', '.join(names),)))
+    else:
+        needed = (14, 0)                # a test build: nothing in it asks for Visual C++
+    with open(os.path.join(HERE, 'README_PORTABLE.txt'), encoding='utf-8', newline='') as fh:
+        text = msvc.readme(fh.read(), needed)
+    with open(os.path.join(app, 'README_PORTABLE.txt'), 'w', encoding='utf-8', newline='') as fh:
+        fh.write(text)
     # GPL v2: the license text goes with the program (external audit 22.11)
     shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(app, 'LICENSE'))
     shutil.copy2(LIBUSB_LICENSE, os.path.join(app, os.path.basename(LIBUSB_LICENSE)))

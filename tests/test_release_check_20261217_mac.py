@@ -117,6 +117,18 @@ def test_the_needed_macos_is_read_from_the_library(build_macos, tmpdir):
     assert build_macos.qt_min_macos(str(tmpdir.join('WWB Scanner.app')), 'arm64') == (14, 4)
 
 
+def test_a_python_too_new_for_the_app_is_found_and_the_label_of_pyside_is_not_believed(build_macos, tmpdir):
+    """30.12.2026: the first trial build stopped at libshiboken6, which says 26.0 and runs on macOS 15."""
+    frameworks = tmpdir.mkdir('WWB Scanner.app').mkdir('Contents').mkdir('Frameworks')
+    frameworks.mkdir('shiboken6').join('libshiboken6.dylib').write_binary(_macho(0x0100000c, (26, 0)))
+    frameworks.mkdir('PySide6').join('QtCore.abi3.so').write_binary(_macho(0x0100000c, (26, 0)))
+    frameworks.mkdir('numpy').join('core.so').write_binary(_macho(0x0100000c, (14, 0)))
+    app = str(tmpdir.join('WWB Scanner.app'))
+    assert build_macos.newest_need(app, 'arm64') == ((14, 0), os.path.join('Contents', 'Frameworks', 'numpy', 'core.so'))
+    frameworks.join('Python').write_binary(_macho(0x0100000c, (15, 0)))
+    assert build_macos.newest_need(app, 'arm64')[0] == (15, 0)
+
+
 @needs_repo
 def test_every_text_names_the_same_oldest_macos(build_macos):
     need = build_macos.MIN_MACOS

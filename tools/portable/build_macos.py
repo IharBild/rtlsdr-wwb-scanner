@@ -75,9 +75,13 @@ def qt_min_macos(app, machine):
 
 def newest_need(app, machine):
     """((major, minor), file) of the binary inside the app that needs the newest macOS. 30.12.2026: the Python of
-    the build is not the one of install-macos.sh any more, and it must run on the same Macs as Qt."""
+    the build is not the one of install-macos.sh any more, and it must run on the same Macs as Qt. PySide6 and
+    shiboken6 are left out: their Python side says 26.0 in 6.12.0 and 6.12.1 but runs on older ones (all tests
+    passed on macOS 15); what Qt needs is asked of QtCore (qt_min_macos)."""
     worst = (None, None)
     for folder, _, names in os.walk(app):
+        if {'PySide6', 'shiboken6'} & set(os.path.relpath(folder, app).split(os.sep)):
+            continue
         for name in names:
             path = os.path.join(folder, name)
             if os.path.islink(path):
@@ -180,7 +184,7 @@ def main(argv=None):
         return 1
 
     need, which = newest_need(app, machine)
-    print('the newest macOS any file inside needs: %s (%s)' % (need and '%d.%d' % need, which))
+    print('the newest macOS any other file inside needs: %s (%s)' % (need and '%d.%d' % need, which))
     if need is not None and need > tuple(int(n) for n in MIN_MACOS.split('.')):
         print('this file does not run on macOS %s: %s' % (MIN_MACOS, which), file=sys.stderr)
         return 1

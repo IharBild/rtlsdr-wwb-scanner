@@ -99,7 +99,7 @@ No Python needed.
    [latest release](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest), unpack it
    (a USB stick works) and start `wwb_scanner.exe`. The exe is not signed: if Windows says
    "protected your PC", choose **More info > Run anyway**.
-   If the program does not start, install the free
+   If the program does not start or asks for it, install the free
    [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe), once per PC.
 2. **Install the USB driver, once per PC.** Plug in the dongle, start
    [Zadig](https://zadig.akeo.ie/), choose *Options > List All Devices*, pick

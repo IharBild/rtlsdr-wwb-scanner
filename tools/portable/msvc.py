@@ -20,6 +20,7 @@ _ASKED = re.compile(rb'(?<![\w-])(?:msvcp|vcruntime|concrt|vcomp|vcamp|vccorlib)
 NEEDS = 'visual_cpp.txt'            # in _internal, read by launcher.py
 SHORTCUT = 'Install Microsoft Visual C++.url'
 # "latest v14, x64", learn.microsoft.com/cpp/windows/latest-supported-vc-redist (30.12.2026)
+VERSION_MARK = '@VISUAL_CPP@'       # in README_PORTABLE.txt: the version comes from the files of the build
 DOWNLOAD = 'https://aka.ms/vc14/vc_redist.x64.exe'
 
 
@@ -77,6 +78,13 @@ def needs(folder):
                     if version is not None and version[0] == 14:
                         newest = max(newest, version)
     return newest, sorted(asked)
+
+
+def readme(text, version):
+    """README_PORTABLE.txt with the version this build needs."""
+    if VERSION_MARK not in text:
+        raise ValueError('README_PORTABLE.txt does not say %s' % VERSION_MARK)
+    return text.replace(VERSION_MARK, '%d.%d' % version)
 
 
 def write_needs(app):

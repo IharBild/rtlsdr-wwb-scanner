@@ -128,5 +128,7 @@ def test_the_version_of_an_installed_library_is_read():
 def test_the_readme_tells_about_the_package_in_both_languages():
     with open(os.path.join(PORTABLE, 'README_PORTABLE.txt'), encoding='utf-8') as f:
         text = f.read()
-    assert text.count(msvc.DOWNLOAD) == 2 and text.count('14.44') == 2
+    assert text.count(msvc.DOWNLOAD) == 2 and text.count(msvc.VERSION_MARK) == 2
+    done = msvc.readme(text, (14, 52))
+    assert done.count(' 14.52 ') == 2 and msvc.VERSION_MARK not in done
     assert text.count('"%s"' % msvc.SHORTCUT[:-len('.url')]) == 2

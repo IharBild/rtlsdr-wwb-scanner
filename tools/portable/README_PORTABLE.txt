@@ -6,8 +6,8 @@ Runs without installing Python. Unpack the folder anywhere you can write to
 
 First, once per PC: Microsoft Visual C++ Redistributable (x64)
 --------------------------------------------------------------
-The program needs this free package of Microsoft, version 14.44 or newer. Many
-PCs have it already. If the program does not start, or shows the message
+The program needs this free package of Microsoft, version @VISUAL_CPP@ or newer.
+Many PCs have an older one; the program says so at the start. If the program does not start, or shows the message
     Failed to load Python DLL ... python3xx.dll
 open "Install Microsoft Visual C++" in this folder or
     https://aka.ms/vc14/vc_redist.x64.exe
@@ -95,8 +95,8 @@ WWB Scanner - портативная версия (Windows 10/11, 64 бит)
 (флешка, Документы, Рабочий стол), и запустите wwb_scanner.exe.
 
 Сначала, один раз на каждом ПК: Microsoft Visual C++ Redistributable (x64)
-Программе нужен этот бесплатный пакет Microsoft версии 14.44 или новее. На многих
-ПК он уже есть. Если программа не запускается или пишет
+Программе нужен этот бесплатный пакет Microsoft версии @VISUAL_CPP@ или новее. На
+многих ПК стоит более старый: программа скажет об этом при запуске. Если программа не запускается или пишет
     Failed to load Python DLL ... python3xx.dll
 откройте в этой папке "Install Microsoft Visual C++" или
     https://aka.ms/vc14/vc_redist.x64.exe
