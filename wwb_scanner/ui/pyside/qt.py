@@ -46,13 +46,6 @@ def menus_in_window(platform=None):
     return True
 
 
-def load_charts():
-    """Import QtCharts so its types exist for QML and for objects handed
-    to Python (QXYSeries.replace in graph.py)."""
-    from PySide6 import QtCharts
-    return QtCharts
-
-
 def exec_app(app):
     return app.exec()
 

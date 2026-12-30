@@ -23,7 +23,7 @@ Item {
     property bool isDefault: root.isZoomed || root.isScrolled ? false : true
 
     // 16.12.2026 (py-spy of the freeze at a scan): the new extents changed min and max of
-    // both axes one by one, and twice over (min and max arrived separately), and each change made QtCharts rebuild the
+    // both axes one by one, and twice over (min and max arrived separately), and each change made Qt Charts rebuild the
     // outline of every curve (26 % of the GUI thread). Min and max now arrive together,
     // a value is set only when it differs (a scan mostly moves the top of the level axis).
     property bool batching: false

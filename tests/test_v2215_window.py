@@ -56,7 +56,6 @@ def pump(seconds):
         time.sleep(0.005)
 
 pump(1.0)
-qt.load_charts()
 graph = [o for o in win.findChildren(QtCore.QObject)
          if o.metaObject().indexOfMethod('removeSpectrum(QVariant)') >= 0][0]
 
@@ -244,12 +243,12 @@ def test_a_large_scan_from_a_file_has_no_false_gaps(n):
     data = np.delete(data, np.arange(n)[hole])
     got = []
 
-    class Model:
-        def set_from_graph_dtype(self, pts):
+    class Series:
+        def replace(self, pts):
             got.append(pts)
 
     g = graph.SpectrumGraphData()
-    g._model = Model()              # no chart: the points go to the model
+    g._series = Series()
     g.xy_data = data
     g._set_series_from_data()
     pts = got[-1]

@@ -62,13 +62,10 @@ def load(name, level):
 
 load('a.csv', -100); load('b.csv', -95); load('c.csv', -90)
 colours = [js('spectrumGraphs[%d].series.color.toString()' % i) for i in range(3)]
-styles = [js('spectrumGraphs[%d].series.style' % i) for i in range(3)]
 # c is selected; the others keep their own colour, weaker, and are solid (17.12.2026: no violet dashed trace B)
 # V23.6 (UX-6): not one grey for all of them
 assert colours[2] == '#38bdf8' and all(len(c) == 9 for c in colours[:2]), colours
 assert colours[0] != colours[1], colours
-DASH = 2        # Qt.DashLine
-assert DASH not in styles, styles
 print('child ok', flush=True)
 '''
 

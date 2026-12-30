@@ -2,7 +2,6 @@ import QtQuick 2.12
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.11
 import WwbCompat 1.0
-import QtCharts 2.13
 import GraphUtils 1.0
 
 Item {
@@ -24,8 +23,8 @@ Item {
     // a hidden selected scan: greying the others would leave no line standing out
     readonly property bool selectedHidden: !!activeSpectrum && activeSpectrum.graphVisible === false
     readonly property string levelUnit: 'dBFS/Hz'      // V21.0
-    property alias levelAxis: axisY
-    property alias freqAxis: axisX
+    readonly property QtObject levelAxis: axisY
+    readonly property QtObject freqAxis: axisX
     // V23.6 (UX-12): [lo, hi] MHz of the planned scan; with no scan the axes show it instead of a bare grid
     property var plannedRange: []
     onPlannedRangeChanged: showPlanned()
@@ -78,7 +77,6 @@ Item {
     readonly property bool intermittentVisible: showIntermittentMarks && !!activeSpectrum &&
                                                 (activeSpectrum.intermittentMarks || []).length > 0
     property bool showLegend: false       // V23.6 (UX-4): View > Legend of marks
-    property alias theme: chart.theme
     property var ownFrequencies: []       // [{mhz, name}] (Bands > My frequencies)
     property bool showThreshold: false    // while Bands > Free ranges is open, and after it until it is hidden
     property real thresholdFreeMhz: -1    // free width under the threshold; below 0: not known
@@ -132,7 +130,7 @@ Item {
         var p = spectrum.get_peak_near(f, reach);
         if (p.x < 0)
             return false;
-        var at = chart.mapToPosition(p, series);
+        var at = chart.mapToPosition(p);
         crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), p);
         return true;
     }
@@ -303,10 +301,7 @@ Item {
             root.activeSpectrum = next;
             root.activeSeries = next ? next.series : null;
         }
-        // V22.14: only after the change of the selected scan. The change makes
-        // the line of this scan thinner, and a line changed after it left the
-        // chart was drawn once more without a chart: the program closed
-        // without a message (deleting the selected scan loaded from a file)
+        // V22.14: only after the change of the selected scan, which makes the line of this scan thinner
         if (spectrum.series)
             chart.removeSeries(spectrum.series);
         spectrum.destroy();
@@ -410,9 +405,8 @@ Item {
     }
     property real fittedHeight: 0
 
-    // The lines are drawn with about one point per pixel of the plot (QtCharts
-    // strokes every line on the CPU: 15 000 points per line made a frame over
-    // a second on a 4K screen at 200 %). Every scan is told how wide the plot is,
+    // The lines are drawn with about one point per pixel of the plot
+    // (every line is painted on the CPU). Every scan is told how wide the plot is,
     // in logical pixels (one point per pixel of the window the user sees, not of
     // the screen: on 4K at 200 % that is half the points), and which range is shown.
     function syncView(){
@@ -540,7 +534,7 @@ Item {
     }
 
     function addModel(props, callback){
-        var series = chart.addMappedSeries(),
+        var series = chart.addSeries(),
             qmlFile = 'SpectrumGraph.qml';
 
         if (props.isLive){
@@ -688,7 +682,7 @@ Item {
     }
 
     // The chart keeps its place and size when the progress bar and the verdict bar appear: a change of
-    // the chart size makes QtCharts rebuild and redraw every curve (a pause of up to a second at the
+    // the chart size paints every curve again (with Qt Charts a pause of up to a second at the
     // start and the end of a scan, owner 16.12.2026). The band is reserved: 32 progress + 40 verdict.
     readonly property real barsBand: Math.max(72, progressRow.height + verdictBar.height)
 
@@ -733,55 +727,50 @@ Item {
                 border.color: colours.line
                 border.width: 1
             }
-            ChartView {
+            PlotAxis {
+                id: axisX
+                objectName: 'plotAxisX'
+                min: 100
+                max: 900
+                // fewer labels in a narrow window
+                tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(16, Math.floor(chart.plotArea.width / 48))))
+                labelFormat: tickInterval >= 1 ? "%.0f" : (tickInterval >= 0.1 ? "%.1f" : "%.2f")
+            }
+            PlotAxis {
+                id: axisY
+                min: -160
+                max: 0
+                tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(10, Math.floor(chart.plotArea.height / 56))))
+                minorTickCount: 1
+                // Zoomed in below 1 dB per tick the labels need a decimal
+                // (they read "-98, -98, -99, -99").
+                labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"
+            }
+            PlotView {
                 id: chart
                 Accessible.name: qsTr("Spectrum plot")
                 Accessible.role: Accessible.Graphic
                 anchors.fill: parent
-                antialiasing: true
-                legend.visible: false
-                // No series animation: the graph data is replaced as a whole
-                // (fast update, V10), and an animation then replays the
-                // whole line from the left edge on every update (flicker).
-                animationOptions: ChartView.NoAnimation
-                property var activeSeries
-                theme: root.darkUi ? ChartView.ChartThemeDark : ChartView.ChartThemeLight
-                margins { top: 4; bottom: 20; left: 4; right: 8 }     // the bottom: room for the scroll line inside the frame
+                axisX: axisX
+                axisY: axisY
+                darkUi: root.darkUi
+                backgroundColor: colours.panel
+                plotAreaColor: colours.bg
+                gridColor: root.darkUi ? "#1f262b" : "#dde3e8"
+                minorGridColor: root.darkUi ? "#151b1f" : "#edf1f5"
+                axisColor: root.darkUi ? "#303539" : "#9aa5ad"
+                textColor: colours.muted
+                labelFont.family: colours.mono
+                labelFont.pointSize: tsz.pt(9)
+                titleFont.pointSize: tsz.pt(9)
+                // the unit once, as the title: on every tick it halved the number of labels
+                titleX: qsTr("MHz")
+                // V21.0 (audit A5, step 1): the unit by its name. The level is the
+                // spectral density relative to the dongle's full scale at the
+                // current gain - not dBm, although WWB calls it so.
+                titleY: root.levelUnit
 
-                // Studio look: applied after the Qt chart theme (a theme
-                // change resets all colours)
-                function applyStudio() {
-                    var d = root.darkUi;
-                    chart.backgroundColor = colours.panel;
-                    chart.backgroundRoundness = 0;
-                    chart.dropShadowEnabled = false;
-                    chart.plotAreaColor = colours.bg;
-                    var axes = [axisX, axisY];
-                    for (var i = 0; i < axes.length; i++) {
-                        var a = axes[i];
-                        a.gridLineColor = d ? "#1f262b" : "#dde3e8";
-                        a.minorGridLineColor = d ? "#151b1f" : "#edf1f5";
-                        a.color = d ? "#303539" : "#9aa5ad";
-                        a.labelsColor = colours.muted;
-                        a.labelsFont = Qt.font({family: colours.mono, pointSize: tsz.pt(9)});
-                        a.titleBrush = a.labelsColor;
-                    }
-                }
-                Component.onCompleted: Qt.callLater(applyStudio)
-                Connections {
-                    target: root
-                    function onDarkUiChanged() { Qt.callLater(chart.applyStudio); }
-                }
-
-                // Round tick values (1/2/5 x 10^n) at any zoom, like Smaart/OSM
-                function niceStep(span, n) {
-                    var raw = span / n;
-                    if (!(raw > 0)) return 1;
-                    var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
-                    var m = raw / p;
-                    return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
-                }
-                // like niceStep, but never a smaller step than asked: labels must fit
+                // Round tick values (1/2/5 x 10^n) at any zoom, never a smaller step than asked: labels must fit
                 function wideStep(span, n) {
                     var raw = span / n;
                     if (!(raw > 0)) return 1;
@@ -789,44 +778,6 @@ Item {
                     var m = raw / p;
                     return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
                 }
-                ValueAxis {
-                    id: axisX
-                    objectName: 'plotAxisX'
-                    min: 100
-                    max: 900
-                    tickType: ValueAxis.TicksDynamic
-                    tickAnchor: 0
-                    // fewer labels in a narrow window: they were cut to "480..."
-                    tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(16, Math.floor(chart.plotArea.width / 48))))
-                    // the unit once, as the title: on every tick it halved the number of labels
-                    titleText: qsTr("MHz")
-                    titleFont.pointSize: tsz.pt(9)
-                    labelFormat: tickInterval >= 1 ? "%.0f" : (tickInterval >= 0.1 ? "%.1f" : "%.2f")
-                }
-                ValueAxis {
-                    id: axisY
-                    min: -160
-                    max: 0
-                    tickType: ValueAxis.TicksDynamic
-                    tickAnchor: 0
-                    tickInterval: chart.wideStep(max - min, Math.max(2, Math.min(10, Math.floor(chart.plotArea.height / 56))))
-                    minorTickCount: 1
-                    // V21.0 (audit A5, step 1): the unit by its name. The level is the
-                    // spectral density relative to the dongle's full scale at the
-                    // current gain - not dBm, although WWB calls it so.
-                    // Zoomed in below 1 dB per tick the labels need a decimal
-                    // (they read "-98, -98, -99, -99").
-                    labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"
-                    titleText: root.levelUnit
-                    titleFont.pointSize: tsz.pt(9)
-                }
-
-                function addMappedSeries(){
-                    var series = chart.createSeries(ChartView.SeriesTypeLine, 'foo', axisX, axisY);
-                    chart.activeSeries = series;
-                    return series;
-                }
-
             }
 
             UHFChannels {
@@ -1712,7 +1663,7 @@ Item {
                         crosshair.setData(Qt.point(-1, -1), Qt.point(-1, -1));
                         return;
                     }
-                    var at = chart.mapToPosition(value, series);
+                    var at = chart.mapToPosition(value);
                     crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), value);
                 }
                 Connections {
@@ -1754,7 +1705,7 @@ Item {
                             return;
                         }
                         var pos = chart.mapFromGlobal(timedMouse.point.x, timedMouse.point.y),
-                            mouseDataPoint = chart.mapToValue(pos, series),
+                            mouseDataPoint = chart.mapToValue(pos),
                             reach = chart.plotArea.width > 0 && !mouseArea.rawPoint
                                     ? 3 * (axisX.max - axisX.min) / chart.plotArea.width : 0,
                             dataPoint = spectrum.get_peak_near(mouseDataPoint.x, reach),
@@ -1762,7 +1713,7 @@ Item {
                         if (dataPoint.x < 0) {
                             dataPos = dataPoint;
                         } else {
-                            dataPos = chart.mapToPosition(dataPoint, series);
+                            dataPos = chart.mapToPosition(dataPoint);
                             dataPos = chart.mapToItem(crosshair, dataPos.x, dataPos.y);
                         }
                         crosshair.setData(dataPos, dataPoint);

@@ -1,12 +1,11 @@
 import QtQuick 2.0
-import QtCharts 2.13
 import GraphUtils 1.0
 
 Item {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
 
-    property ValueAxis axisX
+    property PlotAxis axisX
     property UHFChannels parentChannels
 
     anchors.top: parent.top

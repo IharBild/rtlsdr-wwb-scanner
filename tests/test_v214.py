@@ -85,7 +85,6 @@ def test_message_levels_and_helpers():
     assert qt.js_value((5, False)) == 5 and qt.js_value(7) == 7
     d = qt.compat_qml_dir('/x/qml')
     assert d.replace('\\', '/').endswith('/x/qml/compat')
-    assert qt.load_charts() is not None
 
 
 def test_main_sets_the_style_before_the_engine():

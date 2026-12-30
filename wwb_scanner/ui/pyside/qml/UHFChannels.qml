@@ -1,11 +1,11 @@
 import QtQuick 2.0
-import QtCharts 2.13
+import GraphUtils 1.0
 
 Item {
     id: root
 
-    property ChartView chart
-    property ValueAxis axisX
+    property Item chart
+    property PlotAxis axisX
     property real min: axisX.min
     property real max: axisX.max
     property var channels: []
