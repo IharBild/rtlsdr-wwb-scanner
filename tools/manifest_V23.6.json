@@ -89,7 +89,7 @@
   "ui/pyside/icons/antenna.svg": "6a0272050bc65c4a82ec266f2adaa71548398dd47e544f4e921713da17bb8301",
   "ui/pyside/main.py": "12af4bed003f3c3ebd9dba313c78e552286e920b3f6afbab0151b028c5035612",
   "ui/pyside/plot_item.py": "299d211586decd386cb851b076bab9e19073e22cbd34205316377e9f96c2f8fc",
-  "ui/pyside/qml/AboutDialog.qml": "e68cbdf50420ca981d767a281332f2dafd5983ed3f05442f2ca87dfe8759a6cd",
+  "ui/pyside/qml/AboutDialog.qml": "d0a009ec0b4dff5baede4c35a452ac5384f77e33eba42aa280a075d70650a8e4",
   "ui/pyside/qml/AgeText.qml": "15372d1ca1493df593298eecc3702c8cf5f885bffea105eb1251e625e327d373",
   "ui/pyside/qml/AppDialog.qml": "f4dd89bfc7133e60f5017d703dc14ebe864f9d1de625441275bf97fa0c39f68a",
   "ui/pyside/qml/BandsDialog.qml": "3883ed5a3378999e3c920581fe4743b67176533ff9ecf38049dd864ca4da6d99",

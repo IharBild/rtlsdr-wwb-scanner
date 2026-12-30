@@ -29,11 +29,13 @@ AppDialog {
     component Line: Label {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
+        textFormat: Text.PlainText
     }
     component Link: Label {
         property string address
         Layout.fillWidth: true
         elide: Text.ElideRight
+        textFormat: Text.PlainText
         text: address
         font.underline: true
         color: root.palette.link
