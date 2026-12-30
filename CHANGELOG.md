@@ -2,6 +2,26 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (everything under GPL v2, branch `gpl2-clean`, 30.12.2026)
+The program is under GPL v2 only. Two of its libraries were not: pyrtlsdr (GPL v3 or later) and Qt Charts (GPL v3 or
+commercial). Both are gone.
+- `wwb_scanner/receivers/librtlsdr.py` calls the dongle library itself. The samples are the same bit for bit and the
+  tuner gets the same registers at every retune as with pyrtlsdr 0.5.2 (driver scanner-v7 on the USB model). A dongle
+  just opened is tuned to 100 MHz (before: 80 MHz) and set to 2.4 MS/s until the settings are written. **Not checked on
+  a dongle.**
+- The graph is drawn by the program (`plot_item.py`, `PlotView.qml`): the same place, size and look, antialiased lines;
+  each scan is an image of its own, so a running scan paints only its own curve. New scans take other colours than
+  before. Speed and look on a real screen are not measured yet: `tools/qa_graph_bench.py`.
+- PySide6-Addons is no longer needed.
+- Portable builds: OpenSSL, the run-time hooks of PyInstaller (both Apache-2.0) and the parts of Qt under GPL v3 only are
+  left out; the build stops when one of them is there (`tools/portable/contents.py`). Trial build on Linux: self-test
+  passed. Windows and macOS: not built yet.
+- The .dmg is made with the Python of setup-python; the one of `install-macos.sh` has OpenSSL built in.
+- New in the builds: `licenses/` with THIRD-PARTY-NOTICES.txt. New on the page of a release: the source code of the
+  program and of its GPL and LGPL parts (`WWB-Scanner-<version>-sources.tar.gz`).
+- `wwb_usb_driver.exe` is labelled GPL-2.0-or-later (it contains libwdi, LGPL v3 or later); only the label changed.
+- The full MIT text of wsm-wwb-bridge; arrays of the scan database are written by own code (same format).
+
 ## Unreleased (rare cases of the audit of 22.12.2026, 29.12.2026)
 - A scan exported to `.npz` keeps its marks (overloaded, not measurable, less sensitive ...): after File > Import such
   a place looked like any other, and free.

@@ -11,7 +11,7 @@ BEGIN
       VALUE "CompanyName", "rtlsdr-wwb-scanner"
       VALUE "FileDescription", "WWB Scanner: WinUSB driver for the RTL-SDR dongle"
       VALUE "FileVersion", "1.0"
-      VALUE "LegalCopyright", "GPL-2.0; libwdi (c) Pete Batard, LGPL-3.0-or-later"
+      VALUE "LegalCopyright", "GPL-2.0-or-later; libwdi (c) Pete Batard, LGPL-3.0-or-later"
       VALUE "OriginalFilename", "wwb_usb_driver.exe"
       VALUE "ProductName", "WWB Scanner"
       VALUE "ProductVersion", "1.0"

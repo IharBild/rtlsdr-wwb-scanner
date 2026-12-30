@@ -8,13 +8,13 @@ import sys
 
 NO_QT_EN = (
     'The program window needs PySide6; it does not load for this Python (%(py)s): %(why)s\n'
-    'Install it into this environment:  python -m pip install "PySide6-Essentials>=6.8" "PySide6-Addons>=6.8"\n'
+    'Install it into this environment:  python -m pip install "PySide6-Essentials>=6.8"\n'
     '(or reinstall the scanner: pip installs it with the program)\n'
 )
 NO_QT = NO_QT_EN + (
     '\n'
     'Окну программы нужен PySide6; для этого Python (%(py)s) он не загружается.\n'
-    'Установите в это окружение:  python -m pip install "PySide6-Essentials>=6.8" "PySide6-Addons>=6.8"\n'
+    'Установите в это окружение:  python -m pip install "PySide6-Essentials>=6.8"\n'
     '(или переустановите программу: pip поставит его вместе с ней)\n'
 )
 

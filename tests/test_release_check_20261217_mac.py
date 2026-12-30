@@ -144,5 +144,5 @@ def test_runs_that_got_no_mac_are_started_again():
 def test_the_files_of_a_release_can_be_made_later():
     wf = _text('.github', 'workflows', 'portable.yml')
     assert 'release_tag:' in wf
-    assert wf.count("ref: ${{ inputs.release_tag || github.sha }}") == 2
-    assert wf.count("if: github.event_name == 'release' || inputs.release_tag != ''") == 2
+    assert wf.count("ref: ${{ inputs.release_tag || github.sha }}") == 3         # the programs, their source code
+    assert wf.count("if: github.event_name == 'release' || inputs.release_tag != ''") == 4

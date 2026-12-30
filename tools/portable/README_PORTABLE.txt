@@ -60,14 +60,15 @@ License and source code
 -----------------------
 WWB Scanner is free software under the GNU General Public License, version 2
 (the file LICENSE in this folder). You may copy and share it. The source code
-of this version, with the dongle library patches, is at
-    https://github.com/IharBild/rtlsdr-wwb-scanner  (branch v4-fixes)
-the exact revision is in VERSION.txt. The original program:
+of this version and of its GPL and LGPL parts is the file
+WWB-Scanner-<version>-sources.tar.gz on the page of the release:
+    https://github.com/IharBild/rtlsdr-wwb-scanner/releases
+the exact revision is in VERSION.txt. The original program, by Matthew Reid:
     https://github.com/nocarryr/rtlsdr-wwb-scanner
-Inside: Python, Qt for Python (PySide6, LGPL v3), numpy (BSD),
-librtlsdr (GPL v2), libusb (LGPL v2.1, the file COPYING.libusb.LGPL-2.1),
-libairspy (BSD and MIT, LICENSE.libairspy) and, in usb-driver, libwdi (LGPL v3,
-COPYING.libwdi.LGPL-3.0 with COPYING.GPL-3.0).
+Whose work is inside (Python, Qt, numpy, librtlsdr, libusb, libairspy and
+others) and under which licence: licenses\THIRD-PARTY-NOTICES.txt; the text for
+libusb is also here, COPYING.libusb.LGPL-2.1. The program
+in usb-driver is separate and under GPL version 3 (it contains libwdi).
 
 Checking the download
 ---------------------
@@ -124,12 +125,13 @@ Windows может написать "Windows защитила ваш компь�
 
 Лицензия и исходный код
 WWB Scanner - свободная программа под лицензией GNU GPL версии 2 (файл LICENSE
-в этой папке): её можно копировать и передавать. Исходный код этой версии
-вместе с патчами библиотеки донгла: https://github.com/IharBild/rtlsdr-wwb-scanner
-(ветка v4-fixes), точная ревизия - в VERSION.txt.
-Лицензии: libusb (LGPL v2.1) - COPYING.libusb.LGPL-2.1; libairspy (BSD, MIT) -
-LICENSE.libairspy; libwdi (LGPL v3, папка usb-driver) -
-COPYING.libwdi.LGPL-3.0 и COPYING.GPL-3.0.
+в этой папке): её можно копировать и передавать. Исходный код этой версии и её
+частей под GPL и LGPL - файл WWB-Scanner-<версия>-sources.tar.gz на странице
+релиза: https://github.com/IharBild/rtlsdr-wwb-scanner/releases
+Точная ревизия - в VERSION.txt. Исходная программа - Matthew Reid.
+Чьи работы внутри и под какими лицензиями: licenses\THIRD-PARTY-NOTICES.txt;
+текст для libusb лежит и здесь, COPYING.libusb.LGPL-2.1.
+Программа в папке usb-driver отдельная, под GPL версии 3 (внутри libwdi).
 
 Проверка скачанного архива
 На странице релиза указан SHA-256 архива (и в файле .sha256).

@@ -308,7 +308,9 @@ across Europe. Based on [rtlsdr-wwb-scanner](https://github.com/nocarryr/rtlsdr-
 Matthew Reid ([nocarryr](https://github.com/nocarryr)). Most of the newer code was written with
 Claude (Anthropic). The V4 driver build is based on
 [rtl-sdr-blog](https://github.com/rtlsdrblog/rtl-sdr-blog) and osmocom rtl-sdr
-(GPL-2.0-or-later, libusb LGPL-2.1; sources in `drivers/rtlsdr-scanner-v4/source`).
+(GPL-2.0-or-later, libusb LGPL-2.1; patches and build scripts in `drivers/rtlsdr-scanner-v10/source`).
+Everything inside the ready-made programs, with its licence:
+[THIRD-PARTY-NOTICES.txt](tools/portable/licenses/THIRD-PARTY-NOTICES.txt).
 Shure, Wireless Workbench and Sennheiser are trademarks of their owners; this project is not
 affiliated with them.
 

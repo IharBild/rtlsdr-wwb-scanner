@@ -180,18 +180,16 @@ def test_a_failed_write_of_the_dongle_list_leaves_no_temporary_file(monkeypatch,
 # ------------------------------------------------------------------- drv-04
 
 def test_a_library_that_did_not_load_is_tried_again(monkeypatch):
-    import builtins
     from wwb_scanner import scan_dll
+    from wwb_scanner.receivers import librtlsdr
     monkeypatch.setattr(scan_dll, '_cache', {})
-    real = builtins.__import__
+    monkeypatch.setattr(librtlsdr, '_library', None)
     tries = []
 
     def failing(name, *a, **k):
-        if name.startswith('rtlsdr'):
-            tries.append(name)
-            raise OSError('the file is in use (injected)')
-        return real(name, *a, **k)
-    monkeypatch.setattr(builtins, '__import__', failing)
+        tries.append(name)
+        raise OSError('the file is in use (injected)')
+    monkeypatch.setattr(librtlsdr.ctypes, 'CDLL', failing)
     assert scan_dll._lib() is None
     assert scan_dll._lib() is None
     assert len(tries) >= 2 and 'lib' not in scan_dll._cache

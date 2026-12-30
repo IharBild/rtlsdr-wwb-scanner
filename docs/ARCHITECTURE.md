@@ -46,6 +46,8 @@ Receivers and driver
 - `wwb_scanner/receivers/__init__.py`: the `Receiver` interface.
 - `wwb_scanner/receivers/gate.py`: no dongle is closed under a USB call.
 - `wwb_scanner/receivers/rtlsdr.py`: RTL-SDR backend, IF filter.
+- `wwb_scanner/receivers/librtlsdr.py`: finds and calls the dongle library (ctypes); the program does not use pyrtlsdr
+  (GPL v3).
 - `wwb_scanner/receivers/airspy.py`: Airspy Mini backend (ctypes to libairspy); the stream is
   started by a thread of its own that lives as long as the stream (see the module).
 - `wwb_scanner/receivers/profile.py`: what each kind of receiver can do (limits, gain unit).
@@ -95,7 +97,9 @@ Window (PySide6; QML in `wwb_scanner/ui/pyside/qml`)
 - `wwb_scanner/ui/pyside/main.py`: application, style, error hooks; `wwb_scanner/ui/pyside/textsize.py`: text size.
 - `wwb_scanner/ui/pyside/qt.py`: Qt binding; `wwb_scanner/ui/pyside/graphics_choice.py`: --graphics back end; `wwb_scanner/ui/pyside/single_instance.py`: one copy at a time (lock file); `wwb_scanner/ui/pyside/stall_watch.py`: logs where the window is stuck (no answer for 0.5 s) and which frame phase is slow. `wwb_scanner/crash_trace.py`: `logs/crash.txt` (stacks of all threads after a native crash) and the flag `logs/running.flag` (the next start logs a run that did not end normally).
 - `wwb_scanner/ui/pyside/scanner.py`: scan controls and scan thread.
-- `wwb_scanner/ui/pyside/graph.py`: graph model, decimation, export calls.
+- `wwb_scanner/ui/pyside/graph.py`: scans on the graph, decimation, export calls.
+- `wwb_scanner/ui/pyside/plot_item.py`, `qml/PlotView.qml`: axes and curves (no Qt Charts or Qt Graphs: GPL v3 only).
+  Every curve is painted in the window thread into an image of its own; no Python runs in the render thread.
 - `wwb_scanner/ui/pyside/bands_qt.py`: bands for QML; `wwb_scanner/ui/pyside/aids.py`: `coordination.py` and `scan_summary.py` for QML; `wwb_scanner/ui/pyside/hatch_item.py`: hatching of the graph (no Canvas).
 - `wwb_scanner/ui/pyside/device_config.py`: dongle list.
 - `wwb_scanner/ui/pyside/status.py`: status line and error dialog.

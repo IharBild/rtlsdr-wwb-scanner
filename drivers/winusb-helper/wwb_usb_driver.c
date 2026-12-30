@@ -1,8 +1,9 @@
 /*
  * wwb_usb_driver.exe - gives an RTL-SDR dongle the WinUSB driver of Windows,
- * the step that is otherwise done by hand in Zadig. Part of rtlsdr-wwb-scanner,
- * GPL-2.0; built with libwdi (LGPL-3.0-or-later, https://github.com/pbatard/libwdi),
- * see build_all.sh.
+ * the step that is otherwise done by hand in Zadig. A program of its own that
+ * comes with rtlsdr-wwb-scanner. SPDX-License-Identifier: GPL-2.0-or-later
+ * ("or later" because libwdi goes only with version 3); built with libwdi
+ * (LGPL-3.0-or-later, https://github.com/pbatard/libwdi), see build_all.sh.
  *
  *   wwb_usb_driver.exe [--quiet] [--log FILE] [--list]
  *

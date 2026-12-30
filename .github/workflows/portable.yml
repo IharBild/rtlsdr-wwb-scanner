@@ -94,6 +94,7 @@ jobs:
           grep -q "OK   driver helper" "$app/data/logs/selftest.txt"
           test -f "$app/rtl-tools/rtl_eeprom.exe"
           test -f "$app/LICENSE"
+          test -s "$app/licenses/THIRD-PARTY-NOTICES.txt"
           grep -q "GNU General Public License" "$app/README_PORTABLE.txt"
           (cd dist && sha256sum -c WWB-Scanner-*-win64-portable.zip.sha256)
           ls "$app"
@@ -110,8 +111,9 @@ jobs:
             dist/size_report.txt
           retention-days: 30
 
-  # V23.2: the macOS app. The dongle library and the program come from install-macos.sh (the
-  # sources of this very commit), so the app is built from what a user installs.
+  # V23.2: the macOS app. The dongle library comes from install-macos.sh (the sources of this very commit).
+  # 30.12.2026: the app itself is made with the Python of setup-python: the one of install-macos.sh has OpenSSL
+  # (Apache-2.0) built in, which may not go into a GPL v2 program (tools/portable/contents.py stops the build).
   macos:
     name: macOS app, ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
@@ -139,16 +141,21 @@ jobs:
       - name: Python, program and dongle library (install-macos.sh)
         run: bash install-macos.sh
 
-      - name: PyInstaller (the versions of constraints.txt, as in the Windows build)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7
+        with:
+          python-version: '3.15.3'
+
+      - name: The scanner and PyInstaller (the versions of constraints.txt, as in the Windows build)
         run: |
-          "$WWB_HOME/tools/uv" pip install --python "$WWB_HOME/venv/bin/python" \
-              -c constraints.txt pyinstaller PySide6-Essentials PySide6-Addons
+          python -m venv "$RUNNER_TEMP/build-venv"
+          "$RUNNER_TEMP/build-venv/bin/python" -m pip install -c constraints.txt . pyinstaller
+          "$RUNNER_TEMP/build-venv/bin/python" -m pip list
 
       - name: Build the app and the .dmg (selftest of the app inside)
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          "$WWB_HOME/venv/bin/python" tools/portable/build_macos.py --out dist \
+          "$RUNNER_TEMP/build-venv/bin/python" tools/portable/build_macos.py --out dist \
               --driver-lib "$WWB_HOME/venv/lib/rtlsdr-scanner/librtlsdr.dylib"
 
       - name: The .dmg as a user gets it (mount, copy, start from the copy)
@@ -162,6 +169,7 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg"
           ls -la "$mnt"
           test -f "$mnt/READ ME FIRST.txt" && test -L "$mnt/Applications"
+          test -s "$mnt/licenses/THIRD-PARTY-NOTICES.txt"
           mkdir -p "$RUNNER_TEMP/user"
           ditto "$mnt/WWB Scanner.app" "$RUNNER_TEMP/user/WWB Scanner.app"
           hdiutil detach "$mnt"
@@ -171,6 +179,7 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app"
           plutil -lint "$app/Contents/Info.plist"
           test -s "$app/Contents/Resources/LICENSE"
+          test -s "$app/Contents/Resources/licenses/THIRD-PARTY-NOTICES.txt"
           # a Mac of its own: no data folder next to the app, the data go to the home folder
           export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
           QT_QPA_PLATFORM=offscreen "$app/Contents/MacOS/wwb_scanner" --selftest
@@ -208,11 +217,55 @@ jobs:
             dist/window-on-mac.png
           retention-days: 30
 
-  # Audit S-4 (28.12.2026): only these two jobs may write. They run no code of the repository and install
+  # 30.12.2026: GPL v2, section 3: whoever gets the programs from the release gets the source code of the program
+  # and of its GPL and LGPL parts from the same place.
+  sources:
+    name: Source code of the release
+    if: github.event_name == 'release' || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
+
+      - name: Collect the sources (exact revisions)
+        run: python3 tools/portable/collect_sources.py --out dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7
+        with:
+          name: WWB-Scanner-sources
+          path: dist/WWB-Scanner-*-sources.tar.gz*
+          compression-level: 0
+          retention-days: 30
+
+  # Audit S-4 (28.12.2026): only these three jobs may write. They run no code of the repository and install
   # nothing: they take the files of a build and attach them to the release.
+  attach-sources:
+    name: Attach the source code to the release
+    needs: sources
+    if: github.event_name == 'release' || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write          # attach the files to a published release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8
+        with:
+          name: WWB-Scanner-sources
+          path: dist
+
+      - name: Attach the source code to the release
+        run: gh release upload "$RELEASE_TAG" dist/WWB-Scanner-*-sources.tar.gz dist/WWB-Scanner-*-sources.tar.gz.sha256 --clobber
+
+  # the programs only after their source code
   attach-windows:
     name: Attach the zip to the release
-    needs: build
+    needs: [ build, attach-sources ]
     if: github.event_name == 'release' || inputs.release_tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -244,10 +297,10 @@ jobs:
 
   attach-mac:
     name: Attach the .dmg files to the release
-    needs: macos
+    needs: [ macos, attach-sources ]
     # also when one Mac build got no runner: what was built is attached, the rest by the rerun
     # (the steps ask whether this is a release)
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.attach-sources.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -42,5 +42,7 @@ Built and self-tested by an automatic build on a Mac (the window loads, the dong
 loads). NOT checked with a dongle on a Mac yet. Windows is the checked platform (RTL-SDR Blog V4).
 
 Program: https://github.com/IharBild/rtlsdr-wwb-scanner  (GPL-2.0, text in LICENSE).
-The dongle library includes libusb (LGPL-2.1, text in the app: Contents/Resources).
+Based on the program of Matthew Reid: https://github.com/nocarryr/rtlsdr-wwb-scanner
+Source code of this version and of its GPL and LGPL parts: WWB-Scanner-<version>-sources.tar.gz
+on the page of the release. Whose work is inside: licenses/THIRD-PARTY-NOTICES.txt
 Questions and errors: the Issues page of the project.

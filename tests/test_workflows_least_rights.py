@@ -23,11 +23,20 @@ def test_every_action_is_pinned_to_a_commit():
 
 def test_only_the_jobs_that_attach_the_files_write():
     jobs = _jobs('portable.yml')
-    assert sorted(n for n, text in jobs.items() if 'contents: write' in text) == ['attach-mac', 'attach-windows']
-    for name in ('attach-windows', 'attach-mac'):
+    assert sorted(n for n, text in jobs.items() if 'contents: write' in text) == ['attach-mac', 'attach-sources', 'attach-windows']
+    for name in ('attach-windows', 'attach-mac', 'attach-sources'):
         for line in ('actions/checkout', 'pip ', 'install-macos.sh'):
             assert line not in jobs[name], (name, line)
         assert 'gh release upload' in jobs[name]
     assert 'SHA-256' in jobs['attach-windows']
-    for name in ('build', 'macos'):
+    for name in ('build', 'macos', 'sources'):
         assert 'gh release' not in jobs[name]
+
+
+def test_a_release_gets_the_programs_only_after_their_source_code():
+    """GPL v2, section 3 (30.12.2026)."""
+    jobs = _jobs('portable.yml')
+    assert 'collect_sources.py' in jobs['sources'] and 'needs: sources' in jobs['attach-sources']
+    for name in ('attach-windows', 'attach-mac'):
+        assert re.search(r'needs: \[ .*attach-sources \]', jobs[name]), name
+    assert "needs.attach-sources.result != 'failure'" in jobs['attach-mac']

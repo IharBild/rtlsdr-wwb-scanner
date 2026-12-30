@@ -14,7 +14,12 @@ stoatworks-labs/wsm-wwb-bridge (WWB 7.8.2.63, WSM 4.9.0.13):
     Software is furnished to do so, subject to the following conditions: The
     above copyright notice and this permission notice shall be included in all
     copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED
-    "AS IS", WITHOUT WARRANTY OF ANY KIND.
+    "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+    NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+    PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+    HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+    ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+    CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Added here: <context_role> 7 is a coordinated frequency and 9 a backup one (on
 the sample files of RFutils the numbers agree with the printed report), and the

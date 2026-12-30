@@ -25,6 +25,10 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import contents  # noqa: E402
+import licences  # noqa: E402
+
 APP_NAME = 'WWB Scanner.app'
 LIBUSB_LICENSE = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source',
                               'COPYING.libusb.LGPL-2.1')
@@ -67,6 +71,27 @@ def qt_min_macos(app, machine):
         if 'QtCore' in names and 'QtCore.framework' in folder:
             return macho_min_macos(os.path.join(folder, 'QtCore'), machine)
     return None
+
+
+def newest_need(app, machine):
+    """((major, minor), file) of the binary inside the app that needs the newest macOS. 30.12.2026: the Python of
+    the build is not the one of install-macos.sh any more, and it must run on the same Macs as Qt."""
+    worst = (None, None)
+    for folder, _, names in os.walk(app):
+        for name in names:
+            path = os.path.join(folder, name)
+            if os.path.islink(path):
+                continue
+            with open(path, 'rb') as fh:
+                if fh.read(4) not in (b'\xca\xfe\xba\xbe', b'\xcf\xfa\xed\xfe'):
+                    continue
+            try:
+                need = macho_min_macos(path, machine)
+            except (struct.error, IndexError):
+                continue
+            if need is not None and (worst[0] is None or need > worst[0]):
+                worst = (need, os.path.relpath(path, app))
+    return worst
 
 
 def run(cmd, **kw):
@@ -134,6 +159,12 @@ def main(argv=None):
     os.makedirs(res, exist_ok=True)
     shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(res, 'LICENSE'))
     shutil.copy2(LIBUSB_LICENSE, os.path.join(res, os.path.basename(LIBUSB_LICENSE)))
+    # 30.12.2026: notices and licence texts of every part; nothing that GPL v2 does not allow beside it
+    print('licenses: %s' % ', '.join(licences.write(os.path.join(res, 'licenses'), windows=False)))
+    wrong = contents.problems(app)
+    if wrong:
+        print('These files may not go into the app (contents.py):\n  ' + '\n  '.join(wrong), file=sys.stderr)
+        return 1
     exe = os.path.join(app, 'Contents', 'MacOS', 'wwb_scanner')
     archs = output(['lipo', '-archs', exe]).split()
     print('architectures of the program: %s' % ' '.join(archs))
@@ -146,6 +177,12 @@ def main(argv=None):
     if needs is None or needs > tuple(int(n) for n in MIN_MACOS.split('.')):
         print('set MIN_MACOS in this file (and the texts: README_MACOS.txt, docs/INSTALL.md) to what Qt needs',
               file=sys.stderr)
+        return 1
+
+    need, which = newest_need(app, machine)
+    print('the newest macOS any file inside needs: %s (%s)' % (need and '%d.%d' % need, which))
+    if need is not None and need > tuple(int(n) for n in MIN_MACOS.split('.')):
+        print('this file does not run on macOS %s: %s' % (MIN_MACOS, which), file=sys.stderr)
         return 1
 
     # one signature over the whole bundle after the last file was added; "-" = ad hoc
@@ -175,6 +212,7 @@ def main(argv=None):
         os.symlink('/Applications', os.path.join(stage, 'Applications'))
         shutil.copy2(os.path.join(HERE, 'README_MACOS.txt'), os.path.join(stage, 'READ ME FIRST.txt'))
         shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(stage, 'LICENSE'))
+        shutil.copytree(os.path.join(res, 'licenses'), os.path.join(stage, 'licenses'))
         dmg = os.path.join(out, dmg_name(ver, machine))
         if os.path.exists(dmg):
             os.remove(dmg)
