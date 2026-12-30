@@ -989,7 +989,8 @@ def v210_checks(app, win):
                   % (bool(gr), readout is not None, tip is not None))
             return
         axis = gr[0].property('levelAxis')
-        title = str(axis.property('titleText'))
+        plot = [o for o in gr[0].findChildren(QtCore.QObject) if o.metaObject().indexOfProperty('titleY') >= 0]
+        title = str(plot[0].property('titleY')) if plot else None
         fmt_wide = str(axis.property('labelFormat'))
         keep = (float(axis.property('min')), float(axis.property('max')))
         axis.setProperty('min', -99.5)
