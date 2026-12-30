@@ -41,8 +41,8 @@ a = Analysis(
 # ~450 MB more, some of them under GPL v3 only. contents.py says what stays; --selftest compiles every QML
 # file of the program, so a missing module shows in the build.
 dropped = len(a.binaries) + len(a.datas)
-a.binaries = [b for b in a.binaries if contents.keep(b[0])]
-a.datas = [d for d in a.datas if contents.keep(d[0])]
+a.binaries = [b for b in a.binaries if contents.keep_entry(b)]
+a.datas = [d for d in a.datas if contents.keep_entry(d)]
 if sys.platform == 'win32':
     a.binaries = msvc.use_system_names(a.binaries, os.path.join(workpath, 'visual_cpp'))
 print('wwb_scanner.spec: %d files left out' % (dropped - len(a.binaries) - len(a.datas)))

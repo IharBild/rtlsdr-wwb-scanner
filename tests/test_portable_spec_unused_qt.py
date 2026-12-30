@@ -106,12 +106,32 @@ def test_a_finished_program_is_looked_through(tmp_path):
     assert [f.split(':')[0] for f in found] == ['_internal/PySide6/Qt6Charts.dll', 'app/libpython3.15.dylib']
 
 
+def test_links_to_left_out_libraries_stay_out():
+    """macOS: PyInstaller makes a link with the short name for every library in a framework."""
+    lib = 'PySide6/Qt/lib/Qt%s.framework/Versions/A/Qt%s'
+    assert not contents.keep_entry(('QtPdf', lib % ('Pdf', 'Pdf'), 'SYMLINK'))
+    assert not contents.keep_entry(('PySide6/QtCharts', '../' + lib % ('Charts', 'Charts'), 'SYMLINK'))
+    assert contents.keep_entry(('QtCore', lib % ('Core', 'Core'), 'SYMLINK'))
+    assert contents.keep_entry(('PySide6/Qt/lib/QtCore.framework/Versions/Current', 'A', 'SYMLINK'))
+    assert contents.keep_entry(('Python', 'Python.framework/Versions/3.15/Python', 'SYMLINK'))
+    assert contents.keep_entry(('QtCore', '/home/me/rtlsdr/QtCore', 'BINARY'))          # only a link has a target
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='links')
+def test_a_link_to_nothing_stops_the_build(tmp_path):
+    (tmp_path / 'there').write_text('x')
+    os.symlink('there', str(tmp_path / 'good'))
+    os.symlink('PySide6/Qt/lib/gone', str(tmp_path / 'QtPdf'))
+    assert contents.problems(str(tmp_path)) == [
+        'QtPdf: link to a file that is not there (PySide6/Qt/lib/gone)']
+
+
 def test_the_run_time_hooks_of_pyinstaller_stay_out():
     assert contents.is_runtime_hook('pyi_rth_pyside6') and contents.is_runtime_hook('_pyi_rth_utils.qt')
     assert not contents.is_runtime_hook('pyiboot01_bootstrap') and not contents.is_runtime_hook('launcher')
     with open(os.path.join(PORTABLE, 'wwb_scanner.spec'), encoding='utf-8') as f:
         spec = f.read()
-    assert spec.count('contents.is_runtime_hook') == 2 and spec.count('contents.keep') == 2
+    assert spec.count('contents.is_runtime_hook') == 2 and spec.count('contents.keep_entry') == 2
 
 
 def test_the_launcher_does_what_the_qt_hook_did(tmp_path):

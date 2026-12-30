@@ -108,6 +108,19 @@ def keep(path):
     return not why_not(path)
 
 
+def keep_entry(entry):
+    """The same for an entry (name, source, kind) of PyInstaller. For a link the source is its target: on macOS
+    QtPdf is a link to PySide6/Qt/lib/QtPdf.framework/..., and without its target it breaks the signature of the
+    app (found by the second trial build, 30.12.2026)."""
+    name, source, kind = entry
+    if not keep(name):
+        return False
+    if kind != 'SYMLINK':
+        return True
+    folder = os.path.dirname(name.replace('\\', '/'))
+    return keep(os.path.normpath(os.path.join(folder, source)))
+
+
 def is_runtime_hook(name):
     """The run-time hooks of PyInstaller and their helper: Apache-2.0 (its COPYING.txt; the rest of what
     PyInstaller puts into a program is GPL v2 or later with an exception for any program)."""
@@ -124,6 +137,8 @@ def problems(folder):
             reason = why_not(path)
             if reason:
                 out.append('%s: %s' % (path, reason))
+            elif os.path.islink(full) and not os.path.exists(full):
+                out.append('%s: link to a file that is not there (%s)' % (path, os.readlink(full)))
             elif _PYTHON_LIBRARY.match(name) and not os.path.islink(full):
                 with open(full, 'rb') as fh:            # some builds of Python have OpenSSL built in
                     if _OPENSSL_INSIDE.search(fh.read()):
