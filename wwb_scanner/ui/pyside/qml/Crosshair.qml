@@ -1,3 +1,5 @@
+// Copyright (c) 2019 Matthew Reid. Changed since 2026-11-15 by IharBild and contributors, see CHANGELOG.md.
+// SPDX-License-Identifier: GPL-2.0-only
 import QtQuick 2.0
 
 // The two lines of the cursor. 17.12.2026 (expert review GFX-4): two rectangles instead of a painted item that drew the

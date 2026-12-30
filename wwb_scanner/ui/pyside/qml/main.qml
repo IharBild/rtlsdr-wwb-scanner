@@ -1,3 +1,5 @@
+// Copyright (c) 2019 Matthew Reid. Changed since 2026-11-04 by IharBild and contributors, see CHANGELOG.md.
+// SPDX-License-Identifier: GPL-2.0-only
 import QtQuick 2.0
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.12
@@ -384,6 +386,10 @@ ApplicationWindow {
             Action {
                 text: qsTr("How and what we measure")
                 onTriggered: manualDialog.show('measurement')
+            }
+            Action {
+                text: qsTr("About WWB Scanner")
+                onTriggered: aboutDialog.open()
             }
         }
     }
@@ -796,6 +802,8 @@ ApplicationWindow {
         lang: language
         dark: window.darkUi
     }
+
+    AboutDialog { id: aboutDialog }
 
     ThemeSelectPopup {
         id: themeSelect

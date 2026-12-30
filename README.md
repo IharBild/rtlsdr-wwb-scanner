@@ -307,7 +307,8 @@ The same manuals open inside the program (**Help** menu, F1).
 GNU General Public License v2 ([LICENSE](LICENSE)). Maintained by
 [IharBild](https://github.com/IharBild) for a rental company in Poland and for sound engineers
 across Europe. Based on [rtlsdr-wwb-scanner](https://github.com/nocarryr/rtlsdr-wwb-scanner) by
-Matthew Reid ([nocarryr](https://github.com/nocarryr)). Most of the newer code was written with
+Matthew Reid ([nocarryr](https://github.com/nocarryr)), copyright 2015-2023. This is a changed version: changed
+since November 2026, see [CHANGELOG.md](CHANGELOG.md). Most of the newer code was written with
 Claude (Anthropic). The V4 driver build is based on
 [rtl-sdr-blog](https://github.com/rtlsdrblog/rtl-sdr-blog) and osmocom rtl-sdr
 (GPL-2.0-or-later, libusb LGPL-2.1; patches and build scripts in `drivers/rtlsdr-scanner-v10/source`).

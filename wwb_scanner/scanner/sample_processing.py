@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2023 Matthew Reid. Changed since 2026-11-01 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 from wwb_scanner import events, models
 from wwb_scanner.limits import MIN_FREQ_MHZ
 from wwb_scanner.receivers import SamplesDropped, as_receiver, receiver_of

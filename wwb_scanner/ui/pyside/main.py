@@ -1,3 +1,5 @@
+# Copyright (c) 2019-2021 Matthew Reid. Changed since 2026-11-04 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import os
 import sys
 from pathlib import Path

@@ -132,7 +132,7 @@ def _e2e_sources():
                     reason='set DRV_V7_SRC and LIBUSB_SRC; needs Linux and gcc')
 def test_our_driver_and_the_usb_model(tmpdir):
     d, l = _e2e_sources()
-    model = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v7', 'source', 'model')
+    model = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source', 'model')
     lib = str(tmpdir.join('librtlsdr.so'))
     subprocess.check_call(['gcc', '-O1', '-shared', '-fPIC', '-o', lib,
                            '-I' + os.path.join(d, 'include'), '-I' + os.path.join(d, 'src'),

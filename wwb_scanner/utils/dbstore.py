@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2017 Matthew Reid. Changed since 2026-11-02 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 """History of scans and the settings of past scans (V22.0: without tinydb).
 
 Two JSON files in the data folder (wwb_scanner/paths.py):

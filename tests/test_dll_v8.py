@@ -1,7 +1,7 @@
 """DLL scanner-v8 (23.11.2026): the v7 driver on libusb 1.0.30 (CVE-2026-47104,
 CVE-2026-23679; external audit 22.11, B6 / AUD-10). The delivered folder is
-complete and consistent, it is the v7 driver with the same functions, and the
-installer goes from v7 to v8 and back."""
+complete and consistent. 30.12.2026: the folder of v7 is gone (its sources are
+the ones here); macOS and Linux build from this folder, Windows uses v10."""
 import hashlib
 import importlib.util
 import io
@@ -14,7 +14,6 @@ import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVERS = os.path.join(os.path.dirname(HERE), 'drivers')
-V7 = os.path.join(DRIVERS, 'rtlsdr-scanner-v7')
 V8 = os.path.join(DRIVERS, 'rtlsdr-scanner-v8')
 DLL = os.path.join(V8, 'x64', 'rtlsdr.dll')
 
@@ -48,22 +47,9 @@ def test_dll_is_v8_on_libusb_1_0_30():
     assert b'libusb 1.0.29' not in data
 
 
-def test_same_functions_as_v7():
-    v7, v8 = _names(os.path.join(V7, 'x64', 'rtlsdr.dll')), _names(DLL)
-    assert len(v7) >= 51 and v7 == v8
-
-
-def test_tools_are_the_v7_tools():
-    for t in ('rtl_test', 'rtl_sdr', 'rtl_power', 'rtl_biast', 'rtl_eeprom'):
-        assert _sha(os.path.join(V8, 'x64', t + '.exe')) == _sha(os.path.join(V7, 'x64', t + '.exe')), t
-
-
-def test_same_driver_sources_as_v7():
-    for sub in ('patches', 'model'):
-        a = sorted(os.listdir(os.path.join(V7, 'source', sub)))
-        assert a == sorted(os.listdir(os.path.join(V8, 'source', sub)))
-        for n in a:
-            assert _sha(os.path.join(V7, 'source', sub, n)) == _sha(os.path.join(V8, 'source', sub, n)), n
+def test_dll_has_the_functions_of_the_scanner():
+    names = _names(DLL)
+    assert len(names) >= 51 and {b'rtlsdr_get_i2c_stats', b'rtlsdr_set_sync_read_timeout', b'rtlsdr_set_dithering'} <= names
 
 
 def test_build_info_and_qa_pc_know_this_dll():
@@ -104,7 +90,7 @@ def test_install_over_v7_and_rollback(tmpdir):
     pkg.join('__init__.py').write('from .librtlsdr import librtlsdr\n')
     pkg.join('librtlsdr.py').write(FAKE_RTLSDR)
     dll = venv.mkdir('Scripts2').join('rtlsdr.dll')
-    v7 = open(os.path.join(V7, 'x64', 'rtlsdr.dll'), 'rb').read()
+    v7 = b'old dll scanner-v7'
     dll.write_binary(v7)
     env = dict(os.environ, PYTHONPATH=str(tmpdir.join('fake')), FAKE_DLL=str(dll))
 

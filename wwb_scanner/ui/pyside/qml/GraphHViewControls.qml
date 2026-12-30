@@ -1,3 +1,5 @@
+// Copyright (c) 2019 Matthew Reid. Changed since 2026-12-02 by IharBild and contributors, see CHANGELOG.md.
+// SPDX-License-Identifier: GPL-2.0-only
 import QtQuick 2.0
 
 // The line that moves the view, under the plot. It stands on the edges of the plot of the graph

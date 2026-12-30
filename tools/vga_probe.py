@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Замер: что даёт перенос усиления из LNA и микшера в VGA (владелец 22.12.2026).
 
-Нужна пробная DLL scanner-v9 (drivers/rtlsdr-scanner-v9/install_dll.py);
+Нужна пробная DLL scanner-v9: папка drivers/rtlsdr-scanner-v9 из архива тега v23.6 (30.12.2026 убрана);
 программа сканера закрыта, антенна на обычном месте.
 
     python tools/vga_probe.py                        частоты по умолчанию
@@ -163,7 +163,7 @@ def measure(sdr, freqs, gain, vgas, rounds, tuner=None):
     call(setattr, sdr, 'gain', base_step)
     if tuner.get(sdr) is None:
         raise NoControl('this dongle library has no separate LNA / mixer / VGA control: install the trial '
-                        'DLL scanner-v9 first - python drivers\\rtlsdr-scanner-v9\\install_dll.py')
+                        'DLL scanner-v9 first - its folder with install_dll.py is in the archive of the tag v23.6')
     rows = []
     try:
         for fc in freqs:

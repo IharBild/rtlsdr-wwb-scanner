@@ -1,3 +1,5 @@
+# Copyright (c) 2017-2019 Matthew Reid. Changed since 2026-11-13 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 from setuptools import setup
 
 # All metadata is in setup.cfg (V21.3: PEP 517 build through pyproject.toml).

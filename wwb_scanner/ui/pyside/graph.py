@@ -1,3 +1,5 @@
+# Copyright (c) 2019 Matthew Reid. Changed since 2026-11-01 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import time
 import logging
 logger = logging.getLogger(__name__)

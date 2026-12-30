@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2017 Matthew Reid. Changed since 2026-11-02 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 from wwb_scanner import events, models
 import logging
 import threading

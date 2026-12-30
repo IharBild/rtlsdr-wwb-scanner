@@ -1,3 +1,5 @@
+# Copyright (c) 2017-2019 Matthew Reid. Changed since 2026-11-01 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 """SampleArray and Spectrum (V22.0: points have frequency, magnitude, dbFS;
 no iq field and no Sample object per point)."""
 import numpy as np

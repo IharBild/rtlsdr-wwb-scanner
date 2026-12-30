@@ -1,3 +1,5 @@
+# Copyright (c) 2019 Matthew Reid. Changed since 2026-11-15 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import threading
 import pathlib
 

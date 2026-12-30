@@ -1,3 +1,5 @@
+# Copyright (c) 2019 Matthew Reid. Changed since 2026-11-08 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import enum
 from wwb_scanner import models, scan_dll
 # V22.0: the dongle library is loaded when the device list is first read, not on import

@@ -23,6 +23,9 @@ commercial). Both are gone.
 - New in the builds: `licenses/` with THIRD-PARTY-NOTICES.txt. New on the page of a release: the source code of the
   program and of its GPL and LGPL parts (`WWB-Scanner-<version>-sources.tar.gz`).
 - `wwb_usb_driver.exe` is labelled GPL-2.0-or-later (it contains libwdi, LGPL v3 or later); only the label changed.
+- Help > About WWB Scanner: authors, license, source code. The files of Matthew Reid say that and since when they were
+  changed.
+- Old driver builds v4 to v7 and the trial build v9 are gone from `drivers/` (they are in the tag v23.6).
 - The full MIT text of wsm-wwb-bridge; arrays of the scan database are written by own code (same format).
 
 ## Unreleased (rare cases of the audit of 22.12.2026, 29.12.2026)

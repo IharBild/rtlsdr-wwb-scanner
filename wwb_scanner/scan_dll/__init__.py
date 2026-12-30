@@ -1,8 +1,8 @@
 """Extra functions of the scanner build of rtlsdr.dll ("scanner-v4").
 
 The scanner-v4 build (RTL-SDR Blog aed0ea1 + osmocom fast retune + scanner
-patches) is installed by replacing the rtlsdr.dll that the program loads (see
-README_RU.txt of rtlsdr-scanner-v4). This module only detects it and uses
+patches) and those after it are installed by replacing the rtlsdr.dll that the
+program loads (see drivers/README.md). This module only detects it and uses
 its extra functions; with the stock library everything here returns None
 and the scanner works as before.
 

@@ -5,6 +5,8 @@ import importlib.util
 import io
 import os
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -71,3 +73,88 @@ def test_installer_installs_v10():
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     assert m.TAG == 'scanner-v10' and m.SUFFIX == '.before-v10' and m.NEW == DLL
+
+
+# ------------------------------------------------ the installer at work (30.12.2026, before: tests of v7)
+
+FAKE_LOADER = '''
+import os
+
+
+class _Info(object):
+    restype = None
+
+    def __call__(self):
+        data = open(os.environ['FAKE_DLL'], 'rb').read()
+        return b'... (scanner-v10) ...' if b'scanner-v10' in data else b'... (scanner-v8) ...'
+
+
+class _Lib(object):
+    rtlsdr_get_build_info = _Info()
+
+
+def load():
+    return _Lib()
+
+
+def loaded_path(lib=None):
+    return os.environ['FAKE_DLL']
+'''
+
+
+def _installer(tmp_path, dll):
+    """run(*arguments) of install_dll.py in a venv of its own (it decides by sys.prefix whose DLL it is)."""
+    venv = tmp_path / 'venv'
+    subprocess.run([sys.executable, '-m', 'venv', '--without-pip', str(venv)], check=True, timeout=120)
+    receivers = tmp_path / 'fake' / 'wwb_scanner' / 'receivers'
+    receivers.mkdir(parents=True)
+    (receivers.parent / '__init__.py').write_text('')
+    (receivers / '__init__.py').write_text('')
+    (receivers / 'librtlsdr.py').write_text(FAKE_LOADER)
+    env = dict(os.environ, PYTHONPATH=str(tmp_path / 'fake'), FAKE_DLL=str(dll))
+
+    def run(*args):
+        r = subprocess.run([str(venv / 'bin' / 'python'), os.path.join(V10, 'install_dll.py')] + list(args),
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, timeout=60, cwd=str(tmp_path))
+        return r.returncode, r.stdout.decode('utf-8', 'replace')
+    return run
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='a venv with bin/python')
+def test_install_over_v8_and_rollback(tmp_path):
+    dll = tmp_path / 'venv' / 'Scripts2' / 'rtlsdr.dll'
+    run = _installer(tmp_path, dll)
+    dll.parent.mkdir()
+    dll.write_bytes(b'old dll scanner-v8')
+    code, out = run()
+    assert code == 0 and 'OK - scanner-v10 installed' in out, out
+    with open(DLL, 'rb') as f:
+        assert dll.read_bytes() == f.read()
+    assert (dll.parent / 'rtlsdr.dll.before-v10').read_bytes() == b'old dll scanner-v8'
+    code, out = run()
+    assert code == 0 and 'already installed' in out, out
+    code, out = run('rollback')
+    assert code == 0 and dll.read_bytes() == b'old dll scanner-v8', out
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='a venv with bin/python')
+def test_never_changes_the_dll_of_another_python(tmp_path):
+    """15.11.2026 on the PC: a venv of Python 3.13 found the DLL of Python 3.7 through PATH."""
+    other = tmp_path / 'Python37' / 'Scripts' / 'librtlsdr.dll'
+    run = _installer(tmp_path, other)
+    other.parent.mkdir(parents=True)
+    other.write_bytes(b'old dll scanner-v8')
+    code, out = run()
+    assert 'not in this Python' in out, out
+    assert other.read_bytes() == b'old dll scanner-v8' and len(list(other.parent.iterdir())) == 1
+    assert code == 1 and 'no place to install' in out, out             # Linux: no default place
+
+
+def test_inside_prefix_rule():
+    spec = importlib.util.spec_from_file_location('install_dll_v10', os.path.join(V10, 'install_dll.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    root = os.path.abspath(os.sep + 'env')
+    assert m.inside(os.path.join(root, 'Scripts', 'rtlsdr.dll'), root)
+    assert not m.inside(os.path.join(root + '-other', 'rtlsdr.dll'), root)
+    assert not m.inside(os.path.join(os.path.dirname(root), 'Python37', 'Scripts', 'librtlsdr.dll'), root)

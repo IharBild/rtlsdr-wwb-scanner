@@ -175,7 +175,7 @@ def _driver_sources():
 @pytest.mark.parametrize('name', sorted(MOCKS))
 def test_driver_on_the_model_of_each_dongle(tmp_path, name):
     d, l = _driver_sources()
-    src = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v7', 'source', 'model', 'mock_libusb.c')
+    src = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source', 'model', 'mock_libusb.c')
     with io.open(src, encoding='utf-8') as fh:
         code = fh.read()
     for old, new in MOCKS[name]:

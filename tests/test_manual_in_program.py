@@ -123,3 +123,42 @@ def test_html_of_a_manual_keeps_tables_and_links_readable():
     assert '<table' in dark and 'href="https://zadig.akeo.ie/"' in dark
     assert 'color:#0000ff' not in dark and 'color:#5db0ff' in dark
     assert 'color:#0b57d0' in light and 'color:#5db0ff' not in light
+
+
+# ------------------------------------------------------------- Help > About (30.12.2026, GPL v2)
+
+_ABOUT = _WINDOW + r'''
+lang = named('language')[0]
+about = named('aboutDialog')[0]
+assert not about.property('visible')
+ui_main.set_app_version(app, '9.8.7')
+about.metaObject().invokeMethod(about, 'open')
+pump(0.5)
+assert about.property('visible')
+text = lambda name: str(named(name)[0].property('text'))
+assert '9.8' in text('aboutVersion'), text('aboutVersion')
+assert 'Matthew Reid' in text('aboutAuthors') and 'IharBild' in text('aboutAuthors')
+assert 'version 2' in text('aboutLicence') and 'no warranty' in text('aboutLicence')
+assert 'github.com/IharBild/' in text('aboutSource') and 'github.com/nocarryr/' in text('aboutOriginal')
+lang.select('rus')
+pump(0.3)
+assert 'Гарантий нет' in text('aboutLicence')
+print('child ok', flush=True)
+'''
+
+
+def test_the_window_says_whose_program_it_is_and_under_which_licence(tmpdir):
+    _child(_ABOUT, tmpdir)
+
+
+def test_files_of_the_original_program_say_that_they_were_changed():
+    """GPL v2, section 2 a: "prominent notices stating that you changed the files and the date of any change"."""
+    for name in ('wwb_scanner/scanner/main.py', 'wwb_scanner/scan_objects/spectrum.py', 'wwb_scanner/ui/pyside/graph.py',
+                 'wwb_scanner/ui/pyside/qml/main.qml', 'wwb_scanner/ui/pyside/qml/Graph.qml', 'setup.py'):
+        path = os.path.join(ROOT, *name.split('/'))
+        if not os.path.exists(path):        # qa-kit
+            continue
+        with open(path, encoding='utf-8') as f:
+            first, second = f.readline(), f.readline()
+        assert re.search(r'Matthew Reid\. Changed since 2026-\d\d-\d\d by IharBild', first), name
+        assert second.strip().endswith('SPDX-License-Identifier: GPL-2.0-only'), name

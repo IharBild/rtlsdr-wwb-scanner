@@ -58,6 +58,6 @@ Tests need no dongle (`tests/sim.py`). Without a display set
 
 ## Do not read
 
-- `drivers/*/x64`, `drivers/*/x86`: built DLLs and programs.
+- `drivers/*/x64`: built DLLs and programs.
 - `tests/reference/*.sdb3`, `tools/manifest_*.json`: data, read by the tests.
 - Scan data, logs and calibration files: summarise them with a short script.

@@ -50,13 +50,13 @@ if [ ! -f drv/.patched ]; then
 	rm -rf drv
 	git clone -q https://github.com/rtlsdrblog/rtl-sdr-blog drv
 	git -C drv checkout -q aed0ea19f3a273370a13c9009b96313c75d54c7b
-	git -C drv am -q --committer-date-is-author-date "$HERE"/drivers/rtlsdr-scanner-v7/source/patches/*.patch
+	git -C drv am -q --committer-date-is-author-date "$HERE"/drivers/rtlsdr-scanner-v8/source/patches/*.patch
 	touch drv/.patched
 fi
 [ -d libusb-src ] || git clone -q --depth 1 --branch v1.0.29 https://github.com/libusb/libusb libusb-src
 
 mkdir -p /tmp/mocklib
-MODEL="$HERE/drivers/rtlsdr-scanner-v7/source/model"
+MODEL="$HERE/drivers/rtlsdr-scanner-v8/source/model"
 if [ ! -f /tmp/mocklib/librtlsdr.so ] || [ "$MODEL/mock_libusb.c" -nt /tmp/mocklib/librtlsdr.so ]; then
 	gcc -O1 -shared -fPIC -o /tmp/mocklib/librtlsdr.so \
 		-I drv/include -I drv/src -I libusb-src/libusb \
