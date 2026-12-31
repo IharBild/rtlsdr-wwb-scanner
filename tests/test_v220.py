@@ -206,20 +206,20 @@ def test_history_none_saves_nothing(monkeypatch, tmpdir):
 
 
 def test_core_imports_without_librtlsdr():
-    """pyrtlsdr fails to import when its library is missing: the scanner
+    """Without the dongle library: the scanner
     core, the files and the history must still work (tools, web server)."""
     rc, out = _run("""
         import sys
         class Block:
             def find_spec(self, name, path=None, target=None):
-                if name == 'rtlsdr' or name.startswith('rtlsdr.'):
+                if name == 'wwb_scanner.receivers.librtlsdr':
                     raise ImportError('no librtlsdr here')
         sys.meta_path.insert(0, Block())
         import wwb_scanner.scanner, wwb_scanner.scan_objects, wwb_scanner.file_handlers
         from wwb_scanner.utils import dbstore
         from wwb_scanner.scanner import main
         main.Scanner(config={})
-        print('OK', 'rtlsdr' in sys.modules, 'tinydb' in sys.modules, 'jsonfactory' in sys.modules,
+        print('OK', 'wwb_scanner.receivers.librtlsdr' in sys.modules, 'tinydb' in sys.modules, 'jsonfactory' in sys.modules,
               'matplotlib' in sys.modules)
     """)
     assert rc == 0 and 'OK False False False False' in out, out

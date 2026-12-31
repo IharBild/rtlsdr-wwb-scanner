@@ -96,13 +96,13 @@ class Dongle(object):
             self.sdr = self.sim.FakeRtlSdr(air=self.air, gain_affects=True,
                                            gain_error=self.sim.vhf_gain_error)
             # V21.3: never hand the simulated dongle to a real rtlsdr library.
-            # pyrtlsdr 0.4+ finds librtlsdr where 0.3 did not, and its I2C
+            # The library can be loadable here, and its I2C
             # counter read the fake device pointer: a crash at the end of a
             # simulated survey (Linux; Windows turns it into an exception).
             from wwb_scanner import scan_dll
             scan_dll._cache['lib'] = None
         else:
-            from rtlsdr import RtlSdr
+            from wwb_scanner.receivers.librtlsdr import RtlSdr
             self.sdr = RtlSdr()
         self.sdr.sample_rate = FS
         return self.sdr
@@ -371,13 +371,6 @@ def analyze(paths, out=None):
             print('No gain_survey_ant_* and gain_survey_noant_* next to this script')
             return 2
     print('antenna:    %s\nno antenna: %s' % (ant, noant))
-    try:
-        import rtlsdr  # noqa: F401
-    except Exception:           # the analysis needs no dongle and no DLL
-        import types
-        stub = types.ModuleType('rtlsdr')
-        stub.RtlSdr = object
-        sys.modules['rtlsdr'] = stub
     from wwb_scanner.scanner import gain_profile
     prof = gain_profile.build_profile(ant, noant)
     if not prof['bands']:

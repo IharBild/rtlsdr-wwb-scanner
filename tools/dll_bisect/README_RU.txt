@@ -42,4 +42,4 @@ dll_ab_test.py        вспомогательный (тот же, что в п�
 mk.sh <исходники драйвера> <папка> <метка> [-DSV4_NO_REPCACHE] [-DSV4_NO_SKIP]
 Переключатели SV4_NO_* добавлены в копию исходников scanner-v4 только для
 этого теста (shadow_equal() всегда false / кэш repeater выключен).
-dll_ab_test.py лежит в drivers/rtlsdr-scanner-v4/.
+dll_ab_test.py лежит рядом; сами сборки v4-v7 и v9 есть в архиве тега v23.6.

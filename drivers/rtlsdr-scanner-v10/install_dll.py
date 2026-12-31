@@ -1,19 +1,18 @@
 # -*- coding: utf-8 -*-
 """Установка rtlsdr.dll scanner-v10 (v8 плюс защита bias tee и счёт неудачных записей регистров)
-для pyrtlsdr 0.3 (Python 3.7) и 0.4-0.5 (Python 3.10+).
+для программы WWB Scanner.
 
     python install_dll.py            установить (сканер должен быть закрыт)
     python install_dll.py where      только показать, какая DLL загружается
     python install_dll.py rollback   вернуть предыдущую DLL из резервной копии
 
-Если pyrtlsdr уже загружает какую-то DLL из этого Python (его папки), она
+Если программа уже загружает какую-то DLL из этого Python (его папки), она
 заменяется, копия кладётся рядом: <имя>.before-v10 (не перезаписывается).
 DLL из другого Python (например, librtlsdr.dll Python 3.7, найденная через
 PATH) не трогается: v10 ставится в это окружение (V21.3.1).
-Если не загружает ничего (новое окружение) или загружает старую, без
-функций, которые нужны pyrtlsdr 0.4+, DLL ставится как
-<окружение>\\Scripts\\rtlsdr.dll; программа (V21.3+) добавляет эту папку
-в поиск DLL сама.
+Если не загружает ничего (новое окружение), DLL ставится как
+<окружение>\\Scripts\\rtlsdr.dll; программа ищет её там сама.
+30.12.2026: программа обходится без пакета pyrtlsdr, скрипт тоже.
 Python 3.3+, только 64-битный Windows Python (DLL из папки x64).
 """
 from __future__ import print_function
@@ -30,24 +29,12 @@ NEW = os.path.join(HERE, 'x64', 'rtlsdr.dll')
 TAG = 'scanner-v10'
 SUFFIX = '.before-v10'
 
-# the same search as wwb_scanner/dllpath.py (V21.3), then pyrtlsdr
+# asked of the program itself: the library it loads (wwb_scanner/receivers/librtlsdr.py)
 PROBE = r'''
-import ctypes, os, sys
-if sys.platform == 'win32' and hasattr(os, 'add_dll_directory'):
-    for d in (os.path.join(sys.prefix, 'Scripts'), sys.prefix):
-        if any(os.path.isfile(os.path.join(d, n)) for n in ('rtlsdr.dll', 'librtlsdr.dll')):
-            _h = os.add_dll_directory(d)
-            break
-from rtlsdr.librtlsdr import librtlsdr as lib   # rtlsdr.librtlsdr in the package is the DLL itself
-path = ''
-if sys.platform == 'win32':
-    buf = ctypes.create_unicode_buffer(32768)
-    k = ctypes.windll.kernel32
-    k.GetModuleFileNameW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint32]
-    if k.GetModuleFileNameW(ctypes.c_void_p(lib._handle), buf, 32768):
-        path = buf.value
-else:
-    path = getattr(lib, '_name', '')
+import ctypes
+from wwb_scanner.receivers.librtlsdr import load, loaded_path
+lib = load()
+path = loaded_path(lib)
 info = 'stock (no build info)'
 if hasattr(lib, 'rtlsdr_get_build_info'):
     lib.rtlsdr_get_build_info.restype = ctypes.c_char_p
@@ -58,7 +45,7 @@ print('INFO=' + info)
 
 
 def probe():
-    """Ask a fresh Python which DLL pyrtlsdr loads (this process must not
+    """Ask a fresh Python which DLL the program loads (this process must not
     load it: Windows does not let a loaded DLL be replaced).
     Returns (path, build info, output)."""
     r = subprocess.run([sys.executable, '-c', PROBE], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -78,7 +65,7 @@ def sha(p):
 
 
 def default_target():
-    """Where the DLL goes when pyrtlsdr loads none: Scripts of this Python."""
+    """Where the DLL goes when the program loads none: Scripts of this Python."""
     if sys.platform != 'win32':
         return None
     return os.path.join(sys.prefix, 'Scripts', 'rtlsdr.dll')
@@ -92,12 +79,10 @@ def inside(path, prefix=None):
 
 
 def why(out):
-    if "rtlsdr_set_dithering" in out or "rtlsdr_set_gpio" in out:
-        return ('pyrtlsdr found a DLL without the functions pyrtlsdr 0.4+ needs '
-                '(an older scanner build or the stock 2023 DLL)')
-    if 'No module named' in out and 'rtlsdr' in out:
-        return 'pyrtlsdr is not installed in this Python: python -m pip install pyrtlsdr'
-    return 'pyrtlsdr could not load a DLL'
+    if 'No module named' in out:
+        return ('WWB Scanner of 30.12.2026 or newer is not installed in this Python (install the program '
+                'first, see README.md)')
+    return 'the program found no DLL it can use'
 
 
 def copy(src, dst):
@@ -115,7 +100,7 @@ def main():
     print('Python %s, %d-bit, %s' % (sys.version.split()[0], struct.calcsize('P') * 8, sys.prefix))
     path, info, out = probe()
     if path:
-        print('pyrtlsdr loads: %s\nbuild: %s' % (path, info))
+        print('the program loads: %s\nbuild: %s' % (path, info))
     else:
         print('%s:\n%s' % (why(out), out.strip().splitlines()[-1] if out.strip() else ''))
     own = bool(path) and inside(path)
@@ -145,7 +130,7 @@ def main():
         print('%s is already installed (%s)' % (TAG, sha(path)))
         return 0
     if not target:
-        print('no place to install to: pyrtlsdr loads no DLL and this is not Windows')
+        print('no place to install to: the program loads no DLL and this is not Windows')
         return 1
     if not own:
         print('installing as %s' % target)
@@ -166,7 +151,7 @@ def main():
     if ok:
         print('OK - %s installed' % TAG)
     elif path2 and os.path.normcase(path2) != os.path.normcase(target):
-        print('NOT OK - pyrtlsdr loads another DLL first (%s). Rename or remove it, or run '
+        print('NOT OK - the program loads another DLL first (%s). Rename or remove it, or run '
               '"python install_dll.py" again after that.' % path2)
     else:
         print('NOT OK - run "python install_dll.py rollback"')

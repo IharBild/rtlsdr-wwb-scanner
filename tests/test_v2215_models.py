@@ -1,6 +1,5 @@
 """V22.15: RTL-SDR Blog V3 / V4 / V4L - the model is recognised, calibrations
 of two models never mix, and what a model can not measure is said."""
-import importlib.metadata
 import io
 import json
 import os
@@ -175,12 +174,8 @@ def _driver_sources():
 @pytest.mark.skipif(_driver_sources() is None, reason='set DRV_V7_SRC and LIBUSB_SRC, needs gcc')
 @pytest.mark.parametrize('name', sorted(MOCKS))
 def test_driver_on_the_model_of_each_dongle(tmp_path, name):
-    try:                 # conftest puts a stub in sys.modules without a library
-        importlib.metadata.version('pyrtlsdr')
-    except importlib.metadata.PackageNotFoundError:
-        pytest.skip('pyrtlsdr is not installed')
     d, l = _driver_sources()
-    src = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v7', 'source', 'model', 'mock_libusb.c')
+    src = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source', 'model', 'mock_libusb.c')
     with io.open(src, encoding='utf-8') as fh:
         code = fh.read()
     for old, new in MOCKS[name]:

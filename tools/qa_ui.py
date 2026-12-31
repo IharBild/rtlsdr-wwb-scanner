@@ -32,7 +32,7 @@ def _ui_air():
 
 
 class UIFakeRtlSdr(sim.FakeRtlSdr):
-    """pyrtlsdr RtlSdr as the window uses it (device list, tuner type)."""
+    """RtlSdr as the window uses it (device list, tuner type)."""
     gain_values = sim.R828D_GAINS
     air = None
     extra_kw = {}               # V20.5 (U25): e.g. gain_affects
@@ -58,13 +58,13 @@ class UIFakeRtlSdr(sim.FakeRtlSdr):
         return 6
 
 
-# QA_UI_REAL=1: the real dongle through the installed pyrtlsdr (system test
+# QA_UI_REAL=1: the real dongle through the installed library (system test
 # on the user's PC); otherwise the simulator
 REAL = os.environ.get('QA_UI_REAL') == '1'
 if not REAL:
-    fake_mod = types.ModuleType('rtlsdr')
+    fake_mod = types.ModuleType('wwb_scanner.receivers.librtlsdr')
     fake_mod.RtlSdr = UIFakeRtlSdr
-    sys.modules['rtlsdr'] = fake_mod
+    sys.modules['wwb_scanner.receivers.librtlsdr'] = fake_mod
 
 # V22.0: everything the window writes (history, logs, settings.ini) goes
 # into the temporary folder, also on Windows (where HOME is not the home)
@@ -227,9 +227,8 @@ def main():
     check('U3', gaps.max() < 5.0, 'longest GUI freeze %.2f s (99th pct %.3f s), >0.5 s freezes: %d'
           % (gaps.max(), np.percentile(gaps, 99), (gaps > 0.5).sum()))
     pump(app, 2.0)
-    qt.load_charts()
     gds = find(win, lambda o: isinstance(o, ui_graph.SpectrumGraphData))
-    counts = [g._series.count() for g in gds if getattr(g, '_series', None) is not None and hasattr(g._series, 'count')]
+    counts = [g._series.count for g in gds if g._series is not None]
     # the line has about one point per pixel of the plot (at least VIEW_MIN_POINTS), never more than
     # the old limit; the scan itself keeps every point (npts)
     chart_items = find(win, lambda o: o.metaObject().indexOfProperty('plotArea') >= 0)
@@ -237,11 +236,12 @@ def main():
     want = max(px, ui_graph.VIEW_MIN_POINTS)
     check('U7', bool(counts) and 0.5 * min(want, npts) <= max(counts) <= min(1.3 * want, ui_graph.MAX_GRAPH_POINTS + 1),
           'chart series points %s (plot %d px, scan %d points)' % (counts, px, npts))
-    # U8: no series animation (with replace() it redrew the line from the left on every update)
-    charts = find(win, lambda o: o.metaObject().indexOfProperty('animationOptions') >= 0)
-    # V21.4: through QML - PySide6 has no converter for the enum property
-    anim = [int(_qml_eval(c, 'animationOptions + 0')) for c in charts]
-    check('U8', bool(anim) and not any(anim), 'chart animationOptions %s (0 = none)' % anim)
+    # U8: the curves of the visible scans are painted: an image with pixels of the line's colour
+    from wwb_scanner.ui.pyside import plot_item
+    painted = [plot_item._images.get(g._series._id) for g in gds if g._series is not None and g._series.count > 1]
+    good = [im is not None and im.width() > 10 and im.height() > 10 for im in painted]
+    check('U8', bool(good) and all(good), 'curves painted: %s' % [
+        '%dx%d' % (im.width(), im.height()) if im is not None else None for im in painted])
     shot = os.environ.get('QA_SHOT')
     if shot:
         img = win.grabWindow()
@@ -339,11 +339,10 @@ def main():
         t0 = time.time()
         try:
             g = ui_graph.SpectrumGraphData()
-            g.model = ui_graph.GraphTableModel()
             g.load_from_file(QtCore.QUrl.fromLocalFile(att))
             pump(app, 0.5)
-            check('U4', True, 'load 69 401-point CSV into a graph model: %.1f s, model %d columns'
-                  % (time.time() - t0, g.model.columnCount(None)))
+            check('U4', True, 'load 69 401-point CSV: %.1f s, %d points'
+                  % (time.time() - t0, g.xy_data.size))
         except Exception as exc:
             check('U4', False, 'load CSV failed: %r' % (exc,))
     # second scan right after the first (Start again)
@@ -990,7 +989,8 @@ def v210_checks(app, win):
                   % (bool(gr), readout is not None, tip is not None))
             return
         axis = gr[0].property('levelAxis')
-        title = str(axis.property('titleText'))
+        plot = [o for o in gr[0].findChildren(QtCore.QObject) if o.metaObject().indexOfProperty('titleY') >= 0]
+        title = str(plot[0].property('titleY')) if plot else None
         fmt_wide = str(axis.property('labelFormat'))
         keep = (float(axis.property('min')), float(axis.property('max')))
         axis.setProperty('min', -99.5)

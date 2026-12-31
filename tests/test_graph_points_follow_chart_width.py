@@ -1,6 +1,6 @@
 """The chart draws about one point per pixel of its width, not 15 000 per line.
 
-QtCharts strokes every line on the CPU, with antialiasing (kept on). On a 4K
+Every line is painted on the CPU, with antialiasing (kept on). With Qt Charts, on a 4K
 screen at 200 % a few lines of 15 000 points made every frame take over a
 second. Only what is drawn changes: the scan data, the export and the history
 keep all points, the strongest point of each group is drawn (peaks stay), and
@@ -19,19 +19,12 @@ def g():
     return graph
 
 
-class FakeModel:
-    bulk_series = None
-
-    def set_from_graph_dtype(self, pts):
-        raise AssertionError('the points must go straight to the series')
-
-
 class FakeSeries:
     def __init__(self):
         self.points = []
 
     def replace(self, pts):
-        self.points = [(p.x(), p.y()) for p in pts]
+        self.points = list(zip(pts['x'].tolist(), pts['y'].tolist()))
 
 
 def _graph(g, n, step=0.025, planned_span=None):
@@ -45,12 +38,10 @@ def _graph(g, n, step=0.025, planned_span=None):
     gd._decim_k = g.group_size_for(n)
     gd._decim_checked = True
     gd._series = FakeSeries()
-    gd._mapper_detached = True
     return gd
 
 
 def _drawn(gd):
-    gd._model = FakeModel()                      # _set_series_from_data returns early without a model
     gd._set_series_from_data()
     return gd._series.points
 

@@ -1,14 +1,14 @@
 """V22.3: receivers (audit 16.11.2026, item 8).
 
 The scanner core talks to a receiver only through the ``Receiver``
-interface below; before V22.3 it called pyrtlsdr's RtlSdr object directly
+interface below; before V22.3 it called the RtlSdr object directly
 in 27 places of four modules. A second RTL-SDR, another kind of receiver
 (SoapySDR: Airspy, SDRplay) or a receiver in another process (so that a USB
 call that never returns can be ended) is then one more class here.
 
 Units: frequencies in Hz, gain in ``gain_unit`` (dB, or the index of a
 gain table), samples as complex numbers with full scale of the ADC at +-1.0. A method that fails raises; ``is_open`` tells whether the device
-can still be used after an error (pyrtlsdr closes it after any library
+can still be used after an error (RtlSdr closes it after any library
 error).
 """
 
@@ -78,7 +78,7 @@ class Receiver(object):
 
 def as_receiver(dev):
     """``dev`` as a Receiver: a Receiver is returned as it is; anything else
-    is taken for a pyrtlsdr RtlSdr (or an object with its methods, like the
+    is taken for an RtlSdr (or an object with its methods, like the
     dongle simulator of the tests)."""
     if dev is None or isinstance(dev, Receiver):
         return dev

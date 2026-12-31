@@ -1,8 +1,8 @@
 """V23 stage 9: the dongle library on Linux and macOS.
 
 - wwb_scanner.dllpath: a library built from our sources into
-  <environment>/lib/rtlsdr-scanner is the one pyrtlsdr loads; without it
-  nothing changes (pyrtlsdr searches the system as before).
+  <environment>/lib/rtlsdr-scanner is the one the program loads; without it
+  the system is searched (receivers/librtlsdr.py).
 - drivers/rtlsdr-scanner-v8/CMakeLists.txt builds that library from the same
   sources as the Windows DLL.
 """
@@ -17,6 +17,7 @@ import sys
 import pytest
 
 from wwb_scanner import dllpath
+from wwb_scanner.receivers import librtlsdr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -41,11 +42,9 @@ def no_system_dialogs():
 
 @pytest.fixture
 def unix(monkeypatch, tmpdir):
-    """prepare(platform) in an environment at tmpdir, pyrtlsdr not imported yet."""
+    """prepare(platform) in an environment at tmpdir."""
     monkeypatch.setattr(dllpath.sys, 'prefix', str(tmpdir))
-    for name in ('rtlsdr.librtlsdr', 'pyrtlsdrlib'):
-        monkeypatch.setitem(sys.modules, name, None)      # remembered for the undo
-        monkeypatch.delitem(sys.modules, name)
+    monkeypatch.setattr(librtlsdr, '_library', None)
 
     def prepare(platform):
         monkeypatch.setattr(dllpath.sys, 'platform', platform)
@@ -62,36 +61,35 @@ def _driver(tmpdir, name):
 @pytest.mark.parametrize('platform,name', UNIX)
 def test_without_our_library_nothing_changes(unix, platform, name):
     assert unix(platform) is None
-    assert 'pyrtlsdrlib' not in sys.modules
+    assert dllpath.own_libraries() == []
 
 
 @pytest.mark.parametrize('platform,name', UNIX)
-def test_our_library_is_offered_to_pyrtlsdr_first(unix, monkeypatch, tmpdir, platform, name):
+def test_our_library_is_loaded_first(unix, monkeypatch, tmpdir, platform, name):
     folder = _driver(tmpdir, name)
     asked = []
-    monkeypatch.setattr(dllpath.ctypes, 'CDLL', lambda path: asked.append(path) or 'loaded')
+    monkeypatch.setattr(librtlsdr.ctypes, 'CDLL', lambda path: asked.append(path) or 'loaded')
+    monkeypatch.setattr(librtlsdr, '_declare', lambda lib: lib)
     assert unix(platform) == str(folder)
-    assert asked == []                                    # loaded only when pyrtlsdr asks
-    assert sys.modules['pyrtlsdrlib'].load_librtlsdr() == 'loaded'
+    assert asked == []                                    # loaded only when a dongle is asked for
+    assert librtlsdr.load() == 'loaded'
     assert asked == [str(folder.join(name))]
 
 
 def test_a_broken_library_leaves_the_system_search(unix, tmpdir, caplog):
-    _driver(tmpdir, 'librtlsdr.so')                       # real CDLL, not a library
+    own = str(_driver(tmpdir, 'librtlsdr.so').join('librtlsdr.so'))        # real CDLL, not a library
     unix('linux')
-    assert sys.modules['pyrtlsdrlib'].load_librtlsdr() is None
+    assert librtlsdr.candidates()[0] == own and len(librtlsdr.candidates()) > 1
+    try:
+        assert librtlsdr.loaded_path() != own             # a computer with a librtlsdr of the system
+    except OSError:
+        pass
     assert 'rtlsdr-scanner' in caplog.text
 
 
 def test_the_name_must_fit_the_system(unix, tmpdir):
     _driver(tmpdir, 'librtlsdr.so')
-    assert unix('darwin') is None and 'pyrtlsdrlib' not in sys.modules
-
-
-def test_too_late_after_pyrtlsdr_was_imported(unix, monkeypatch, tmpdir):
-    _driver(tmpdir, 'librtlsdr.so')
-    monkeypatch.setitem(sys.modules, 'rtlsdr.librtlsdr', object())
-    assert unix('linux') is None and 'pyrtlsdrlib' not in sys.modules
+    assert unix('darwin') is None and dllpath.own_libraries() == []
 
 
 # ------------------------------------------------------------- the CMake build
@@ -114,11 +112,11 @@ def test_cmake_builds_the_sources_of_the_windows_dll():
     assert 'lib/rtlsdr-scanner' in cmake          # where dllpath looks
 
 
-# ------------------------------------------- a built library, real pyrtlsdr
+# ------------------------------------------- a built library, loaded
 
 @pytest.mark.skipif(not os.environ.get('WWB_DRIVER_LIB') or not shutil.which(sys.executable),
                     reason='set WWB_DRIVER_LIB to the library built with CMake')
-def test_real_pyrtlsdr_loads_the_built_library(tmpdir):
+def test_the_program_loads_the_built_library(tmpdir):
     built = os.environ['WWB_DRIVER_LIB']
     name = 'librtlsdr.dylib' if sys.platform == 'darwin' else 'librtlsdr.so'
     folder = tmpdir.ensure('lib', 'rtlsdr-scanner', dir=True)
@@ -127,10 +125,11 @@ def test_real_pyrtlsdr_loads_the_built_library(tmpdir):
 import ctypes, json, sys
 sys.prefix = sys.argv[1]
 import wwb_scanner                    # dllpath.prepare()
-from rtlsdr.librtlsdr import librtlsdr
+from wwb_scanner.receivers.librtlsdr import load, loaded_path
+librtlsdr = load()
 info = librtlsdr.rtlsdr_get_build_info
 info.restype = ctypes.c_char_p
-print('RESULT ' + json.dumps({'lib': librtlsdr._name, 'info': info().decode('ascii'),
+print('RESULT ' + json.dumps({'lib': loaded_path(), 'info': info().decode('ascii'),
                               'devices': librtlsdr.rtlsdr_get_device_count()}))
 '''
     env = {k: v for k, v in os.environ.items()

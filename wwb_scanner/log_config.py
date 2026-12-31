@@ -1,3 +1,5 @@
+# Copyright (c) 2019 Matthew Reid. Changed since 2026-11-08 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 """Logging of the program.
 
 V22.0: one log file, ``logs/wwb_scanner.log`` in the data folder

@@ -253,19 +253,16 @@ def _isolated(code, timeout=180):
             import wwb_scanner.ui.pyside.qt  # V21.4: PySide2 or PySide6
         except ImportError:
             print('NO_PYSIDE2'); raise SystemExit(0)
-        try:
-            import rtlsdr
-        except Exception:
-            m = types.ModuleType('rtlsdr')
-            class RtlSdr(object):
-                def __init__(self, *a, **k):
-                    raise IOError('No devices found')
-                @staticmethod
-                def get_device_serial_addresses():
-                    return []
-            m.RtlSdr = RtlSdr
-            m.RtlSdrTcpClient = None
-            sys.modules['rtlsdr'] = m
+        m = types.ModuleType('wwb_scanner.receivers.librtlsdr')
+        class RtlSdr(object):
+            def __init__(self, *a, **k):
+                raise IOError('No devices found')
+            @staticmethod
+            def get_device_serial_addresses():
+                return []
+        m.RtlSdr = RtlSdr
+        m.RtlSdrTcpClient = None
+        sys.modules['wwb_scanner.receivers.librtlsdr'] = m
     ''')
     r = subprocess.run([sys.executable, '-c', prelude + textwrap.dedent(code)], env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)

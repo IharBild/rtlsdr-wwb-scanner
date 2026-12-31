@@ -1,6 +1,6 @@
-"""V22.3: RTL-SDR (RTL-SDR Blog V4 and others) through pyrtlsdr and our DLL.
+"""V22.3: RTL-SDR (RTL-SDR Blog V4 and others) through librtlsdr.py and our DLL.
 
-pyrtlsdr lists gains in tenths of a dB (get_gains) and takes and gives the
+RtlSdr lists gains in tenths of a dB (get_gains) and takes and gives the
 gain in dB (the ``gain`` property). Our DLL (scanner-v4 and newer) adds the
 PLL lock check and the I2C counters (wwb_scanner/scan_dll).
 
@@ -32,7 +32,7 @@ def if_bandwidth_for(sample_rate):
 
 def set_if_bandwidth(dev, sample_rate=None):
     """Set the IF filter of ``dev`` for its sample rate; False when the
-    library can not (old pyrtlsdr / DLL)."""
+    library can not (an old DLL)."""
     fn = getattr(dev, 'set_bandwidth', None)
     if fn is None:
         return False

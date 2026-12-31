@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2019 Matthew Reid. Changed since 2026-11-06 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import base64
 import io
 import json
@@ -34,7 +36,7 @@ def obj_hook(d):
             return d
     return d
 
-## From http://stackoverflow.com/questions/27909658/
+## Arrays inside the JSON of the scan database.
 ##
 ## V17.1 (security): arrays used to be stored as a pickle and read back with
 ## pickle.loads, so a planted database file could run any code. Now:
@@ -70,28 +72,28 @@ def safe_array_loads(data):
     return _SafeUnpickler(io.BytesIO(data), encoding='bytes').load()
 
 
+def _npy_loads(data):
+    buf = io.BytesIO(data)
+    check_npy_header(buf, 'stored array')        # V22.9 (audit P3-05)
+    return np.load(buf, allow_pickle=False)
+
+
 @register
 class NumpyEncoder(object):
+    """An array becomes an object with one key; the key says how the base64 text is to be read."""
+    readers = {'__npy__': _npy_loads, '__ndarray__': safe_array_loads}
+
     def encode(self, obj):
-        if isinstance(obj, np.ndarray):
-            if obj.dtype.hasobject:
-                return None          # not storable without pickle
-            buf = io.BytesIO()
-            np.save(buf, obj, allow_pickle=False)
-            data_b64 = base64.b64encode(buf.getvalue())
-            if isinstance(data_b64, bytes):
-                data_b64 = data_b64.decode('UTF-8')
-            return dict(__npy__=data_b64)
-        return None
+        if not isinstance(obj, np.ndarray) or obj.dtype.hasobject:      # objects: not storable without pickle
+            return None
+        buf = io.BytesIO()
+        np.save(buf, obj, allow_pickle=False)
+        return {'__npy__': base64.b64encode(buf.getvalue()).decode('ascii')}
+
     def decode(self, d):
-        if '__npy__' in d:
-            data = base64.b64decode(d['__npy__'])
-            buf = io.BytesIO(data)
-            check_npy_header(buf, 'stored array')        # V22.9 (audit P3-05)
-            return np.load(buf, allow_pickle=False)
-        if '__ndarray__' in d:
-            data = base64.b64decode(d['__ndarray__'])
-            return safe_array_loads(data)
+        for key, read in self.readers.items():
+            if key in d:
+                return read(base64.b64decode(d[key]))
         return d
 
 # V22.9 (external audit P3-05): an .npy header can claim any shape; np.load

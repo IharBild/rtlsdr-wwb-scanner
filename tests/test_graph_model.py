@@ -1,4 +1,4 @@
-"""GraphTableModel update logic, with a minimal fake of PySide6 (V22.0; was PySide2)."""
+"""The points of the graph and the names of exported files, with a minimal fake of PySide6 (V22.0; was PySide2)."""
 import sys
 import types
 import numpy as np
@@ -12,24 +12,12 @@ def _install_fake_pyside(put):
         def connect(self, *a): pass
     class Base(object):
         def __init__(self, *a, **k): pass
-    class Model(Base):
-        dataChanged = None
-        def __init__(self, *a):
-            self.log = []
-            self.dataChanged = Sig()
-        def index(self, r, c): return (r, c)
-        def beginInsertColumns(self, parent, a, b): self.log.append(('ins', a, b))
-        def endInsertColumns(self): pass
-        def beginRemoveColumns(self, parent, a, b): self.log.append(('rem', a, b))
-        def endRemoveColumns(self): pass
     mods = {}
     for name in ('PySide6', 'PySide6.QtCore', 'PySide6.QtQml', 'PySide6.QtQuick',
-                 'PySide6.QtGui', 'PySide6.QtCharts', 'PySide6.QtWidgets'):   # V21.4: qt.py
+                 'PySide6.QtGui', 'PySide6.QtWidgets'):   # V21.4: qt.py
         mods[name] = types.ModuleType(name)
         mods[name].__getattr__ = lambda attr, _B=Base: _B
     qc = mods['PySide6.QtCore']
-    qc.QAbstractTableModel = Model
-    qc.QModelIndex = lambda: None
     qc.QPointF = Base
     qc.QObject = Base
     qc.Qt = types.SimpleNamespace()
@@ -38,13 +26,12 @@ def _install_fake_pyside(put):
     qc.Slot = lambda *a, **k: (lambda f: f)
     qc.Property = lambda *a, **k: property(a[1], a[2] if len(a) > 2 else None)
     mods['PySide6.QtQuick'].QQuickItem = Base
-    mods['PySide6.QtCharts'].QtCharts = Base
     mods['PySide6.QtGui'].QColor = Base
     qc.Signal = Sig
     for n, m in mods.items():
         put(n, m)
     mods['PySide6'].QtCore = qc
-    for sub in ('QtQml', 'QtQuick', 'QtGui', 'QtCharts', 'QtWidgets'):
+    for sub in ('QtQml', 'QtQuick', 'QtGui', 'QtWidgets'):
         setattr(mods['PySide6'], sub, mods['PySide6.' + sub])
     pk = types.ModuleType('pkg_resources')
     pk.resource_filename = lambda *a: ''
@@ -58,7 +45,7 @@ def _install_fake_pyside(put):
 
 @pytest.fixture
 def model():
-    """graph.py under the fake Qt (it records the model calls).
+    """graph.py under the fake Qt .
     V21.4: only for this test - the real Qt modules and the scanner UI modules
     are put back afterwards, so later tests in the same run see the real Qt or
     none (the fake used to stay in sys.modules for the rest of the run)."""
@@ -79,7 +66,7 @@ def model():
         delattr(pkg, a)
     from wwb_scanner.ui.pyside import graph
     try:
-        yield graph.GraphTableModel(), graph
+        yield None, graph
     finally:
         for k in list(sys.modules):
             if k in added or k == 'PySide6' or k.startswith('PySide6.') or k.startswith(names[2]):
@@ -97,44 +84,6 @@ def arr(graph, n, start=0.0, level=-90.):
     a['x'] = start + np.arange(n) * 0.025
     a['y'] = level
     return a
-
-
-def test_growth_only_inserts_new_columns(model):
-    m, g = model
-    m.set_from_graph_dtype(arr(g, 100))
-    m.log.clear()
-    m.set_from_graph_dtype(arr(g, 130))
-    assert m.log == [('ins', 100, 129)]
-
-
-def test_small_change_emits_one_data_changed(model):
-    m, g = model
-    m.set_from_graph_dtype(arr(g, 5000))
-    m.log.clear()
-    a = arr(g, 5000)
-    a['y'][4000:4010] = -50
-    m.set_from_graph_dtype(a)
-    assert m.log == [] and m.dataChanged.calls[-1] == ((0, 4000), (1, 4009))
-
-
-def test_shrink_rebuilds_with_valid_ranges(model):
-    m, g = model
-    m.set_from_graph_dtype(arr(g, 70000))
-    m.log.clear()
-    m.set_from_graph_dtype(arr(g, 69900, start=2.5))
-    assert m.log == [('rem', 0, 69999), ('ins', 0, 69899)]
-    assert m._data.shape == (2, 69900)
-    assert m._data[0, 0] == pytest.approx(2.5)
-
-
-def test_shift_of_whole_scan_rebuilds_not_per_point(model):
-    m, g = model
-    m.set_from_graph_dtype(arr(g, 70000))
-    m.log.clear()
-    n_emits = len(m.dataChanged.calls)
-    m.set_from_graph_dtype(arr(g, 70000, start=1.0))
-    assert [e[0] for e in m.log] == ['rem', 'ins']
-    assert len(m.dataChanged.calls) == n_emits
 
 
 def test_decimate_keeps_peaks_and_limits_points(model):

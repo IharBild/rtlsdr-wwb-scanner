@@ -53,6 +53,20 @@ CATALOG = {
     'Quick start': 'Швидкий старт',
     'How and what we measure': 'Як і що вимірюємо',
     'Manual': 'Посібник',
+    'About WWB Scanner':
+        'Про програму WWB Scanner',
+    'This is a changed version of the program by Matthew Reid. Changed since November 2026.':
+        'Це змінена версія програми Метью Ріда (Matthew Reid). Змінюється з листопада 2026 року.',
+    'Free software under the GNU General Public License, version 2: you may use, copy, change and sell it under the terms of that license. There is no warranty.':
+        'Вільна програма за ліцензією GNU General Public License версії 2: її можна використовувати, копіювати, змінювати й продавати на умовах цієї ліцензії. Гарантій немає.',
+    'Source code and the text of the license:':
+        'Вихідний код і текст ліцензії:',
+    'The original program:':
+        'Початкова програма:',
+    'The licenses of Qt, Python and the other parts are in the folder licenses of the ready-made program.':
+        'Ліцензії Qt, Python та інших частин лежать у папці licenses готової програми.',
+    'Shure, Wireless Workbench and Sennheiser are trademarks of their owners. This program does not come from them.':
+        "Shure, Wireless Workbench і Sennheiser — торговельні марки своїх власників. Ця програма з ними не пов'язана.",
     '&Language': '&Мова',
     'Bands: your systems and the country': 'Діапазони: ваші системи та країна',
     'Country:': 'Країна:',

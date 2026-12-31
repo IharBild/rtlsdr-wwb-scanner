@@ -1,15 +1,14 @@
+// Copyright (c) 2019-2022 Matthew Reid. Changed since 2026-11-02 by IharBild and contributors, see CHANGELOG.md.
+// SPDX-License-Identifier: GPL-2.0-only
 import QtQuick 2.0
-import QtCharts 2.13
 import GraphUtils 1.0
 
 Item {
     id: root
 
     property var graphParent
-    property var mapper: modelMapper
-    property alias series: modelMapper.series
+    property PlotSeries series
     property alias name: graphData.name
-    property var model: tblModel
     property alias minValue: graphData.minValue
     property alias maxValue: graphData.maxValue
     property alias spectrum: graphData.spectrum
@@ -39,7 +38,7 @@ Item {
     // what is drawn: the scan's own colour (stored with it, never changed here) only
     // when the highlight is off or the user has picked a colour for this scan
     property bool pinnedColor: false
-    property bool removing: false        // set by Graph.removeSpectrum before the line leaves the chart
+    property bool removing: false        // set by Graph.removeSpectrum before the line leaves the plot
     readonly property bool highlight: !!graphParent && graphParent.highlightSelected === true
         && graphParent.selectedHidden !== true
     // V23.6 (UX-6): a line that is not selected keeps its own colour, only weaker, so two of them still differ
@@ -47,20 +46,9 @@ Item {
     readonly property color drawColor: !highlight || pinnedColor ? color
         : selected ? (graphParent.darkUi ? "#38bdf8" : "#00668a")
                    : dimmed(color, graphParent.darkUi)
-    function applyStyle() {
-        // only a real change, and never at the end of a scan that is being removed: a line changed after
-        // it left the chart was drawn once more without a chart (V22.14, the program closed)
-        if (!seriesInitialized || !series || root.removing)
-            return;
-        // 17.12.2026: every line is solid (the dashed comparison trace B cost 0.6-0.9 s a redraw at 200 %)
-        if (series.style !== Qt.SolidLine)
-            series.style = Qt.SolidLine;
-    }
-    onHighlightChanged: applyStyle()
     onDrawColorChanged: {
         if (seriesInitialized && series && !root.removing)
             series.color = drawColor;
-        applyStyle();
     }
 
     signal axisExtentsUpdate()
@@ -71,13 +59,11 @@ Item {
         if (series){
             series.name = root.name;
             series.width = root.seriesWidth;
-            series.capStyle = Qt.FlatCap;      // cheaper to stroke than the default square ends, the same on a line of 1-2 px
             if (!root.seriesInitialized){
                 root.color = series.color;
             }
             series.color = root.drawColor;
             root.seriesInitialized = true;
-            root.applyStyle();
         }
     }
 
@@ -166,15 +152,9 @@ Item {
         return graphData.tile_peak_gain(value);
     }
 
-    GraphTableModel {
-        id: tblModel
-    }
-
     LiveSpectrumGraphData {
         id: graphData
-        model: tblModel
-        series: modelMapper.series
-        mapper: modelMapper
+        series: root.series
 
         // V22.9: a scan that measured nothing leaves no empty entry behind
         // (removed a moment later, after the end of the scan has been handled)
@@ -197,13 +177,5 @@ Item {
             if (root.graphParent && !(root.scanner && root.scanner.running))
                 root.graphParent.removeSpectrum(root);
         }
-    }
-
-    HXYModelMapper {
-        id: modelMapper
-        series: root.series
-        model: tblModel
-        xRow: 0
-        yRow: 1
     }
 }

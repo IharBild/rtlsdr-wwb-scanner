@@ -1,3 +1,5 @@
+# Copyright (c) 2019-2021 Matthew Reid. Changed since 2026-11-04 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import os
 import sys
 from pathlib import Path
@@ -68,6 +70,8 @@ def register_qml_types():
     status.register_qml_types()
     device_config.register_qml_types()
     graph.register_qml_types()
+    from wwb_scanner.ui.pyside import plot_item
+    plot_item.register_qml_types()
     scanner.register_qml_types()
     from wwb_scanner.ui.pyside import bands_qt
     bands_qt.register_qml_types()

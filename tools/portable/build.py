@@ -23,6 +23,11 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import contents  # noqa: E402
+import licences  # noqa: E402
+import msvc  # noqa: E402
+
 WIN = sys.platform == 'win32'
 # scanner-v10 (v8 plus the protection against USB failures), checked on the V4 28.12.2026
 DRIVER = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v10', 'x64')
@@ -128,10 +133,24 @@ def main(argv=None):
         for src, dest in WINDOWS_EXTRAS:
             os.makedirs(os.path.dirname(os.path.join(app, dest)), exist_ok=True)
             shutil.copy2(src, os.path.join(app, dest))
-    shutil.copy2(os.path.join(HERE, 'README_PORTABLE.txt'), os.path.join(app, 'README_PORTABLE.txt'))
+    if WIN:                             # the library of Visual C++ is not in the build: what the PC needs
+        needed, names = msvc.write_needs(app)
+        print('Visual C++ %d.%d or newer: %s' % (needed + (', '.join(names),)))
+    else:
+        needed = (14, 0)                # a test build: nothing in it asks for Visual C++
+    with open(os.path.join(HERE, 'README_PORTABLE.txt'), encoding='utf-8', newline='') as fh:
+        text = msvc.readme(fh.read(), needed)
+    with open(os.path.join(app, 'README_PORTABLE.txt'), 'w', encoding='utf-8', newline='') as fh:
+        fh.write(text)
     # GPL v2: the license text goes with the program (external audit 22.11)
     shutil.copy2(os.path.join(ROOT, 'LICENSE'), os.path.join(app, 'LICENSE'))
     shutil.copy2(LIBUSB_LICENSE, os.path.join(app, os.path.basename(LIBUSB_LICENSE)))
+    # 30.12.2026: notices and licence texts of every part; nothing that GPL v2 does not allow beside it
+    print('licenses: %s' % ', '.join(licences.write(os.path.join(app, 'licenses'), windows=WIN)))
+    wrong = contents.problems(app)
+    if wrong:
+        print('These files may not go into the build (contents.py):\n  ' + '\n  '.join(wrong), file=sys.stderr)
+        return 1
     ver = version()
     import PySide6
     with open(os.path.join(app, 'VERSION.txt'), 'w', encoding='utf-8') as fh:

@@ -113,7 +113,7 @@ def open_dongle(args):
         import wwb_scanner  # noqa: F401  (finds the dongle library)
     except ImportError:
         pass
-    from rtlsdr import RtlSdr
+    from wwb_scanner.receivers.librtlsdr import RtlSdr
     return RtlSdr()
 
 

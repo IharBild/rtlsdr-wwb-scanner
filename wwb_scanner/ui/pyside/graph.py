@@ -1,3 +1,5 @@
+# Copyright (c) 2019 Matthew Reid. Changed since 2026-11-01 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import time
 import logging
 logger = logging.getLogger(__name__)
@@ -9,8 +11,7 @@ import threading
 
 import numpy as np
 
-from wwb_scanner.ui.pyside.qt import QtCore, QtQml, QtQuick, QtGui, Signal, Property, Slot, load_charts
-QtCharts = load_charts()     # chart types loaded before QML uses them
+from wwb_scanner.ui.pyside.qt import QtCore, QtQml, QtQuick, QtGui, Signal, Property, Slot
 
 
 from wwb_scanner.file_handlers import BaseImporter
@@ -137,103 +138,7 @@ GRAPH_DTYPE = np.dtype([
     ('y', np.float64),
 ])
 
-class GraphTableModel(QtCore.QAbstractTableModel):
-    def __init__(self, *args):
-        self._data = np.zeros((2,0), dtype=np.float64)
-        super().__init__(*args)
-    def columnCount(self, parent):
-        return self._data.shape[1]
-    def rowCount(self, parent):
-        return self._data.shape[0]
-    def flags(self, index):
-        return QtCore.Qt.ItemFlags.ItemIsEnabled
-    def data(self, index, role):
-        if role == QtCore.Qt.DisplayRole or role == QtCore.Qt.EditRole:
-            return float(self._data[index.row(), index.column()])
-        return None     # V22.9 (audit AUD-27): QtCore.QVariant is gone in PySide6 6.12
-    def _reshape_data(self, d_arr):
-        """Grow the table at its end (a live scan adds points at the top)."""
-        new_shape = (2, d_arr.size)
-        cur_shape = self._data.shape
-        start_col = cur_shape[-1]
-        end_col = new_shape[-1] - 1
-        if end_col < start_col:
-            return
-        self.beginInsertColumns(QtCore.QModelIndex(), start_col, end_col)
-        data = np.zeros(new_shape, dtype=np.float64)
-        data[:,:start_col] = self._data[:,:]
-        data[0,start_col:] = d_arr['x'][start_col:]
-        data[1,start_col:] = d_arr['y'][start_col:]
-        self._data = data
-        self.endInsertColumns()
-
-    bulk_series = None   # chart series fed by this model (set by SpectrumGraphData)
-
-    def _rebuild(self, d_arr):
-        series = self.bulk_series
-        if series is None:
-            return self._rebuild_columns(d_arr)
-        # The chart redraws after every point it is told about: 14 000 points
-        # took 18 s. Keep the series quiet while the mapper refills it, then
-        # tell the chart once that all points changed.
-        try:
-            series.blockSignals(True)
-        except RuntimeError:          # series already deleted by QML
-            self.bulk_series = None
-            return self._rebuild_columns(d_arr)
-        try:
-            self._rebuild_columns(d_arr)
-        finally:
-            try:
-                series.blockSignals(False)
-                QtCore.QMetaObject.invokeMethod(series, 'pointsReplaced')
-            except RuntimeError:
-                self.bulk_series = None
-
-    def _rebuild_columns(self, d_arr):
-        """Replace the whole table: remove every column, then insert the
-        new ones. Telling the chart "points 0..N changed" one by one makes
-        it redraw after each point, which freezes the program for a very
-        long time on a full-range scan (70 000 points)."""
-        n_cur = self._data.shape[-1]
-        if n_cur:
-            self.beginRemoveColumns(QtCore.QModelIndex(), 0, n_cur - 1)
-            self._data = np.zeros((2, 0), dtype=np.float64)
-            self.endRemoveColumns()
-        n_new = d_arr.size
-        if n_new:
-            data = np.zeros((2, n_new), dtype=np.float64)
-            data[0] = d_arr['x']
-            data[1] = d_arr['y']
-            self.beginInsertColumns(QtCore.QModelIndex(), 0, n_new - 1)
-            self._data = data
-            self.endInsertColumns()
-
-    def set_from_graph_dtype(self, d_arr):
-        if d_arr.size < self._data.shape[-1]:
-            self._rebuild(d_arr)
-            return
-        if d_arr.size > self._data.shape[-1]:
-            self._reshape_data(d_arr)
-        data = self._data
-        changed = np.flatnonzero((data[0] != d_arr['x']) | (data[1] != d_arr['y']))
-        if not changed.size:
-            return
-        if changed[-1] - changed[0] > REBUILD_THRESHOLD:
-            self._rebuild(d_arr)
-            return
-        data[0] = d_arr['x']
-        data[1] = d_arr['y']
-        tl = self.index(0, int(changed[0]))
-        br = self.index(data.shape[0]-1, int(changed[-1]))
-        self.dataChanged.emit(tl, br)
-
-# If more columns than this changed in one go, rebuild the model instead
-REBUILD_THRESHOLD = 2000
-
-# The chart redraws once per point it is given, so its cost grows with the
-# square of the number of points. A full-range scan has 70 000 points and
-# froze the window. Above this many points the chart gets one point per
+# A full-range scan has 70 000 points. Above this many points the chart gets one point per
 # small group (the strongest one, so narrow peaks stay visible); the scan
 # data and the saved CSV always keep every point.
 MAX_GRAPH_POINTS = 15000
@@ -424,7 +329,6 @@ def with_gaps(pts, min_gap=None):
 CSV_FREQUENCY_FORMAT = 'khz'
 
 class SpectrumGraphData(QtQuick.QQuickItem):
-    _n_model = Signal()
     _n_name = Signal()
     _n_min_value = Signal()
     _n_max_value = Signal()
@@ -444,7 +348,6 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._marks_failed = False    # an error of _update_marks is logged once
         self._min_value = QtCore.QPointF(0., 0.)
         self._max_value = QtCore.QPointF(0., 0.)
-        self._model = None
         self._spectrum = None
         self._name = None
         self._color = None
@@ -456,54 +359,23 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._view_lo = 0.             # shown range (MHz); lo >= hi = the whole scan
         self._view_hi = 0.
         self._series = None
-        self._mapper = None
-        self._mapper_detached = False
         super().__init__(*args)
 
-    def _g_model(self): return self._model
-    def _s_model(self, value):
-        self._model = value
-        if value is not None:
-            value.bulk_series = self._series
-        self._n_model.emit()
-        self._on_model_changed()
-    model = Property(QtCore.QObject, _g_model, _s_model, notify=_n_model)
-
     def _replace_series(self, pts):
-        """All points to the chart in one call. The model mapper is
-        disconnected the first time (it would add the points again, one by
-        one through Python)."""
-        series = self._series
-        if series is None or not hasattr(series, 'replace'):
-            return False
+        """All points to the chart in one call."""
         try:
-            if not self._mapper_detached:
-                mapper = self._mapper
-                if mapper is not None:
-                    mapper.setProperty('model', None)
-                self._mapper_detached = True
-            P = QtCore.QPointF
-            series.replace([P(x, y) for x, y in zip(pts['x'].tolist(), pts['y'].tolist())])
-            return True
-        except (RuntimeError, TypeError) as exc:
-            logger.warning('direct chart update failed (%s), using the model', exc)
+            self._series.replace(pts)
+        except RuntimeError as exc:         # the line was deleted by QML
+            logger.warning('the graph was not updated (%s)', exc)
             self._series = None
-            return False
-
-    _n_mapper = Signal()
-    def _g_mapper(self): return self._mapper
-    def _s_mapper(self, value):
-        self._mapper = value
-        self._n_mapper.emit()
-    mapper = Property(QtCore.QObject, _g_mapper, _s_mapper, notify=_n_mapper)
 
     _n_series = Signal()
     def _g_series(self): return self._series
     def _s_series(self, value):
         self._series = value
-        if self._model is not None:
-            self._model.bulk_series = value
         self._n_series.emit()
+        if value is not None:
+            self._set_series_from_data()
     series = Property(QtCore.QObject, _g_series, _s_series, notify=_n_series)
 
     def _g_name(self):
@@ -690,9 +562,6 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             self._spur_marks, self._spurs_cleaned = sm, cleaned
             self._n_marks.emit()
 
-    def _on_model_changed(self):
-        self._set_series_from_data()
-
     @Slot('QVariantList', result='QVariantList')
     def narrow_candidates(self, marks):
         """V23.6: the frequencies the narrow check reads again (scanner/recheck.py): the markers ``marks``
@@ -849,9 +718,8 @@ class SpectrumGraphData(QtQuick.QQuickItem):
     def _chart_points(self, step):
         """The points the chart draws: about one per pixel of its width (the
         strongest of each group, so a peak stays), all of them of the shown
-        part when it is zoomed in. QtCharts strokes every line on the CPU with
-        antialiasing; 15 000 points per line made a frame take over a second on
-        a 4K screen. The scan data keeps every point."""
+        part when it is zoomed in. Every line is painted on the CPU with
+        antialiasing. The scan data keeps every point."""
         data = self.xy_data
         # V22.15: a scan from a file has no planned size; its gap limit must use
         # the group size that is really applied, else (more than ~30 000 points)
@@ -893,18 +761,17 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         if same_px and same_view:
             return
         self._view_px, self._view_lo, self._view_hi = width_px, float(lo), float(hi)
-        if self._model is not None and self.xy_data.size:
+        if self._series is not None and self.xy_data.size:
             self._set_series_from_data()
 
     def _set_series_from_data(self):
         self._check_decimation()
-        if self.model is None:
+        if self._series is None:
             return
         t0 = time.monotonic()
         step = self._check_decimation()
         pts = self._chart_points(step)
-        if not self._replace_series(pts):
-            self.model.set_from_graph_dtype(pts)
+        self._replace_series(pts)
         dt = time.monotonic() - t0
         if dt > 0.5:
             events.console('chart update took %.1f s (%d points)' % (dt, self.xy_data.size))
@@ -1330,7 +1197,6 @@ def js_to_python(value):
 
 
 def register_qml_types():
-    QtQml.qmlRegisterType(GraphTableModel, 'GraphUtils', 1, 0, 'GraphTableModel')
     QtQml.qmlRegisterType(SpectrumGraphData, 'GraphUtils', 1, 0, 'SpectrumGraphData')
     QtQml.qmlRegisterType(ScanFileLoader, 'GraphUtils', 1, 0, 'ScanFileLoader')
     QtQml.qmlRegisterType(SessionFiles, 'GraphUtils', 1, 0, 'SessionFiles')

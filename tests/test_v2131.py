@@ -121,9 +121,9 @@ def test_version():
     assert re.search(r'^version = (21\.(3\.[1-9]|[4-9]\.\d+)|2[2-9]\.\d+\.\d+)$', open(p).read(), re.M)
 
 
-def test_qa_hw_e2_accepts_pyrtlsdr_04_with_v7(monkeypatch):
-    """HW.E2 said 'keep pyrtlsdr<0.4' on Python 3.13 with the v7 DLL (15.11.2026)."""
-    import importlib.util, os, sys, types
+def test_qa_hw_e2_asks_the_library_the_program_loads(monkeypatch):
+    import importlib.util, os, types
+    from wwb_scanner.receivers import librtlsdr
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     path = os.path.join(root, 'tools', 'qa_hw.py')
     if not os.path.isfile(path):
@@ -131,12 +131,8 @@ def test_qa_hw_e2_accepts_pyrtlsdr_04_with_v7(monkeypatch):
     spec = importlib.util.spec_from_file_location('qa_hw_v2131', path)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    lib = types.SimpleNamespace(rtlsdr_set_dithering=object())
-    pkg = types.ModuleType('rtlsdr')
-    sub = types.ModuleType('rtlsdr.librtlsdr')
-    sub.librtlsdr = lib
-    monkeypatch.setitem(sys.modules, 'rtlsdr', pkg)
-    monkeypatch.setitem(sys.modules, 'rtlsdr.librtlsdr', sub)
-    assert m.dll_has('rtlsdr_set_dithering')
-    del lib.rtlsdr_set_dithering
-    assert not m.dll_has('rtlsdr_set_dithering')
+    lib = types.SimpleNamespace(rtlsdr_get_write_failures=object())
+    monkeypatch.setattr(librtlsdr, '_library', lib)
+    assert m.dll_has('rtlsdr_get_write_failures')
+    del lib.rtlsdr_get_write_failures
+    assert not m.dll_has('rtlsdr_get_write_failures')

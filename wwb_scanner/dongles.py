@@ -402,7 +402,7 @@ def listed_count(cls, serial):
 
 
 def resolve(cls, serial_number=None, device_index=None):
-    """Which dongle opening ``cls`` (pyrtlsdr RtlSdr) will give, and how to
+    """Which dongle opening ``cls`` (RtlSdr) will give, and how to
     open it: (serial or None, keyword arguments for ``cls``).
 
     The serial number chosen in the window opens that dongle; without one,

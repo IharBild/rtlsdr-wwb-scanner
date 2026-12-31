@@ -99,6 +99,8 @@ No Python needed.
    [latest release](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest), unpack it
    (a USB stick works) and start `wwb_scanner.exe`. The exe is not signed: if Windows says
    "protected your PC", choose **More info > Run anyway**.
+   If the program does not start or asks for it, install the free
+   [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe), once per PC.
 2. **Install the USB driver, once per PC.** Plug in the dongle, start
    [Zadig](https://zadig.akeo.ie/), choose *Options > List All Devices*, pick
    "Bulk-In, Interface (Interface 0)" (or "RTL2838UHIDIR"), driver **WinUSB**, *Replace Driver*.
@@ -305,10 +307,13 @@ The same manuals open inside the program (**Help** menu, F1).
 GNU General Public License v2 ([LICENSE](LICENSE)). Maintained by
 [IharBild](https://github.com/IharBild) for a rental company in Poland and for sound engineers
 across Europe. Based on [rtlsdr-wwb-scanner](https://github.com/nocarryr/rtlsdr-wwb-scanner) by
-Matthew Reid ([nocarryr](https://github.com/nocarryr)). Most of the newer code was written with
+Matthew Reid ([nocarryr](https://github.com/nocarryr)), copyright 2015-2023. This is a changed version: changed
+since November 2026, see [CHANGELOG.md](CHANGELOG.md). Most of the newer code was written with
 Claude (Anthropic). The V4 driver build is based on
 [rtl-sdr-blog](https://github.com/rtlsdrblog/rtl-sdr-blog) and osmocom rtl-sdr
-(GPL-2.0-or-later, libusb LGPL-2.1; sources in `drivers/rtlsdr-scanner-v4/source`).
+(GPL-2.0-or-later, libusb LGPL-2.1; patches and build scripts in `drivers/rtlsdr-scanner-v10/source`).
+Everything inside the ready-made programs, with its licence:
+[THIRD-PARTY-NOTICES.txt](tools/portable/licenses/THIRD-PARTY-NOTICES.txt).
 Shure, Wireless Workbench and Sennheiser are trademarks of their owners; this project is not
 affiliated with them.
 

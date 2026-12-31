@@ -1,11 +1,13 @@
+// Copyright (c) 2019 Matthew Reid. Changed since 2026-11-04 by IharBild and contributors, see CHANGELOG.md.
+// SPDX-License-Identifier: GPL-2.0-only
 import QtQuick 2.0
-import QtCharts 2.13
+import GraphUtils 1.0
 
 Item {
     id: root
 
-    property ChartView chart
-    property ValueAxis axisX
+    property Item chart
+    property PlotAxis axisX
     property real min: axisX.min
     property real max: axisX.max
     property var channels: []

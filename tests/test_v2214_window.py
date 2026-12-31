@@ -124,7 +124,6 @@ def pump(seconds):
         time.sleep(0.005)
 
 pump(1.0)
-qt.load_charts()
 graph = [o for o in win.findChildren(QtCore.QObject)
          if o.metaObject().indexOfMethod('removeSpectrum(QVariant)') >= 0][0]
 

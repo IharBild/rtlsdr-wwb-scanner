@@ -95,7 +95,7 @@ def v2_listing(args):
     if args.simulate:
         result('V2', 'SKIP', 'перечисление донглов', 'без донгла')
         return
-    from rtlsdr import RtlSdr
+    from wwb_scanner.receivers.librtlsdr import RtlSdr
     times = []
     for _ in range(5):
         t0 = time.time()
@@ -363,7 +363,7 @@ def find_spurs(sdr, meta, tiles=4, per=81920):
 @guard('R', 'запись IQ')
 def record_iq(outdir, args):
     import numpy as np
-    from rtlsdr import RtlSdr
+    from wwb_scanner.receivers.librtlsdr import RtlSdr
     tiles, per = 40, 81920                       # 40 tiles of 2048 x 40 samples: enough for a long FFT of each
     sdr = RtlSdr()
     sdr.sample_rate = 2.4e6

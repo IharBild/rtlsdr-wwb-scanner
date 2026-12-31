@@ -85,7 +85,6 @@ def test_message_levels_and_helpers():
     assert qt.js_value((5, False)) == 5 and qt.js_value(7) == 7
     d = qt.compat_qml_dir('/x/qml')
     assert d.replace('\\', '/').endswith('/x/qml/compat')
-    assert qt.load_charts() is not None
 
 
 def test_main_sets_the_style_before_the_engine():
@@ -110,15 +109,12 @@ try:
     from wwb_scanner.ui.pyside import qt
 except ImportError:
     print('NO_QT'); raise SystemExit(0)
-try:
-    import rtlsdr
-except Exception:
-    m = types.ModuleType('rtlsdr')
-    class RtlSdr(object):
-        def __init__(self, *a, **k): raise IOError('No devices found')
-        @staticmethod
-        def get_device_serial_addresses(): return []
-    m.RtlSdr = RtlSdr; sys.modules['rtlsdr'] = m
+m = types.ModuleType('wwb_scanner.receivers.librtlsdr')
+class RtlSdr(object):
+    def __init__(self, *a, **k): raise IOError('No devices found')
+    @staticmethod
+    def get_device_serial_addresses(): return []
+m.RtlSdr = RtlSdr; sys.modules['wwb_scanner.receivers.librtlsdr'] = m
 from wwb_scanner import scan_dll
 scan_dll._cache['lib'] = None
 from wwb_scanner.ui.pyside import main as M
@@ -219,10 +215,11 @@ def test_file_dialogs_keep_settings_in_a_property():
 def test_pyside6_for_python_311_and_newer():
     cfg = _read(ROOT, 'setup.cfg')
     req = cfg.split('install_requires =', 1)[1].split('\n\n', 1)[0]
-    for name in ('PySide6-Essentials', 'PySide6-Addons'):
+    for name in ('PySide6-Essentials',):
         assert re.search(r'^\s*%s>=6\.8;\s*python_version\s*>=\s*"3\.12"' % name, req, re.M), req
         assert re.search(r'^\s*%s>=6\.8,<6\.11;\s*python_version\s*<\s*"3\.12"' % name, req, re.M), req
     assert not re.search(r'^\s*PySide6\s*[>=;]', req, re.M), 'the meta package pulls WebEngine'
+    assert not re.search(r'^\s*PySide6-Addons', req, re.M), 'modules of Qt that are GPL v3 only'
     assert 'ui/pyside/qml/compat/WwbCompat/*' in cfg
     assert 'compat' in _read(ROOT, 'MANIFEST.in')
 

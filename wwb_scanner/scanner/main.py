@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2019 Matthew Reid. Changed since 2026-11-01 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 import threading
 import os
 import subprocess
@@ -790,7 +792,7 @@ class Scanner(ScannerBase):
         # read when the scan opens the dongle (SdrWrapper.open_sdr).
     @property
     def sdr(self):
-        """The pyrtlsdr object of the open dongle (or None)."""
+        """The RtlSdr object of the open dongle (or None)."""
         return self.sdr_wrapper.sdr
     @property
     def receiver(self):

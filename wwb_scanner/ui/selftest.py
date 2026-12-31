@@ -112,8 +112,8 @@ def _lines_and_ok(engine, qml_problems):
     # dongle library
     try:
         line('INFO', 'DLL folder', dllpath.find_dll_dir() or '-')
-        import importlib
-        importlib.import_module('rtlsdr.librtlsdr')      # loads the library
+        from wwb_scanner.receivers import librtlsdr
+        librtlsdr.load()
         from wwb_scanner import scan_dll
         info = scan_dll.build_info()
         line('OK', 'dongle library', info or 'stock librtlsdr (no PLL lock check)')
@@ -124,7 +124,7 @@ def _lines_and_ok(engine, qml_problems):
         ok = windows_extras(line) and ok
     # dongles
     try:
-        from rtlsdr import RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr
         serials = list(RtlSdr.get_device_serial_addresses())
         from wwb_scanner import dongles
         dup = dongles.duplicates(serials)

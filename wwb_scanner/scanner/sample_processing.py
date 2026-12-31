@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2023 Matthew Reid. Changed since 2026-11-01 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 from wwb_scanner import events, models
 from wwb_scanner.limits import MIN_FREQ_MHZ
 from wwb_scanner.receivers import SamplesDropped, as_receiver, receiver_of
@@ -196,7 +198,7 @@ def sort_psd(f, Pxx):
     return np.fft.fftshift(f), np.fft.fftshift(Pxx)
 
 # ADC overload (V16): share of samples at the 8-bit limit (0 or 255 ->
-# +-1.0 after pyrtlsdr's scaling). From ~0.1 % on, clipping makes false
+# +-1.0 after the scaling of librtlsdr.to_complex). From ~0.1 % on, clipping makes false
 # peaks (intermodulation, harmonics) all over the tile.
 CLIP_LEVEL = 0.995
 OVERLOAD_RATIO = 1e-3
@@ -551,12 +553,12 @@ class SampleSet(JSONMixin):
         if timing is not None:
             timing.tick(self.center_frequency, stage)
     def device_closed(self, rx):
-        """pyrtlsdr closes the device after any library error. Another call
+        """RtlSdr closes the device after any library error. Another call
         on a closed device uses a freed handle (can crash the program), so
         this tile stops. V20.4: the dongle is opened again (a new handle) and
         the scan goes on; the tile is read again at the end. Only when that
         fails does the scan stop."""
-        rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        rx = as_receiver(rx)     # V22.3: a raw RtlSdr object is accepted too
         if getattr(rx, 'is_open', True):
             return False
         coll = self.collection
@@ -587,7 +589,7 @@ class SampleSet(JSONMixin):
     def tune(self, rx, freq):
         """Set the centre frequency. A tuner that cannot lock must not
         kill the whole scan: retry once, then give up on this tile."""
-        rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        rx = as_receiver(rx)     # V22.3: a raw RtlSdr object is accepted too
         if not getattr(rx, 'is_open', True):
             # V20.4: closed by an error in the last tile: never call it again
             self.device_closed(rx)
@@ -639,7 +641,7 @@ class SampleSet(JSONMixin):
         """One blocking read per tile. Starting and cancelling the async
         reader for every tile cost more time than the reading itself, and
         a cancel that never completes was one source of hangs."""
-        rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        rx = as_receiver(rx)     # V22.3: a raw RtlSdr object is accepted too
         if hasattr(rx, 'sample_dtype'):   # V23: a receiver that can hand out single precision
             rx.sample_dtype = _dsp.backend_of(self.scanner).sample_dtype
         num_samples = int(-(-num_samples // 512) * 512)   # multiple of 512
@@ -742,7 +744,7 @@ class SampleSet(JSONMixin):
         """The ADC clipped: read the tile again with lower gain and scale the
         samples back by the gain difference, so levels stay comparable.
         The gain is always set back. Returns the samples to use."""
-        rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        rx = as_receiver(rx)     # V22.3: a raw RtlSdr object is accepted too
         scanner = self.scanner
         try:
             g0 = float(rx.gain)
@@ -834,7 +836,7 @@ class SampleSet(JSONMixin):
         the normal one of the scan. V20.1: also a clipped tile whose own
         low-gain reading was made with more gain than its zone needs.
         The spectrum is rebuilt by the caller."""
-        rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        rx = as_receiver(rx)     # V22.3: a raw RtlSdr object is accepted too
         if self.powers is None:
             return False
         was_low = self.powers_low is not None
@@ -876,7 +878,7 @@ class SampleSet(JSONMixin):
         """V21.2: one more reading of this tile with the gain that is set
         now, for the second-gain check of its peaks. Linear PSD of the kept
         bins (not scaled), or None (tuning failed, clipped, other shape)."""
-        rx = as_receiver(rx)     # V22.3: a raw pyrtlsdr object is accepted too
+        rx = as_receiver(rx)     # V22.3: a raw RtlSdr object is accepted too
         if self.powers is None:
             return None
         self.tile_t0 = time.monotonic()
@@ -1240,7 +1242,7 @@ class SampleCollection(JSONMixin):
             self.scanner.step_failed = True
 
     def reopen_dongle(self):
-        """V20.4: after a USB error pyrtlsdr has closed the dongle. Open it
+        """V20.4: after a USB error RtlSdr has closed the dongle. Open it
         again (it often comes back after a few seconds), at most MAX_REOPENS
         (V23: Airspy MAX_REOPENS_OTHER) times per scan and never while a USB call is still stuck.
         Returns True when the scan can go on with the new handle."""

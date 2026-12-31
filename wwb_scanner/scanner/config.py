@@ -1,3 +1,5 @@
+# Copyright (c) 2015-2017 Matthew Reid. Changed since 2026-11-04 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 """Settings of a scan.
 
 V22.0 (audit 16.11, item 1): one schema for the whole program.

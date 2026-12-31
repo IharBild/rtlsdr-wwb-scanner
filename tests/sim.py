@@ -1,6 +1,6 @@
 """Dongle simulator for sandbox tests (plan: tools I1-I4).
 
-FakeRtlSdr has the part of the pyrtlsdr RtlSdr interface the scanner uses.
+FakeRtlSdr has the part of the RtlSdr interface (receivers/librtlsdr.py) the scanner uses.
 The "air" it receives is described by an Air object (absolute frequencies,
 so a tone shows up in every tile that covers it, at the right offset), or
 replayed from real IQ recordings of the user's RTL-SDR V4.
@@ -230,7 +230,7 @@ class Fault(object):
 
 
 class FakeRtlSdr(object):
-    """Stand-in for rtlsdr.RtlSdr."""
+    """Stand-in for receivers.librtlsdr.RtlSdr."""
     instances = []
 
     def __init__(self, serial_number=None, air=None, faults=(), quantize=True,
@@ -312,7 +312,7 @@ class FakeRtlSdr(object):
         return self._fc
 
     def get_gains(self):
-        """Tenths of the gain unit, like pyrtlsdr."""
+        """Tenths of the gain unit, like RtlSdr."""
         p = self.profile
         if p is None:
             return list(R828D_GAINS)
@@ -576,7 +576,7 @@ def run_scan(monkeypatch, tmpdir, start, end, sdr_kwargs=None, lock_lib=False,
         made.append(s)
         return s
     if serials is not None:
-        # V22.4: the dongles pyrtlsdr lists (their serial numbers)
+        # V22.4: the dongles RtlSdr lists (their serial numbers)
         factory.get_device_serial_addresses = lambda: list(serials)
     monkeypatch.setattr(sdrwrapper, 'RtlSdr', factory)
     monkeypatch.setitem(scan_dll._cache, 'lib', FakeLockLib() if lock_lib else None)

@@ -26,7 +26,9 @@ nie włącza) nie zastępuje tych 10–15 V.
 
 **Najprościej: wersja przenośna**, zip na
 [stronie wydań](https://github.com/IharBild/rtlsdr-wwb-scanner/releases). Nie wymaga Pythona, tylko kroku 1
-(sterownik): rozpakuj i uruchom `wwb_scanner.exe`. **Mac:** plik `.dmg` na tej samej stronie (macOS 14.4 lub
+(sterownik): rozpakuj i uruchom `wwb_scanner.exe`.
+Jeśli się nie uruchamia, zainstaluj bezpłatny pakiet [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe) — raz na każdym komputerze.
+**Mac:** plik `.dmg` na tej samej stronie (macOS 14.4 lub
 nowszy) albo jedno polecenie w Terminalu, zob. [INSTALL.md](https://github.com/IharBild/rtlsdr-wwb-scanner/blob/v4-fixes/docs/INSTALL.md).
 Kroki 2–5 dotyczą instalacji z Pythonem.
 

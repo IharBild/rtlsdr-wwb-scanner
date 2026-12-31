@@ -4,6 +4,18 @@ WWB Scanner - portable version (Windows 10/11, 64-bit)
 Runs without installing Python. Unpack the folder anywhere you can write to
 (a USB stick, Documents, the Desktop) and start wwb_scanner.exe.
 
+First, once per PC: Microsoft Visual C++ Redistributable (x64)
+--------------------------------------------------------------
+The program needs this free package of Microsoft, version @VISUAL_CPP@ or newer.
+Many PCs have an older one; the program says so at the start. If the program does not start, or shows the message
+    Failed to load Python DLL ... python3xx.dll
+open "Install Microsoft Visual C++" in this folder or
+    https://aka.ms/vc14/vc_redist.x64.exe
+install it (administrator rights) and start the program again. For a USB stick:
+take vc_redist.x64.exe along, a PC without internet can not download it.
+The files of Microsoft are not in this folder because the license of the
+program (GPL version 2) does not let them be given out together with it.
+
 WARNING: no DC voltage on the antenna cable
 -------------------------------------------
 Never connect the dongle to a coax line that carries DC. Wireless-mic receivers
@@ -60,14 +72,15 @@ License and source code
 -----------------------
 WWB Scanner is free software under the GNU General Public License, version 2
 (the file LICENSE in this folder). You may copy and share it. The source code
-of this version, with the dongle library patches, is at
-    https://github.com/IharBild/rtlsdr-wwb-scanner  (branch v4-fixes)
-the exact revision is in VERSION.txt. The original program:
+of this version and of its GPL and LGPL parts is the file
+WWB-Scanner-<version>-sources.tar.gz on the page of the release:
+    https://github.com/IharBild/rtlsdr-wwb-scanner/releases
+the exact revision is in VERSION.txt. The original program, by Matthew Reid:
     https://github.com/nocarryr/rtlsdr-wwb-scanner
-Inside: Python, Qt for Python (PySide6, LGPL v3), numpy (BSD),
-librtlsdr (GPL v2), libusb (LGPL v2.1, the file COPYING.libusb.LGPL-2.1),
-libairspy (BSD and MIT, LICENSE.libairspy) and, in usb-driver, libwdi (LGPL v3,
-COPYING.libwdi.LGPL-3.0 with COPYING.GPL-3.0).
+Whose work is inside (Python, Qt, numpy, librtlsdr, libusb, libairspy and
+others) and under which licence: licenses\THIRD-PARTY-NOTICES.txt; the text for
+libusb is also here, COPYING.libusb.LGPL-2.1. The program
+in usb-driver is separate and under GPL version 3 (it contains libwdi).
 
 Checking the download
 ---------------------
@@ -80,6 +93,17 @@ WWB Scanner - портативная версия (Windows 10/11, 64 бит)
 
 Работает без установки Python. Распакуйте папку туда, где есть право записи
 (флешка, Документы, Рабочий стол), и запустите wwb_scanner.exe.
+
+Сначала, один раз на каждом ПК: Microsoft Visual C++ Redistributable (x64)
+Программе нужен этот бесплатный пакет Microsoft версии @VISUAL_CPP@ или новее. На
+многих ПК стоит более старый: программа скажет об этом при запуске. Если программа не запускается или пишет
+    Failed to load Python DLL ... python3xx.dll
+откройте в этой папке "Install Microsoft Visual C++" или
+    https://aka.ms/vc14/vc_redist.x64.exe
+установите пакет (нужны права администратора) и запустите программу снова. Если
+работаете с флешки, возьмите vc_redist.x64.exe с собой: без интернета его не скачать.
+Файлов Microsoft в папке нет, потому что лицензия программы (GPL версии 2) не
+разрешает раздавать их вместе с ней.
 
 ВНИМАНИЕ: никакого постоянного напряжения на антенном кабеле
 Не подключайте донгл к коаксу с постоянным напряжением. Приёмники и антенные
@@ -124,12 +148,13 @@ Windows может написать "Windows защитила ваш компь�
 
 Лицензия и исходный код
 WWB Scanner - свободная программа под лицензией GNU GPL версии 2 (файл LICENSE
-в этой папке): её можно копировать и передавать. Исходный код этой версии
-вместе с патчами библиотеки донгла: https://github.com/IharBild/rtlsdr-wwb-scanner
-(ветка v4-fixes), точная ревизия - в VERSION.txt.
-Лицензии: libusb (LGPL v2.1) - COPYING.libusb.LGPL-2.1; libairspy (BSD, MIT) -
-LICENSE.libairspy; libwdi (LGPL v3, папка usb-driver) -
-COPYING.libwdi.LGPL-3.0 и COPYING.GPL-3.0.
+в этой папке): её можно копировать и передавать. Исходный код этой версии и её
+частей под GPL и LGPL - файл WWB-Scanner-<версия>-sources.tar.gz на странице
+релиза: https://github.com/IharBild/rtlsdr-wwb-scanner/releases
+Точная ревизия - в VERSION.txt. Исходная программа - Matthew Reid.
+Чьи работы внутри и под какими лицензиями: licenses\THIRD-PARTY-NOTICES.txt;
+текст для libusb лежит и здесь, COPYING.libusb.LGPL-2.1.
+Программа в папке usb-driver отдельная, под GPL версии 3 (внутри libwdi).
 
 Проверка скачанного архива
 На странице релиза указан SHA-256 архива (и в файле .sha256).

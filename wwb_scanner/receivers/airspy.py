@@ -170,7 +170,7 @@ class AirspyReceiver(Receiver):
 
     @staticmethod
     def get_device_serial_addresses():
-        """As pyrtlsdr's RtlSdr lists them (dongles.resolve)."""
+        """As RtlSdr lists them (dongles.resolve)."""
         return serial_numbers(load_library())
 
     def __init__(self, serial_number=None, device_index=None, lib=None):

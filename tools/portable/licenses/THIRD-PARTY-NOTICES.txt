@@ -1,0 +1,69 @@
+WWB Scanner: whose work is inside
+=================================
+WWB Scanner is free software under the GNU General Public License, version 2 (the file LICENSE).
+
+  Copyright (c) 2015-2023 Matthew Reid (https://github.com/nocarryr/rtlsdr-wwb-scanner)
+  Copyright (c) 2026 IharBild and contributors: changed since November 2026, see CHANGELOG.md of the source
+  https://github.com/IharBild/rtlsdr-wwb-scanner
+
+There is no warranty. You may copy, change, give away and sell the program under the terms of that licence;
+whoever gets it from you gets the same rights and the source code.
+
+The source code of this very version, and of the parts below that are under the GPL or the LGPL, is the file
+WWB-Scanner-<version>-sources.tar.gz on the page of the release, next to this download:
+  https://github.com/IharBild/rtlsdr-wwb-scanner/releases
+
+Parts of other people. The texts of the licences are in this folder.
+
+Qt and Qt for Python (PySide6, shiboken6)
+  Copyright (C) The Qt Company Ltd. and other contributors. https://www.qt.io, https://code.qt.io
+  Used here under the GNU General Public License, version 2 (GPL-2.0-only.txt). The parts of Qt that exist only
+  under GPL version 3 or a commercial licence are not included. Qt itself holds code of others under permissive
+  licences: https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+librtlsdr, rtl_test, rtl_eeprom (RTL-SDR Blog version, with the patches of drivers/ in the source)
+  Copyright (C) 2012-2013 Steve Markgraf, 2012 Dimitri Stolnikov, Osmocom rtl-sdr contributors, RTL-SDR Blog;
+  patches: Oliver Jowett, Sultan Qasim Khan, IharBild
+  GNU General Public License, version 2 or later. https://github.com/rtlsdrblog/rtl-sdr-blog
+
+libusb (inside the libraries of the receivers)
+  Copyright (C) 2001 Johannes Erdfelt, 2007-2009 Daniel Drake, 2010-2012 Peter Stuge, 2008-2016 Nathan Hjelm,
+  2009-2013 Pete Batard, 2009-2013 Ludovic Rousseau, 2010-2012 Michael Plante, 2011-2013 Hans de Goede,
+  2012-2013 Martin Pieuchot, 2012-2013 Toby Gray, 2013-2018 Chris Dickens and others
+  GNU Lesser General Public License, version 2.1 or later (COPYING.libusb.LGPL-2.1). https://libusb.info
+
+libairspy (Windows: airspy.dll)
+  Copyright (c) 2012 Jared Boone, 2013 Michael Ossmann, 2014 Youssef Touil, Benjamin Vernoux, 2015 Ian Gilmour
+  BSD 3-clause and MIT (LICENSE.libairspy). https://github.com/airspy/airspyone_host
+
+wwb_usb_driver.exe (Windows, folder usb-driver): a separate program that WWB Scanner starts
+  With libwdi, Copyright (c) 2010-2023 Pete Batard, GNU Lesser General Public License, version 3 or later
+  (COPYING.libwdi.LGPL-3.0). The program as a whole: GNU General Public License, version 3 (COPYING.GPL-3.0).
+
+Python
+  Copyright (c) 2001 Python Software Foundation. Python-LICENSE.txt
+
+NumPy, with OpenBLAS and the run-time libraries of GCC
+  Copyright (c) 2005 NumPy Developers. BSD 3-clause; the others in numpy-*.txt
+
+PyInstaller (the start program)
+  Copyright (c) 2010-2026 PyInstaller Development Team, 2005-2009 Giovanni Bajo, 2002 McMillan Enterprises, Inc.
+  GNU General Public License, version 2 or later, with an exception for the programs made with it
+  (PyInstaller-COPYING.txt)
+
+mingw-w64 start-up code and winpthreads (Windows)
+  mingw-w64-winpthreads.txt
+
+Inter and JetBrains Mono (fonts)
+  Copyright (c) 2016 The Inter Project Authors, 2020 The JetBrains Mono Project Authors
+  SIL Open Font License 1.1 (OFL-Inter.txt, OFL-JetBrainsMono.txt)
+
+wsm-wwb-bridge (how the files of Wireless Workbench and WSM with frequencies are read)
+  Copyright (c) 2026 Stoatworks Labs. MIT (MIT-Stoatworks-wsm-wwb-bridge.txt)
+
+Windows: the run-time library of Microsoft Visual C++ (msvcp140.dll, vcruntime140.dll and others) is NOT in this
+program. It belongs to the system and is installed with the Visual C++ Redistributable of Microsoft. The modules
+of NumPy that asked for a renamed copy of msvcp140.dll ask for the one of the system here (changed 30.12.2026 by
+tools/portable/msvc.py).
+
+Shure and Wireless Workbench, Sennheiser and WSM are names of their owners. This program does not come from them.

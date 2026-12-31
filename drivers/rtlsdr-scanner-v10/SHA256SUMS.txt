@@ -1,5 +1,5 @@
 1d2b5df68d978af6d8f3fce73471f783773a417f612bba040977bd93876a436b  ./README_RU.txt
-00f15d2d11a025cd88a1e78ec7e7e9f20fbb51d83f8a18a448a2eddc33fe2ba3  ./install_dll.py
+cef6d32a5b19626017ca2ba7ddd255f8dccc6eb3e0e320967b0b8c133028e874  ./install_dll.py
 f360dc4a583dfe9dc41431d61984afaa5cf2bbaa2d731f175e96d7e47d76624f  ./source/BUILD_INFO.txt
 5df07007198989c622f5d41de8d703e7bef3d0e79d62e24332ee739a452af62a  ./source/COPYING.libusb.LGPL-2.1
 ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6  ./source/COPYING.rtl-sdr.GPL-2.0

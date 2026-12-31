@@ -13,7 +13,7 @@ closing goes through ``quiet(dev)``, which
 * tells whether the device is quiet - only then may it be closed.
 
 A call that starts after the device was closed raises ``DongleClosed``
-instead of reaching the freed handle (pyrtlsdr does not check it).
+instead of reaching the freed handle (a rule of this module, whatever the device class does).
 One condition for the whole process: calls on two dongles only wait for
 each other while one of them is being closed (a few ms).
 """

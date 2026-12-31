@@ -27,7 +27,9 @@ Tests need no dongle (`tests/sim.py`). Without a display set
    that is merged into it. Only commits that pass `tools/check.py --full` or a
    named targeted test go in. Never commit to `master` (rule 9 covers push).
 2. Python 3.11+, window in PySide6 only, levels in dBFS/Hz only, gaps of a scan
-   are never filled with invented values, license GPL-2.0.
+   are never filled with invented values, license GPL-2.0-only: no code and no
+   dependency under GPL v3, LGPL v3 or Apache-2.0 (no pyrtlsdr, PySide6-Addons,
+   Qt Charts, Qt Graphs); what goes into a build is in `tools/portable/contents.py`.
 3. TDD for code: a failing test first.
 4. RTL-SDR behaviour does not change. Existing tests pass without changed
    expected values. When code moves, only module names in imports, monkeypatch
@@ -56,6 +58,6 @@ Tests need no dongle (`tests/sim.py`). Without a display set
 
 ## Do not read
 
-- `drivers/*/x64`, `drivers/*/x86`: built DLLs and programs.
+- `drivers/*/x64`: built DLLs and programs.
 - `tests/reference/*.sdb3`, `tools/manifest_*.json`: data, read by the tests.
 - Scan data, logs and calibration files: summarise them with a short script.

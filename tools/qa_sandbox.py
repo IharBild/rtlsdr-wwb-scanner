@@ -29,7 +29,6 @@ import tempfile
 import threading
 import time
 import traceback
-import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -100,17 +99,6 @@ class TmpDir(object):
         return os.path.join(self.path, name)
     def __str__(self):
         return self.path
-
-
-def stub_rtlsdr():
-    """The simulator replaces the dongle in-process; a missing librtlsdr must
-    not stop the import of the scanner here (the real one is checked apart)."""
-    try:
-        import rtlsdr  # noqa: F401
-    except Exception:
-        m = types.ModuleType('rtlsdr')
-        m.RtlSdr = object
-        sys.modules['rtlsdr'] = m
 
 
 def sim_scan(start, end, tmp=None, **kw):
@@ -653,25 +641,12 @@ def security(out):
             fh.write(txt)
     except (ImportError, OSError, subprocess.SubprocessError, ValueError):
         R.add('SE4', 'SECURITY', 'SKIP', 'статический анализ bandit', 'bandit не установлен (python -m pip install bandit)')
-    # SE5: which libraries could be swapped: pyrtlsdr version (0.4+ needs a DLL function we do not have)
-    try:
-        from importlib.machinery import PathFinder
-        spec = PathFinder.find_spec('rtlsdr')
-        loc = list(spec.submodule_search_locations)[0] if spec else None
-        ver = '?'
-        try:
-            from importlib.metadata import version as _v
-            ver = _v('pyrtlsdr')
-        except Exception:
-            pass
-        vt = tuple(int(x) for x in re.findall(r'\d+', ver)[:2]) if ver != '?' else ()
-        # V22.0: pyrtlsdr 0.4+ only (needs rtlsdr_set_dithering: DLL scanner-v7)
-        good = bool(vt) and vt >= (0, 4)
-        st = 'INFO' if not loc else ('PASS' if good else 'WARN')
-        R.add('SE5', 'SECURITY', st, 'зависимости: pyrtlsdr >= 0.4 из ожидаемого места',
-              'pyrtlsdr %s, %s%s' % (ver, loc, '' if good else '; нужен pyrtlsdr 0.4+ и DLL scanner-v7 или v8'))
-    except Exception as exc:
-        R.add('SE5', 'SECURITY', 'INFO', 'зависимости: pyrtlsdr', repr(exc))
+    # SE5 (30.12.2026): the program is GPL v2; pyrtlsdr (GPL v3) must not come back into it
+    code = "import sys, wwb_scanner.scanner.main, wwb_scanner.receivers.librtlsdr; print('rtlsdr' in sys.modules)"
+    p = subprocess.run([sys.executable, '-c', code], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    said = p.stdout.decode('utf-8', 'replace').strip()
+    R.add('SE5', 'SECURITY', 'PASS' if said.endswith('False') else 'FAIL',
+          'программа обходится без пакета pyrtlsdr (GPL v3)', '' if said.endswith('False') else said[-200:])
 
 
 # =================================================================== ACCEPTANCE
@@ -796,7 +771,6 @@ def main():
     ap.add_argument('--out', default=None)
     ap.add_argument('--make-manifest', default=None, help='write the file list of the installed wwb_scanner (release)')
     args = ap.parse_args()
-    stub_rtlsdr()
     if args.make_manifest:
         with io.open(args.make_manifest, 'w', encoding='utf-8') as fh:
             json.dump({'release': os.path.splitext(os.path.basename(args.make_manifest))[0].replace('manifest_', ''),

@@ -36,7 +36,9 @@ https://github.com/pbatard/libwdi, commit
 `patches/0001-inbox-winusb-only.patch`: the INF uses the `winusb.inf` that is
 part of Windows 10/11, so no co-installer files of the Windows Driver Kit are
 put in. Linked statically; two builds give the same file (`SHA256SUMS.txt`).
-The source of the helper is `wwb_usb_driver.c` (GPL-2.0, as the program).
+The source of the helper is `wwb_usb_driver.c`, GPL-2.0-or-later: libwdi (LGPL 3.0 or later) is
+inside the same file, so the built `wwb_usb_driver.exe` is under GPL 3.0 (`COPYING.GPL-3.0`). It is
+a separate program: WWB Scanner (GPL-2.0) only starts it.
 
 ## What was checked
 

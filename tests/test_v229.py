@@ -603,16 +603,6 @@ def test_one_time_report_for_all_bands(monkeypatch, tmpdir):
 
 # ---------------------------------------------------------------- AUD-27 / AUD-28 / P3-20
 
-def test_table_model_roles_without_qvariant():
-    pytest.importorskip('PySide6')
-    from wwb_scanner.ui.pyside.qt import QtCore
-    from wwb_scanner.ui.pyside.graph import GraphTableModel
-    m = GraphTableModel()
-    idx = m.index(0, 0)
-    assert m.data(idx, QtCore.Qt.ToolTipRole) is None
-    assert m.data(idx, QtCore.Qt.TextAlignmentRole) is None
-
-
 def _package_files(sub=''):
     import os
     import wwb_scanner

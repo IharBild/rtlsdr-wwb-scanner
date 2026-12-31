@@ -1,11 +1,9 @@
 """Integration: parts of the program working together (scanner + clean scan +
 history + export/import + calibration), and the simulator against the real
-pyrtlsdr interface."""
-import ast
+RtlSdr interface."""
 import os
 
 import numpy as np
-import pytest
 
 import sim
 from wwb_scanner.scanner import cleanup as C
@@ -91,36 +89,12 @@ def test_I4_autogain_with_cleanup_level(monkeypatch, tmpdir):
     assert sdr.gain == 29.7
 
 
-def _real_rtlsdr_source():
-    try:
-        from importlib.machinery import PathFinder
-        spec = PathFinder.find_spec('rtlsdr')      # on disk, not the test stub
-    except Exception:
-        spec = None
-    if spec is None or not spec.submodule_search_locations:
-        return None
-    p = os.path.join(list(spec.submodule_search_locations)[0], 'rtlsdr.py')
-    return p if os.path.exists(p) else None
-
-
-def test_I5_simulator_matches_real_pyrtlsdr_interface():
-    """The simulator must offer what the real pyrtlsdr RtlSdr offers and the
+def test_I5_simulator_matches_the_real_dongle_class():
+    """The simulator must offer what the real RtlSdr offers and the
     scanner uses (otherwise tests pass on a fake that the dongle does not have)."""
-    src = _real_rtlsdr_source()
-    if src is None:
-        pytest.skip('pyrtlsdr is not installed here')
-    tree = ast.parse(open(src, encoding='utf-8').read())
-    names = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef) and node.name in ('BaseRtlSdr', 'RtlSdr'):
-            for b in node.body:
-                if isinstance(b, ast.FunctionDef):
-                    names.add(b.name)
-                elif isinstance(b, ast.Assign):
-                    names.update(t.id for t in b.targets if isinstance(t, ast.Name))
-    used = ['set_center_freq', 'read_samples', 'get_gains', 'close', 'gain', 'sample_rate', 'center_freq']
-    missing_real = [u for u in used if u not in names]
-    assert not missing_real, 'pyrtlsdr has no %s (%s)' % (missing_real, src)
+    from wwb_scanner.receivers.librtlsdr import RtlSdr
+    used = ['set_center_freq', 'read_samples', 'get_gains', 'close', 'gain', 'sample_rate', 'center_freq',
+            'freq_correction', 'device_opened', 'dev_p']
+    assert not [u for u in used if not hasattr(RtlSdr, u)]
     fake = sim.FakeRtlSdr()
-    missing_fake = [u for u in used if not hasattr(fake, u)]
-    assert not missing_fake
+    assert not [u for u in used if not hasattr(fake, u)]

@@ -1,12 +1,13 @@
+// Copyright (c) 2019-2022 Matthew Reid. Changed since 2026-11-04 by IharBild and contributors, see CHANGELOG.md.
+// SPDX-License-Identifier: GPL-2.0-only
 import QtQuick 2.0
-import QtCharts 2.13
 import GraphUtils 1.0
 
 Item {
     TextSize { id: tsz }   // V23.6 (UX-7): text size
     id: root
 
-    property ValueAxis axisX
+    property PlotAxis axisX
     property UHFChannels parentChannels
 
     anchors.top: parent.top

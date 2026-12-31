@@ -362,7 +362,7 @@ def m7_listing(lab, args):
     if args.simulate:
         result('M7', 'SKIP', 'перечисление донглов', 'без донгла')
         return
-    from rtlsdr import RtlSdr
+    from wwb_scanner.receivers.librtlsdr import RtlSdr
     took, found = [], []
     for _ in range(20):
         t = time.time()

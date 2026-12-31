@@ -5,7 +5,6 @@ without retuning) or a Blog V4 is taken for another R828D dongle (16 MHz crystal
 The program looks at both and opens the dongle anew. The library itself was checked on the USB model
 (audit), these tests use the simulator.
 """
-import ctypes
 
 import pytest
 
@@ -118,25 +117,6 @@ def test_another_r828d_dongle_keeps_its_16_mhz_crystal(opens):
     w.close_sdr()
 
 
-class HalfOpen(object):
-    """pyrtlsdr: rtlsdr_open succeeded, a later call of the constructor raised - nobody closes the handle."""
-    device_opened = False
-    handle = 77
-
-    def __init__(self, fail_after_open):
-        self.dev_p = ctypes.c_void_p(self.handle if fail_after_open else None)
-        raise IOError('Could not reset buffer')
-
-
-@pytest.mark.parametrize('after_open, closed', [(True, [77]), (False, [])])
-def test_the_handle_of_a_failed_open_is_closed(monkeypatch, after_open, closed):
-    seen = []
-    monkeypatch.setattr(sdrwrapper, '_close_handle', lambda dev_p: seen.append(dev_p.value))
-    with pytest.raises(IOError, match='reset buffer'):
-        sdrwrapper._construct(HalfOpen, dict(fail_after_open=after_open))
-    assert seen == closed
-
-
 class FailsToSetUp(Dongle):
     """One USB error while the program sets the sample rate (deep test E-6)."""
     failures = 0
@@ -149,8 +129,8 @@ class FailsToSetUp(Dongle):
     def sample_rate(self, v):
         if FailsToSetUp.failures:
             FailsToSetUp.failures -= 1
-            self.device_opened = False      # pyrtlsdr closes it on a failed call
-            raise IOError(-1, 'Could not set sample rate')        # as pyrtlsdr's LibUSBError
+            self.device_opened = False      # RtlSdr closes it on a failed call
+            raise IOError(-1, 'Could not set sample rate')        # as librtlsdr.usb_error
         self._fs = float(v)
 
 
@@ -190,7 +170,7 @@ class FailsLater(Dongle):
         FailsLater.writes += 1
         if FailsLater.writes == FailsLater.fail_at:
             self.device_opened = False
-            raise IOError(-1, 'Could not set sample rate')        # as pyrtlsdr's LibUSBError
+            raise IOError(-1, 'Could not set sample rate')        # as librtlsdr.usb_error
         self._fs = float(v)
 
 

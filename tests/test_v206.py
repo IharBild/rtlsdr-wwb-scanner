@@ -14,7 +14,6 @@ from wwb_scanner import scan_dll
 from wwb_scanner.scanner import gain_cal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-V5 = os.path.join(os.path.dirname(HERE), 'drivers', 'rtlsdr-scanner-v5')
 GAINS = [0.0, 0.9, 1.4, 2.7, 3.7, 7.7, 8.7, 12.5, 14.4, 15.7, 16.6, 19.7, 20.7, 22.9, 25.4, 28.0,
          29.7, 32.8, 33.8, 36.4, 37.2, 38.6, 40.2, 42.1, 43.4, 43.9, 44.5, 48.0, 49.6]
 
@@ -130,53 +129,6 @@ def test_lte_like_step_is_still_dropped():
     lvl = lambda g: 30 + g + (4.3 if g >= 37.2 else 0.)
     t = gain_cal.build_table([600e6], [[_rows(lvl), _rows(lvl)]], GAINS)
     assert t['groups'][0]['steps'][GAINS.index(37.2) - 1] is None
-
-
-# --- install_dll.py ----------------------------------------------------------
-
-FAKE_RTLSDR = '''
-import os
-class _F(object):
-    def __call__(self):
-        data = open(self.path, 'rb').read()
-        return b'... scanner-v5 ...' if b'scanner-v5' in data else b'... scanner-v4 ...'
-class _Lib(object):
-    pass
-librtlsdr = _Lib()
-librtlsdr._name = os.environ['FAKE_DLL']
-f = _F(); f.path = os.environ['FAKE_DLL']
-librtlsdr.rtlsdr_get_build_info = f
-'''
-
-
-@pytest.mark.skipif(sys.platform == 'win32', reason='uses a fake pyrtlsdr (Linux path lookup)')
-def test_install_and_rollback(tmpdir):
-    pkg = tmpdir.mkdir('fake').mkdir('rtlsdr')
-    pkg.join('__init__.py').write('from .librtlsdr import librtlsdr\n')   # as in pyrtlsdr
-    pkg.join('librtlsdr.py').write(FAKE_RTLSDR)
-    dll = tmpdir.join('librtlsdr.dll')
-    dll.write_binary(b'old dll scanner-v4')
-    env = dict(os.environ, PYTHONPATH=str(tmpdir.join('fake')), FAKE_DLL=str(dll))
-    script = os.path.join(V5, 'install_dll.py')
-
-    def run(*a):
-        r = subprocess.run([sys.executable, script] + list(a), stdout=subprocess.PIPE,
-                           stderr=subprocess.STDOUT, env=env, timeout=60)
-        return r.returncode, r.stdout.decode('utf-8', 'replace')
-    rc, out = run()
-    assert rc == 0 and 'OK - scanner-v5 installed' in out, out
-    assert b'scanner-v5' in dll.read_binary()
-    assert tmpdir.join('librtlsdr.dll.before-v5').read_binary() == b'old dll scanner-v4'
-    rc, out = run()
-    assert rc == 0 and 'already installed' in out, out
-    rc, out = run('rollback')
-    assert rc == 0 and dll.read_binary() == b'old dll scanner-v4', out
-
-
-def test_v5_dll_is_the_built_one():
-    p = os.path.join(V5, 'x64', 'rtlsdr.dll')
-    data = open(p, 'rb').read()
-    assert b'scanner-v5' in data and b'rtlsdr_get_i2c_stats' in data
 
 
 # ------------------------------------------------------------------ Suggest gain

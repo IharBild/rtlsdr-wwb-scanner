@@ -108,10 +108,9 @@ def test_dependencies_one_stack():
     for line in req.splitlines():
         if 'python_version' in line:
             assert line.strip().startswith('PySide6-'), line
-    assert re.search(r'^\s*pyrtlsdr\s*>=\s*0\.4\s*$', req, re.M), req
     assert 'numpy' in req
     # V22.6: own FFT windows - scipy is only for the tests
-    for gone in ('PySide2', 'tinydb', 'json-object-factory', 'setuptools', 'scipy'):
+    for gone in ('pyrtlsdr', 'PySide2', 'tinydb', 'json-object-factory', 'setuptools', 'scipy'):
         assert gone not in req, gone
     assert re.search(r'python_requires\s*=\s*>=\s*3\.11', cfg)
 
@@ -126,19 +125,14 @@ def _e2e_sources():
     d, l = os.environ.get('DRV_V7_SRC'), os.environ.get('LIBUSB_SRC')
     if not d or not l or not shutil.which('gcc') or sys.platform != 'linux':
         return None
-    try:
-        import importlib.metadata as md
-        v = tuple(int(x) for x in md.version('pyrtlsdr').split('.')[:2])
-    except Exception:
-        return None
-    return (d, l) if v >= (0, 4) else None
+    return d, l
 
 
 @pytest.mark.skipif(_e2e_sources() is None,
-                    reason='set DRV_V7_SRC and LIBUSB_SRC; needs Linux, gcc and pyrtlsdr >= 0.4')
-def test_real_pyrtlsdr_with_our_driver_and_the_usb_model(tmpdir):
+                    reason='set DRV_V7_SRC and LIBUSB_SRC; needs Linux and gcc')
+def test_our_driver_and_the_usb_model(tmpdir):
     d, l = _e2e_sources()
-    model = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v7', 'source', 'model')
+    model = os.path.join(ROOT, 'drivers', 'rtlsdr-scanner-v8', 'source', 'model')
     lib = str(tmpdir.join('librtlsdr.so'))
     subprocess.check_call(['gcc', '-O1', '-shared', '-fPIC', '-o', lib,
                            '-I' + os.path.join(d, 'include'), '-I' + os.path.join(d, 'src'),
@@ -150,8 +144,7 @@ def test_real_pyrtlsdr_with_our_driver_and_the_usb_model(tmpdir):
     script = r'''
 import json, os, sys
 sys.path.insert(0, os.environ['TESTS'])
-from rtlsdr.librtlsdr import librtlsdr
-import importlib.metadata as md
+from wwb_scanner.receivers.librtlsdr import loaded_path
 import sim
 from wwb_scanner.scanner import main
 from wwb_scanner.utils import dbstore
@@ -161,7 +154,7 @@ sc = main.Scanner(config=sim.make_config(470, 520, gain=33.8))
 sc.run_scan()
 f, y = sim.spectrum_arrays(sc)
 c = sc.sample_collection
-print('RESULT ' + json.dumps({'pyrtlsdr': md.version('pyrtlsdr'), 'lib': librtlsdr._name,
+print('RESULT ' + json.dumps({'lib': loaded_path(),
     'points': int(f.size), 'f0': float(f.min()), 'f1': float(f.max()), 'finite': bool((y == y).all()),
     'missing': len(getattr(c, 'missing_tiles', []) or []), 'aborted': bool(c.aborted)}))
 '''
@@ -196,7 +189,7 @@ def test_console_script_uses_the_launcher():
 # ------------------------------------------------- simulated gain survey
 
 def test_simulated_survey_never_calls_a_real_library(monkeypatch):
-    """With pyrtlsdr 0.4+ a real librtlsdr is often loadable; the simulated
+    """A real librtlsdr is often loadable; the simulated
     dongle's fake device pointer must not reach it (crash on Linux 13.11)."""
     import importlib.util
     from wwb_scanner import scan_dll
@@ -214,7 +207,7 @@ def test_simulated_survey_never_calls_a_real_library(monkeypatch):
 
 
 def test_qa_tools_prepare_the_dll_search_before_importing_rtlsdr(monkeypatch, tmpdir):
-    """qa_pc (PC4) asks qa_hw which DLL pyrtlsdr loads, without importing the
+    """qa_pc (PC4) asks qa_hw which DLL the program loads, without importing the
     scanner first: on Windows Python 3.8+ the DLL in the environment's Scripts
     folder would not be found."""
     import importlib.util

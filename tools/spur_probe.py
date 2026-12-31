@@ -63,9 +63,9 @@ def main(argv=None):
     ap.add_argument('--ref', type=float, default=None, help='MHz of a known transmitter (for the crystal error)')
     a = ap.parse_args(argv)
     try:
-        from rtlsdr import RtlSdr
+        from wwb_scanner.receivers.librtlsdr import RtlSdr
     except ImportError:
-        raise SystemExit('pyrtlsdr is not installed in this Python: use the venv of the program.')
+        raise SystemExit('WWB Scanner is not installed in this Python: use the venv of the program.')
     fs = 2.4e6
     sdr = RtlSdr()
     try:

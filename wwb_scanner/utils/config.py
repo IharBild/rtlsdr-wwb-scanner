@@ -1,3 +1,5 @@
+# Copyright (c) 2015 Matthew Reid. Changed since 2026-11-18 by IharBild and contributors, see CHANGELOG.md.
+# SPDX-License-Identifier: GPL-2.0-only
 """Settings objects with a fixed set of keys (V22.0).
 
 A subclass lists its keys and default values in ``DEFAULTS``, the names of

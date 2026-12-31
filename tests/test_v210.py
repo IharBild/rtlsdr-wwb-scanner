@@ -58,19 +58,16 @@ def _isolated(code, timeout=180):
             import wwb_scanner.ui.pyside.qt  # V21.4: PySide2 or PySide6
         except ImportError:
             print('NO_PYSIDE2'); raise SystemExit(0)
-        try:
-            import rtlsdr
-        except Exception:
-            m = types.ModuleType('rtlsdr')
-            class RtlSdr(object):
-                def __init__(self, *a, **k):
-                    raise IOError('No devices found')
-                @staticmethod
-                def get_device_serial_addresses():
-                    return []
-            m.RtlSdr = RtlSdr
-            m.RtlSdrTcpClient = None
-            sys.modules['rtlsdr'] = m
+        m = types.ModuleType('wwb_scanner.receivers.librtlsdr')
+        class RtlSdr(object):
+            def __init__(self, *a, **k):
+                raise IOError('No devices found')
+            @staticmethod
+            def get_device_serial_addresses():
+                return []
+        m.RtlSdr = RtlSdr
+        m.RtlSdrTcpClient = None
+        sys.modules['wwb_scanner.receivers.librtlsdr'] = m
         from wwb_scanner import scan_dll
         scan_dll._cache['lib'] = None
         import logging, time
@@ -158,7 +155,7 @@ def test_graph_and_history_hold_the_same_scan_whatever_old_settings_say():
 def test_unit_is_named_in_the_window_files():
     graph = _read(QML, 'Graph.qml')
     assert "readonly property string levelUnit: 'dBFS/Hz'" in graph
-    assert 'titleText: root.levelUnit' in graph
+    assert 'titleY: root.levelUnit' in graph             # PlotView.qml (30.12.2026)
     assert 'labelFormat: "%.0f dB"' not in graph
     assert 'labelFormat: tickInterval >= 1 ? "%.0f" : "%.1f"' in graph      # no "-98, -98, -99, -99"
     main = _read(QML, 'main.qml')

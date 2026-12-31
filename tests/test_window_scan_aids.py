@@ -102,7 +102,6 @@ def pump(seconds):
         time.sleep(0.005)
 
 pump(1.0)
-qt.load_charts()
 
 def js(code):
     expr = QtQml.QQmlExpression(QtQml.QQmlEngine.contextForObject(win), win, code)
