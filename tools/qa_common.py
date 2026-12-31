@@ -88,6 +88,7 @@ MARKERS = [
     ('V23.2.1', 'ui/pyside/qml/SpectrumGraph.qml', 'function wsmGapSummary'),
     ('V23.3', 'ui/pyside/i18n.py', 'def catalog_translator'),
     ('V23.6', 'scanner/compare.py', 'def changes'),
+    ('V23.7', 'receivers/librtlsdr.py', 'class RtlSdr'),
 ]
 
 
