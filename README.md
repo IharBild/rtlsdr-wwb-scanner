@@ -87,7 +87,7 @@ coordination, better handling of strong signals. See [Limits](#limits).
 | Interface and manuals | English, Polish, Ukrainian, Belarusian, Russian |
 | Price | Free, GPL-2.0 |
 
-Current version: **V23.6** (23.12.2026) in the branch `v4-fixes`, published as the
+Current version: **V23.7** (31.12.2026) in the branch `v4-fixes`, published as the
 [latest release](https://github.com/IharBild/rtlsdr-wwb-scanner/releases/latest). What changed:
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -236,10 +236,10 @@ a receiver.
 py -3.15 -m venv C:\wwb-scanner
 C:\wwb-scanner\Scripts\activate
 python -m pip install --upgrade pip
-python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.6/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip
+python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.7/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.7.zip
 ```
 
-Then download the [same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip),
+Then download the [same archive](https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.7.zip),
 unpack it, open the unpacked folder in the same console and install the scanner's `rtlsdr.dll`:
 
 ```bat
@@ -262,7 +262,7 @@ xcopy /E /I /Y "<that folder>" "C:\wwb_backup\wwb_scanner"
 python -m pip freeze > C:\wwb_backup\pip_freeze.txt
 python -m pip uninstall -y rtlsdr-wwb-scanner
 rmdir /S /Q "<that folder>"
-python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.6/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.6.zip
+python -m pip install -c https://raw.githubusercontent.com/IharBild/rtlsdr-wwb-scanner/v23.7/constraints.txt https://github.com/IharBild/rtlsdr-wwb-scanner/archive/refs/tags/v23.7.zip
 ```
 
 Your data folder is not touched. To go back, uninstall and copy the folder from `C:\wwb_backup`.

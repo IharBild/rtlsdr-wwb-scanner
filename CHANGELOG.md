@@ -2,20 +2,27 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
-## Unreleased (everything under GPL v2, branch `gpl2-clean`, 30.12.2026)
+## V23.7 (31.12.2026)
+The program is under GPL v2 only, without pyrtlsdr and Qt Charts; serious cases where a busy or unmeasured frequency
+could look free are fixed. Checked on a PC (Windows 11, RTL-SDR Blog V4, `gpl2-clean` 019578b, installed with Python): the
+dongle opens, scans without an antenna and exports, the window and the graph work. **Not checked:** reception with an
+antenna through the new dongle wrapper, this release build, an Airspy, WWB and WSM with its files, macOS, Linux.
+
+### Everything under GPL v2 (30.12.2026)
 The program is under GPL v2 only. Two of its libraries were not: pyrtlsdr (GPL v3 or later) and Qt Charts (GPL v3 or
 commercial). Both are gone.
 - `wwb_scanner/receivers/librtlsdr.py` calls the dongle library itself. The samples are the same bit for bit and the
   tuner gets the same registers at every retune as with pyrtlsdr 0.5.2 (driver scanner-v7 on the USB model). A dongle
-  just opened is tuned to 100 MHz (before: 80 MHz) and set to 2.4 MS/s until the settings are written. **Not checked on
-  a dongle.**
+  just opened is tuned to 100 MHz (before: 80 MHz) and set to 2.4 MS/s until the settings are written. Checked on an
+  RTL-SDR Blog V4 (scan without antenna, export).
 - The graph is drawn by the program (`plot_item.py`, `PlotView.qml`): the same place, size and look, antialiased lines;
   each scan is an image of its own, so a running scan paints only its own curve. New scans take other colours than
-  before. Speed and look on a real screen are not measured yet: `tools/qa_graph_bench.py`.
+  before. Speed and look were
+  checked on one PC (`tools/qa_graph_bench.py`).
 - PySide6-Addons is no longer needed.
 - Portable builds: OpenSSL, the run-time hooks of PyInstaller (both Apache-2.0) and the parts of Qt under GPL v3 only are
-  left out; the build stops when one of them is there (`tools/portable/contents.py`). Trial build on Linux: self-test
-  passed. Windows and macOS: not built yet.
+  left out; the build stops when one of them is there (`tools/portable/contents.py`). Trial builds on
+  Linux, Windows and macOS passed their self-test.
 - The portable Windows build brings no libraries of Microsoft any more (GPL v2, section 3). It needs the
   [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe), once per PC; the program says so
   when a file is missing or too old, and a shortcut to the download is next to the exe (`tools/portable/msvc.py`).
@@ -28,7 +35,7 @@ commercial). Both are gone.
 - Old driver builds v4 to v7 and the trial build v9 are gone from `drivers/` (they are in the tag v23.6).
 - The full MIT text of wsm-wwb-bridge; arrays of the scan database are written by own code (same format).
 
-## Unreleased (rare cases of the audit of 22.12.2026, 29.12.2026)
+### Rare cases of the audit of 22.12.2026, 29.12.2026
 - A scan exported to `.npz` keeps its marks (overloaded, not measurable, less sensitive ...): after File > Import such
   a place looked like any other, and free.
 - Linux and macOS: the dongle library has patches 0011 and 0012 of scanner-v10 (a failed USB read at open does not
@@ -40,7 +47,7 @@ commercial). Both are gone.
 - The default range is no longer shared between configurations; an export builds its file once.
 - A new colour of a scan is kept in the history (and so in a saved session).
 
-## Unreleased (fixes before the release, 29.12.2026)
+### Fixes before the release, 29.12.2026
 - "Cancel" and Esc of View > Theme put back the theme and the TV plan.
 - A second dongle with other gain steps no longer overwrites the saved gain: the scan takes the step nearest to the
   chosen value.
@@ -53,13 +60,13 @@ commercial). Both are gone.
   legend; the presets are translated and "All" ends where the receiver ends; Free ranges, My frequencies and the
   manual have the head with the cross.
 
-## Unreleased (airspy.dll from libairspy master and libusb 1.0.30, branch `airspy-dll-master`)
+### airspy.dll from libairspy master and libusb 1.0.30, branch `airspy-dll-master`
 The `airspy.dll` of the portable Windows build is now libairspy master `fc61ab6` (was 1.0.10): a control request to a
 hung Airspy ends after 500 ms, libusb 1.0.30 is linked in. The sample converters stay those of 1.0.10 (MIT). WinUSB
 RAW_IO is in the file but off (`WWB_AIRSPY_RAW_IO=1` turns it on). On the owner's PC: no samples lost in 8 x 60 s,
 one scan without antenna; the portable build with this file is not checked.
 
-## Unreleased (the smaller items of the deep test of 27.12.2026, branch `audit-s4`)
+### The smaller items of the deep test of 27.12.2026, branch `audit-s4`
 From the keyboard: Tab reaches the scan cards (Space selects one) and leaves the list in My frequencies instead of
 writing a tab into it. A screen reader now reads the names of the number fields, of the check boxes in Bands and on
 the scan cards, and of the text areas (W-13). On the light theme the "Not understood" lines and the peak table are
@@ -74,14 +81,14 @@ system time does not move (C-8). A calibration or list that can not be written l
 A damaged session file is refused with a message in two more cases (F-8). Control characters in a scan name no longer
 spoil the files for WWB (F-9).
 
-## Unreleased (window audit of 27.12.2026, D1 and D2: Free ranges)
+### Window audit of 27.12.2026, D1 and D2: Free ranges
 With a country chosen, "free" in the row above the graph, the green bands and the sum of the list count only what its
 rules allow. Ranges for which the country has no rule are listed after those, under their own heading, and painted
 grey. A click on a range in the list puts the cursor of the graph there. The status "No data" is now "Rule unknown":
 it read as "not measured". Not changed: the suggested threshold, and the files of "Save for WWB" (they still include
 the ranges without a rule).
 
-## Unreleased (fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`)
+### Fixes after the deep tests of 27.12.2026, branch `audit-fixes-2712`
 The window no longer stops for about a second after scans and calibrations with an Airspy Mini: joining the
 own lines of two calibrations tests the receiver's grid only for lines that overlap.
 
@@ -183,7 +190,7 @@ Checked on the dongle simulator and the USB model of the driver only: no receive
 
 Watch keeps the computer awake, opens the receiver again after a USB error (3 tries), and when it gives up no row stays "Quiet": every row says "Not measured" (audit C-3).
 
-## Unreleased (window audit, quick items D3-D6, branch `window-audit-quick`, 27.12.2026)
+### Window audit, quick items D3-D6, branch `window-audit-quick`, 27.12.2026
 - Graph: a line left in the scan on a frequency of the dongle's own noise is marked with a tick at the bottom; the
   full line with its text comes when the view is 100 MHz or narrower. Before, up to 90 lines stood over the curve.
   The cursor names a kept line too.
@@ -196,7 +203,7 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
   warning has the "Full scan report" button too.
 - The legend over the list of scans wraps instead of running over the edge of the window.
 
-## Unreleased (Scan settings: the calibrations can be read, branch `settings-calibration-layout`, 27.12.2026)
+### Scan settings: the calibrations can be read, branch `settings-calibration-layout`, 27.12.2026
 - "Dongle calibrations": five rows of one shape (floor, gain steps, frequency correction, frequency scale, gain): the
   state in full under the name, one button at the right edge. Before, the serial number and the result of "Suggest
   gain" ended in "...", and only one result was seen at a time.
@@ -207,7 +214,7 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
 - "index 18" of the Airspy Mini is translated.
 - The buttons are now "Measure", "Check", "Suggest" next to the name of the row; screen readers get the full name.
 
-## Unreleased (portable Windows build: drivers inside, 24.12.2026)
+### Portable Windows build: drivers inside, 24.12.2026
 - The portable program carries `airspy.dll` (libairspy 1.0.10, built from source): an Airspy Mini needs no file of
   its own any more.
 - When an RTL-SDR dongle is plugged in without a usable driver, the window offers "Install the driver": Windows asks
@@ -215,7 +222,7 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
   its trusted certificates (`drivers/winusb-helper/README.md`).
 - Not tried on a real Windows PC or with a receiver: the installation of the driver and this build of `airspy.dll`.
 
-## Unreleased (ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026)
+### Ppm correction measured on 4G/5G cells, branch `ppm-lte-nr`, 24.12.2026
 - Fix (branch `ppm-weak-cells`, 27.12): weak false cells no longer outvote strong ones. Only cells with PSS z of 30
   or more vote; a weaker one can only confirm a strong one, and nothing is saved from weak cells alone.
 - New: "Measure ppm (4G/5G)" in the settings window and `python tools/cell_ppm.py` (`--airspy` for the Airspy Mini).
@@ -243,7 +250,7 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
 - "Suggest gain" in Russian, Polish, Ukrainian and Belarusian showed "%%" for the percent of clipped tiles; one sign
   now.
 
-## Unreleased (own frequencies from WWB and WSM files, intermodulation, a list for WWB, 25.12.2026)
+### Own frequencies from WWB and WSM files, intermodulation, a list for WWB, 25.12.2026
 - My frequencies: **From a WWB or WSM file...** reads a WWB show or workspace (.shw, .cws), a WWB coordination report
   (.csv), a WSM project (.wsm) or a "MHz name" list. Tried on the sample files of
   github.com/stoatworks-labs/RFutils only, not on files of the owner's WWB or WSM. The parsers follow
@@ -259,18 +266,18 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
 - Bands: Shure SLX-D J52 is 558-602 and 614-616 MHz (was 558-616, spec sheet). Added Sennheiser EW-D, EW-DX and
   Digital 6000 (docs.cloud.sennheiser.com).
 
-## Unreleased (RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026)
+### RTL-SDR Blog V3 below 24 MHz, 23-24.12.2026
 - V3 below 24 MHz (direct sampling, the gain setting does not act): a clipped tile is no longer read again with less
   gain, neighbour tiles and peaks are not re-read, and a band that starts below 24 MHz has no own gain per band. The
   overload has its own card without advice about the gain (with translations).
 - V4, V4L and an unknown dongle as before.
 - Checked on the USB model and the simulator only, not on a V3 dongle.
 
-## Unreleased (RTL-SDR Blog V3: Suggest gain below 24 MHz, 25.12.2026)
+### RTL-SDR Blog V3: Suggest gain below 24 MHz, 25.12.2026
 - "Suggest gain" chooses no step for the part of a scan below 24 MHz on a V3 (the gain does not act there) and
   says so. Other dongles as before. Checked with the profile only, not on a V3 dongle.
 
-## Unreleased (Airspy Mini: overloaded tiles are read again, 24.12.2026)
+### Airspy Mini: overloaded tiles are read again, 24.12.2026
 - Airspy Mini: a clipped tile is read again with less gain (from index 15: 13, 12, 10, 8) and its level is put back by
   the steps of the gain table; peaks next to strong carriers are checked. Neighbour tiles, image removal and gain per
   band stay RTL-SDR only. RTL-SDR as before.
@@ -285,7 +292,7 @@ Watch keeps the computer awake, opens the receiver again after a USB error (3 tr
 - By the code (not tried): a transmitter that sends in bursts and is silent while the tile is read again can be lost
   from that tile, as with the RTL-SDR.
 
-## Unreleased (dead code removed, 23.12.2026)
+### Dead code removed, 23.12.2026
 - No change in behaviour: unused imports, variables, functions, classes, commented-out lines and the old Eric IDE
   project file `Rtl WWB Scanner.e4p` are removed; in the QML files unused properties, functions and imports.
 
@@ -621,21 +628,21 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
 - Tests: the XXE test of the importers could not fail (it swallowed every error); retry-macos.yml starts again only the
   jobs that got no Mac, not every failed job.
 
-## Unreleased (Airspy own lines, 17.12.2026)
+### Airspy own lines, 17.12.2026
 - "Hide dongle's own spurs": a line at a multiple of 6 MHz is hidden up to the higher level of the last two calibrations plus 6 dB (before: the last calibration plus 4 dB; other lines still so). Such a line read 5 dB apart in two calibrations and stayed in the scans. A transmitter exactly there and under that level is hidden with the line.
 - Lines off that grid in 791-821 and 925-960 MHz are no longer taken for own lines: a calibration without antenna had learned base stations, and they were hidden.
 - Nothing to recalibrate; the calibration files are not changed.
 
-## Unreleased (Airspy own lines beside a signal, 17.12.2026)
+### Airspy own lines beside a signal, 17.12.2026
 - A narrow own line at a multiple of 6 MHz is remembered, compared and hidden by its own three points. Before, a signal close to it (GSM on 959.8 MHz beside 960.0) was remembered as part of the line: the line stayed in the scan when the signal grew, and the signal was hidden with the line when it did not. Calibrations made before are cut when they are read; a line that was not remembered at all comes with the next calibration.
 
-## Unreleased (status line, 17.12.2026)
+### Status line, 17.12.2026
 - The pauses of the window found by the stall watch ("GUI thread did not answer ...") are written to the log only; they no longer replace the messages in the status line. Errors of the watch still show.
 
-## Unreleased (fix, overloaded bands are not free ranges, 16.12.2026)
+### Fix, overloaded bands are not free ranges, 16.12.2026
 - Free ranges and "your frequencies": a band where the receiver clipped (`overload_bands`) counts as not reliable, like an unmeasurable band. The levels are still kept as measured; a level under the threshold there no longer makes the range free.
 
-## Unreleased (window after the Stitch mockups, stage 10; overload in the verdict, 16.12.2026)
+### Window after the Stitch mockups, stage 10; overload in the verdict, 16.12.2026
 
 - The name and the version are no longer repeated in the menu bar (the title bar has them).
 - Tool bar: Export, Max hold (a list), Start last. The threshold stands in the row of the verdict where there is
@@ -652,13 +659,13 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
   history and over the passes of Max hold) and shown as an Overload remark. Scans saved before this have no mark.
   Tested on the simulator, not on an Airspy. The RTL-SDR is not touched.
 
-## Unreleased (fix, shorter freezes at the start and the end of a scan, 16.12.2026)
+### Fix, shorter freezes at the start and the end of a scan, 16.12.2026
 - Curves are drawn with flat line ends (`Qt.FlatCap`): cheaper to stroke, the same on a 1-2 px line.
 - Both ends of an axis move in one change (`QValueAxis.setRange`): one rebuild of the curves instead of two per axis.
 - The chart keeps its place and size when the progress bar and the verdict bar appear (a band of 72 px is reserved above it): no resize, no rebuild of every curve.
 - Lab (the real window, scale x2, software rendering, simulator): pauses at the start and the end of a scan 1.2-1.4 s -> 0.55-0.8 s. Not measured on a PC with a real display.
 
-## Unreleased (fix, freezes while scanning, points per curve follow the chart width, 16.12.2026)
+### Fix, freezes while scanning, points per curve follow the chart width, 16.12.2026
 
 - QtCharts strokes every curve on the CPU with antialiasing, and a frame took as long as the curves are long:
   the owner's 4K screen at 200 % with three or four curves of 15 000 points gave pauses of 1.1-1.3 s about
@@ -670,27 +677,27 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
   owner's PC): median frame 952 ms with 15 000 points, 268 ms with 1 700.
 - tools/qa_ui.py U7 expected 15 001 points on the chart (the old limit); it now expects about the plot width.
 
-## Unreleased (fix, freezes while scanning, small axis changes, 16.12.2026)
+### Fix, freezes while scanning, small axis changes, 16.12.2026
 
 - A scan moved the ends of the level axis by hundredths of a dB with every tile (simulator: about two axis
   changes per tile) and each change made QtCharts rebuild every curve. A change below 0.5 % of the span (a few
   pixels, less than the headroom above and below the data) now leaves the axis where it is; the comparison is
   with the axis itself, so the lag never adds up. Only the view. Not yet measured on the owner's PC.
 
-## Unreleased (fix, minimum window size, 16.12.2026)
+### Fix, minimum window size, 16.12.2026
 
 - The window can not be made smaller than 960 x 600 (video of 16.12: dragged small, the texts overlapped and
   parts of the toolbar and the graph were hidden wrongly). A new window opens at 1100 x 680; a small place
   stored by an earlier version comes back at the minimum (never beyond the screen).
 
-## Unreleased (fix, freezes while scanning, axis ranges, 16.12.2026)
+### Fix, freezes while scanning, axis ranges, 16.12.2026
 
 - py-spy of the GUI thread during a scan: 26 % of its time went to rebuilding the outline of every curve
   after axis range changes. One new set of data extents changed the axes up to eight times (min and max of both
   axes, twice over). The extents now arrive together and an axis value is set only when it differs. Only the
   view; no level, no point and no export changes. Not yet measured on the owner's PC.
 
-## Unreleased (fix, white window, second part, 16.12.2026)
+### Fix, white window, second part, 16.12.2026
 
 - The window no longer stays white over the whole screen for about 1.2 s before the first frame (video of
   15.12 on Windows): it starts transparent and the first drawn frame makes it opaque (a timer after 3 s is a
@@ -698,14 +705,14 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
 - Qt no longer warns "Conflicting properties 'visible' and 'visibility'" at the start: ``visible`` is not set
   in main.qml any more (the window is hidden until it is shown anyway).
 
-## Unreleased (fix, white window at the start, 15.12.2026)
+### Fix, white window at the start, 15.12.2026
 
 - No white 800x600 window in the top left corner at the start. The window used to be shown at once
   (`visible: true`) and restored its saved place and state about a second later. It is now shown after the
   place and the state are set, so a window closed maximized appears maximized. The first start of the
   program has no wait for the window, only the time Qt needs to load it.
 
-## Unreleased (fix, freeze at the first scan, 15.12.2026)
+### Fix, freeze at the first scan, 15.12.2026
 
 - The window no longer freezes for 30-40 s at the first scan after the start (owner's PC, Windows,
   Direct3D 11, Airspy Mini). Cause: the hatching of V23.2 (unread part of the scan, loss bands, overload
@@ -714,26 +721,26 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
   now drawn by `HatchPaint` (`hatch_item.py`): one small tile of lines, repeated. The lines are antialiased,
   so they look a little softer than before. The data and the exports are not touched.
 
-## Unreleased (diagnostics 2, 14.12.2026)
+### Diagnostics 2, 14.12.2026
 
 - The log gets the graphics API of the window (Direct3D, OpenGL, software) and a line for every frame phase
   (synchronisation, rendering, swap) that takes longer than 0.3 s. Reason: the first scan after the start
   freezes the window for 7-35 s on the owner's PC, and the stack ends inside Qt. Nothing else changes.
 
-## Unreleased (fix, window state, 14.12.2026)
+### Fix, window state, 14.12.2026
 
 - A window closed maximized opens maximized again. The saved state was right (`maximized=true`), but
   `main.run()` called `win.show()` after the window had restored it, and that put the window back to the
   ordinary state, so it always opened small. `show_window()` now shows the window only if it is not shown yet.
 
-## Unreleased (diagnostics, 14.12.2026)
+### Diagnostics, 14.12.2026
 
 - The window writes a warning to the log when its GUI thread does not answer for more than 0.5 s, with the
   line it is stuck in (`wwb_scanner.ui.stall`), and a line when it answers again. Reason: on the owner's
   PC (Airspy Mini, Windows) the window did not redraw for a while during the first scan; the simulator
   shows no such pause, so the place has to be found on the PC. Nothing else changes.
 
-## Unreleased (fix, 14.12.2026)
+### Fix, 14.12.2026
 
 - The reading of the cursor over the plot (the highest point near the mouse) did not work since V23.2:
   `SpectrumGraph.qml` and `LiveSpectrumGraph.qml` did not pass `get_peak_near` on, so every mouse move over
@@ -741,7 +748,7 @@ Everything since V23.2.1: the window after the Stitch mockups, shorter freezes, 
   crosshair showed no value. Found in the log of the owner. Not checked on the PC; whether it was the reason
   of the slow window during the first scan is not known.
 
-## Unreleased (Stitch mockups, stage 9, 14.12.2026)
+### Stitch mockups, stage 9, 14.12.2026
 
 Sizes of the main screen, measured in the mockup (`wwb_scanner_1`) with the browser, 1600 x 1280. The owner
 decided that the mockup wins over the 8 px grid. **Not checked** on the PC, macOS, Windows scaling or with a
@@ -756,7 +763,7 @@ screen reader; the dialogs are not compared yet (the next stages).
 - The frame of the plot reaches 12 px above the status bar and holds the scroll line.
 - Tests of the grid are changed to these values (listed in the report of the stage).
 
-## Unreleased (Stitch mockups, stage 8, 13.12.2026)
+### Stitch mockups, stage 8, 13.12.2026
 
 Look of the tool bar and the scan cards only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
 
@@ -767,7 +774,7 @@ Look of the tool bar and the scan cards only. **Not checked** on the PC, macOS, 
 - Kept from before (differs from the mockups): the gap between the tool buttons is 8 px (mockup 4 px) and
   the buttons are 32 px high (mockup about 26 px), for the 8 px grid of the window and the size of the target.
 
-## Unreleased (Stitch mockups, stage 7, 13.12.2026)
+### Stitch mockups, stage 7, 13.12.2026
 
 Layout of the window only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
 
@@ -783,7 +790,7 @@ Layout of the window only. **Not checked** on the PC, macOS, Windows scaling or 
   ToolButtons of 32 px, the Scans column), `test_window_audit_v232.py` (the screen-reader names are checked in
   `ZoomPill.qml`).
 
-## Unreleased (Stitch mockups, stage 6, 13.12.2026)
+### Stitch mockups, stage 6, 13.12.2026
 
 Window colours only. **Not checked** on the PC, macOS, Windows scaling or with a screen reader.
 
@@ -796,7 +803,7 @@ Window colours only. **Not checked** on the PC, macOS, Windows scaling or with a
   (since V23.1.1 + the manuals: the manual window read `palette.window` in a binding). The manual window now takes
   the dark/light flag from the window. A test switches the theme in a real window and back.
 
-## Unreleased (Stitch mockups, stage 5, 13.12.2026)
+### Stitch mockups, stage 5, 13.12.2026
 
 Display only; no change of scanning, levels or files. **Not checked** on the PC, with WWB or WSM, macOS,
 Windows scaling or with a screen reader.
@@ -809,7 +816,7 @@ Windows scaling or with a screen reader.
 - Changed expectation of an existing test: `test_window_scan_aids.py` no longer expects the threshold line to
   vanish when the window is closed (it expects it to stay until `hideThreshold()`).
 
-## Unreleased (Stitch mockups, stage 4, 13.12.2026)
+### Stitch mockups, stage 4, 13.12.2026
 
 Colours and type of the window only; no change of scanning, levels, files or the colours of the country rules
 (bands.py). **Not checked** on the PC, with WWB or WSM, macOS, Windows scaling, the light theme on a real
@@ -829,7 +836,7 @@ screen, or with a screen reader.
 - Not taken over: glow and the filled area under the trace (every redraw of a 24 000-point trace would cost more),
   the three-colour strip of the rules (the program shows seven statuses of the country rules), the bundled fonts.
 
-## Unreleased (Stitch mockups, stage 3, 13.12.2026)
+### Stitch mockups, stage 3, 13.12.2026
 
 Window only; no change of scanning, levels or files. **Not checked** on the PC, with WWB or WSM, macOS,
 Windows scaling, the light theme or with a screen reader.
@@ -845,7 +852,7 @@ Windows scaling, the light theme or with a screen reader.
 - A stopped scan was already kept in the list and the history, so the mockup's "not saved, repeat would lose
   it" case does not exist in the program; nothing was added for it.
 
-## Unreleased (Stitch mockups, stage 2, 13.12.2026)
+### Stitch mockups, stage 2, 13.12.2026
 
 Window only; no change of scanning or levels. **Not checked** on the PC, with WWB or WSM, macOS, Windows scaling,
 the light theme or with a screen reader.
@@ -861,7 +868,7 @@ the light theme or with a screen reader.
   settings" and "Look for the receiver again", for a file that was not written "Export again...". The modal window
   stays for a refused action (a session cannot be saved while a scan runs).
 
-## Unreleased (Stitch mockups, stage 1, 13.12.2026)
+### Stitch mockups, stage 1, 13.12.2026
 
 Window only; no change of scanning, levels or export files. **Not checked** on the PC, macOS, Windows scaling
 or with a screen reader.
@@ -871,7 +878,7 @@ or with a screen reader.
   taken over: an index is not a dB value.
 - "To check": a count beside the heading; the card "Overload" has a button "Gain settings".
 
-## Unreleased (design audit, 09.12.2026)
+### Design audit, 09.12.2026
 
 Window only; no change of scanning, levels or export files. **Not checked** on the PC, macOS, Windows scaling,
 the light theme or with a screen reader.
