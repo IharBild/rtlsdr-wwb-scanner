@@ -47,6 +47,24 @@ AppDialog {
 
     standardButtons: Dialog.Ok | Dialog.Cancel
 
-    onAccepted: root.close()
+    // the switches act at once (the window is looked at while they are changed): Cancel and Esc put back
+    // what was there when the window was opened (audit of the windows 27.12.2026, D13)
+    property var atOpen: null
+    property bool kept: false
+    onAboutToShow: {
+        root.kept = false;
+        root.atOpen = {'dark': root.darkWindow, 'tvPlan': root.tvPlan};
+    }
+    onAccepted: {
+        root.kept = true;
+        root.close();
+    }
     onRejected: root.close()
+    onClosed: {
+        if (!root.kept && root.atOpen) {
+            root.darkWindow = root.atOpen.dark;
+            root.tvPlan = root.atOpen.tvPlan;
+        }
+        root.atOpen = null;
+    }
 }

@@ -157,9 +157,13 @@ RowLayout {
         property string custom: '[]'
         property int lastIndex: -1
     }
-    property var builtinPresets: [
+    // the upper limit of the chosen receiver: "All" ends there
+    property real receiverMaxMHz: 1766
+    onReceiverMaxMHzChanged: rebuildPresetModel()
+    readonly property var builtinPresets: [
         [470, 700, 'UHF 470-700'], [470, 800, 'UHF 470-800'], [470, 1000, '470-1000'],
-        [30, 1766, 'All 30-1766'], [174, 240, 'VHF III 174-240'], [823, 865, 'Mics 823-865'],
+        [30, root.receiverMaxMHz, qsTr("All %1-%2").arg(30).arg(root.receiverMaxMHz)],
+        [174, 240, 'VHF III 174-240'], [823, 865, qsTr("Mics %1-%2").arg(823).arg(865)],
         [1350, 1525, 'L-band 1350-1525']
     ]
     property var customPresets: []
@@ -174,7 +178,10 @@ RowLayout {
         if (presetCombo.currentIndex < 0)
             presetCombo.currentIndex = 0;
     }
+    // the language of the window changes the words of the list
+    onBuiltinPresetsChanged: if (presetModel.count) rebuildPresetModel()
     function rebuildPresetModel() {
+        var chosen = presetCombo.currentIndex;
         presetModel.clear();
         presetModel.append({'text': qsTr("Preset..."), 'lo': 0, 'hi': 0, 'custom': false});
         for (var i = 0; i < builtinPresets.length; i++)
@@ -183,6 +190,9 @@ RowLayout {
         for (var j = 0; j < customPresets.length; j++)
             presetModel.append({'text': '* ' + customPresets[j][0] + '-' + customPresets[j][1],
                                 'lo': customPresets[j][0], 'hi': customPresets[j][1], 'custom': true});
+        if (chosen >= 0 && chosen < presetModel.count)
+            presetCombo.currentIndex = chosen;
+        syncPreset();
     }
     ListModel { id: presetModel }
     Component.onCompleted: loadCustom()

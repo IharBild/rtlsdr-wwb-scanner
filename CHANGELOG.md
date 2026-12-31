@@ -2,6 +2,31 @@
 
 Versions up to V22.14 are described in [docs/HISTORY.md](docs/HISTORY.md).
 
+## Unreleased (rare cases of the audit of 22.12.2026, 29.12.2026)
+- A scan exported to `.npz` keeps its marks (overloaded, not measurable, less sensitive ...): after File > Import such
+  a place looked like any other, and free.
+- Linux and macOS: the dongle library has patches 0011 and 0012 of scanner-v10 (a failed USB read at open does not
+  switch the bias tee on; failed register writes are counted).
+- With two dongles of one serial number, a scan no longer goes on with the other one after its own drops out.
+- A lost settings database no longer gives old scans the settings of new ones.
+- The cursor follows a zoom made with the keys or buttons; the zoom stops at 50 kHz.
+- A text that is not a number no longer sets a frequency to NaN.
+- The default range is no longer shared between configurations; an export builds its file once.
+- A new colour of a scan is kept in the history (and so in a saved session).
+
+## Unreleased (fixes before the release, 29.12.2026)
+- "Cancel" and Esc of View > Theme put back the theme and the TV plan.
+- A second dongle with other gain steps no longer overwrites the saved gain: the scan takes the step nearest to the
+  chosen value.
+- A WWB `.sdb2` / `.sdb` with several data sets is read whole (the maximum of each frequency); before, only the first.
+- An error while the marks of the graph are updated is written to the log.
+- Before the first scan the window says that the antenna coax must carry no DC voltage.
+- The manual says that the Airspy Mini reads a clipped tile again (it does since 24.12.2026).
+- Window (audit of 27.12.2026): Free ranges opens beside the column of the scans and can be moved by its head; the
+  fields have frames; the "i" marks work from the keyboard; the View menu is grouped; no "other scans" line in the
+  legend; the presets are translated and "All" ends where the receiver ends; Free ranges, My frequencies and the
+  manual have the head with the cross.
+
 ## Unreleased (airspy.dll from libairspy master and libusb 1.0.30, branch `airspy-dll-master`)
 The `airspy.dll` of the portable Windows build is now libairspy master `fc61ab6` (was 1.0.10): a control request to a
 hung Airspy ends after 500 ms, libusb 1.0.30 is linked in. The sample converters stay those of 1.0.10 (MIT). WinUSB

@@ -43,8 +43,9 @@ Switch **Overload: re-measure with less gain** (on).
 - A band that lost sensitivity is marked `-NN dB sens.`: a weak signal there may be missing.
 - `not measurable` — overload even at 0 dB. The data stay in the file.
 - If 80 % or more of the tiles clip at the lowest gain, the result is declared not valid.
-- The **Airspy Mini** does not read a tile again with less gain: overloaded tiles stay as measured, get a card under
-  **To check** and do not count as free.
+- The **Airspy Mini** reads a clipped tile again with less gain too (the same switch) and scales it back by its gain
+  table; the neighbouring tiles are not read again. A tile that still clips gets a card under **To check** and does
+  not count as free.
 
 ## 4. Real gain steps
 

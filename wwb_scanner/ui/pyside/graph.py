@@ -441,6 +441,7 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         self._spur_marks = []
         self._intermittent = []       # V23.6 item 3: [{'f': MHz, 'db': peak over the average}]
         self._spurs_cleaned = False
+        self._marks_failed = False    # an error of _update_marks is logged once
         self._min_value = QtCore.QPointF(0., 0.)
         self._max_value = QtCore.QPointF(0., 0.)
         self._model = None
@@ -546,6 +547,14 @@ class SpectrumGraphData(QtQuick.QQuickItem):
             rgba = value.getRgbF()
             if rgba != self.spectrum.color:
                 self.spectrum.color.from_list(rgba)
+                # like a new name: a session is saved from the history, so the colour has to be there
+                eid = getattr(self.spectrum, 'eid', None)
+                if eid is not None:
+                    try:
+                        from wwb_scanner.utils.dbstore import db_store
+                        db_store.update_scan(eid, color=self.spectrum.color)
+                    except Exception:
+                        logger.exception('colour of the scan')
     color = Property(QtGui.QColor, _g_color, _s_color, notify=_n_color)
 
     def _g_graphVisible(self): return self._graphVisible
@@ -803,7 +812,10 @@ class SpectrumGraphData(QtQuick.QQuickItem):
         try:
             self._update_marks()
         except Exception:
-            pass
+            # once per graph: the live update runs several times a second
+            if not self._marks_failed:
+                self._marks_failed = True
+                logger.exception('the marks of the graph were not updated')
 
     def _update_extents(self):
         if not self.xy_data.size:

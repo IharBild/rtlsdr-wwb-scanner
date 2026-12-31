@@ -206,6 +206,7 @@ AppDialog {
             Layout.fillWidth: true
             TextField {
                 id: filterField
+                background: FieldFrame { field: filterField }
                 Layout.preferredWidth: 260
                 placeholderText: qsTr("Filter: QLX, PSM 1000, G51, ew 300...")
                 selectByMouse: true

@@ -243,16 +243,19 @@ ApplicationWindow {
         }
         FitMenu {
             title: qsTr("&View")
-            Action {
-                text: qsTr("&Theme")
-                onTriggered: themeSelect.open()
-            }
+            // on the graph | marks | tools | the look of the window (audit of the windows, D12)
             Action {
                 text: qsTr("&Regulation strip") + (bandSettings.country ? ' (' + bandSettings.country + ')' : '')
                 shortcut: "Ctrl+1"
                 checkable: true
                 checked: bandSettings.showRegulation
                 onTriggered: bandSettings.showRegulation = checked
+            }
+            Action {
+                text: qsTr("Hi&ghlight the selected scan")
+                checkable: true
+                checked: uiSettings.highlightSelected
+                onTriggered: uiSettings.highlightSelected = checked
             }
             MenuSeparator {}
             Action {
@@ -299,6 +302,7 @@ ApplicationWindow {
                 checked: uiSettings.showMarksLegend
                 onTriggered: uiSettings.showMarksLegend = checked
             }
+            MenuSeparator {}
             Action {
                 text: qsTr("&Peak table")
                 shortcut: "P"
@@ -324,11 +328,10 @@ ApplicationWindow {
                 shortcut: "Shift+M"
                 onTriggered: chartWrapper.clearMarkers()
             }
+            MenuSeparator {}
             Action {
-                text: qsTr("Hi&ghlight the selected scan")
-                checkable: true
-                checked: uiSettings.highlightSelected
-                onTriggered: uiSettings.highlightSelected = checked
+                text: qsTr("&Theme")
+                onTriggered: themeSelect.open()
             }
             // V23.1: the language applies at once; the names are English on purpose
             FitMenu {
@@ -431,6 +434,7 @@ ApplicationWindow {
             anchors.fill: parent
             uiLanguage: language.code
             gainDb: device_config.airspy ? -1 : Number(device_config.scanGain)
+            receiverMaxMHz: device_config.airspy ? 1700 : 1766
 
             config: scanConfig
             progress: scanner.progress
@@ -708,6 +712,7 @@ ApplicationWindow {
     }
     FreeRangesDialog {
         id: freeDialog
+        reserveRight: chartWrapper.sidePanelWidth
         aids: scanAids
         settings: bandSettings
         spectrumGraph: chartWrapper.activeSpectrum

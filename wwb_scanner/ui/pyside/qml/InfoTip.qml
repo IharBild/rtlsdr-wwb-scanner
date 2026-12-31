@@ -10,6 +10,17 @@ Control {
     property string text
     hoverEnabled: true
     padding: 0
+    // from the keyboard: Tab comes to the mark, Space or Enter shows the hint (audit of the windows, D10)
+    objectName: 'infoMark'
+    activeFocusOnTab: true
+    readonly property bool shown: tip.visible
+    Accessible.role: Accessible.Button
+    Accessible.name: qsTr("Help")
+    Accessible.description: root.text
+    Keys.onSpacePressed: tip.visible = !tip.visible
+    Keys.onReturnPressed: tip.visible = !tip.visible
+    Keys.onEnterPressed: tip.visible = !tip.visible
+    onActiveFocusChanged: if (!activeFocus) tip.visible = false
     property int tipWidth: 420
     // V23.1 (owner, 03.12.2026): a long hint was one block of text. Every
     // sentence goes on its own line (a sentence ends with . ! or ? and a space
@@ -49,7 +60,7 @@ Control {
         radius: width / 2
         color: 'transparent'
         border.width: 1
-        border.color: area.containsMouse || tip.visible ? root.palette.highlight : colours.outline
+        border.color: area.containsMouse || tip.visible || root.activeFocus ? root.palette.highlight : colours.outline
         Label {
             anchors.centerIn: parent
             text: 'i'

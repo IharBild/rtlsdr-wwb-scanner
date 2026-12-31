@@ -8,6 +8,10 @@ import WwbCompat 1.0
 AppDialog {
     id: root
     Theme { id: colours; dark: root.palette.window.hslLightness < 0.5 }
+    header: DialogHeader {
+        title: root.title
+        onDismiss: root.reject()
+    }
     property var aids
     property var settings
     title: qsTr("My frequencies")
@@ -90,6 +94,7 @@ AppDialog {
                 Layout.preferredHeight: 250
                 TextArea {
                     id: area
+                    background: FieldFrame { field: area }
                     objectName: 'ownText'
                     Accessible.name: qsTr("My frequencies")
                     Keys.onTabPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
@@ -107,6 +112,7 @@ AppDialog {
                 text: qsTr("Not understood: %1").arg(bad)
             }
             Button {
+                implicitHeight: 32
                 objectName: 'ownImport'
                 text: qsTr("From a WWB or WSM file...")
                 onClicked: files.open()
@@ -163,6 +169,7 @@ AppDialog {
                 }
             }
             Button {
+                implicitHeight: 32
                 objectName: 'ownCheck'
                 text: qsTr("Check")
                 onClicked: root.checkNow()
@@ -172,6 +179,8 @@ AppDialog {
                 Layout.preferredHeight: 150
                 clip: true
                 TextArea {
+                    id: result
+                    background: FieldFrame { field: result }
                     objectName: 'ownResult'
                     Accessible.name: root.title
                     readOnly: true

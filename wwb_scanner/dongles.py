@@ -389,6 +389,18 @@ def warn_duplicates(serials):
     return out
 
 
+def listed_count(cls, serial):
+    """How many connected dongles report ``serial``; None: the library does not say."""
+    lister = getattr(cls, 'get_device_serial_addresses', None)
+    if lister is None or serial is None:
+        return None
+    try:
+        return ['' if s is None else str(s) for s in lister()].count(str(serial))
+    except Exception as exc:
+        logger.debug('serial numbers not listed: %s', exc)
+        return None
+
+
 def resolve(cls, serial_number=None, device_index=None):
     """Which dongle opening ``cls`` (pyrtlsdr RtlSdr) will give, and how to
     open it: (serial or None, keyword arguments for ``cls``).

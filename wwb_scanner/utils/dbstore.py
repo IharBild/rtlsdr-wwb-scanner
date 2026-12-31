@@ -402,7 +402,11 @@ class DBStore(object):
                 update_ids(table, config._serialize(), [doc_id(dbconfig)])
             eid = doc_id(dbconfig)
         else:
-            eid = table.insert(config._serialize())
+            # a new settings file starts its numbers at 1 again: a number some scan of the history
+            # already points to is not used (audit 22.12.2026, B-9)
+            used = [r.get('scan_config_eid') for r in self.scan_db.table('scans_performed').all()]
+            used = [u for u in used if isinstance(u, int)]
+            eid = table.insert(config._serialize(), at_least=max(used or [0]) + 1)
         config.eid = eid
     def get_scan_config(self, **kwargs):
         table = self.db.table('scan_configs')

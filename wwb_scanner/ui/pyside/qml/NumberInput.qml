@@ -50,10 +50,9 @@ Frame {
         var typed = txtField.text.replace(',', '.').trim();
         // "1 518.2" was read as 1 (F-7): a number split by a space is not taken at all
         var v = /\d\s+\d/.test(typed) ? NaN : root.isFloat ? parseFloat(typed) : parseInt(typed);
-        var limited = isFinite(root.minimumValue) || isFinite(root.maximumValue);
-        if (isNaN(v) && (limited || /\d\s+\d/.test(typed))){
-            v = root.value;
-        } else if (!isNaN(v)) {
+        if (isNaN(v)){
+            v = root.value;         // what can not be read changes nothing: "abc" gave NaN MHz
+        } else {
             v = Math.min(root.maximumValue, Math.max(root.minimumValue, v));
         }
         root.value = v;

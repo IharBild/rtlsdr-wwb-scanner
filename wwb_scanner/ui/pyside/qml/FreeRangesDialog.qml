@@ -44,8 +44,20 @@ AppDialog {
                                             + leftPadding + rightPadding)
     width: Math.min(wanted, parent ? parent.width - 20 : wanted)
     height: Math.min(440, parent ? parent.height - 20 : 440)
-    x: parent ? parent.width - width - 10 : 0
+    // beside the column of the scans, not over its cards (audit of the windows, D7); the head moves it
+    property real reserveRight: 0
+    margins: 6
+    x: parent ? Math.max(6, parent.width - width - 10 - reserveRight) : 0
     y: parent ? parent.height - height - 10 : 0
+    header: DialogHeader {
+        title: root.title
+        movable: true
+        onDismiss: root.close()
+        onMoved: function(dx, dy) {
+            root.x = Math.max(6, Math.min(root.parent.width - root.width - 6, root.x + dx));
+            root.y = Math.max(6, Math.min(root.parent.height - root.height - 6, root.y + dy));
+        }
+    }
 
     function suggest() {
         var t = scan ? aids.suggestThreshold(scan) : null;
@@ -134,6 +146,7 @@ AppDialog {
                 onValueModified: root.setThreshold(value)
             }
             Button {
+                implicitHeight: 32
                 text: qsTr("Suggest")
                 onClicked: root.suggest()
             }
@@ -153,6 +166,8 @@ AppDialog {
             Layout.fillHeight: true
             clip: true
             TextArea {
+                id: report
+                background: FieldFrame { field: report }
                 objectName: 'freeReport'
                 Accessible.name: root.title
                 readOnly: true
@@ -173,6 +188,7 @@ AppDialog {
             id: buttons
             Item { Layout.fillWidth: true }
             Button {
+                implicitHeight: 32
                 objectName: 'saveFree'
                 text: qsTr("Save for WWB...")
                 enabled: !!root.scan && root.hasThreshold && !root.scanRunning
@@ -181,12 +197,14 @@ AppDialog {
                 onClicked: saveFile.open()
             }
             Button {
+                implicitHeight: 32
                 text: qsTr("Copy")
                 onClicked: root.aids.copy(root.scanRunning ? root.reportText : root.aids.fullReport(
                                                  root.scan, root.threshold, widthBox.value, settings.country,
                                                  settings.own))
             }
             Button {
+                implicitHeight: 32
                 text: qsTr("Close")
                 onClicked: root.close()
             }

@@ -2,6 +2,7 @@ import os
 import io
 import datetime
 import struct
+import json
 import time
 import uuid
 import re
@@ -342,8 +343,7 @@ class BaseExporter(object):
         self.level_offset = float(kwargs.get('level_offset') or 0.)
         self.filename = kwargs.get('filename')
     def __call__(self):
-        self.build_data()
-        self.write_file()
+        self.write_file()           # builds the data itself (it was built twice)
     @classmethod
     def export_to_file(cls, **kwargs):
         filename = kwargs.get('filename')
@@ -416,6 +416,12 @@ class NumpyExporter(BaseExporter):
         counts = sp.sample_data.counts_if_weighted() if hasattr(sp.sample_data, 'counts_if_weighted') else None
         if counts is not None:
             arrays['counts'] = counts
+        # the marks (overloaded, not measurable, less sensitive ...): without them such a place
+        # looked like any other, and free, after File > Import (29.12.2026)
+        from wwb_scanner.utils.dbstore import scan_marks
+        marks = scan_marks(sp)
+        if marks:
+            arrays['marks'] = np.array([json.dumps(marks, default=float)])
         peak = sp.sample_data.peak_if_recorded() if hasattr(sp.sample_data, 'peak_if_recorded') else None
         if peak is not None:
             arrays['peak_dbFS'] = peak                      # V23.5 (DSP-2): peak per tile

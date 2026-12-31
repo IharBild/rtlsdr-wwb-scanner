@@ -180,11 +180,16 @@ Item {
         }
     }
 
+    // the narrowest view: two points of a scan of 25 kHz
+    readonly property real minSpanMHz: 0.05
     function zoomXBy(factor){
         var span = viewScale.valueSize.x,
             dsize = dataExtents.valueSize.x;
         if (span > 0 && dsize > 0 && factor > 1){
             factor = Math.min(factor, dsize / span);
+        }
+        if (span > 0 && factor < 1){
+            factor = Math.max(factor, Math.min(1, root.minSpanMHz / span));
         }
         viewScale.zoomX(factor);
         keepInData();
@@ -200,6 +205,9 @@ Item {
         }
         if (factor > 1){
             factor = Math.min(factor, dsize / span);
+        }
+        if (factor < 1){
+            factor = Math.max(factor, Math.min(1, root.minSpanMHz / span));
         }
         viewScale.zoomX(factor);
         viewScale.translateToX(value - (value - center) * factor);

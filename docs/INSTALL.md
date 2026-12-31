@@ -82,7 +82,7 @@ Then start **WWB Scanner** from the `Applications` folder in your home folder (S
 - **Update:** run the same command again. **Fixed version:** `WWB_REF=v23.6` before `bash`
   (`... | WWB_REF=v23.6 bash`). **Remove:** `... | bash -s -- --uninstall` (data are kept).
 - No dongle driver is needed on a Mac. The dongle library is made from the same patched
-  sources as the Windows DLL of scanner-v8, with libusb 1.0.30 inside it (`drivers/rtlsdr-scanner-v8/macos-*`).
+  sources as the Windows DLL of scanner-v10, with libusb 1.0.30 inside it (`drivers/rtlsdr-scanner-v8/macos-*`).
 - The icon is made on your Mac, so Gatekeeper does not ask anything. There is no downloaded,
   signed `.app` yet. The program keeps the Mac from idle sleep while it runs (`caffeinate`);
   closing the lid still sleeps it.

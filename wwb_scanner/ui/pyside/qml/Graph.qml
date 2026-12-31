@@ -570,6 +570,7 @@ Item {
     // The first-steps card is switched off for now (08.12.2026: to come back to later)
     property bool showStartGuide: false
     property bool driverMissing: false
+    readonly property real sidePanelWidth: sidePanel.width
     signal installDriver()
 
     StartGuide {
@@ -675,6 +676,14 @@ Item {
             color: colours.muted
             font.pointSize: tsz.pt(9)
             text: '\u00b7  ' + qsTr("waiting for the first scan")
+        }
+        // the receiver can be destroyed by the supply of an active antenna or of a distribution system
+        Label { textFormat: Text.PlainText
+            objectName: 'dcWarning'
+            anchors.verticalCenter: parent.verticalCenter
+            color: colours.warning
+            font.pointSize: tsz.pt(9)
+            text: '\u00b7  ' + qsTr("No DC voltage on the antenna coax")
         }
     }
 
@@ -1689,6 +1698,29 @@ Item {
                 onPressed: function(mouse) { mouse.accepted = false }
                 onReleased: function(mouse) { mouse.accepted = false }
 
+                // a zoom or a scroll without the mouse (keys, buttons): the cursor under the mouse reads the
+                // new view; one placed with the keys keeps its frequency and moves (audit 22.12.2026, B-7)
+                function followView() {
+                    if (crosshair.dataValue.x <= 0)
+                        return;
+                    if (mouseArea.containsMouse && timedMouse.point) {
+                        timedMouse.setPoint(timedMouse.point);
+                        return;
+                    }
+                    var value = Qt.point(crosshair.dataValue.x, crosshair.dataValue.y);
+                    if (value.x < axisX.min || value.x > axisX.max) {
+                        crosshair.setData(Qt.point(-1, -1), Qt.point(-1, -1));
+                        return;
+                    }
+                    var at = chart.mapToPosition(value, series);
+                    crosshair.setData(chart.mapToItem(crosshair, at.x, at.y), value);
+                }
+                Connections {
+                    target: axisX
+                    function onMinChanged() { Qt.callLater(mouseArea.followView) }
+                    function onMaxChanged() { Qt.callLater(mouseArea.followView) }
+                }
+
                 // 17.12.2026 (expert review UX-2a): another scan was chosen (or none): the plate is made again
                 // from it; it kept the level of the scan chosen before until the mouse moved
                 Connections {
@@ -1772,7 +1804,6 @@ Item {
               var m = [];
               if (root.highlightSelected && chartSelect.count > 1) {
                 m.push({c: colours.traceActive, t: qsTr("selected scan")});
-                m.push({c: colours.traceCompareA, t: qsTr("other scans")});
               }
               if (root.intermittentVisible)
                 m.push({c: '#2dd4bf', t: qsTr("peak 3 dB or more over the average (intermittent)"), tick: true});
